@@ -125,6 +125,13 @@ func face(u,r,edge):
 	if u.token:
 		draw_texture_rect_region(g.TOKENS,r.grow(-4),g.token_rect(u))
 		return
+	if u.art>=g.ORIGINAL.size():
+		var head = g.region(u.art,0).position+g.FOOT-Vector2(0,g.height(u))
+		var size = 56 if g.heavy(u.art) else 37
+		if g.mounted(u.art):
+			head.x-=5
+		draw_texture_rect_region(g.sheet(u.art),r.grow(-4),Rect2(head-Vector2(size/2.0,1),Vector2.ONE*size))
+		return
 	var s = g.PORTRAITS.get_width()
 	draw_texture_rect_region(g.PORTRAITS,r.grow(-4),Rect2(0,u.art*s,s,s))
 

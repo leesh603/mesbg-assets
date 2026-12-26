@@ -18,7 +18,8 @@ var page = 0
 var index = 0
 var category = 0
 var options = []
-var legacy = false
+var faction_filter = 0
+var filters = ["all"]
 var toast = 0.0
 var drawn = ""
 var player = 0
@@ -48,14 +49,15 @@ func button(box,label,action,arg=null,highlight=false,enabled=true):
 	if enabled:
 		buttons.append([box,action,arg])
 
-func portrait(id,c,size):
+func portrait(id,c,size,limit=999):
 	var art = g.SHOWCASE.find(id)
 	var unit = g.roster[id]
 	if art<0:
 		h.draw_texture_rect_region(g.TOKENS,Rect2(c-Vector2.ONE*size/2,Vector2.ONE*size),g.token_rect(unit))
 	else:
-		h.draw_set_transform(c+Vector2(0,size*.48),0,Vector2.ONE*size/g.HEIGHTS[art])
-		h.draw_texture_rect_region(g.BAND,Rect2(-g.FOOT,g.FRAME),Rect2(Vector2(0,art)*g.FRAME,g.FRAME))
+		var factor = minf(float(size)/g.HEIGHTS[art],float(limit)/g.companies.width(art))
+		h.draw_set_transform(c+Vector2(0,factor*g.HEIGHTS[art]*.48),0,Vector2.ONE*factor)
+		h.draw_texture_rect_region(g.sheet(art),Rect2(-g.FOOT,g.FRAME),g.region(art,0))
 		h.draw_set_transform(Vector2.ZERO)
 
 func background():
@@ -129,7 +131,7 @@ func card(box,id,sub,price,action,arg,lit=false):
 	var y = box.position.y
 	h.plate(box,TEAL if lit else LINE,Color("152427ed") if lit else INK)
 	h.draw_rect(Rect2(x+6,y+6,91,box.size.y-12),Color("193033") if lit else Color("242523"))
-	portrait(id,Vector2(x+52,box.get_center().y),box.size.y-20)
+	portrait(id,Vector2(x+52,box.get_center().y),box.size.y-20,88)
 	text(u.name,x+111,y+37,h.fit(u.name,box.size.x-126,21))
 	text(sub,x+111,y+70,h.fit(sub,box.size.x-205,17),TEAL if lit else GRAY)
 	h.write(price,x+box.size.x-95,y+71,18,GOLD,80,HORIZONTAL_ALIGNMENT_RIGHT)
@@ -182,7 +184,7 @@ func camp():
 			h.draw_set_transform(c+Vector2(0,63 if i else 78),0,Vector2(1,.23))
 			h.draw_circle(Vector2.ZERO,51,Color("00000094"))
 			h.draw_set_transform(Vector2.ZERO)
-			portrait(field[i].id,c,124 if i else 158)
+			portrait(field[i].id,c,124 if i else 158,138)
 	var complete = s.cleared>=70
 	text("원정 완수" if complete else (job.title if job.title else job.name),811,395,27,GOLD)
 	text(r.TASKS[job.mission]+"   ·   "+r.GOALS[job.mission],811,431,19,TEXT)
@@ -198,7 +200,7 @@ func camp():
 	for i in mini(6,ids.size()):
 		var x = 813+i*69
 		h.plate(Rect2(x,502,64,70),Color("825249"),Color("291b18"))
-		portrait(ids[i],Vector2(x+32,537),58)
+		portrait(ids[i],Vector2(x+32,537),58,58)
 	button(Rect2(808,598,424,70),"새 원정" if complete else "출전 배치","new" if complete else "start",null,true)
 
 func relics():
@@ -236,8 +238,9 @@ func factions():
 			if id not in ids:
 				ids.append(id)
 		for i in ids.size():
-			var c = Vector2(x+299+(i-(ids.size()-1)*.5)*mini(160,466.0/maxi(ids.size()-1,1)),346)
-			portrait(ids[i],c,154 if i==0 else 99)
+			var cell = 562.0/ids.size()
+			var c = Vector2(x+17+cell*(i+.5),346)
+			portrait(ids[i],c,137 if i==0 else 103,cell-4)
 			h.outlined("×%d"%force.army.count(ids[i]),c.x-47,451,19,TEXT,94)
 		for i in 4:
 			button(Rect2(x+12+i*144,483,140,66),r.FACTIONS[i].name,"enemy" if side else "player",i,selected==i)
@@ -247,19 +250,23 @@ func factions():
 func list_options():
 	options = []
 	if r.screen=="leader":
-		options = r.LEADERS.filter(func(id):return legacy or id in g.SHOWCASE)
+		options = r.LEADERS.duplicate()
 		return
+	if filters.size()==1:
+		for name in g.companies.factions:
+			if name!="original" and g.companies.groups[name].any(func(i):return g.roster[g.SHOWCASE[i]].side=="good"):
+				filters.append(name)
 	for id in g.roster:
 		var u = g.roster[id]
-		if u.side!="good" or (not legacy and id not in g.SHOWCASE):
+		if u.side!="good" or (faction_filter!=0 and u.faction!=filters[faction_filter]):
 			continue
 		if [true,u.hero,not u.hero and not u.shootRange and u.mm<=32,u.shootRange>0,
 			"mounted" in u.traits or u.role=="cavalry","monster" in u.traits or u.mm>40,
 			u.price<=s.gold and not r.owns(id)][category]:
 			options.append(id)
 	options.sort_custom(func(a,b):
-		if (a in g.SHOWCASE)!=(b in g.SHOWCASE):
-			return a in g.SHOWCASE
+		if (a in g.ORIGINAL)!=(b in g.ORIGINAL):
+			return a in g.ORIGINAL
 		return g.roster[a].price<g.roster[b].price)
 
 func shop():
@@ -282,8 +289,11 @@ func shop():
 		card(box,id,sub,price,"select" if leader else "buy",id,s.army[0].id==id if leader else (not r.owns(id) and s.gold>=u.price))
 	if not options:
 		text("영입 가능 병력 없음",0,388,24,GRAY,1280)
-	button(Rect2(998,612,250,72),"도트만" if legacy else "구판 포함","legacy")
-	text("%s  ·  %d명"%["전체" if legacy else "도트",options.size()],50,659,21,GRAY)
+	if not leader:
+		button(Rect2(974,612,66,72),"<","faction",-1)
+		button(Rect2(1043,612,145,72),"모든 진영" if faction_filter==0 else g.companies.FACTIONS[filters[faction_filter]],"faction",0)
+		button(Rect2(1191,612,66,72),">","faction",1)
+	text("총 %d명"%options.size(),50,659,21,GRAY)
 	button(Rect2(356,612,179,72),"이전","page",-1,false,page>0)
 	text("%d  /  %d"%[page+1,pages],536,656,21,TEXT,208)
 	button(Rect2(746,612,179,72),"다음","page",1,false,page+1<pages)
@@ -295,7 +305,7 @@ func member():
 		stats[key]+=1
 	h.plate(Rect2(138,146,1004,446),LINE,INK)
 	h.draw_texture_rect_region(r.map,Rect2(147,155,351,428),Rect2(345,0,590,720),Color(.44,.44,.46))
-	portrait(u.id,Vector2(322,370),262)
+	portrait(u.id,Vector2(322,370),262,360)
 	text(stats.name,537,208,29,GOLD)
 	text("%d pt   /   %d mm   /   %d전   /   %d XP"%[stats.points,stats.mm,u.battles,u.xp],537,253,21,TEAL)
 	var rank = r.rank_of(u)
@@ -356,7 +366,7 @@ func handle(action,arg):
 			r.camp()
 		"gallery":
 			r.screen = ""
-			g.open_stage(15,false,true)
+			g.open_stage(g.SHOWCASE.find("aragorn"),false,true)
 			g.pose_idx = 0
 			g.compare = true
 		"quick": r.screen = "factions"
@@ -389,9 +399,9 @@ func handle(action,arg):
 			r.camp()
 		"start": r.start()
 		"fight": r.fight()
-		"legacy":
+		"faction":
 			page = 0
-			legacy = not legacy
+			faction_filter = posmod(faction_filter+arg,filters.size()) if arg else 0
 			list_options()
 		"hire","leader","filter":
 			page = 0
@@ -399,7 +409,7 @@ func handle(action,arg):
 				category = arg
 			else:
 				category = 6
-				legacy = false
+				faction_filter = 0
 				r.screen = action
 			list_options()
 		"page": page+=arg

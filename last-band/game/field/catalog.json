@@ -1,0 +1,3439 @@
+[
+ {
+  "id": "aragorn",
+  "kit": "ranger",
+  "width": 80,
+  "height": 75,
+  "trail": "667154"
+ },
+ {
+  "id": "boromir",
+  "kit": "shieldLord",
+  "width": 82,
+  "height": 75,
+  "trail": "8a2433"
+ },
+ {
+  "id": "mt_spear",
+  "kit": "spear",
+  "width": 74,
+  "height": 74,
+  "trail": "253156"
+ },
+ {
+  "id": "ithilien_ranger",
+  "kit": "hood",
+  "width": 78,
+  "height": 73,
+  "trail": "496735"
+ },
+ {
+  "id": "citadel_guard",
+  "kit": "spear",
+  "width": 74,
+  "height": 74,
+  "trail": "365583"
+ },
+ {
+  "id": "mt_swordshield",
+  "kit": "shield",
+  "width": 48,
+  "height": 70,
+  "trail": "365583"
+ },
+ {
+  "id": "mt_spearshield",
+  "kit": "spear",
+  "width": 74,
+  "height": 74,
+  "trail": "365583"
+ },
+ {
+  "id": "mt_bowman",
+  "kit": "bow",
+  "width": 62,
+  "height": 70,
+  "trail": "365583"
+ },
+ {
+  "id": "mt_captain",
+  "kit": "prince",
+  "width": 80,
+  "height": 76,
+  "trail": "273658"
+ },
+ {
+  "id": "mt_fountain_guard",
+  "kit": "spear",
+  "width": 74,
+  "height": 74,
+  "trail": "284e84"
+ },
+ {
+  "id": "dol_amroth_knight",
+  "kit": "knight",
+  "width": 92,
+  "height": 96,
+  "trail": "215daa"
+ },
+ {
+  "id": "gondor_knight",
+  "kit": "knight",
+  "width": 92,
+  "height": 96,
+  "trail": "243350"
+ },
+ {
+  "id": "osgiliath_veteran",
+  "kit": "shield",
+  "width": 48,
+  "height": 70,
+  "trail": "365583"
+ },
+ {
+  "id": "lossarnach_axeman",
+  "kit": "axe",
+  "width": 80,
+  "height": 76,
+  "trail": "365583"
+ },
+ {
+  "id": "pelennor_militia",
+  "kit": "footpike",
+  "width": 72,
+  "height": 70,
+  "trail": "365583"
+ },
+ {
+  "id": "faramir",
+  "kit": "hood",
+  "width": 78,
+  "height": 73,
+  "trail": "254c39"
+ },
+ {
+  "id": "beregond",
+  "kit": "captain",
+  "width": 66,
+  "height": 75,
+  "trail": "365583"
+ },
+ {
+  "id": "imrahil_mounted",
+  "kit": "knight",
+  "width": 92,
+  "height": 96,
+  "trail": "143879"
+ },
+ {
+  "id": "aragorn_mounted",
+  "kit": "scoutHorse",
+  "width": 100,
+  "height": 96,
+  "trail": "667154"
+ },
+ {
+  "id": "blackroot_archer",
+  "kit": "hood",
+  "width": 78,
+  "height": 73,
+  "trail": "384831"
+ },
+ {
+  "id": "forlong",
+  "kit": "axe",
+  "width": 80,
+  "height": 76,
+  "trail": "365583"
+ },
+ {
+  "id": "damrod",
+  "kit": "hood",
+  "width": 78,
+  "height": 73,
+  "trail": "365583"
+ },
+ {
+  "id": "mablung",
+  "kit": "ranger",
+  "width": 80,
+  "height": 75,
+  "trail": "365583"
+ },
+ {
+  "id": "duinhir",
+  "kit": "hood",
+  "width": 78,
+  "height": 73,
+  "trail": "365583"
+ },
+ {
+  "id": "isildur",
+  "kit": "prince",
+  "width": 80,
+  "height": 76,
+  "trail": "365583"
+ },
+ {
+  "id": "denethor",
+  "kit": "shield",
+  "width": 48,
+  "height": 70,
+  "trail": "365583"
+ },
+ {
+  "id": "boromir_mounted",
+  "kit": "scoutHorse",
+  "width": 100,
+  "height": 96,
+  "trail": "365583"
+ },
+ {
+  "id": "faramir_mounted",
+  "kit": "scoutHorse",
+  "width": 100,
+  "height": 96,
+  "trail": "365583"
+ },
+ {
+  "id": "aragorn_blackgate",
+  "kit": "prince",
+  "width": 80,
+  "height": 76,
+  "trail": "202841"
+ },
+ {
+  "id": "aragorn_blackgate_mounted",
+  "kit": "knight",
+  "width": 92,
+  "height": 96,
+  "trail": "202841"
+ },
+ {
+  "id": "anborn",
+  "kit": "hood",
+  "width": 78,
+  "height": 73,
+  "trail": "365583"
+ },
+ {
+  "id": "hirluin",
+  "kit": "captain",
+  "width": 66,
+  "height": 75,
+  "trail": "365583"
+ },
+ {
+  "id": "madril",
+  "kit": "ranger",
+  "width": 80,
+  "height": 75,
+  "trail": "365583"
+ },
+ {
+  "id": "irolas",
+  "kit": "captain",
+  "width": 66,
+  "height": 75,
+  "trail": "365583"
+ },
+ {
+  "id": "hurin",
+  "kit": "captain",
+  "width": 66,
+  "height": 75,
+  "trail": "365583"
+ },
+ {
+  "id": "cirion",
+  "kit": "captain",
+  "width": 66,
+  "height": 75,
+  "trail": "365583"
+ },
+ {
+  "id": "numenorean_captain",
+  "kit": "shield",
+  "width": 48,
+  "height": 70,
+  "trail": "365583"
+ },
+ {
+  "id": "numenorean_warrior",
+  "kit": "shield",
+  "width": 48,
+  "height": 70,
+  "trail": "365583"
+ },
+ {
+  "id": "numenorean_spearman",
+  "kit": "spear",
+  "width": 74,
+  "height": 74,
+  "trail": "365583"
+ },
+ {
+  "id": "angbor",
+  "kit": "ranger2",
+  "width": 58,
+  "height": 73,
+  "trail": "365583"
+ },
+ {
+  "id": "dervorin",
+  "kit": "captain",
+  "width": 66,
+  "height": 75,
+  "trail": "365583"
+ },
+ {
+  "id": "dol_amroth_man_at_arms",
+  "kit": "spear",
+  "width": 74,
+  "height": 74,
+  "trail": "365583"
+ },
+ {
+  "id": "duilin",
+  "kit": "bow",
+  "width": 62,
+  "height": 70,
+  "trail": "365583"
+ },
+ {
+  "id": "derufin",
+  "kit": "captain",
+  "width": 66,
+  "height": 75,
+  "trail": "365583"
+ },
+ {
+  "id": "hirgon",
+  "kit": "shield",
+  "width": 48,
+  "height": 70,
+  "trail": "365583"
+ },
+ {
+  "id": "pippin_citadel",
+  "kit": "small",
+  "width": 38,
+  "height": 51,
+  "trail": "365583"
+ },
+ {
+  "id": "earnur",
+  "kit": "prince",
+  "width": 80,
+  "height": 76,
+  "trail": "365583"
+ },
+ {
+  "id": "ingold",
+  "kit": "captain",
+  "width": 66,
+  "height": 75,
+  "trail": "365583"
+ },
+ {
+  "id": "isildur_mounted",
+  "kit": "knight",
+  "width": 92,
+  "height": 96,
+  "trail": "365583"
+ },
+ {
+  "id": "cirion_mounted",
+  "kit": "knight",
+  "width": 92,
+  "height": 96,
+  "trail": "365583"
+ },
+ {
+  "id": "earnur_mounted",
+  "kit": "knight",
+  "width": 92,
+  "height": 96,
+  "trail": "365583"
+ },
+ {
+  "id": "citadel_guard_bow",
+  "kit": "bow",
+  "width": 62,
+  "height": 70,
+  "trail": "365583"
+ },
+ {
+  "id": "osgiliath_spearshield",
+  "kit": "footpike",
+  "width": 72,
+  "height": 70,
+  "trail": "365583"
+ },
+ {
+  "id": "osgiliath_bow",
+  "kit": "bow",
+  "width": 62,
+  "height": 70,
+  "trail": "365583"
+ },
+ {
+  "id": "theoden",
+  "kit": "highKing",
+  "width": 94,
+  "height": 98,
+  "trail": "922637"
+ },
+ {
+  "id": "sons_of_eorl",
+  "kit": "rider",
+  "width": 90,
+  "height": 96,
+  "trail": "266744"
+ },
+ {
+  "id": "eowyn",
+  "kit": "lady",
+  "width": 78,
+  "height": 75,
+  "trail": "358765"
+ },
+ {
+  "id": "rohan_royal_guard",
+  "kit": "greenSpear",
+  "width": 76,
+  "height": 73,
+  "trail": "266744"
+ },
+ {
+  "id": "rohan_spear",
+  "kit": "greenSpear",
+  "width": 76,
+  "height": 73,
+  "trail": "266744"
+ },
+ {
+  "id": "rohan_archer",
+  "kit": "hood",
+  "width": 78,
+  "height": 73,
+  "trail": "466a39"
+ },
+ {
+  "id": "eomer",
+  "kit": "marshal",
+  "width": 92,
+  "height": 101,
+  "trail": "2f6548"
+ },
+ {
+  "id": "rohan_outrider",
+  "kit": "horseBow",
+  "width": 92,
+  "height": 96,
+  "trail": "266744"
+ },
+ {
+  "id": "rohan_banner",
+  "kit": "standard",
+  "width": 54,
+  "height": 104,
+  "trail": "266744"
+ },
+ {
+  "id": "gamling",
+  "kit": "standard",
+  "width": 54,
+  "height": 104,
+  "trail": "266744"
+ },
+ {
+  "id": "eowyn_mounted",
+  "kit": "steed",
+  "width": 90,
+  "height": 96,
+  "trail": "358765"
+ },
+ {
+  "id": "erkenbrand",
+  "kit": "king",
+  "width": 62,
+  "height": 84,
+  "trail": "266744"
+ },
+ {
+  "id": "eomer_foot",
+  "kit": "king",
+  "width": 62,
+  "height": 84,
+  "trail": "266744"
+ },
+ {
+  "id": "elfhelm",
+  "kit": "king",
+  "width": 62,
+  "height": 84,
+  "trail": "266744"
+ },
+ {
+  "id": "elfhelm_mounted",
+  "kit": "rider",
+  "width": 90,
+  "height": 96,
+  "trail": "266744"
+ },
+ {
+  "id": "theodred",
+  "kit": "rider",
+  "width": 90,
+  "height": 96,
+  "trail": "266744"
+ },
+ {
+  "id": "hama",
+  "kit": "king",
+  "width": 62,
+  "height": 84,
+  "trail": "266744"
+ },
+ {
+  "id": "deorwine",
+  "kit": "king",
+  "width": 62,
+  "height": 84,
+  "trail": "266744"
+ },
+ {
+  "id": "grimbold",
+  "kit": "round",
+  "width": 74,
+  "height": 70,
+  "trail": "266744"
+ },
+ {
+  "id": "harding",
+  "kit": "hood",
+  "width": 78,
+  "height": 73,
+  "trail": "266744"
+ },
+ {
+  "id": "rohan_royal_guard_mounted",
+  "kit": "rider",
+  "width": 90,
+  "height": 96,
+  "trail": "266744"
+ },
+ {
+  "id": "dunhere",
+  "kit": "greenSpear",
+  "width": 76,
+  "height": 73,
+  "trail": "266744"
+ },
+ {
+  "id": "haleth",
+  "kit": "greenSpear",
+  "width": 76,
+  "height": 73,
+  "trail": "266744"
+ },
+ {
+  "id": "eorl_the_young",
+  "kit": "marshal",
+  "width": 92,
+  "height": 101,
+  "trail": "266744"
+ },
+ {
+  "id": "helm_hammerhand",
+  "kit": "axe",
+  "width": 80,
+  "height": 76,
+  "trail": "266744"
+ },
+ {
+  "id": "hera",
+  "kit": "axe",
+  "width": 80,
+  "height": 76,
+  "trail": "266744"
+ },
+ {
+  "id": "frealaf",
+  "kit": "axe",
+  "width": 80,
+  "height": 76,
+  "trail": "266744"
+ },
+ {
+  "id": "rohan_yeoman",
+  "kit": "greenSpear",
+  "width": 76,
+  "height": 73,
+  "trail": "266744"
+ },
+ {
+  "id": "eomund",
+  "kit": "rider",
+  "width": 90,
+  "height": 96,
+  "trail": "266744"
+ },
+ {
+  "id": "guthlaf",
+  "kit": "greenSpear",
+  "width": 76,
+  "height": 73,
+  "trail": "266744"
+ },
+ {
+  "id": "war_hound",
+  "kit": "wolf",
+  "width": 96,
+  "height": 57,
+  "trail": "266744"
+ },
+ {
+  "id": "deorwine_mounted",
+  "kit": "rider",
+  "width": 90,
+  "height": 96,
+  "trail": "266744"
+ },
+ {
+  "id": "grimbold_mounted",
+  "kit": "rider",
+  "width": 90,
+  "height": 96,
+  "trail": "266744"
+ },
+ {
+  "id": "harding_mounted",
+  "kit": "horseBow",
+  "width": 92,
+  "height": 96,
+  "trail": "266744"
+ },
+ {
+  "id": "dunhere_mounted",
+  "kit": "marshal",
+  "width": 92,
+  "height": 101,
+  "trail": "266744"
+ },
+ {
+  "id": "guthlaf_mounted",
+  "kit": "rider",
+  "width": 90,
+  "height": 96,
+  "trail": "266744"
+ },
+ {
+  "id": "gamling_mounted",
+  "kit": "rider",
+  "width": 90,
+  "height": 96,
+  "trail": "266744"
+ },
+ {
+  "id": "erkenbrand_mounted",
+  "kit": "rider",
+  "width": 90,
+  "height": 96,
+  "trail": "266744"
+ },
+ {
+  "id": "eorl_the_young_mounted",
+  "kit": "marshal",
+  "width": 92,
+  "height": 101,
+  "trail": "266744"
+ },
+ {
+  "id": "frealaf_mounted",
+  "kit": "rider",
+  "width": 90,
+  "height": 96,
+  "trail": "266744"
+ },
+ {
+  "id": "hera_mounted",
+  "kit": "rider",
+  "width": 90,
+  "height": 96,
+  "trail": "266744"
+ },
+ {
+  "id": "rohan_helmingas",
+  "kit": "axe",
+  "width": 80,
+  "height": 76,
+  "trail": "277041"
+ },
+ {
+  "id": "rohan_redshield",
+  "kit": "rider",
+  "width": 90,
+  "height": 96,
+  "trail": "266744"
+ },
+ {
+  "id": "gothmog",
+  "kit": "mace",
+  "width": 86,
+  "height": 82,
+  "trail": "543b39"
+ },
+ {
+  "id": "sauron",
+  "kit": "mace",
+  "width": 86,
+  "height": 82,
+  "trail": "83242e"
+ },
+ {
+  "id": "orc_spearman",
+  "kit": "orcSpear",
+  "width": 78,
+  "height": 73,
+  "trail": "863531"
+ },
+ {
+  "id": "morannon_orc",
+  "kit": "orcSpear",
+  "width": 78,
+  "height": 73,
+  "trail": "863531"
+ },
+ {
+  "id": "mountain_troll",
+  "kit": "giant",
+  "width": 80,
+  "height": 90,
+  "trail": "863531"
+ },
+ {
+  "id": "shelob",
+  "kit": "spider",
+  "width": 92,
+  "height": 58,
+  "trail": "705086"
+ },
+ {
+  "id": "morgul_knight",
+  "kit": "blackHorse",
+  "width": 92,
+  "height": 96,
+  "trail": "863531"
+ },
+ {
+  "id": "orc_sword2",
+  "kit": "orc",
+  "width": 40,
+  "height": 65,
+  "trail": "863531"
+ },
+ {
+  "id": "orc_swordshield",
+  "kit": "uruk",
+  "width": 56,
+  "height": 75,
+  "trail": "863531"
+ },
+ {
+  "id": "orc_spear2",
+  "kit": "orcSpear",
+  "width": 78,
+  "height": 73,
+  "trail": "863531"
+ },
+ {
+  "id": "orc_twohanded",
+  "kit": "brute",
+  "width": 48,
+  "height": 75,
+  "trail": "863531"
+ },
+ {
+  "id": "orc_bow",
+  "kit": "orcBow",
+  "width": 48,
+  "height": 67,
+  "trail": "863531"
+ },
+ {
+  "id": "orc_drummer",
+  "kit": "orc",
+  "width": 40,
+  "height": 65,
+  "trail": "863531"
+ },
+ {
+  "id": "black_numenorean",
+  "kit": "uruk",
+  "width": 56,
+  "height": 75,
+  "trail": "863531"
+ },
+ {
+  "id": "black_numenorean_mounted",
+  "kit": "blackHorse",
+  "width": 92,
+  "height": 96,
+  "trail": "863531"
+ },
+ {
+  "id": "orc_tracker",
+  "kit": "orc",
+  "width": 40,
+  "height": 65,
+  "trail": "863531"
+ },
+ {
+  "id": "black_guard",
+  "kit": "uruk",
+  "width": 56,
+  "height": 75,
+  "trail": "863531"
+ },
+ {
+  "id": "orc_taskmaster",
+  "kit": "orc",
+  "width": 40,
+  "height": 65,
+  "trail": "863531"
+ },
+ {
+  "id": "mouth_of_sauron",
+  "kit": "blackHorse",
+  "width": 92,
+  "height": 96,
+  "trail": "863531"
+ },
+ {
+  "id": "olog_hai",
+  "kit": "troll",
+  "width": 94,
+  "height": 95,
+  "trail": "863531"
+ },
+ {
+  "id": "shagrat",
+  "kit": "chief",
+  "width": 62,
+  "height": 87,
+  "trail": "863531"
+ },
+ {
+  "id": "gorbag",
+  "kit": "chief",
+  "width": 62,
+  "height": 87,
+  "trail": "863531"
+ },
+ {
+  "id": "werewolf",
+  "kit": "wolf",
+  "width": 96,
+  "height": 57,
+  "trail": "863531"
+ },
+ {
+  "id": "kardush",
+  "kit": "mage",
+  "width": 52,
+  "height": 80,
+  "trail": "863531"
+ },
+ {
+  "id": "morgul_stalker",
+  "kit": "orc",
+  "width": 40,
+  "height": 65,
+  "trail": "863531"
+ },
+ {
+  "id": "numenorean_marshal",
+  "kit": "mace",
+  "width": 86,
+  "height": 82,
+  "trail": "863531"
+ },
+ {
+  "id": "grishnakh",
+  "kit": "chief",
+  "width": 62,
+  "height": 87,
+  "trail": "863531"
+ },
+ {
+  "id": "guritz",
+  "kit": "chief",
+  "width": 62,
+  "height": 87,
+  "trail": "863531"
+ },
+ {
+  "id": "great_beast_gorgoroth",
+  "kit": "mammoth",
+  "width": 114,
+  "height": 100,
+  "trail": "863531"
+ },
+ {
+  "id": "mordor_uruk",
+  "kit": "orc",
+  "width": 40,
+  "height": 65,
+  "trail": "863531"
+ },
+ {
+  "id": "morgul_orc",
+  "kit": "orc",
+  "width": 40,
+  "height": 65,
+  "trail": "863531"
+ },
+ {
+  "id": "morgul_rat",
+  "kit": "goblin",
+  "width": 40,
+  "height": 60,
+  "trail": "863531"
+ },
+ {
+  "id": "ufthak",
+  "kit": "orc",
+  "width": 40,
+  "height": 65,
+  "trail": "863531"
+ },
+ {
+  "id": "orc_sergeant",
+  "kit": "chief",
+  "width": 62,
+  "height": 87,
+  "trail": "863531"
+ },
+ {
+  "id": "annatar",
+  "kit": "mage",
+  "width": 52,
+  "height": 80,
+  "trail": "863531"
+ },
+ {
+  "id": "sauron_wolf",
+  "kit": "wolf",
+  "width": 96,
+  "height": 57,
+  "trail": "863531"
+ },
+ {
+  "id": "morgul_duellist",
+  "kit": "orc",
+  "width": 40,
+  "height": 65,
+  "trail": "863531"
+ },
+ {
+  "id": "troll_shaman",
+  "kit": "giant",
+  "width": 80,
+  "height": 90,
+  "trail": "863531"
+ },
+ {
+  "id": "guritz_mounted",
+  "kit": "wargRider",
+  "width": 88,
+  "height": 83,
+  "trail": "863531"
+ },
+ {
+  "id": "morannon_swordshield",
+  "kit": "uruk",
+  "width": 56,
+  "height": 75,
+  "trail": "863531"
+ },
+ {
+  "id": "orc_elite_tracker",
+  "kit": "orcBow",
+  "width": 48,
+  "height": 67,
+  "trail": "863531"
+ },
+ {
+  "id": "uruk_swordshield2",
+  "kit": "uruk",
+  "width": 56,
+  "height": 75,
+  "trail": "67373a"
+ },
+ {
+  "id": "uruk_pike",
+  "kit": "orcPike",
+  "width": 74,
+  "height": 69,
+  "trail": "763126"
+ },
+ {
+  "id": "uruk_crossbow",
+  "kit": "cross",
+  "width": 64,
+  "height": 71,
+  "trail": "67373a"
+ },
+ {
+  "id": "uruk_scout",
+  "kit": "uruk",
+  "width": 56,
+  "height": 75,
+  "trail": "67373a"
+ },
+ {
+  "id": "uruk_berserker2",
+  "kit": "brute",
+  "width": 48,
+  "height": 75,
+  "trail": "67373a"
+ },
+ {
+  "id": "uruk_banner",
+  "kit": "standard",
+  "width": 54,
+  "height": 104,
+  "trail": "67373a"
+ },
+ {
+  "id": "warg",
+  "kit": "wolf",
+  "width": 96,
+  "height": 57,
+  "trail": "67373a"
+ },
+ {
+  "id": "uruk_sapper",
+  "kit": "uruk",
+  "width": 56,
+  "height": 75,
+  "trail": "67373a"
+ },
+ {
+  "id": "uruk_scout_archer",
+  "kit": "orcBow",
+  "width": 48,
+  "height": 67,
+  "trail": "67373a"
+ },
+ {
+  "id": "crebain_swarm",
+  "kit": "eagle",
+  "width": 102,
+  "height": 79,
+  "trail": "67373a"
+ },
+ {
+  "id": "lurtz",
+  "kit": "orcBow",
+  "width": 48,
+  "height": 67,
+  "trail": "67373a"
+ },
+ {
+  "id": "sharku",
+  "kit": "wargRider",
+  "width": 88,
+  "height": 83,
+  "trail": "67373a"
+ },
+ {
+  "id": "grima",
+  "kit": "ranger2",
+  "width": 58,
+  "height": 73,
+  "trail": "67373a"
+ },
+ {
+  "id": "uruk_captain",
+  "kit": "uruk",
+  "width": 56,
+  "height": 75,
+  "trail": "67373a"
+ },
+ {
+  "id": "warg_alpha",
+  "kit": "wolf",
+  "width": 96,
+  "height": 57,
+  "trail": "67373a"
+ },
+ {
+  "id": "ugluk",
+  "kit": "uruk",
+  "width": 56,
+  "height": 75,
+  "trail": "67373a"
+ },
+ {
+  "id": "mauhur",
+  "kit": "brute",
+  "width": 48,
+  "height": 75,
+  "trail": "67373a"
+ },
+ {
+  "id": "vrasku",
+  "kit": "cross",
+  "width": 64,
+  "height": 71,
+  "trail": "67373a"
+ },
+ {
+  "id": "warg_rider_spear",
+  "kit": "wargRider",
+  "width": 88,
+  "height": 83,
+  "trail": "67373a"
+ },
+ {
+  "id": "warg_rider_bow",
+  "kit": "wargRider",
+  "width": 88,
+  "height": 83,
+  "trail": "67373a"
+ },
+ {
+  "id": "warg_chieftain",
+  "kit": "wargRider",
+  "width": 88,
+  "height": 83,
+  "trail": "67373a"
+ },
+ {
+  "id": "wild_warg",
+  "kit": "wolf",
+  "width": 96,
+  "height": 57,
+  "trail": "67373a"
+ },
+ {
+  "id": "wild_warg_alpha",
+  "kit": "wolf",
+  "width": 96,
+  "height": 57,
+  "trail": "67373a"
+ },
+ {
+  "id": "ruffian",
+  "kit": "ranger2",
+  "width": 58,
+  "height": 73,
+  "trail": "67373a"
+ },
+ {
+  "id": "snaga",
+  "kit": "goblin",
+  "width": 40,
+  "height": 60,
+  "trail": "67373a"
+ },
+ {
+  "id": "targsh",
+  "kit": "orcPike",
+  "width": 74,
+  "height": 69,
+  "trail": "67373a"
+ },
+ {
+  "id": "isengard_troll",
+  "kit": "troll",
+  "width": 94,
+  "height": 95,
+  "trail": "67373a"
+ },
+ {
+  "id": "elf_swordsman",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "3a6ea0"
+ },
+ {
+  "id": "elrond",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "4e91ca"
+ },
+ {
+  "id": "elf_knight",
+  "kit": "knight",
+  "width": 92,
+  "height": 96,
+  "trail": "3a6ea0"
+ },
+ {
+  "id": "elladan",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "3a6ea0"
+ },
+ {
+  "id": "elrohir",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "3a6ea0"
+ },
+ {
+  "id": "arwen",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "686bbc"
+ },
+ {
+  "id": "lindir",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "3a6ea0"
+ },
+ {
+  "id": "erestor",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "3a6ea0"
+ },
+ {
+  "id": "elven_lancer",
+  "kit": "knight",
+  "width": 92,
+  "height": 96,
+  "trail": "3a6ea0"
+ },
+ {
+  "id": "elrond_mounted",
+  "kit": "steed",
+  "width": 90,
+  "height": 96,
+  "trail": "3a6ea0"
+ },
+ {
+  "id": "gildor",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "3a6ea0"
+ },
+ {
+  "id": "galadhrim_warrior",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "328686"
+ },
+ {
+  "id": "haldir",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "328686"
+ },
+ {
+  "id": "galadriel",
+  "kit": "lady",
+  "width": 78,
+  "height": 75,
+  "trail": "328686"
+ },
+ {
+  "id": "celeborn",
+  "kit": "spear",
+  "width": 74,
+  "height": 74,
+  "trail": "328686"
+ },
+ {
+  "id": "elf_seer",
+  "kit": "mage",
+  "width": 52,
+  "height": 80,
+  "trail": "328686"
+ },
+ {
+  "id": "rumil",
+  "kit": "captain",
+  "width": 66,
+  "height": 75,
+  "trail": "328686"
+ },
+ {
+  "id": "orophin",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "328686"
+ },
+ {
+  "id": "galadhrim_knight",
+  "kit": "knight",
+  "width": 92,
+  "height": 96,
+  "trail": "328686"
+ },
+ {
+  "id": "galadhrim_bow",
+  "kit": "longbow",
+  "width": 62,
+  "height": 75,
+  "trail": "328686"
+ },
+ {
+  "id": "galadhrim_elite_bow",
+  "kit": "forestBow",
+  "width": 82,
+  "height": 75,
+  "trail": "328686"
+ },
+ {
+  "id": "legolas",
+  "kit": "forestBow",
+  "width": 82,
+  "height": 75,
+  "trail": "237462"
+ },
+ {
+  "id": "fingolfin_mounted",
+  "kit": "steed",
+  "width": 90,
+  "height": 96,
+  "trail": "364f8c"
+ },
+ {
+  "id": "turgon",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "fingon",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "ecthelion",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "maedhros",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "finrod_felagund",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "celegorm",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "thingol",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "elf_swordshield",
+  "kit": "captain",
+  "width": 66,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "elf_spear",
+  "kit": "spear",
+  "width": 74,
+  "height": 74,
+  "trail": "364f8c"
+ },
+ {
+  "id": "elf_bow",
+  "kit": "forestBow",
+  "width": 82,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "elf_glaive",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "fingolfin",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "thranduil",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "feanor",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "992c32"
+ },
+ {
+  "id": "tauriel",
+  "kit": "gold",
+  "width": 76,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "gil_galad",
+  "kit": "spear",
+  "width": 74,
+  "height": 74,
+  "trail": "364f8c"
+ },
+ {
+  "id": "cirdan",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "mirkwood_sentinel",
+  "kit": "spear",
+  "width": 74,
+  "height": 74,
+  "trail": "364f8c"
+ },
+ {
+  "id": "noldor_warrior",
+  "kit": "captain",
+  "width": 66,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "silvan_archer",
+  "kit": "forestBow",
+  "width": 82,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "thranduil_mounted",
+  "kit": "steed",
+  "width": 90,
+  "height": 96,
+  "trail": "364f8c"
+ },
+ {
+  "id": "palace_guard",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "falathrim_archer",
+  "kit": "longbow",
+  "width": 62,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "nargothrond_ranger",
+  "kit": "longbow",
+  "width": 62,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "gondolin_guard",
+  "kit": "spear",
+  "width": 74,
+  "height": 74,
+  "trail": "364f8c"
+ },
+ {
+  "id": "mirkwood_captain",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "maglor",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "gwindor",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "celebrimbor",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "earendil",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "maeglin",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "eol",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "galdor",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "364f8c"
+ },
+ {
+  "id": "fingon_mounted",
+  "kit": "steed",
+  "width": 90,
+  "height": 96,
+  "trail": "364f8c"
+ },
+ {
+  "id": "ecthelion_mounted",
+  "kit": "steed",
+  "width": 90,
+  "height": 96,
+  "trail": "364f8c"
+ },
+ {
+  "id": "finrod_felagund_mounted",
+  "kit": "steed",
+  "width": 90,
+  "height": 96,
+  "trail": "364f8c"
+ },
+ {
+  "id": "maedhros_mounted",
+  "kit": "steed",
+  "width": 90,
+  "height": 96,
+  "trail": "364f8c"
+ },
+ {
+  "id": "celegorm_mounted",
+  "kit": "knight",
+  "width": 92,
+  "height": 96,
+  "trail": "364f8c"
+ },
+ {
+  "id": "turgon_mounted",
+  "kit": "steed",
+  "width": 90,
+  "height": 96,
+  "trail": "364f8c"
+ },
+ {
+  "id": "cirdan_mounted",
+  "kit": "steed",
+  "width": 90,
+  "height": 96,
+  "trail": "364f8c"
+ },
+ {
+  "id": "gil_galad_mounted",
+  "kit": "knight",
+  "width": 92,
+  "height": 96,
+  "trail": "364f8c"
+ },
+ {
+  "id": "feanor_mounted",
+  "kit": "steed",
+  "width": 90,
+  "height": 96,
+  "trail": "364f8c"
+ },
+ {
+  "id": "maeglin_mounted",
+  "kit": "steed",
+  "width": 90,
+  "height": 96,
+  "trail": "364f8c"
+ },
+ {
+  "id": "dwarf_guardian",
+  "kit": "dwarf",
+  "width": 66,
+  "height": 61,
+  "trail": "73312d"
+ },
+ {
+  "id": "gimli",
+  "kit": "dwarf",
+  "width": 66,
+  "height": 61,
+  "trail": "882338"
+ },
+ {
+  "id": "dwarf_axeshield",
+  "kit": "dwarf",
+  "width": 66,
+  "height": 61,
+  "trail": "73312d"
+ },
+ {
+  "id": "dwarf_2haxe",
+  "kit": "hill",
+  "width": 66,
+  "height": 62,
+  "trail": "73312d"
+ },
+ {
+  "id": "dwarf_ranger",
+  "kit": "woods",
+  "width": 60,
+  "height": 70,
+  "trail": "73312d"
+ },
+ {
+  "id": "khazad_guard",
+  "kit": "hill",
+  "width": 66,
+  "height": 62,
+  "trail": "73312d"
+ },
+ {
+  "id": "iron_guard",
+  "kit": "dwarf",
+  "width": 66,
+  "height": 61,
+  "trail": "73312d"
+ },
+ {
+  "id": "dwarf_banner",
+  "kit": "standard",
+  "width": 54,
+  "height": 104,
+  "trail": "73312d"
+ },
+ {
+  "id": "thorin",
+  "kit": "dwarf",
+  "width": 66,
+  "height": 61,
+  "trail": "73312d"
+ },
+ {
+  "id": "dain",
+  "kit": "dwarf",
+  "width": 66,
+  "height": 61,
+  "trail": "73312d"
+ },
+ {
+  "id": "fili",
+  "kit": "dwarf",
+  "width": 66,
+  "height": 61,
+  "trail": "73312d"
+ },
+ {
+  "id": "kili",
+  "kit": "woods",
+  "width": 60,
+  "height": 70,
+  "trail": "73312d"
+ },
+ {
+  "id": "balin",
+  "kit": "dwarf",
+  "width": 66,
+  "height": 61,
+  "trail": "73312d"
+ },
+ {
+  "id": "dwalin",
+  "kit": "dwarf",
+  "width": 66,
+  "height": 61,
+  "trail": "73312d"
+ },
+ {
+  "id": "gloin",
+  "kit": "dwarf",
+  "width": 66,
+  "height": 61,
+  "trail": "73312d"
+ },
+ {
+  "id": "oin",
+  "kit": "hill",
+  "width": 66,
+  "height": 62,
+  "trail": "73312d"
+ },
+ {
+  "id": "nori",
+  "kit": "dwarf",
+  "width": 66,
+  "height": 61,
+  "trail": "73312d"
+ },
+ {
+  "id": "ori",
+  "kit": "dwarf",
+  "width": 66,
+  "height": 61,
+  "trail": "73312d"
+ },
+ {
+  "id": "dori",
+  "kit": "dwarf",
+  "width": 66,
+  "height": 61,
+  "trail": "73312d"
+ },
+ {
+  "id": "bifur",
+  "kit": "dwarf",
+  "width": 66,
+  "height": 61,
+  "trail": "73312d"
+ },
+ {
+  "id": "bofur",
+  "kit": "hill",
+  "width": 66,
+  "height": 62,
+  "trail": "73312d"
+ },
+ {
+  "id": "bombur",
+  "kit": "hill",
+  "width": 66,
+  "height": 62,
+  "trail": "73312d"
+ },
+ {
+  "id": "goat_rider",
+  "kit": "goat",
+  "width": 76,
+  "height": 91,
+  "trail": "73312d"
+ },
+ {
+  "id": "dain_boar",
+  "kit": "boar",
+  "width": 98,
+  "height": 86,
+  "trail": "73312d"
+ },
+ {
+  "id": "durin_vi",
+  "kit": "dwarf",
+  "width": 66,
+  "height": 61,
+  "trail": "73312d"
+ },
+ {
+  "id": "vault_warden",
+  "kit": "dwarf",
+  "width": 66,
+  "height": 61,
+  "trail": "73312d"
+ },
+ {
+  "id": "mim",
+  "kit": "dwarf",
+  "width": 66,
+  "height": 61,
+  "trail": "73312d"
+ },
+ {
+  "id": "dwarf_shieldbearers",
+  "kit": "dwarf",
+  "width": 66,
+  "height": 61,
+  "trail": "73312d"
+ },
+ {
+  "id": "iron_hills_captain",
+  "kit": "hill",
+  "width": 66,
+  "height": 62,
+  "trail": "73312d"
+ },
+ {
+  "id": "azaghal",
+  "kit": "hill",
+  "width": 66,
+  "height": 62,
+  "trail": "73312d"
+ },
+ {
+  "id": "nain",
+  "kit": "hill",
+  "width": 66,
+  "height": 62,
+  "trail": "73312d"
+ },
+ {
+  "id": "thrain",
+  "kit": "hill",
+  "width": 66,
+  "height": 62,
+  "trail": "73312d"
+ },
+ {
+  "id": "thror",
+  "kit": "hill",
+  "width": 66,
+  "height": 62,
+  "trail": "73312d"
+ },
+ {
+  "id": "balrog",
+  "kit": "firelord",
+  "width": 100,
+  "height": 102,
+  "trail": "77562d"
+ },
+ {
+  "id": "orc_shaman",
+  "kit": "mage",
+  "width": 52,
+  "height": 80,
+  "trail": "77562d"
+ },
+ {
+  "id": "goblin_spear",
+  "kit": "orcPike",
+  "width": 74,
+  "height": 69,
+  "trail": "77562d"
+ },
+ {
+  "id": "goblin_shield",
+  "kit": "goblin",
+  "width": 40,
+  "height": 60,
+  "trail": "77562d"
+ },
+ {
+  "id": "goblin_bow",
+  "kit": "orcBow",
+  "width": 48,
+  "height": 67,
+  "trail": "77562d"
+ },
+ {
+  "id": "goblin_prowler",
+  "kit": "goblin",
+  "width": 40,
+  "height": 60,
+  "trail": "77562d"
+ },
+ {
+  "id": "goblin_king",
+  "kit": "giant",
+  "width": 80,
+  "height": 90,
+  "trail": "77562d"
+ },
+ {
+  "id": "goblin_shaman",
+  "kit": "mage",
+  "width": 52,
+  "height": 80,
+  "trail": "77562d"
+ },
+ {
+  "id": "watcher_in_the_water",
+  "kit": "water",
+  "width": 120,
+  "height": 76,
+  "trail": "77562d"
+ },
+ {
+  "id": "goblin_mercenary",
+  "kit": "goblin",
+  "width": 40,
+  "height": 60,
+  "trail": "77562d"
+ },
+ {
+  "id": "gollum",
+  "kit": "goblin",
+  "width": 40,
+  "height": 60,
+  "trail": "77562d"
+ },
+ {
+  "id": "cave_drake",
+  "kit": "dragon",
+  "width": 122,
+  "height": 93,
+  "trail": "77562d"
+ },
+ {
+  "id": "zagdush",
+  "kit": "goblin",
+  "width": 40,
+  "height": 60,
+  "trail": "77562d"
+ },
+ {
+  "id": "goblin_drummer",
+  "kit": "goblin",
+  "width": 40,
+  "height": 60,
+  "trail": "77562d"
+ },
+ {
+  "id": "durburz",
+  "kit": "goblin",
+  "width": 40,
+  "height": 60,
+  "trail": "77562d"
+ },
+ {
+  "id": "goblin_scribe",
+  "kit": "mage",
+  "width": 52,
+  "height": 80,
+  "trail": "77562d"
+ },
+ {
+  "id": "golfimbul",
+  "kit": "goblin",
+  "width": 40,
+  "height": 60,
+  "trail": "77562d"
+ },
+ {
+  "id": "haradrim_raider",
+  "kit": "lancer",
+  "width": 94,
+  "height": 106,
+  "trail": "b62233"
+ },
+ {
+  "id": "haradrim_spearman",
+  "kit": "sunSpear",
+  "width": 78,
+  "height": 73,
+  "trail": "ab2229"
+ },
+ {
+  "id": "haradrim_spear",
+  "kit": "sunSpear",
+  "width": 78,
+  "height": 73,
+  "trail": "b62233"
+ },
+ {
+  "id": "haradrim_bow",
+  "kit": "woods",
+  "width": 60,
+  "height": 70,
+  "trail": "b62233"
+ },
+ {
+  "id": "haradrim_priest",
+  "kit": "mage",
+  "width": 52,
+  "height": 80,
+  "trail": "b62233"
+ },
+ {
+  "id": "mumakil",
+  "kit": "mammoth",
+  "width": 114,
+  "height": 100,
+  "trail": "b62233"
+ },
+ {
+  "id": "harad_chieftain",
+  "kit": "south",
+  "width": 78,
+  "height": 72,
+  "trail": "b62233"
+ },
+ {
+  "id": "suladan",
+  "kit": "sunSpear",
+  "width": 78,
+  "height": 73,
+  "trail": "b62233"
+ },
+ {
+  "id": "corsair_umbra",
+  "kit": "south",
+  "width": 78,
+  "height": 72,
+  "trail": "b62233"
+ },
+ {
+  "id": "half_troll",
+  "kit": "giant",
+  "width": 80,
+  "height": 90,
+  "trail": "b62233"
+ },
+ {
+  "id": "mahud_chieftain",
+  "kit": "sunSpear",
+  "width": 78,
+  "height": 73,
+  "trail": "b62233"
+ },
+ {
+  "id": "knight_of_umbar",
+  "kit": "sunSpear",
+  "width": 78,
+  "height": 73,
+  "trail": "b62233"
+ },
+ {
+  "id": "hasharin",
+  "kit": "south",
+  "width": 78,
+  "height": 72,
+  "trail": "b62233"
+ },
+ {
+  "id": "golden_king",
+  "kit": "rider",
+  "width": 90,
+  "height": 96,
+  "trail": "b62233"
+ },
+ {
+  "id": "mahud_beastmaster",
+  "kit": "south",
+  "width": 78,
+  "height": 72,
+  "trail": "b62233"
+ },
+ {
+  "id": "watcher_karna",
+  "kit": "south",
+  "width": 78,
+  "height": 72,
+  "trail": "b62233"
+ },
+ {
+  "id": "mahud_camel_raider",
+  "kit": "camel",
+  "width": 108,
+  "height": 98,
+  "trail": "b62233"
+ },
+ {
+  "id": "abrakhan_guard",
+  "kit": "sunSpear",
+  "width": 78,
+  "height": 73,
+  "trail": "b62233"
+ },
+ {
+  "id": "serpent_guard",
+  "kit": "sunSpear",
+  "width": 78,
+  "height": 73,
+  "trail": "b62233"
+ },
+ {
+  "id": "mahud_blowpipe",
+  "kit": "woods",
+  "width": 60,
+  "height": 70,
+  "trail": "b62233"
+ },
+ {
+  "id": "far_harad_chieftain",
+  "kit": "sunSpear",
+  "width": 78,
+  "height": 73,
+  "trail": "b62233"
+ },
+ {
+  "id": "mahud_raider",
+  "kit": "sunSpear",
+  "width": 78,
+  "height": 73,
+  "trail": "b62233"
+ },
+ {
+  "id": "camel_rider",
+  "kit": "camel",
+  "width": 108,
+  "height": 98,
+  "trail": "b62233"
+ },
+ {
+  "id": "witchking_fellbeast",
+  "kit": "wyvern",
+  "width": 116,
+  "height": 83,
+  "trail": "544669"
+ },
+ {
+  "id": "witchking_foot",
+  "kit": "wraith",
+  "width": 62,
+  "height": 85,
+  "trail": "544669"
+ },
+ {
+  "id": "witchking_mounted",
+  "kit": "blackHorse",
+  "width": 92,
+  "height": 96,
+  "trail": "544669"
+ },
+ {
+  "id": "witchking_mounted_sheet",
+  "kit": "blackHorse",
+  "width": 92,
+  "height": 96,
+  "trail": "544669"
+ },
+ {
+  "id": "nazgul_sword",
+  "kit": "wraith",
+  "width": 62,
+  "height": 85,
+  "trail": "544669"
+ },
+ {
+  "id": "barrow_wight",
+  "kit": "wraith",
+  "width": 62,
+  "height": 85,
+  "trail": "544669"
+ },
+ {
+  "id": "nazgul_sword_2",
+  "kit": "wraith",
+  "width": 62,
+  "height": 85,
+  "trail": "544669"
+ },
+ {
+  "id": "nazgul_mace",
+  "kit": "wraith",
+  "width": 62,
+  "height": 85,
+  "trail": "544669"
+ },
+ {
+  "id": "nazgul_mounted",
+  "kit": "blackHorse",
+  "width": 92,
+  "height": 96,
+  "trail": "544669"
+ },
+ {
+  "id": "dwimmerlaik",
+  "kit": "wraith",
+  "width": 62,
+  "height": 85,
+  "trail": "544669"
+ },
+ {
+  "id": "khamul",
+  "kit": "wraith",
+  "width": 62,
+  "height": 85,
+  "trail": "544669"
+ },
+ {
+  "id": "hill_troll",
+  "kit": "giant",
+  "width": 80,
+  "height": 90,
+  "trail": "544669"
+ },
+ {
+  "id": "muzgur",
+  "kit": "mage",
+  "width": 52,
+  "height": 80,
+  "trail": "544669"
+ },
+ {
+  "id": "buhrdur",
+  "kit": "troll",
+  "width": 94,
+  "height": 95,
+  "trail": "544669"
+ },
+ {
+  "id": "stone_troll",
+  "kit": "giant",
+  "width": 80,
+  "height": 90,
+  "trail": "544669"
+ },
+ {
+  "id": "gulavhar",
+  "kit": "bat",
+  "width": 110,
+  "height": 57,
+  "trail": "544669"
+ },
+ {
+  "id": "dark_marshal",
+  "kit": "wraith",
+  "width": 62,
+  "height": 85,
+  "trail": "544669"
+ },
+ {
+  "id": "shadow_lord",
+  "kit": "wraith",
+  "width": 62,
+  "height": 85,
+  "trail": "544669"
+ },
+ {
+  "id": "betrayer",
+  "kit": "wraith",
+  "width": 62,
+  "height": 85,
+  "trail": "544669"
+ },
+ {
+  "id": "tainted",
+  "kit": "wraith",
+  "width": 62,
+  "height": 85,
+  "trail": "544669"
+ },
+ {
+  "id": "undying",
+  "kit": "wraith",
+  "width": 62,
+  "height": 85,
+  "trail": "544669"
+ },
+ {
+  "id": "nazgul_fellbeast",
+  "kit": "wyvern",
+  "width": 116,
+  "height": 83,
+  "trail": "544669"
+ },
+ {
+  "id": "fellbeast",
+  "kit": "wyvern",
+  "width": 116,
+  "height": 83,
+  "trail": "544669"
+ },
+ {
+  "id": "khamul_mounted",
+  "kit": "blackHorse",
+  "width": 92,
+  "height": 96,
+  "trail": "544669"
+ },
+ {
+  "id": "dark_marshal_mounted",
+  "kit": "blackHorse",
+  "width": 92,
+  "height": 96,
+  "trail": "544669"
+ },
+ {
+  "id": "dwimmerlaik_mounted",
+  "kit": "blackHorse",
+  "width": 92,
+  "height": 96,
+  "trail": "544669"
+ },
+ {
+  "id": "shadow_lord_mounted",
+  "kit": "blackHorse",
+  "width": 92,
+  "height": 96,
+  "trail": "544669"
+ },
+ {
+  "id": "tainted_mounted",
+  "kit": "blackHorse",
+  "width": 92,
+  "height": 96,
+  "trail": "544669"
+ },
+ {
+  "id": "undying_mounted",
+  "kit": "blackHorse",
+  "width": 92,
+  "height": 96,
+  "trail": "544669"
+ },
+ {
+  "id": "betrayer_mounted",
+  "kit": "blackHorse",
+  "width": 92,
+  "height": 96,
+  "trail": "544669"
+ },
+ {
+  "id": "morgoth",
+  "kit": "mace",
+  "width": 86,
+  "height": 82,
+  "trail": "432955"
+ },
+ {
+  "id": "melkor",
+  "kit": "mace",
+  "width": 86,
+  "height": 82,
+  "trail": "a33926"
+ },
+ {
+  "id": "ungoliant",
+  "kit": "spider",
+  "width": 92,
+  "height": 58,
+  "trail": "a33926"
+ },
+ {
+  "id": "glaurung",
+  "kit": "dragon",
+  "width": 122,
+  "height": 93,
+  "trail": "a33926"
+ },
+ {
+  "id": "carcharoth",
+  "kit": "wolf",
+  "width": 96,
+  "height": 57,
+  "trail": "a33926"
+ },
+ {
+  "id": "gothmog_balrog",
+  "kit": "firelord",
+  "width": 100,
+  "height": 102,
+  "trail": "a33926"
+ },
+ {
+  "id": "draugluin",
+  "kit": "wolf",
+  "width": 96,
+  "height": 57,
+  "trail": "a33926"
+ },
+ {
+  "id": "thuringwethil",
+  "kit": "bat",
+  "width": 110,
+  "height": 57,
+  "trail": "a33926"
+ },
+ {
+  "id": "boldog",
+  "kit": "orc",
+  "width": 40,
+  "height": 65,
+  "trail": "a33926"
+ },
+ {
+  "id": "ancalagon",
+  "kit": "dragon",
+  "width": 122,
+  "height": 93,
+  "trail": "a33926"
+ },
+ {
+  "id": "ranger_north",
+  "kit": "ranger",
+  "width": 80,
+  "height": 75,
+  "trail": "294a57"
+ },
+ {
+  "id": "elendil",
+  "kit": "prince",
+  "width": 80,
+  "height": 76,
+  "trail": "294a57"
+ },
+ {
+  "id": "halbarad",
+  "kit": "standard",
+  "width": 54,
+  "height": 104,
+  "trail": "294a57"
+ },
+ {
+  "id": "arvedui",
+  "kit": "prince",
+  "width": 80,
+  "height": 76,
+  "trail": "294a57"
+ },
+ {
+  "id": "malbeth",
+  "kit": "mage",
+  "width": 52,
+  "height": 80,
+  "trail": "294a57"
+ },
+ {
+  "id": "arnor_warrior",
+  "kit": "shield",
+  "width": 48,
+  "height": 70,
+  "trail": "294a57"
+ },
+ {
+  "id": "arathorn",
+  "kit": "ranger",
+  "width": 80,
+  "height": 75,
+  "trail": "294a57"
+ },
+ {
+  "id": "arnor_archer",
+  "kit": "woods",
+  "width": 60,
+  "height": 70,
+  "trail": "294a57"
+ },
+ {
+  "id": "elendil_mounted",
+  "kit": "rider",
+  "width": 90,
+  "height": 96,
+  "trail": "294a57"
+ },
+ {
+  "id": "arvedui_mounted",
+  "kit": "rider",
+  "width": 90,
+  "height": 96,
+  "trail": "294a57"
+ },
+ {
+  "id": "arathorn_mounted",
+  "kit": "scoutHorse",
+  "width": 100,
+  "height": 96,
+  "trail": "294a57"
+ },
+ {
+  "id": "halbarad_mounted",
+  "kit": "lancer",
+  "width": 94,
+  "height": 106,
+  "trail": "294a57"
+ },
+ {
+  "id": "arnor_knight",
+  "kit": "knight",
+  "width": 92,
+  "height": 96,
+  "trail": "294a57"
+ },
+ {
+  "id": "arnor_ranger",
+  "kit": "hood",
+  "width": 78,
+  "height": 73,
+  "trail": "294a57"
+ },
+ {
+  "id": "beorning",
+  "kit": "axe",
+  "width": 80,
+  "height": 76,
+  "trail": "b2916b"
+ },
+ {
+  "id": "beorn",
+  "kit": "axe",
+  "width": 80,
+  "height": 76,
+  "trail": "b2916b"
+ },
+ {
+  "id": "grimbeorn",
+  "kit": "axe",
+  "width": 80,
+  "height": 76,
+  "trail": "b2916b"
+ },
+ {
+  "id": "beorn_bear",
+  "kit": "bear",
+  "width": 120,
+  "height": 73,
+  "trail": "b2916b"
+ },
+ {
+  "id": "butterbur",
+  "kit": "shield",
+  "width": 48,
+  "height": 70,
+  "trail": "b2916b"
+ },
+ {
+  "id": "bill_ferny",
+  "kit": "ranger2",
+  "width": 58,
+  "height": 73,
+  "trail": "b2916b"
+ },
+ {
+  "id": "esgaroth_archer",
+  "kit": "woods",
+  "width": 60,
+  "height": 70,
+  "trail": "396697"
+ },
+ {
+  "id": "dale_warrior",
+  "kit": "shield",
+  "width": 48,
+  "height": 70,
+  "trail": "396697"
+ },
+ {
+  "id": "dale_guard",
+  "kit": "shield",
+  "width": 48,
+  "height": 70,
+  "trail": "396697"
+ },
+ {
+  "id": "dead_rider",
+  "kit": "blackHorse",
+  "width": 92,
+  "height": 96,
+  "trail": "439a82"
+ },
+ {
+  "id": "king_of_the_dead",
+  "kit": "wraith",
+  "width": 62,
+  "height": 85,
+  "trail": "439a82"
+ },
+ {
+  "id": "dead_soldier",
+  "kit": "spear",
+  "width": 74,
+  "height": 74,
+  "trail": "439a82"
+ },
+ {
+  "id": "dead_spearman",
+  "kit": "spear",
+  "width": 74,
+  "height": 74,
+  "trail": "439a82"
+ },
+ {
+  "id": "dol_amroth_swordshield",
+  "kit": "shield",
+  "width": 48,
+  "height": 70,
+  "trail": "b2916b"
+ },
+ {
+  "id": "dol_amroth_knight_foot",
+  "kit": "prince",
+  "width": 80,
+  "height": 76,
+  "trail": "b2916b"
+ },
+ {
+  "id": "mirkwood_spider",
+  "kit": "spider",
+  "width": 92,
+  "height": 58,
+  "trail": "523a69"
+ },
+ {
+  "id": "necromancer",
+  "kit": "wraith",
+  "width": 62,
+  "height": 85,
+  "trail": "523a69"
+ },
+ {
+  "id": "bat_swarm",
+  "kit": "bat",
+  "width": 110,
+  "height": 57,
+  "trail": "523a69"
+ },
+ {
+  "id": "forsaken",
+  "kit": "wraith",
+  "width": 62,
+  "height": 85,
+  "trail": "523a69"
+ },
+ {
+  "id": "castellan",
+  "kit": "uruk",
+  "width": 56,
+  "height": 75,
+  "trail": "523a69"
+ },
+ {
+  "id": "dungeon_keeper",
+  "kit": "mace",
+  "width": 86,
+  "height": 82,
+  "trail": "523a69"
+ },
+ {
+  "id": "spider_queen",
+  "kit": "spider",
+  "width": 92,
+  "height": 58,
+  "trail": "523a69"
+ },
+ {
+  "id": "ashrak",
+  "kit": "mace",
+  "width": 86,
+  "height": 82,
+  "trail": "523a69"
+ },
+ {
+  "id": "forsaken_mounted",
+  "kit": "blackHorse",
+  "width": 92,
+  "height": 96,
+  "trail": "523a69"
+ },
+ {
+  "id": "luthien",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "5d5293"
+ },
+ {
+  "id": "beleg",
+  "kit": "forestBow",
+  "width": 82,
+  "height": 75,
+  "trail": "337f84"
+ },
+ {
+  "id": "mablung_sindar",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "337f84"
+ },
+ {
+  "id": "doriath_warrior",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "337f84"
+ },
+ {
+  "id": "daeron",
+  "kit": "mage",
+  "width": 52,
+  "height": 80,
+  "trail": "337f84"
+ },
+ {
+  "id": "thingol_mounted",
+  "kit": "steed",
+  "width": 90,
+  "height": 96,
+  "trail": "337f84"
+ },
+ {
+  "id": "beleg_mounted",
+  "kit": "horseBow",
+  "width": 92,
+  "height": 96,
+  "trail": "337f84"
+ },
+ {
+  "id": "scatha",
+  "kit": "dragon",
+  "width": 122,
+  "height": 93,
+  "trail": "b2916b"
+ },
+ {
+  "id": "dunlending_warrior",
+  "kit": "ranger2",
+  "width": 58,
+  "height": 73,
+  "trail": "794832"
+ },
+ {
+  "id": "dunlending_huscarl",
+  "kit": "axe",
+  "width": 80,
+  "height": 76,
+  "trail": "794832"
+ },
+ {
+  "id": "thrydan",
+  "kit": "axe",
+  "width": 80,
+  "height": 76,
+  "trail": "794832"
+ },
+ {
+  "id": "gorulf",
+  "kit": "axe",
+  "width": 80,
+  "height": 76,
+  "trail": "794832"
+ },
+ {
+  "id": "dunlending_berserker",
+  "kit": "axe",
+  "width": 80,
+  "height": 76,
+  "trail": "794832"
+ },
+ {
+  "id": "dunlending_shaman",
+  "kit": "mage",
+  "width": 52,
+  "height": 80,
+  "trail": "794832"
+ },
+ {
+  "id": "dunlending_archer",
+  "kit": "woods",
+  "width": 60,
+  "height": 70,
+  "trail": "794832"
+ },
+ {
+  "id": "dunlending_horseman",
+  "kit": "rider",
+  "width": 90,
+  "height": 96,
+  "trail": "794832"
+ },
+ {
+  "id": "wulf",
+  "kit": "axe",
+  "width": 80,
+  "height": 76,
+  "trail": "794832"
+ },
+ {
+  "id": "thrydan_mounted",
+  "kit": "rider",
+  "width": 90,
+  "height": 96,
+  "trail": "794832"
+ },
+ {
+  "id": "great_eagle",
+  "kit": "eagle",
+  "width": 102,
+  "height": 79,
+  "trail": "b2916b"
+ },
+ {
+  "id": "gwaihir",
+  "kit": "eagle",
+  "width": 102,
+  "height": 79,
+  "trail": "b2916b"
+ },
+ {
+  "id": "landroval",
+  "kit": "eagle",
+  "width": 102,
+  "height": 79,
+  "trail": "b2916b"
+ },
+ {
+  "id": "meneldor",
+  "kit": "eagle",
+  "width": 102,
+  "height": 79,
+  "trail": "b2916b"
+ },
+ {
+  "id": "thorondor",
+  "kit": "eagle",
+  "width": 102,
+  "height": 79,
+  "trail": "b2916b"
+ },
+ {
+  "id": "easterling_phalanx",
+  "kit": "footpike",
+  "width": 72,
+  "height": 70,
+  "trail": "a12824"
+ },
+ {
+  "id": "easterling_swordshield",
+  "kit": "mace",
+  "width": 86,
+  "height": 82,
+  "trail": "a12824"
+ },
+ {
+  "id": "easterling_kataphrakt",
+  "kit": "lancer",
+  "width": 94,
+  "height": 106,
+  "trail": "a12824"
+ },
+ {
+  "id": "easterling_warlord",
+  "kit": "footpike",
+  "width": 72,
+  "height": 70,
+  "trail": "a12824"
+ },
+ {
+  "id": "amdur",
+  "kit": "mace",
+  "width": 86,
+  "height": 82,
+  "trail": "a12824"
+ },
+ {
+  "id": "easterling_priest",
+  "kit": "mace",
+  "width": 86,
+  "height": 82,
+  "trail": "a12824"
+ },
+ {
+  "id": "easterling_archer",
+  "kit": "woods",
+  "width": 60,
+  "height": 70,
+  "trail": "a12824"
+ },
+ {
+  "id": "variag_warrior",
+  "kit": "mace",
+  "width": 86,
+  "height": 82,
+  "trail": "a12824"
+ },
+ {
+  "id": "khandish_warrior",
+  "kit": "mace",
+  "width": 86,
+  "height": 82,
+  "trail": "a12824"
+ },
+ {
+  "id": "easterling_mounted_archer",
+  "kit": "horseBow",
+  "width": 92,
+  "height": 96,
+  "trail": "a12824"
+ },
+ {
+  "id": "ent",
+  "kit": "oak",
+  "width": 106,
+  "height": 95,
+  "trail": "b2916b"
+ },
+ {
+  "id": "quickbeam",
+  "kit": "oak",
+  "width": 106,
+  "height": 95,
+  "trail": "b2916b"
+ },
+ {
+  "id": "leaflock",
+  "kit": "oak",
+  "width": 106,
+  "height": 95,
+  "trail": "b2916b"
+ },
+ {
+  "id": "beechbone",
+  "kit": "oak",
+  "width": 106,
+  "height": 95,
+  "trail": "b2916b"
+ },
+ {
+  "id": "smaug",
+  "kit": "dragon",
+  "width": 122,
+  "height": 93,
+  "trail": "b2916b"
+ },
+ {
+  "id": "huorn",
+  "kit": "oak",
+  "width": 106,
+  "height": 95,
+  "trail": "b2916b"
+ },
+ {
+  "id": "gundabad_warg_rider",
+  "kit": "wargRider",
+  "width": 88,
+  "height": 83,
+  "trail": "673446"
+ },
+ {
+  "id": "bolg",
+  "kit": "mace",
+  "width": 86,
+  "height": 82,
+  "trail": "673446"
+ },
+ {
+  "id": "azog",
+  "kit": "mace",
+  "width": 86,
+  "height": 82,
+  "trail": "673446"
+ },
+ {
+  "id": "azog_warg_rider",
+  "kit": "wargRider",
+  "width": 88,
+  "height": 83,
+  "trail": "673446"
+ },
+ {
+  "id": "hunter_orc",
+  "kit": "orcBow",
+  "width": 48,
+  "height": 67,
+  "trail": "673446"
+ },
+ {
+  "id": "gundabad_orc",
+  "kit": "uruk",
+  "width": 56,
+  "height": 75,
+  "trail": "673446"
+ },
+ {
+  "id": "azog_foot",
+  "kit": "mace",
+  "width": 86,
+  "height": 82,
+  "trail": "673446"
+ },
+ {
+  "id": "stone_giant",
+  "kit": "giant",
+  "width": 80,
+  "height": 90,
+  "trail": "673446"
+ },
+ {
+  "id": "yazneg",
+  "kit": "orcPike",
+  "width": 74,
+  "height": 69,
+  "trail": "673446"
+ },
+ {
+  "id": "fimbul",
+  "kit": "orcPike",
+  "width": 74,
+  "height": 69,
+  "trail": "673446"
+ },
+ {
+  "id": "narzug",
+  "kit": "orcBow",
+  "width": 48,
+  "height": 67,
+  "trail": "673446"
+ },
+ {
+  "id": "bolg_mounted",
+  "kit": "wargRider",
+  "width": 88,
+  "height": 83,
+  "trail": "673446"
+ },
+ {
+  "id": "ironhills_warrior",
+  "kit": "hill",
+  "width": 66,
+  "height": 62,
+  "trail": "b2916b"
+ },
+ {
+  "id": "ironhills_spearshield",
+  "kit": "dwarf",
+  "width": 66,
+  "height": 61,
+  "trail": "b2916b"
+ },
+ {
+  "id": "ironhills_crossbow",
+  "kit": "cross",
+  "width": 64,
+  "height": 71,
+  "trail": "b2916b"
+ },
+ {
+  "id": "gandalf",
+  "kit": "grey",
+  "width": 82,
+  "height": 79,
+  "trail": "74778c"
+ },
+ {
+  "id": "radagast",
+  "kit": "grey",
+  "width": 82,
+  "height": 79,
+  "trail": "956335"
+ },
+ {
+  "id": "gandalf_mounted",
+  "kit": "whiteHorse",
+  "width": 98,
+  "height": 96,
+  "trail": "627495"
+ },
+ {
+  "id": "gandalf_white",
+  "kit": "mage",
+  "width": 52,
+  "height": 80,
+  "trail": "dadbcf"
+ },
+ {
+  "id": "gandalf_white_mounted",
+  "kit": "whiteHorse",
+  "width": 98,
+  "height": 96,
+  "trail": "627495"
+ },
+ {
+  "id": "melian",
+  "kit": "elf",
+  "width": 80,
+  "height": 75,
+  "trail": "627495"
+ },
+ {
+  "id": "pallando",
+  "kit": "grey",
+  "width": 82,
+  "height": 79,
+  "trail": "397e94"
+ },
+ {
+  "id": "alatar",
+  "kit": "grey",
+  "width": 82,
+  "height": 79,
+  "trail": "2957a6"
+ },
+ {
+  "id": "tuor",
+  "kit": "ranger",
+  "width": 80,
+  "height": 75,
+  "trail": "285576"
+ },
+ {
+  "id": "hurin_thalion",
+  "kit": "ranger",
+  "width": 80,
+  "height": 75,
+  "trail": "285576"
+ },
+ {
+  "id": "beren",
+  "kit": "ranger",
+  "width": 80,
+  "height": 75,
+  "trail": "285576"
+ },
+ {
+  "id": "turin",
+  "kit": "ranger2",
+  "width": 58,
+  "height": 73,
+  "trail": "285576"
+ },
+ {
+  "id": "bard",
+  "kit": "woods",
+  "width": 60,
+  "height": 70,
+  "trail": "285576"
+ },
+ {
+  "id": "ghan_buri_ghan",
+  "kit": "woods",
+  "width": 60,
+  "height": 70,
+  "trail": "285576"
+ },
+ {
+  "id": "edain_warrior",
+  "kit": "shield",
+  "width": 48,
+  "height": 70,
+  "trail": "285576"
+ },
+ {
+  "id": "huor",
+  "kit": "ranger",
+  "width": 80,
+  "height": 75,
+  "trail": "285576"
+ },
+ {
+  "id": "barahir",
+  "kit": "ranger",
+  "width": 80,
+  "height": 75,
+  "trail": "285576"
+ },
+ {
+  "id": "turin_mounted",
+  "kit": "scoutHorse",
+  "width": 100,
+  "height": 96,
+  "trail": "285576"
+ },
+ {
+  "id": "tuor_mounted",
+  "kit": "rider",
+  "width": 90,
+  "height": 96,
+  "trail": "285576"
+ },
+ {
+  "id": "hurin_thalion_mounted",
+  "kit": "rider",
+  "width": 90,
+  "height": 96,
+  "trail": "285576"
+ },
+ {
+  "id": "mirkwood_ranger",
+  "kit": "forestBow",
+  "width": 82,
+  "height": 75,
+  "trail": "446630"
+ },
+ {
+  "id": "numenorean_archer",
+  "kit": "woods",
+  "width": 60,
+  "height": 70,
+  "trail": "246791"
+ },
+ {
+  "id": "numenorean_knight",
+  "kit": "knight",
+  "width": 92,
+  "height": 96,
+  "trail": "246791"
+ },
+ {
+  "id": "elendur",
+  "kit": "ranger",
+  "width": 80,
+  "height": 75,
+  "trail": "246791"
+ },
+ {
+  "id": "arpharazon",
+  "kit": "prince",
+  "width": 80,
+  "height": 76,
+  "trail": "246791"
+ },
+ {
+  "id": "anarion",
+  "kit": "captain",
+  "width": 66,
+  "height": 75,
+  "trail": "246791"
+ },
+ {
+  "id": "anarion_mounted",
+  "kit": "rider",
+  "width": 90,
+  "height": 96,
+  "trail": "246791"
+ },
+ {
+  "id": "tom_bombadil",
+  "kit": "ranger",
+  "width": 80,
+  "height": 75,
+  "trail": "b2916b"
+ },
+ {
+  "id": "goldberry",
+  "kit": "lady",
+  "width": 78,
+  "height": 75,
+  "trail": "b2916b"
+ },
+ {
+  "id": "rhosgobel_rabbit",
+  "kit": "hare",
+  "width": 74,
+  "height": 72,
+  "trail": "b2916b"
+ },
+ {
+  "id": "dragon_knight",
+  "kit": "lancer",
+  "width": 94,
+  "height": 106,
+  "trail": "8c271c"
+ },
+ {
+  "id": "khandish_horseman",
+  "kit": "rider",
+  "width": 90,
+  "height": 96,
+  "trail": "8c271c"
+ },
+ {
+  "id": "khandish_chieftain",
+  "kit": "rider",
+  "width": 90,
+  "height": 96,
+  "trail": "8c271c"
+ },
+ {
+  "id": "khandish_chariot",
+  "kit": "cart",
+  "width": 112,
+  "height": 86,
+  "trail": "8c271c"
+ },
+ {
+  "id": "variag_horseman",
+  "kit": "lancer",
+  "width": 94,
+  "height": 106,
+  "trail": "8c271c"
+ },
+ {
+  "id": "frodo",
+  "kit": "small",
+  "width": 38,
+  "height": 51,
+  "trail": "67833e"
+ },
+ {
+  "id": "hobbit_shirriff",
+  "kit": "small",
+  "width": 38,
+  "height": 51,
+  "trail": "67833e"
+ },
+ {
+  "id": "hobbit_bounder",
+  "kit": "woods",
+  "width": 60,
+  "height": 70,
+  "trail": "67833e"
+ },
+ {
+  "id": "samwise",
+  "kit": "small",
+  "width": 38,
+  "height": 51,
+  "trail": "67833e"
+ },
+ {
+  "id": "merry",
+  "kit": "small",
+  "width": 38,
+  "height": 51,
+  "trail": "67833e"
+ },
+ {
+  "id": "pippin",
+  "kit": "small",
+  "width": 38,
+  "height": 51,
+  "trail": "67833e"
+ },
+ {
+  "id": "bilbo",
+  "kit": "small",
+  "width": 38,
+  "height": 51,
+  "trail": "67833e"
+ },
+ {
+  "id": "paladin_took",
+  "kit": "small",
+  "width": 38,
+  "height": 51,
+  "trail": "67833e"
+ },
+ {
+  "id": "farmer_maggot",
+  "kit": "small",
+  "width": 38,
+  "height": 51,
+  "trail": "67833e"
+ },
+ {
+  "id": "fredegar",
+  "kit": "small",
+  "width": 38,
+  "height": 51,
+  "trail": "67833e"
+ },
+ {
+  "id": "bandobras",
+  "kit": "small",
+  "width": 38,
+  "height": 51,
+  "trail": "67833e"
+ },
+ {
+  "id": "hobbit_militia",
+  "kit": "small",
+  "width": 38,
+  "height": 51,
+  "trail": "67833e"
+ },
+ {
+  "id": "lobelia",
+  "kit": "small",
+  "width": 38,
+  "height": 51,
+  "trail": "67833e"
+ },
+ {
+  "id": "will_whitfoot",
+  "kit": "small",
+  "width": 38,
+  "height": 51,
+  "trail": "67833e"
+ },
+ {
+  "id": "dalamyr",
+  "kit": "south",
+  "width": 78,
+  "height": 72,
+  "trail": "2e6b6a"
+ },
+ {
+  "id": "corsair_bosun",
+  "kit": "south",
+  "width": 78,
+  "height": 72,
+  "trail": "2e6b6a"
+ },
+ {
+  "id": "corsair_crossbowman",
+  "kit": "cross",
+  "width": 64,
+  "height": 71,
+  "trail": "2e6b6a"
+ },
+ {
+  "id": "sangarunya",
+  "kit": "south",
+  "width": 78,
+  "height": 72,
+  "trail": "2e6b6a"
+ },
+ {
+  "id": "corsair_captain",
+  "kit": "south",
+  "width": 78,
+  "height": 72,
+  "trail": "2e6b6a"
+ },
+ {
+  "id": "huan",
+  "kit": "wolf",
+  "width": 96,
+  "height": 57,
+  "trail": "d59e45"
+ }
+]

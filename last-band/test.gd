@@ -14,16 +14,56 @@ func verify():
 	seed(126)
 	assert(game.roster.size()==510 and game.units.size()==11)
 	assert(game.cells.size()==187)
-	assert(game.STRIP.size.x==game.SHOWCASE.size()*game.SLOT)
+	assert(game.SHOWCASE.size()==game.roster.size())
 	assert(game.HEIGHTS.size()==game.SHOWCASE.size() and game.TRAIL.size()==game.SHOWCASE.size())
-	assert(game.BAND.get_size()==game.FRAME*Vector2(8,game.SHOWCASE.size()))
-	assert(game.PORTRAITS.get_height()==game.PORTRAITS.get_width()*game.SHOWCASE.size())
-	for j in game.SHOWCASE.size():
-		game.stage_input(Vector2(game.STRIP.position.x+(j+0.5)*game.SLOT,602))
-		assert(game.showcase_index==j)
-		assert(game.roster.has(game.SHOWCASE[j]))
-		game._process(.8)
-		assert(game.elapsed==0 and game.index==0 and game.ap==6)
+	assert(game.BAND.get_size()==game.FRAME*Vector2(8,game.ORIGINAL.size()))
+	assert(game.PORTRAITS.get_height()==game.PORTRAITS.get_width()*game.ORIGINAL.size())
+	# All orientations use the same board under an independent fixed HUD.
+	for size in [Vector2(1280,720),Vector2(1280,2770),Vector2(1560,720)]:
+		var view = game.field
+		view.orient(size)
+		assert((view.layout*view.CENTER).is_equal_approx(size/2.0))
+		var aim = game.pos(Vector2i(5,6))
+		view.adjust(2.0,aim)
+		assert(view.board_point(aim).is_equal_approx(aim))
+		view.adjust(1.0,aim,Vector2(80,20))
+		var pointer = view.layout*(view.camera*aim)
+		assert(game.cell_at(view.board_point(view.layout.affine_inverse()*pointer))==Vector2i(5,6))
+		view.reset()
+		assert(view.camera==Transform2D.IDENTITY)
+	game.update_view()
+	print("PASS rotated landscape, zoom pivot and inverse coordinates")
+	var found = {}
+	game.open_stage(7,false,true)
+	game.stage_input(game.GROUP_TITLE.get_center())
+	assert(game.directory)
+	game.stage_input(game.group_rect(3).get_center())
+	assert(not game.directory and game.group=="mordor")
+	game.open_stage(7,false)
+	for faction in game.companies.factions:
+		assert(game.group==faction)
+		var ids = game.companies.groups[faction]
+		for page in ceili(ids.size()/float(game.PER_PAGE)):
+			assert(game.section==page)
+			var slots = game.gallery_slots()
+			for j in slots.size():
+				var art = slots[j]
+				game.stage_input(game.slot_box(j).get_center())
+				assert(game.showcase_index==art)
+				var id = game.SHOWCASE[art]
+				found[id] = true
+				assert(game.roster.has(id))
+				if art>=game.ORIGINAL.size():
+					assert(game.companies.kit(art) in game.companies.SETS)
+				assert(game.companies.width(art)>0)
+				var tex = game.sheet(art)
+				assert(tex and Rect2(Vector2.ZERO,tex.get_size()).encloses(game.region(art,7)))
+				game._process(.8)
+				assert(game.elapsed==0 and game.index==0 and game.ap==6)
+			game.stage_input(game.NEXT.get_center())
+		game.stage_input(game.NEXT_GROUP.get_center())
+	assert(found.size()==510 and game.companies.cache.size()<=game.companies.MAX_RESIDENT)
+	print("PASS gallery, 510 field sprites and bounded page cache")
 	game.stage_input(Vector2(1120,64))
 	assert(game.showcase_index==-1)
 	assert(game.current.name==game.roster.glorfindel_foot.name)
@@ -215,7 +255,7 @@ func verify_factions(g):
 			assert(g.outcome!="" and g.cycle<100)
 			count+=1
 	assert(charge and magic and count==12)
-	for stage in r.data.stages.normal.slice(0,10):
+	for stage in r.data.stages.normal:
 		assert(stage.ids.all(func(id):return id in g.SHOWCASE))
 	assert(is_equal_approx(g.hud.wound_odds(1,1,1.0,1),.5))
 	assert(is_equal_approx(g.hud.wound_odds(2,2,1.0,2),.25))
@@ -228,4 +268,4 @@ func verify_factions(g):
 		assert(g.pose_idx==(i+1)%8)
 	g.stage_input(Vector2(1110,68))
 	assert(g.showcase_index<0 and r.screen=="camp")
-	print("PASS all 12 faction matchups, charge, magic, Fate, opening 10 enemy art sets")
+	print("PASS all 12 faction matchups, charge, magic, Fate, all 70 enemy art sets")

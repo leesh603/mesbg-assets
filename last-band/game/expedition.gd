@@ -24,10 +24,10 @@ const PROPS = {
 	"escort":preload("res://expedition/terr_cart.webp")
 }
 const FACTIONS = [
-	{name="곤도르",support="boromir",map="black_gate",army=["imrahil","warrior_minas_tirith","gondor_archer","warrior_minas_tirith","gondor_archer","warrior_minas_tirith"]},
-	{name="로한",support="eomer",map="helms_deep",army=["theoden_foot","rohan_rider","rohan_swordshield","rohan_swordshield","rohan_rider","rohan_rider"]},
-	{name="모르도르",support="gothmog",map="minas_morgul",army=["witchking_foot_mace","orc_sword","orc_archer","warg_rider","orc_sword","orc_captain"]},
-	{name="아이센가드",support="lurtz",map="orthanc",army=["saruman","uruk_berserker","uruk_swordshield","uruk_berserker","uruk_swordshield","uruk_swordshield"]}
+	{name="곤도르",support="boromir",map="black_gate",army=["imrahil","warrior_minas_tirith","gondor_archer","mt_spear","ithilien_ranger","gondor_knight"]},
+	{name="로한",support="eomer",map="helms_deep",army=["theoden","rohan_rider","rohan_swordshield","rohan_archer","rohan_spear","rohan_redshield"]},
+	{name="모르도르",support="gothmog",map="minas_morgul",army=["witchking_foot_mace","orc_sword","orc_archer","warg_rider","morannon_orc","orc_captain"]},
+	{name="아이센가드",support="lurtz",map="orthanc",army=["saruman","uruk_berserker","uruk_swordshield","uruk_crossbow","uruk_pike","warg"]}
 ]
 var faction = -1
 var opponent = 2

@@ -4,15 +4,20 @@ Open `game/project.godot` with Godot 4.6.2. The existing root browser game and t
 
 ## Play
 
-* 야영지 opens the saved expedition. Choose 지휘관 변경 before the first victory. 병력 영입 and the member cards manage the field squad and reserves. 구판 포함 reveals additional units with legacy art.
+* 야영지 opens the saved expedition. Choose 지휘관 변경 before the first victory. 병력 영입 and the member cards manage the field squad and reserves. Filter recruits by faction with the arrows.
 * 출전 배치 lets you select a friendly unit and then a blue hex. 전투 시작 confirms the formation. Select a destination or enemy, then confirm by tapping again or using the action bar. The upper-left objective pauses combat. Victory saves the next encounter. Leaving mid-battle returns to the last camp.
-* 즉시 전투 opens a separate four-faction match. 도트 도감 compares the registered poses and steps through the eight source drawings for each character.
+* 즉시 전투 opens a separate four-faction match. 도트 도감 compares the registered poses and steps through eight poses. Tap the faction title to jump to a company, or 원화 to inspect the original 19. The comparison uses the original foot or mounted Glorfindel as the scale reference.
+* In deployment and battle use pinch, wheel or the side controls to zoom from 80% to 300%. Drag to pan when enlarged. Tap the percentage to reset. In portrait the game rotates the field and remaps touch coordinates. Browser fullscreen and orientation lock depend on platform support and may require a gesture.
 
 ## Data and art
 
-Run `node last-band/import.cjs` in the repository root. The importer uses the original unit definitions, additional tables, prices, troop careers, growth, relics, stage generator and base reward formula. The map and atlas packer uses Node with `sharp`. The compiled Godot assets are checked in. Run `node last-band/draw-sprites.cjs` with `pngjs` after changing the hand-registered poses in `company-poses.cjs`. The sprite art order must match SHOWCASE in battle.gd. The images in art are source sheets. Only the indexed rectangles are exported. Edited rider and berserker sheets supersede the corresponding earlier drawings on the paired sheets.
+Run `node last-band/import.cjs` in the repository root. The importer uses the original unit definitions, additional tables, prices, troop careers, growth, relics, stage generator and base reward formula. The map and atlas packer uses Node with `sharp`. The compiled Godot assets are checked in. Run `node last-band/draw-sprites.cjs` with `pngjs` after changing the hand-registered poses in `company-poses.cjs`. The sprite art order must match ORIGINAL in battle.gd. The images in art are source sheets. Only the indexed rectangles are exported. Edited rider and berserker sheets supersede the corresponding earlier drawings on the paired sheets.
 
-The 510 enabled profiles include 296 good and 214 evil entries. 19 have bespoke battle sprites. All four faction presets and the first ten standard encounters use these sprites. Further enemies and opt-in classic recruits can use the legacy thumbnail atlas. The 18 maps are backgrounds. Obstacles, bosses, missions, healing between encounters and the limited selection of eight relics use simplified tactical rules. The full browser inventory, story events, network modes, old saves and account state have not been ported.
+The 510 enabled profiles include 296 good and 214 evil entries. All 38 factions use the new field sprites. There are 68 shared pose sets including the original 19. The other 491 profiles use unit and faction palettes based on the earlier artwork. Characters sharing a set also share silhouettes and weapon poses. Some special gear is represented by the closest class.
+
+The build runs `node last-band/pack-field.cjs` (sharp and pngjs) to assemble 62 pages from the indexed source sheets in art/field and original poses. Edit field-poses.cjs for pose registration and field-kits.cjs for assignments. Keep the original Glorfindel rows intact and compare new poses beside them before release.
+
+The 18 maps are backgrounds. Obstacles, bosses, missions, healing between encounters and the limited selection of eight relics use simplified tactical rules. The full browser inventory, story events, network modes, old saves and account state have not been ported.
 
 ## Verification
 

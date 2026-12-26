@@ -66,7 +66,7 @@ static func shock(g,floor_point,t):
 static func impact(g,point,victim):
 	var age = g.elapsed
 	var res = g.result
-	var hard = not res.counter and (g.current.art in [12,13] or g.current.charge)
+	var hard = not res.counter and (g.heavy(g.current.art) or g.current.charge)
 	var color = g.fx_color(g.current.art)
 	if res.missed:
 		return

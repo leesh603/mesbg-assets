@@ -8,7 +8,7 @@ const ORIGIN = Vector2(95,163)
 const FRAME = Vector2(160,120)
 const FOOT = Vector2(80,114)
 const PORTRAITS = preload("res://portraits.png")
-const HEIGHTS = [75,85,70,70,65,67,87,75,96,60,75,83,95,90,80,96,84,70,75]
+var HEIGHTS = [75,85,70,70,65,67,87,75,96,60,75,83,95,90,80,96,84,70,75]
 const WALK = [1,7]
 const SWING = [0,4,5,5,5,5,2,2,2,6,6,6,6,4,0,0]
 const SHOOT = [5,5,2,2,6,6,6,6,6,6,6,4,4,0,0,0]
@@ -24,12 +24,14 @@ const RULES = preload("res://rules.gd")
 const STRIKES = preload("res://strikes.gd")
 const ZERO = Vector2i(-99,-99)
 # IDs in sprite and portrait atlas order, independent of deployment.
-const SHOWCASE = [
+const ORIGINAL = [
 	"imrahil","witchking_foot_mace","warrior_minas_tirith","gondor_archer",
 	"orc_sword","orc_archer","orc_captain","glorfindel_foot","glorfindel_mounted",
 	"moria_goblin","uruk_berserker","warg_rider","war_troll",
 	"cave_troll","saruman","rohan_rider","theoden_foot","rohan_swordshield","uruk_swordshield"
 ]
+var SHOWCASE = []
+var companies = preload("res://companies.gd").new()
 const MOUNTED = 8
 const COMMANDERS = [7,MOUNTED,0]
 const DEPLOY = Rect2(56,32,220,64)
@@ -85,6 +87,7 @@ var field = preload("res://field_view.gd").new()
 var hud = preload("res://hud.gd").new()
 
 func _ready():
+	companies.register(self)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	for i in 5:
 		var voice = AudioStreamPlayer.new()
@@ -524,7 +527,7 @@ func paint_board():
 # roll remains in _process so a skipped render frame never skips a hit.
 const CONTACT = 0.39
 const FALL = 0.95
-const TRAIL = [Color("b2c9e5"), Color("f89343"), Color("cfd3d9"), Color("cfbc9e"),
+var TRAIL = [Color("b2c9e5"), Color("f89343"), Color("cfd3d9"), Color("cfbc9e"),
 	Color("cf9f78"), Color("d0ab79"), Color("d38261"), Color("f4d895"), Color("ffe3a0"),
 	Color("d39152"),Color("fe6842"),Color("cea772"),Color("ffbd81"),
 	Color("d6c8ab"),Color("8ae5ff"),Color("87dca7"),Color("efc76f"),Color("95d1a6"),Color("e38b69")]
@@ -603,16 +606,29 @@ func swing_fx(src,dst,t,art,ranged):
 	u.caster = art==14
 	STRIKES.swing(self,src,dst,t,STRIKES.style(u),STRIKES.heavy(u))
 
+func sheet(art):
+	return BAND if art<ORIGINAL.size() else companies.page(art)
+
+func region(art,frame):
+	return Rect2(Vector2(frame,companies.local_row(art))*FRAME,FRAME)
+
+func mounted(art):
+	return art in [MOUNTED,11,15] or companies.kit(art) in companies.RIDERS
+
+func heavy(art):
+	return art in [12,13] or companies.kit(art) in companies.HEAVY
+
 func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self):
 	on.draw_set_transform(center.round(),turn,Vector2(face,1)*zoom)
-	var cell = Vector2(frame,art)*FRAME
+	var cell = region(art,frame).position
+	var atlas = sheet(art)
 	if breath:
 		# Shoulders sink one pixel. The painted frame itself is untouched.
 		var waist = FOOT.y-floorf(HEIGHTS[art]*.46)
-		on.draw_texture_rect_region(BAND,Rect2(-FOOT+Vector2(0,waist),Vector2(FRAME.x,FRAME.y-waist)),Rect2(cell+Vector2(0,waist),Vector2(FRAME.x,FRAME.y-waist)),tint)
-		on.draw_texture_rect_region(BAND,Rect2(-FOOT+Vector2(0,breath),Vector2(FRAME.x,waist)),Rect2(cell,Vector2(FRAME.x,waist)),tint)
+		on.draw_texture_rect_region(atlas,Rect2(-FOOT+Vector2(0,waist),Vector2(FRAME.x,FRAME.y-waist)),Rect2(cell+Vector2(0,waist),Vector2(FRAME.x,FRAME.y-waist)),tint)
+		on.draw_texture_rect_region(atlas,Rect2(-FOOT+Vector2(0,breath),Vector2(FRAME.x,waist)),Rect2(cell,Vector2(FRAME.x,waist)),tint)
 	else:
-		on.draw_texture_rect_region(BAND,Rect2(-FOOT,FRAME),Rect2(cell,FRAME),tint)
+		on.draw_texture_rect_region(atlas,Rect2(-FOOT,FRAME),Rect2(cell,FRAME),tint)
 	on.draw_set_transform(Vector2.ZERO)
 
 func body(on,u,frame,at,face,tint,turn=0.0,breath=0):
@@ -627,9 +643,9 @@ func body(on,u,frame,at,face,tint,turn=0.0,breath=0):
 # Hold the anticipation on a heavy weapon. Contact still lands on the
 # same simulation tick for every weapon, independent of playback speed.
 func attack_frame(art,t,ranged):
-	if art in [12,13]:
+	if heavy(art):
 		return 5 if t<.31 else (2 if t<.47 else (6 if t<.74 else 0))
-	if art in [11,15]:
+	if art in [11,15] or companies.kit(art) in companies.RIDERS or companies.kit(art) in companies.POLES:
 		return 5 if t<.23 else (2 if t<.50 else (6 if t<.64 else 0))
 	if art==14:
 		return 5 if t<.17 else (2 if t<.55 else (6 if t<.68 else 0))
@@ -666,13 +682,16 @@ func actor(u):
 		shadow = a.lerp(b,fmod(step,1))
 		face = 1 if b.x>a.x else -1
 		center = shadow-Vector2(0,(4 if u.charge else 2)*abs(sin(step*PI)))
-		FX.walk(self,shadow,face,step,u.mm>=40)
+		if companies.kit(u.art) in companies.FLYERS:
+			center.y -= 64*sin(PI*step/(path.size()-1))
+		else:
+			FX.walk(self,shadow,face,step,u.mm>=40)
 		if u.charge:
 			for j in 5:
 				var y = -14-j*13
 				var x = -face*(44+(j*29)%23+fmod(clock*240+j*37,26))
 				pixel_streak(center+Vector2(x,y),center+Vector2(x-face*(18+j%3*7),y),Color(PALE,.34),1)
-		frame = WALK[int(step*2)%2] if u.art not in [12,13] else WALK[int(step*1.5)%2]
+		frame = WALK[int(step*2)%2] if not heavy(u.art) else WALK[int(step*1.5)%2]
 		if u.token:
 			turn = .05*sin(step*PI*2)
 	elif u==current and phase in ["strike","hit"]:
@@ -837,7 +856,7 @@ func tap(p):
 	var picked = occupant(nearest)
 	if not picked and nearest!=focus and (nearest==ZERO or pos(nearest).distance_to(p)>13):
 		for u in units:
-			var extent = Vector2(32,height(u)) if u.art==MOUNTED or u.token else Vector2(18,60)
+			var extent = Vector2(32,height(u)) if mounted(u.art) or height(u)>80 or u.token else Vector2(18,60)
 			if u.hp>0 and Rect2(pos(u.cell)-extent,Vector2(extent.x*2,extent.y+2)).has_point(p):
 				picked = u
 	if picked:
@@ -861,8 +880,53 @@ func cell_at(point):
 	return ZERO
 
 # The inspection stage uses the same atlas, attack timeline and effects as combat.
-const STRIP = Rect2(32,548,1216,140)
-const SLOT = 64
+const STRIP = Rect2(160,552,960,142)
+const SLOT = 80
+const PER_PAGE = 12
+const PREVIOUS = Rect2(30,573,82,88)
+const NEXT = Rect2(1168,573,82,88)
+const BACK_GROUP = Rect2(58,32,64,64)
+const NEXT_GROUP = Rect2(304,32,64,64)
+var group = "original"
+var section = 0
+var directory = false
+const GROUP_TITLE = Rect2(126,32,174,64)
+const CLOSE = Rect2(1070,32,153,64)
+
+func group_rect(i):
+	return Rect2(42+(i%6)*200,114+int(i/6)*81,193,74)
+
+func draw_directory():
+	draw_rect(Rect2(hud.L,hud.T,hud.R-hud.L,hud.B-hud.T),Color("0e131beb"))
+	label("도트 도감   ·   %d명"%SHOWCASE.size(),0,74,31,GOLD,1280)
+	panel(CLOSE)
+	label("닫기",1070,74,24,GOLD,153)
+	for i in companies.factions.size():
+		var name = companies.factions[i]
+		var box = group_rect(i)
+		var selected = name==group
+		panel(box,GOLD if selected else Color("64583f"),Color("352a1e") if selected else INK)
+		var color = GOLD if name=="original" else (RED if roster[SHOWCASE[companies.groups[name][0]]].side=="evil" else BLUE)
+		label(companies.FACTIONS[name],box.position.x,box.position.y+32,21,PALE,box.size.x)
+		label("%d명"%companies.groups[name].size(),box.position.x,box.position.y+58,18,color,box.size.x)
+
+
+func group_page(n):
+	var ids = companies.groups[group]
+	section = posmod(n,ceili(ids.size()/float(PER_PAGE)))
+	showcase_index = ids[section*PER_PAGE]
+
+func switch_group(direction):
+	var i = companies.factions.find(group)
+	group = companies.factions[posmod(i+direction,companies.factions.size())]
+	group_page(0)
+
+func gallery_slots():
+	return companies.groups[group].slice(section*PER_PAGE,(section+1)*PER_PAGE)
+
+func slot_box(i):
+	return Rect2(STRIP.position.x+i*SLOT,STRIP.position.y,SLOT,STRIP.size.y)
+
 const LEADERS = Rect2(208,548,864,156)
 const LEADER_SLOT = 288
 var picking_commander = false
@@ -877,7 +941,10 @@ const TOOLS = Rect2(895,460,328,64)
 const PAIR = Rect2(58,460,234,64)
 
 func open_stage(art,picking,home=false):
+	directory = false
 	gallery_home = home
+	group = "original" if art<ORIGINAL.size() else roster[SHOWCASE[art]].faction
+	section = int(companies.groups[group].find(art)/float(PER_PAGE))
 	pose_idx = -1
 	compare = false
 	picking_commander = picking
@@ -885,7 +952,16 @@ func open_stage(art,picking,home=false):
 	showcase_start = clock
 
 func stage_input(p):
-	if Rect2(1070,32,153,64).has_point(p):
+	if directory:
+		if CLOSE.has_point(p):
+			directory = false
+		for i in companies.factions.size():
+			if group_rect(i).has_point(p):
+				group = companies.factions[i]
+				group_page(0)
+				directory = false
+				break
+	elif CLOSE.has_point(p):
 		showcase_index = -1
 		if gallery_home:
 			gallery_home = false
@@ -900,31 +976,58 @@ func stage_input(p):
 		compare = not compare
 		if compare and pose_idx<0:
 			pose_idx = 0
-	elif DEPLOY.has_point(p):
+	elif can_deploy() and showcase_index in COMMANDERS and DEPLOY.has_point(p):
 		deploy(showcase_index)
 	elif picking_commander:
 		if LEADERS.has_point(p):
 			showcase_index = COMMANDERS[int((p.x-LEADERS.position.x)/LEADER_SLOT)]
-	elif STRIP.has_point(p):
-		showcase_index = int((p.x-STRIP.position.x)/SLOT)
+	elif PREVIOUS.has_point(p):
+		group_page(section-1)
+	elif NEXT.has_point(p):
+		group_page(section+1)
+	elif GROUP_TITLE.has_point(p):
+		directory = true
+	elif BACK_GROUP.has_point(p):
+		switch_group(-1)
+	elif NEXT_GROUP.has_point(p):
+		switch_group(1)
+	else:
+		var slots = gallery_slots()
+		for i in slots.size():
+			if slot_box(i).has_point(p):
+				showcase_index = slots[i]
+				break
 	showcase_start = clock
 
 func draw_stage():
 	var art = showcase_index
 	var unit = roster[SHOWCASE[art]]
-	var bow = art in [3,5,14]
-	var zoom = 3 if HEIGHTS[art]>84 else 4
+	var bow = art in [3,5,14] or unit.weapon in ["bow","crossbow","blowpipe"]
+	var zoom = 3 if HEIGHTS[art]>84 or companies.width(art)>115 else 4
 	var loop = fmod(clock-showcase_start,4.4)
 	var screen = Rect2(hud.L,hud.T,hud.R-hud.L,hud.B-hud.T)
 	draw_texture_rect_region(MAPS[arena],screen,Rect2(264,200,960,960*screen.size.y/screen.size.x),Color(.57,.63,.76))
 	draw_rect(screen,Color("0b101a55"))
 	draw_rect(Rect2(hud.L,538,screen.size.x,hud.B-538),Color("0b101aee"))
 	draw_line(Vector2(hud.L,538),Vector2(hud.R,538),Color("806541"),2)
-	label(unit.name,0,77,35,PALE,1280)
+	if directory:
+		draw_directory()
+		return
+	var name_size = hud.fit(unit.name,505,33)
+	label(unit.name,0,77,name_size,PALE,1280)
 	if can_deploy() and art in COMMANDERS:
 		panel(DEPLOY,GOLD)
 		label("출전 중" if art==commander else "지휘관으로 출전",56,74,22,GOLD,220)
-	panel(Rect2(1070,32,153,64))
+	elif not picking_commander:
+		panel(GROUP_TITLE)
+		panel(BACK_GROUP)
+		panel(NEXT_GROUP)
+		label("<",58,74,26,GOLD,64)
+		label(">",304,74,26,GOLD,64)
+		label(companies.FACTIONS[group],122,72,22,GOLD,182)
+	if art>=ORIGINAL.size():
+		label(companies.SETS[companies.kit(art)],881,73,19,BLUE,182)
+	panel(CLOSE)
 	label("닫기",1070,74,24,GOLD,153)
 	var t = loop-1.75
 	var v = Vector2(605,455)
@@ -932,10 +1035,10 @@ func draw_stage():
 	var state = "대기"
 	if loop>=.64 and loop<1.75:
 		state = "이동"
-		var stride = (loop-.64)*4.5
+		var stride = (loop-.64)*(3.6 if heavy(art) else 4.5)
 		frame = WALK[int(stride*2)%2]
-		v.y -= 7*abs(sin(PI*stride))
-		v.x += 32*stride
+		v.y -= 45*sin(PI*(loop-.64)/1.11) if companies.kit(art) in companies.FLYERS else 5*abs(sin(PI*stride))
+		v.x += 160*(loop-.64)/1.11
 	elif t>=0 and t<.80:
 		state = "마법" if art==14 else ("사격" if bow else "공격")
 		frame = attack_frame(art,t,bow)
@@ -957,7 +1060,7 @@ func draw_stage():
 		state = "%s   %d/8"%[CAPTIONS[pose_idx],pose_idx+1]
 		v = Vector2(640,455)
 	if compare:
-		var ref = MOUNTED if art in [MOUNTED,11,15] else 7
+		var ref = MOUNTED if mounted(art) or companies.kit(art)=="wyvern" else 7
 		if art==ref:
 			ref = 15 if art==MOUNTED else 10
 		zoom = 3
@@ -968,7 +1071,7 @@ func draw_stage():
 		draw_set_transform(Vector2.ZERO)
 		pose(ref,frame,ref_pos,1,Color.WHITE,zoom)
 		label(roster[SHOWCASE[ref]].name,252,128,21,GOLD,300)
-		label(unit.name,707,128,21,PALE,300)
+		label(unit.name,707,128,hud.fit(unit.name,300,21),PALE,300)
 	draw_set_transform(Vector2(v.x,455),0,Vector2(1,.18))
 	draw_circle(Vector2.ZERO,111 if art==MOUNTED else 102,Color("000000ad"))
 	draw_set_transform(Vector2.ZERO)
@@ -997,10 +1100,19 @@ func draw_stage():
 			pose(id,0,Vector2(x,655),1,Color.WHITE)
 			label(u.name,x-138,685,19,GOLD if selected else PALE,276)
 		return
-	for j in SHOWCASE.size():
+	var slots = gallery_slots()
+	var pages = ceili(companies.groups[group].size()/float(PER_PAGE))
+	if pages>1:
+		panel(PREVIOUS)
+		panel(NEXT)
+		label("<",30,627,32,GOLD,82)
+		label(">",1168,627,32,GOLD,82)
+	label("%d / %d"%[section+1,pages],0,712,18,GOLD,1280)
+	for i in slots.size():
+		var j = slots[i]
 		var u = roster[SHOWCASE[j]]
-		var x = STRIP.position.x+(j+0.5)*SLOT
+		var x = slot_box(i).get_center().x
 		if j==showcase_index:
-			panel(Rect2(x-31,554,62,133),GOLD,Color("382e24"))
-		pose(j,0,Vector2(x,651),1,Color.WHITE,minf(1.0,61.0/HEIGHTS[j]))
+			panel(Rect2(x-39,554,78,133),GOLD,Color("382e24"))
+		pose(j,0,Vector2(x,651),1,Color.WHITE,minf(1.0,minf(66.0/HEIGHTS[j],74.0/companies.width(j))))
 		draw_line(Vector2(x-23,668),Vector2(x+23,668),RED if u.side=="evil" else BLUE,3)
