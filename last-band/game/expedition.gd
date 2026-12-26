@@ -322,7 +322,7 @@ func remount(i,id):
 	preview.id = id
 	for item in member.gear:
 		if not company.fits(item,preview):
-			alert = "먼저 전용 장비를 해제하세요"
+			alert = "전용 장비 착용 중"
 			return
 	if member.field and points()-g.roster[member.id].points+g.roster[id].points>limit_points():
 		alert = "포인트 초과"
