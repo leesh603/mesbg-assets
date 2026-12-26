@@ -33,6 +33,15 @@ var faction = -1
 var opponent = 2
 const LEADERS = ["glorfindel_foot","glorfindel_mounted","imrahil","theoden_foot","aragorn","boromir","legolas","gimli","gandalf"]
 const MAX_ARMY = 12
+const EFFECTS = {
+	"arrow":"괴수 첫 사격 부상 +2", "horseshoe":"기병 이동 +1",
+	"eohere_horn":"돌진 부상 +1","narsil":"영웅 첫 근접 부상 +1",
+	"elven_feather":"궁수 명중 +1","numenor_map":"승전 금화 +10",
+	"narya":"라운드마다 1명 회복","nenya":"라운드 첫 피해 방어 5+",
+	"lembas":"승전 후 부상 1명 회복","quiver":"궁수 사거리 +1","cloak":"궁수 상시 엄폐",
+	"banner":"곤도르 병사 방어 +1","eagle_feather":"전원 이동 +1","horn":"영웅 행동 위력 무료",
+	"phial":"어둠 · 안개 · 일식 무효","mithril":"영웅 상처 +1"
+}
 const ALLY = [Vector2i(5,5),Vector2i(4,2),Vector2i(3,7),Vector2i(5,8),Vector2i(3,4),Vector2i(1,6),
 	Vector2i(2,1),Vector2i(1,9),Vector2i(4,10),Vector2i(1,3),Vector2i(5,0),Vector2i(0,5)]
 const FRONT = [Vector2i(10,5),Vector2i(11,2),Vector2i(10,8),Vector2i(14,4),Vector2i(13,7),
@@ -43,6 +52,9 @@ var state = {}
 var active = false
 var screen = "camp"
 var alert = ""
+var journey = preload("res://journey.gd").new()
+var retreat = false
+var ended = -1.0
 var g
 var map
 var job
@@ -57,7 +69,7 @@ var warning = []
 var boss
 
 func setup(game):
-	screen = "camp"
+	screen = "title"
 	g = game
 	if FileAccess.file_exists(file):
 		var old = JSON.parse_string(FileAccess.get_file_as_string(file))
@@ -71,6 +83,8 @@ func setup(game):
 	for member in state.army:
 		if not member.has("drills"):
 			member.drills=[]
+		if not member.has("hurt"):
+			member.hurt=false
 	g.speed = int(state.speed)
 	refresh()
 
@@ -80,8 +94,28 @@ func fresh():
 		enlist(id)
 
 func refresh():
-	job = data.stages[state.difficulty][mini(state.cleared,69)]
+	journey.setup(self)
+	job = journey.job()
 	map = load("res://expedition/%s.jpg"%job.map)
+
+func open_map():
+	refresh()
+	screen = "title" if state.cleared>=70 else ("reward" if state.loot else ("stop" if state.stop else "map"))
+
+func pay():
+	return int(job.reward)+10*int("numenor_map" in state.relics)
+
+# Buttons under the result: left goes on, right returns to camp.
+func after_battle(onward):
+	var win = g.outcome=="승리"
+	if state.cleared>=70 and win or not onward:
+		camp()
+	elif win or retreat:
+		active = false
+		open_map()
+	else:
+		refresh()
+		start()
 
 func save():
 	state.speed = g.speed
@@ -104,6 +138,7 @@ func skirmish(player,enemy):
 	var army = FACTIONS[player].army
 	var rivals = FACTIONS[enemy].army
 	g.team = [FACTIONS[player].support, FACTIONS[enemy].support]
+	g.land.build(randi(),FACTIONS[player].map,ALLY+FRONT,["clear","clear","rain","fog","snow"].pick_random())
 	g.units.clear()
 	for i in maxi(army.size(),rivals.size()):
 		for side in 2:
@@ -152,7 +187,7 @@ func enlist(id):
 	for r in data.reinforcements:
 		if state.cleared>=r.cleared:
 			drill = int(r.rank)
-	state.army.append({id=id,field=field,xp=0,battles=0,drills=[],drill=drill,x=-1,y=-1})
+	state.army.append({id=id,field=field,xp=0,battles=0,drills=[],drill=drill,hurt=false,x=-1,y=-1})
 
 func hire(id):
 	var u = g.roster[id]
@@ -237,8 +272,16 @@ func change(i,id):
 	save()
 
 func start():
-	if state.cleared>=70 or not field_count() or points()>limit_points():
+	if state.cleared>=70 or not field_count():
 		return
+	if points()>limit_points():
+		alert = "편성 한도 초과"
+		return
+	if journey.at_stop():
+		journey.advance()
+	state.stop = {}
+	refresh()
+	retreat = false
 	active = true
 	faction = -1
 	g.team = ["boromir","orc_captain"]
@@ -249,6 +292,7 @@ func start():
 	cart = Vector2i(2,5)
 	marked = []
 	warning = []
+	blast = {}
 	boss = null
 	match job.mission:
 		"defense": marked = [Vector2i(2,5)]
@@ -260,12 +304,19 @@ func start():
 		"breakthrough":
 			for y in g.BOARD.y:
 				marked.append(Vector2i(16,y))
+	var keep = ALLY+FRONT+marked
+	for y in g.BOARD.y:
+		keep.append(Vector2i(16,y))
+	if job.mission=="escort":
+		for x in range(2,17):
+			keep.append(Vector2i(x,5))
+	g.land.build("%s/%d/%s"%[job.mission,job.n,job.get("twist","")],job.map,keep,"clear" if "phial" in state.relics and job.modifier in ["fog","dark","eclipse"] else job.modifier)
 	allies = state.army.filter(func(u):return u.field)
 	var occupied = []
 	var cells = []
 	for m in allies:
 		var c = Vector2i(m.x,m.y)
-		if c not in g.cells or c.x>5 or c in occupied or c==cart:
+		if c not in g.cells or c.x>5 or c in occupied or c==cart or c in g.land.blocks:
 			c = g.ZERO
 		else:
 			occupied.append(c)
@@ -293,7 +344,17 @@ func start():
 			for stat in u.member.drills:
 				u[stat]+=1
 			u.relics = state.relics
+			if u.member.hurt:
+				u.f = maxi(1,u.f-1)
+			if "banner" in state.relics and "gondor" in u.faction and not u.hero:
+				u.d += 1
+			if "mithril" in state.relics and u.hero:
+				u.w += 1
 			u.hp = int(u.w)
+			if "eagle_feather" in state.relics:
+				u.budget += 1
+			if "quiver" in state.relics and u.bow and not u.caster:
+				u.reach += 1
 			if "horseshoe" in state.relics and "mounted" in u.traits:
 				u.budget+=1
 			if u.bow and not u.caster and "elven_feather" in state.relics:
@@ -310,11 +371,14 @@ func start():
 			enemy.leader = i<leaders.size()
 			if i==0 and job.boss:
 				boss = enemy
+				# Eighteen wounds outlast any squad of twelve on this small board.
+				boss.w = mini(int(boss.w),12)
+				boss.hp = boss.w
 	g.prepare()
 	save()
 
 func place(c):
-	if c not in g.cells or c.x>5 or c==cart:
+	if c not in g.cells or c.x>5 or c==cart or c in g.land.blocks:
 		return
 	var unit = g.occupant(c)
 	if unit:
@@ -336,6 +400,8 @@ func finish(win):
 	if g.outcome:
 		return
 	g.outcome = "승리" if win else "패배"
+	ended = g.clock
+	g.sound(preload("res://victory.wav") if win else preload("res://defeat.wav"),-4)
 	if win:
 		var xp = data.experience
 		for u in g.units:
@@ -343,10 +409,24 @@ func finish(win):
 				continue
 			u.member.battles+=1
 			u.member.xp+=xp.participation+(xp.survival if u.hp>0 else 0)+mini(u.kills*xp.kill,xp.killCapPerBattle)
-		last_reward = int(job.reward)+10*int("numenor_map" in state.relics)
+		last_reward = pay()
 		state.gold+=last_reward
-		state.cleared+=1
-		save()
+		journey.won()
+	else:
+		retreat = journey.lost()
+	save()
+
+func heal_cost():
+	return journey.injured().size()*8
+
+func heal_all():
+	var cost = heal_cost()
+	if state.gold<cost:
+		alert = "금화 부족"
+		return
+	state.gold -= cost
+	journey.cure(99)
+	save()
 
 func alive(evil):
 	return g.units.filter(func(u):return u.hp>0 and u.evil==evil)
@@ -411,16 +491,12 @@ func round_end():
 		patient.hp+=1
 	if boss and boss.hp>0:
 		if warning:
-			for u in good:
-				if u.cell in warning:
-					u.hp = maxi(0,u.hp-1)
-			warning.clear()
-			check()
+			release()
 			if g.outcome:
 				return
-		else:
-			var c = good[0].cell
-			warning = [c]+g.RULES.neighbours(c)
+		# Smaller bosses stop pausing between attacks below half health.
+		if not blast or g.clock-blast.at>1 or (boss.w<=6 and boss.hp*2<=boss.w):
+			threaten(good.filter(func(u):return u.hp>0))
 	# Reinforcements replace losses. Append only at round boundaries.
 	for y in [5,1,9,3,7,0,10,2,8,4,6]:
 		if not pending or alive(true).size()>=FRONT.size():
@@ -428,6 +504,102 @@ func round_end():
 		var c = Vector2i(16,y)
 		if not g.occupant(c):
 			g.make_unit(pending.pop_front(),c)
+
+# ---- boss attacks: marked one round ahead, released at the end of the next
+const POWERS = {
+	"saruman":"낙뢰","mouth_of_sauron":"낙뢰","witchking_fellbeast":"급습","smaug":"화염","glaurung":"화염","ancalagon":"화염",
+	"gothmog_balrog":"화염","sauron":"파동","morgoth":"파동","ungoliant":"독무","carcharoth":"급습"
+}
+var blast = {}
+
+func power():
+	return POWERS.get(boss.id,"강타")
+
+func threaten(good):
+	if not good:
+		return
+	if boss.get("open",false):
+		boss.open = false
+		boss.d += 2
+	good.sort_custom(func(a,b):return g.RULES.distance(a.cell,boss.cell)<g.RULES.distance(b.cell,boss.cell))
+	var near_one = good[0].cell
+	var far_one = good.back().cell
+	var area = {}
+	match power():
+		"낙뢰":
+			good.shuffle()
+			for u in good.slice(0,4):
+				area[u.cell] = true
+		"화염":
+			var a = g.pos(boss.cell)
+			var ray = a.direction_to(g.pos(near_one))
+			for c in g.cells:
+				var v = g.pos(c)-a
+				var ahead = v.dot(ray)
+				if ahead>20 and ahead<430 and absf(v.cross(ray))<26+ahead*.12:
+					area[c] = true
+		"파동":
+			for c in g.cells:
+				if g.RULES.distance(c,boss.cell)==1+g.cycle/2%2: # inner ring, then outer ring
+					area[c] = true
+		"급습":
+			for c in [far_one]+g.RULES.neighbours(far_one):
+				area[c] = true
+		"독무":
+			for c in [near_one,far_one]+g.RULES.neighbours(near_one)+g.RULES.neighbours(far_one):
+				area[c] = true
+		_:
+			for c in [near_one]+g.RULES.neighbours(near_one):
+				area[c] = true
+	warning = area.keys().filter(func(c):return c in g.cells and c not in g.land.blocks)
+	g.show_cutin(boss,power())
+
+func release():
+	blast = {cells=warning.duplicate(),at=g.clock,kind=power()}
+	for u in g.units:
+		if u.hp>0 and not u.evil and u.cell in warning:
+			u.hp = maxi(0,u.hp-1)
+			u.push = g.pos(boss.cell).direction_to(g.pos(u.cell))
+			if u.hp==0:
+				u.died = g.clock
+	warning = []
+	# The attack leaves the boss exposed until it prepares the next one.
+	if not boss.get("open",false):
+		boss.open = true
+		boss.d -= 2
+	if state.get("shake",true):
+		g.shake = 11.0
+		g.kick = Vector2.DOWN
+	g.sound(preload("res://cast.wav") if blast.kind in ["낙뢰","파동","독무"] else preload("res://axe_hit.wav"))
+	g.sound(preload("res://push.wav"),3)
+	check()
+
+func draw_blast():
+	if not blast:
+		return
+	var age = g.clock-blast.at
+	if age>.7:
+		return
+	var S = g.STRIKES
+	for i in blast.cells.size():
+		var at = g.pos(blast.cells[i])
+		var k = int((age-(i%4)*.03)/.055)
+		match blast.kind:
+			"낙뢰","파동":
+				if blast.kind=="낙뢰" and age<.22:
+					for q in 9:
+						var y = -300+q*34
+						g.pixel_streak(at+Vector2(sin(q*9.1+i)*16,y),at+Vector2(sin((q+1)*9.1+i)*16*float(q<8),y+34),g.FX.ICE,4)
+				S.frame(g,S.NOVA,k,at-Vector2(0,20),0,1,.8)
+			"화염":
+				for q in 5:
+					var t = fmod(age*2.4+q*.21+i*.13,1.0)
+					var size = int(16*(1-t)*(1-age/.7))+2
+					g.draw_rect(Rect2((at+Vector2(sin(q*7.7+i)*22,-t*46)).round(),Vector2.ONE*size),[Color("ffe58a"),Color("ff9a35"),Color("e2491d")][q%3])
+			"독무":
+				S.frame(g,S.FALL,k,at-Vector2(0,30),0,1,1.2,Color(.55,1,.45))
+			_:
+				S.frame(g,S.SMASH,k,at-Vector2(0,20),0,1,.8)
 
 func goal():
 	match job.mission:

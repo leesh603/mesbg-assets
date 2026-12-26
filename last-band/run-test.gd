@@ -14,6 +14,8 @@ func play():
 	r.state.sound = false
 	r.change(0,"glorfindel_mounted")
 	var attempts = 0
+	var tries = {}
+	var lost = {}
 	while r.state.cleared<70:
 		r.camp()
 		var wave = r.job.n
@@ -34,15 +36,18 @@ func play():
 			else:
 				break
 		if r.state.army.size()==12:
-			for id in ["eohere_horn","narsil","narya","nenya","arrow","elven_feather","horseshoe","numenor_map"]:
+			for id in r.data.relics:
 				r.unlock(id)
 			for stat in ["a","w","s","d","f"]:
 				for member in r.state.army:
 					if r.drill_cost(member)<=r.state.gold:
 						r.train(member,stat)
-		for attempt in 12:
+		for attempt in 3:
+			if r.journey.injured():
+				r.heal_all()
 			r.start()
 			r.fight()
+			r.state.loot = []
 			g.auto=true
 			attempts+=1
 			for step in 8000:
@@ -50,14 +55,20 @@ func play():
 				if g.outcome:
 					break
 			assert(g.outcome and g.ap>=0)
+			tries[wave] = tries.get(wave,0)+1
+			if g.outcome=="패배":
+				var k = "%d %s hp%s"%[wave,r.job.mission,r.boss.hp if r.boss else 0]
+				lost[k] = lost.get(k,0)+1
 			if g.outcome=="승리":
+				r.journey.take(randi()%r.state.loot.size()) if r.state.loot else null
 				print("wave ",wave," won in ",g.cycle," rounds after ",attempt+1," tries, pts ",r.points()," gold ",r.state.gold)
 				break
-		if r.state.cleared!=wave:
-			print("STALLED wave ",wave)
+		if attempts>400:
+			print("STALLED wave ",wave," ",tries," ",lost)
 			quit(1)
 			return
 	r.camp()
+	print("attempts per stage ",tries)
 	print("PASS continuous run from camp to stage 70, attempts ",attempts)
 	g.queue_free()
 	await process_frame

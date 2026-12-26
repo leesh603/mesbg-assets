@@ -126,6 +126,7 @@ func verify():
 		results[game.outcome] = results.get(game.outcome,0)+1
 	print("PASS 24 skirmishes ",results)
 	verify_campaign(game)
+	verify_journey(game)
 	verify_factions(game)
 	game.queue_free()
 	await create_timer(.5).timeout
@@ -184,7 +185,7 @@ func verify_campaign(g):
 	r.fight()
 	assert(g.current.cell==Vector2i(1,2))
 	r.finish(false)
-	assert(r.state.cleared==0 and r.state.gold==15)
+	assert(r.state.cleared==0 and r.state.gold==15 and r.state.morale==2)
 	r.camp()
 	r.start()
 	r.fight()
@@ -193,7 +194,7 @@ func verify_campaign(g):
 			u.hp=0
 	r.check()
 	r.check()
-	assert(r.state.gold==83 and r.state.cleared==1)
+	assert(r.state.gold==83 and r.state.cleared==1 and r.state.loot.size()==3 and int(r.state.road.col)==1)
 	assert(r.state.army[1].xp==6 and r.state.army[5].xp==0)
 	var loaded = load("res://expedition.gd").new()
 	loaded.file = r.file
@@ -229,6 +230,95 @@ func verify_campaign(g):
 		assert(g.outcome and g.cycle<200)
 		results[wave]=g.outcome
 	print("PASS 16 campaign simulations ",results)
+
+# Every chapter map must be walkable, every stop and spoil usable, and progress must survive a reload.
+func verify_journey(g):
+	var r = g.run
+	var j = r.journey
+	r.fresh()
+	r.state.sound = false
+	r.refresh()
+	var seen = {}
+	var step = 0
+	while r.state.cleared<70:
+		r.open_map()
+		step += 1
+		assert(step<400 and r.screen=="map")
+		var ways = j.open()
+		assert(ways)
+		j.pick(ways.pick_random())
+		if j.at_stop():
+			j.enter()
+			seen[r.state.stop.kind] = true
+			r.open_map()
+			assert(r.screen=="stop")
+			r.state.gold = 500
+			if r.state.stop.kind=="event":
+				j.choose(randi()%2)
+				assert(r.state.stop.text)
+			else:
+				for i in r.state.stop.offers.size():
+					assert(j.describe(r.state.stop.offers[i])[0])
+				j.buy(0)
+			assert(r.state.stop.done.size()==1)
+			j.leave()
+			continue
+		seen[j.node().kind] = true
+		r.start()
+		if not r.active or r.screen!="deploy":
+			r.state.bought += 4
+			for m in r.state.army.slice(1):
+				m.field = false
+			r.start()
+		assert(r.screen=="deploy" and g.units.all(func(u):return u.cell not in g.land.blocks and g.occupant(u.cell)==u))
+		assert(r.marked.all(func(c):return c not in g.land.blocks))
+		r.fight()
+		g.outcome = ""
+		r.finish(true)
+		if r.state.cleared<70:
+			assert(r.state.loot.size()==3)
+			for item in r.state.loot:
+				assert(j.describe(item)[0])
+			j.take(randi()%3)
+		var copy = JSON.parse_string(JSON.stringify(r.state))
+		r.state = copy
+		r.refresh()
+	assert(seen.size()==6)
+	for n in 70:
+		var old = {version=1,army=r.state.army,relics=[],gold=0,cleared=n,bought=0,difficulty="hard",sound=false,speed=1}
+		r.state = JSON.parse_string(JSON.stringify(old))
+		r.refresh()
+		assert(r.state.road.trail.size()==int(r.state.road.col) and r.job.n==n+1 and j.open())
+	r.state.cleared = 70
+	r.refresh()
+	for i in j.EVENTS.size():
+		for k in 2:
+			r.state.stop = {kind="event",event=i,done=[],text=""}
+			r.state.gold = 100
+			j.choose(k)
+			assert(r.state.stop.text and r.state.gold>=0)
+	r.fresh()
+	r.state.sound = false
+	r.state.cleared = 7
+	for i in 3:
+		r.camp()
+		r.start()
+		r.fight()
+		r.finish(false)
+	assert(r.state.cleared==5 and r.state.morale==3 and r.retreat)
+	# sight, woods and hero acts
+	r.camp()
+	g.commander = 7
+	g.reset()
+	g.land.blocks = {Vector2i(7,5):0}
+	assert(not g.land.sight(Vector2i(5,5),Vector2i(9,5)) and g.land.sight(Vector2i(5,3),Vector2i(9,3)))
+	g.land.woods = {Vector2i(7,6):9}
+	g.rebuild()
+	assert(g.spent[Vector2i(7,6)]==2 and Vector2i(7,5) not in g.spent)
+	g.use_feat()
+	assert(g.current.again and not g.feat_ready(g.current))
+	g.reset()
+	print("PASS journey: ",seen.keys()," ",step," steps, events, retreat, terrain, hero acts")
 
 func verify_factions(g):
 	var r = g.run

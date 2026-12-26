@@ -56,6 +56,11 @@ var target = null
 var inspect = null
 var path = []
 var paths = {}
+var spent = {} # action points needed for each reachable tile
+var quotes = {}
+var danger = {} # tiles the inspected enemy can strike next turn
+var cutin = {}
+var land = preload("res://terrain.gd").new()
 var route = []
 var result = {}
 var message = ""
@@ -123,6 +128,7 @@ func make_unit(id,cell):
 	u.cell = cell
 	u.art = SHOWCASE.find(id)
 	u.token = u.art<0
+	u.kit = companies.kit(u.art)
 	u.hp = int(u.w)
 	u.evil = u.side=="evil"
 	u.caster = u.art==14
@@ -146,6 +152,12 @@ func make_unit(id,cell):
 	u.moved = false
 	u.died = -9.0
 	u.push = Vector2.RIGHT
+	u.cover = false
+	u.foul = 0
+	u.feat = true
+	u.again = false
+	u.rally = 0
+	land.apply(u)
 	units.append(u)
 	return u
 
@@ -154,6 +166,7 @@ func reset():
 	run.faction = -1
 	run.screen = ""
 	team = ["boromir","orc_captain"]
+	land.clear()
 	units.clear()
 	for entry in FORMATION:
 		var art = commander if units.is_empty() else entry[0]
@@ -162,11 +175,15 @@ func reset():
 
 func prepare():
 	field.reset()
+	run.ended = -1.0
 	side = -1
 	showcase_index = -1
 	support_used = [false,false]
 	auto = false
 	outcome = ""
+	cutin = {}
+	freeze = 0.0
+	drag = 0.0
 	timer = 0
 	cycle = 1
 	index = 0
@@ -180,7 +197,9 @@ func begin():
 		current.bow = false
 		current.reach = 1
 	current.moved = false
-	ap = current.budget
+	current.again = false
+	ap = current.budget+current.rally
+	current.rally = 0
 	boost = false
 	phase = "ready"
 	clear_selection()
@@ -193,6 +212,7 @@ func clear_selection():
 	route = []
 	focus = ZERO
 	intent = -1
+	danger = {}
 
 func next_turn():
 	for i in units.size()+1:
@@ -217,26 +237,110 @@ func occupant(c):
 	return null
 
 func rebuild():
-	paths = {current.cell:[]}
-	var open = [current.cell]
-	while not open.is_empty():
-		var c = open.pop_front()
-		if paths[c].size() >= ap:
-			continue
-		for n in RULES.neighbours(c):
-			if n.x<0 or n.x>=BOARD.x or n.y<0 or n.y>=BOARD.y or n in paths or occupant(n)!=null:
+	var way = roam(current,ap)
+	paths = way[0]
+	spent = way[1]
+	quotes = {}
+	for u in units:
+		u.cover = u.cell in land.woods or (u.bow and "cloak" in u.relics)
+
+# Cheapest walk to every tile within a budget. Woods cost two points.
+func roam(u,limit):
+	var ways = {u.cell:[]}
+	var price = {u.cell:0}
+	var held = {}
+	for other in units:
+		if other.hp>0 and other!=u:
+			held[other.cell] = true
+	var steps = []
+	for i in limit+1:
+		steps.append([])
+	steps[0].append(u.cell)
+	for d in limit:
+		for c in steps[d]:
+			if price[c]!=d:
 				continue
-			paths[n] = paths[c]+[n]
-			open.append(n)
+			for n in RULES.neighbours(c):
+				if n.x<0 or n.x>=BOARD.x or n.y<0 or n.y>=BOARD.y or n in held or n in land.blocks:
+					continue
+				var v = d+land.cost(n,u)
+				if v<=limit and v<price.get(n,99):
+					price[n] = v
+					ways[n] = ways[c]+[n]
+					steps[v].append(n)
+	return [ways,price]
 
 func cost_to(enemy):
-	var best = 100
-	for c in paths:
-		if RULES.distance(c,enemy.cell) <= current.reach:
-			if paths[c].size()<best:
-				best = paths[c].size()
-				route = paths[c]
-	return best
+	if enemy.serial not in quotes:
+		var best = 100
+		var way = []
+		for c in paths:
+			var d = RULES.distance(c,enemy.cell)
+			if spent[c]<best and d<=current.reach and (d<2 or land.sight(c,enemy.cell)):
+				best = spent[c]
+				way = paths[c]
+		quotes[enemy.serial] = [best,way]
+	route = quotes[enemy.serial][1]
+	return quotes[enemy.serial][0]
+
+func hidden(enemy):
+	return RULES.distance(current.cell,enemy.cell)<=current.reach and not land.sight(current.cell,enemy.cell)
+
+func strike_zone(u):
+	var zone = {}
+	for c in roam(u,maxi(0,u.budget-3))[0]:
+		for q in cells:
+			if q not in zone and RULES.distance(c,q)<=u.reach:
+				zone[q] = true
+	return zone
+
+# ---- one heroic act per battle, paid with Might
+const KINGS = ["theoden","aragorn","imrahil","eomer","elrond","thorin","dain","gil_galad","faramir","thranduil","king"]
+
+func feat(u):
+	if not u.hero:
+		return ""
+	if "mounted" in u.traits:
+		return "돌파"
+	if "wizard" in u.traits or u.weapon=="staff":
+		return "수호"
+	if u.bow:
+		return "속사"
+	return "집결" if KINGS.any(func(k):return k in u.id) else "연격"
+
+func feat_ready(u):
+	return u.hero and u.feat and (u.m>0 or "horn" in u.relics)
+
+func circle(u,far):
+	return units.filter(func(v):return v.hp>0 and v.evil==u.evil and RULES.distance(u.cell,v.cell)<=far)
+
+func use_feat():
+	var act = feat(current)
+	current.feat = false
+	current.m -= int("horn" not in current.relics)
+	boost = boost and current.m>0
+	match act:
+		"돌파":
+			ap += 3
+			current.charge = true
+			var goal = target
+			rebuild()
+			if goal:
+				cost_to(goal)
+		"수호":
+			for u in circle(current,2):
+				u.guard = true
+		"집결":
+			for u in circle(current,3):
+				if u!=current:
+					u.rally = 2
+		_:
+			current.again = true
+	show_cutin(current,act)
+
+func show_cutin(u,text):
+	cutin = {unit=u,text=text,at=clock}
+	sound(preload("res://war_horn.wav"),-7)
 
 func move_to(steps):
 	current.moved = true
@@ -246,7 +350,7 @@ func move_to(steps):
 	path = [current.cell]+steps
 	phase = "walk"
 	elapsed = 0
-	ap -= steps.size()
+	ap -= spent[steps.back()]
 
 func strike():
 	var extra = 0
@@ -295,39 +399,55 @@ func check_end():
 func decide():
 	var best = INF
 	var best_path = []
+	var act = feat(current) if feat_ready(current) and (not current.evil or cycle>1) else ""
+	target = null
 	for u in units:
 		if u.hp<=0 or u.evil==current.evil:
 			continue
+		var prize = u.hp*0.4
+		if run.active and run.job.mission=="commander" and u.leader and not current.evil:
+			prize -= 26 if current.bow else 10
 		for c in paths:
 			var d = RULES.distance(c,u.cell)
-			var reach = current.reach
-			var steps = paths[c].size()
-			var score = maxi(0,d-reach)*20+steps+u.hp*0.4
-			if run.active and run.job.mission=="commander" and u.leader and not current.evil:
-				score-=26 if current.bow else 10
-			if run.active and c in run.warning and not current.evil:
-				score+=70
-			if steps+3>ap:
+			var score = maxi(0,d-current.reach)*20+spent[c]+prize
+			if spent[c]+3>ap:
 				score += 10
+			if run.active and c in run.warning and not current.evil:
+				score += 70 if current.hp<2 else 14
+			if score<best and d>1 and d<=current.reach and not land.sight(c,u.cell):
+				score += 40
 			if score<best:
 				best = score
 				target = u
 				best_path = paths[c]
-	if run.active and run.job.mission=="defense" and current.evil and not current.bow:
-		var objective = run.marked[0]
-		if RULES.distance(current.cell,objective)>1 and best>10:
-			var shortest = RULES.distance(current.cell,objective)
-			for c in paths:
-				var d = RULES.distance(c,objective)
-				if d<shortest:
-					shortest = d
-					best_path = paths[c]
-	boost = current.m>0
+	var stand = best_path.back() if best_path else current.cell
+	var ready = target and (spent[stand]+3<=ap and RULES.distance(stand,target.cell)<=current.reach and land.sight(stand,target.cell))
+	var goal = target.cell if target else current.cell
+	if run.active and run.job.mission=="defense" and current.evil and not current.bow and (not ready or best>10):
+		goal = run.marked[0]
+		ready = ready and RULES.distance(current.cell,goal)<=1
+	if not ready:
+		if act=="돌파":
+			use_feat()
+			act = ""
+		# Walk around obstacles instead of toward them.
+		var way = land.field(goal,current)
+		var near = way.get(current.cell,999)
+		best_path = []
+		for c in paths:
+			var d = way.get(c,999)+((70 if current.hp<2 else 3) if run.active and c in run.warning and not current.evil else 0)
+			if d<near:
+				near = d
+				best_path = paths[c]
+		target = null
+	if act=="집결" and circle(current,3).size()>3 or act=="수호" and circle(current,2).size()>2 or act in ["연격","속사"] and ready:
+		var keep = target
+		use_feat()
+		target = keep
+	boost = current.m>0 and target!=null
 	if best_path.size()>0:
-		if best_path.size()+3>ap or RULES.distance(best_path.back(),target.cell)>current.reach:
-			target = null
 		move_to(best_path)
-	elif target and ap>=3 and RULES.distance(current.cell,target.cell)<=current.reach:
+	elif target:
 		strike()
 	else:
 		current.guard = ap>=2
@@ -405,7 +525,15 @@ func _process(delta):
 		"hit":
 			if elapsed>HIT:
 				check_end()
-				if not outcome:
+				if outcome:
+					return
+				if current.again and current.hp>0:
+					current.again = false
+					ap = maxi(ap,3)
+					phase = "ready"
+					clear_selection()
+					rebuild()
+				else:
 					next_turn()
 
 # One place where a blow lands: wounds, hit stop, shake, sound and the report.
@@ -483,7 +611,8 @@ func paint_board():
 	var tall = wide*ground.get_height()/ground.get_width()
 	draw_texture_rect(ground,Rect2(640-wide/2,360-tall/2,wide,tall),false,Color(.54,.55,.60) if run.active or run.faction>=0 else Color(.92,.93,1))
 	for c in cells:
-		hex(c,PALE,0,.038)
+		if c not in land.blocks:
+			hex(c,PALE,0,.05)
 	if run.active:
 		if run.job.mission in ["defense","hold","rescue","escort"]:
 			for c in RULES.neighbours(run.marked[0]):
@@ -499,29 +628,43 @@ func paint_board():
 				hex(c,RED,.42,.96,3)
 	if run.screen=="deploy":
 		for c in cells:
-			if c.x<=5 and c!=run.cart:
+			if c.x<=5 and c!=run.cart and c not in land.blocks:
 				hex(c,BLUE,.08,.36)
 	if run.screen!="deploy" and phase == "ready" and not current.evil and not auto:
 		for c in paths:
-			var tint = GREEN if paths[c].size()<=ap-3 else PALE
+			var tint = GREEN if spent[c]<=ap-3 else PALE
 			var loud = 5 if intent==0 else 1 # the move button lights up reachable ground
 			hex(c,tint,(.035 if tint==GREEN else .008)*loud,.055*loud)
+		for c in danger:
+			if c not in land.blocks:
+				hex(c,RED,.085,.16)
 		for c in route:
 			hex(c,GOLD,0.22,0.9,2)
 		for u in units:
-			if u.hp>0 and u.evil and RULES.distance(u.cell,current.cell)<=current.reach and ap>=3:
+			if u.hp>0 and u.evil and RULES.distance(u.cell,current.cell)<=current.reach and ap>=3 and land.sight(current.cell,u.cell):
 				hex(u.cell,RED,.30 if intent==1 else .12,1 if intent==1 else .62,3 if intent==1 else 2)
 		if target:
 			hex(target.cell,RED,.2,1,3)
 	if phase!="walk":
 		hex(current.cell,GOLD,.1+.045*sin(clock*4),.88,2)
-	var sorted = units.duplicate()
-	sorted.sort_custom(func(a,b):return a.cell.y<b.cell.y)
-	for u in sorted:
+	var ranks = []
+	for y in BOARD.y:
+		ranks.append([])
+	for u in units:
 		if u.hp>0 or clock-u.died<FALL:
+			var row = u.cell.y
+			if u==current and phase=="walk":
+				row = path[clampi(roundi(elapsed/pace()),0,path.size()-1)].y
+			ranks[row].append(u)
+	for y in BOARD.y:
+		land.draw(self,y,false)
+		for u in ranks[y]:
 			actor(u)
+		land.draw(self,y,true)
+	run.draw_blast()
 	if phase in ["strike","hit"]:
 		combat_fx()
+	land.draw_sky(self,field.camera.affine_inverse()*Rect2(hud.L,hud.T,hud.R-hud.L,hud.B-hud.T))
 
 # A single timing track drives anticipation, contact and recovery. The damage
 # roll remains in _process so a skipped render frame never skips a hit.
@@ -605,6 +748,7 @@ func swing_fx(src,dst,t,art,ranged):
 	u.id = id
 	u.caster = art==14
 	u.evil = u.side=="evil"
+	u.kit = companies.kit(art)
 	STRIKES.swing(self,src,dst,t,STRIKES.style(u),STRIKES.heavy(u),u.mm)
 
 func sheet(art):
@@ -737,6 +881,9 @@ func actor(u):
 			draw_rect(Rect2(ember.round(),Vector2(2,2)),Color(TRAIL[1],1.0-age))
 	var colour = RED if u.evil else BLUE
 	hud_bar(Rect2(shadow.x-20,shadow.y+6,40,5),u.hp,u.w,colour)
+	if u.get("open",false):
+		label("빈틈",shadow.x-41,center.y-height(u)-5,18,Color.BLACK,84)
+		label("빈틈",shadow.x-42,center.y-height(u)-7,18,GOLD if fmod(clock,.7)<.45 else PALE,84)
 	if u.guard:
 		draw_texture_rect_region(hud.ACTIONS,Rect2(shadow.x+20,shadow.y-6,24,24),Rect2(48,0,24,24))
 	if u==current and phase=="ready":
@@ -777,7 +924,7 @@ func hud_bar(r,hp,most,color):
 		draw_rect(Rect2(r.position.x+j*(w+2),r.position.y,w,r.size.y),color if j<hp else Color("4a3a31"))
 
 func _draw():
-	if run.screen in ["camp","hire","leader","member","new","settings","factions","relics"]:
+	if run.screen and run.screen not in ["deploy","pause"]:
 		return
 	if showcase_index>=0:
 		draw_stage()
@@ -804,6 +951,7 @@ func select_unit(u):
 	inspect = u
 	if u.evil:
 		target = u
+		danger = strike_zone(u)
 		cost_to(u)
 
 func _input(event):
@@ -821,11 +969,7 @@ func tap(p):
 	if outcome:
 		if run.active:
 			if Rect2(392,366,495,76).has_point(p):
-				if p.x<640 and run.state.cleared<70:
-					run.refresh()
-					run.start()
-				else:
-					run.camp()
+				run.after_battle(p.x<640)
 			return
 		if Rect2(392,366,495,76).has_point(p):
 			if p.x>640:
@@ -870,7 +1014,7 @@ func tap(p):
 			focus = nearest
 			route = paths[nearest]
 		else:
-			note("이동 불가")
+			note("막힌 지형" if nearest in land.blocks else "이동 불가")
 
 # Normalized hex coordinates keep touch selection aligned with the sloped edges.
 func cell_at(point):

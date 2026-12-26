@@ -21,6 +21,10 @@ static func best_roll(n):
 static func wound(s,d):
 	return clampi(4+ceili((d-s)/2.0),3,6)
 
+# Cover and foul weather each make a shot one harder.
+static func aim(a,b):
+	return clampi(int(a.shootValue)+int(b.cover)+int(a.foul),2,6)
+
 static func charged(a,b):
 	return a.charge and b.mm<=32 and not b.guard
 
@@ -41,7 +45,7 @@ static func ward(u):
 
 static func attack(a,b,boost,extra,ally_f):
 	var ranged = a.bow and distance(a.cell,b.cell)>1
-	var need = clampi(int(a.shootValue),2,6) if ranged else 0
+	var need = aim(a,b) if ranged else 0
 	var left = mini(6,best_roll(a.a+int(not ranged and charged(a,b))+extra+int(not ranged and a.rank>=1))+int(boost))
 	var right = need if ranged else best_roll(b.a*(2 if b.guard else 1)+int(b.rank>=1))
 	var fight = max(a.f,ally_f) if extra else a.f
@@ -89,7 +93,7 @@ static func attack(a,b,boost,extra,ally_f):
 static func chance(a,b,boost,extra,ally_f,ranged,charge=false):
 	var dice = a.a + extra
 	if ranged:
-		return 1.0-pow((clampi(int(a.shootValue),2,6)-1.0-int(boost))/6,dice)
+		return 1.0-pow((aim(a,b)-1.0-int(boost))/6,dice)
 	dice+=int(a.rank>=1)+int(charge)
 	var defence = b.a*(2 if b.guard else 1)+int(b.rank>=1)
 	var fight = max(a.f,ally_f) if extra else a.f

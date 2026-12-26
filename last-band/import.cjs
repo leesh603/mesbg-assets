@@ -73,7 +73,7 @@ for(const [id,name,rarity] of relicTable){
   if(!fs.existsSync(__dirname+'/game/relics/relic_'+id+'.png'))continue
   relics[id]={name,rarity,unlock:growth.relicMinimumWaveByRarity[rarity]}
 }
-if(Object.keys(relics).length!==8)throw Error('Relics unavailable')
+if(Object.keys(relics).length!==16)throw Error('Relics unavailable')
 write('campaign.json',{stages,experience,promotions,relics,caps:growth.personalCaps,veterancy:growth.veterancy,reinforcements:growth.reinforcements,
   limit:Number(limit),step:Number(step),gold:Number(src.match(/this.gold = mode === 'ai' \? 600 : (\d+)/)[1])})
 console.log(Object.keys(roster).length,'units,',Object.keys(promotions).length,'promotion paths,',Object.keys(stages).length,'campaigns')

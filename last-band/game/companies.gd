@@ -9,7 +9,7 @@ const FACTIONS = {
 	"dead":"망자의 군대","men":"인간","numenor":"누메노르","dol_guldur":"돌 굴두르","shire":"샤이어",
 	"gundabad":"군다바드","dunland":"던랜드","easterling":"동부인","rhun":"룬","eagle":"독수리",
 	"beorning":"베오른 일족","ent":"엔트","fangorn":"팡고른","doriath":"도리아스","umbar":"움바르",
-	"bree":"브리","dale":"데일","other":"기타","dragon":"용","mirkwood":"어둠숲","erebor":"에레보르",
+	"bree":"브리","dale":"데일","other":"기타","dragon":"용","mirkwood":"머크우드","erebor":"에레보르",
 	"iron_hills":"철산","dol_amroth":"돌 암로스","valinor":"발리노르"
 }
 const FLYERS = ["bat","eagle","wyvern","dragon"]

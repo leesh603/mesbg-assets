@@ -4,9 +4,10 @@ Open `game/project.godot` with Godot 4.6.2. The existing root browser game and t
 
 ## Play
 
-* 야영지 opens the saved expedition. Choose 지휘관 변경 before the first victory. 병력 영입 and the member cards manage the field squad and reserves. Filter recruits by faction with the arrows.
-* 출전 배치 lets you select a friendly unit and then a blue hex. 전투 시작 confirms the formation. Select a destination or enemy, then confirm by tapping again or using the action bar. The upper-left objective pauses combat. Victory saves the next encounter. Leaving mid-battle returns to the last camp.
-* 즉시 전투 opens a separate four-faction match. 도트 도감 compares the registered poses and steps through eight poses. Tap the faction title to jump to a company, or 원화 to inspect the original 19. The comparison uses the original foot or mounted Glorfindel as the scale reference.
+* 원정 opens the camp, 원정 지도 the chapter map. Choose 지휘관 변경 before the first victory. 병력 영입 and the member cards manage the squad and reserves. Filter recruits by faction with the arrows.
+* On the map pick a connected node, deploy, win, take one of three spoils. Stops are 야영, 상인 and 사건. Three defeats return the band to the start of the chapter.
+* In battle select a destination or enemy, then confirm by tapping again or with the action bar. Selecting an enemy shows the ground it can strike. Each hero has one heroic act per battle. Red hexes are the next boss attack. The upper-left objective pauses combat. Leaving mid-battle returns to the last camp.
+* 진영 전투 opens a separate four-faction match. 도트 도감 compares the registered poses and steps through eight poses. Tap the faction title to jump to a company, or 원화 to inspect the original 19. The comparison uses the original foot or mounted Glorfindel as the scale reference.
 * In deployment and battle use pinch, wheel or the side controls to zoom from 80% to 300%. Drag to pan when enlarged. Tap the percentage to reset. In portrait the game rotates the field and remaps touch coordinates. Browser fullscreen and orientation lock depend on platform support and may require a gesture.
 
 ## Art direction
@@ -21,7 +22,9 @@ The 510 enabled profiles include 296 good and 214 evil entries. All 38 factions 
 
 The build runs `node last-band/pack-field.cjs` (sharp and pngjs) to assemble 62 pages from the indexed source sheets in art/field and original poses. Edit field-poses.cjs for pose registration and field-kits.cjs for assignments. Keep the original Glorfindel rows intact and compare new poses beside them before release.
 
-The 18 maps are backgrounds. Obstacles, bosses, missions, healing between encounters and the limited selection of eight relics use simplified tactical rules. The full browser inventory, story events, network modes, old saves and account state have not been ported.
+The 18 maps are backgrounds. Bosses, missions and the 16 relics use simplified tactical rules. The full browser inventory, network modes, old saves and account state have not been ported.
+
+`python3 last-band/strikes.py`, `terrain.py` and `icons.py` redraw the effects, obstacles and icons.
 
 ## Verification
 

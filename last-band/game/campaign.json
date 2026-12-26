@@ -11915,6 +11915,46 @@
       "name": "누메노르의 지도",
       "rarity": 1,
       "unlock": 0
+    },
+    "lembas": {
+      "name": "렘바스",
+      "rarity": 0,
+      "unlock": 0
+    },
+    "quiver": {
+      "name": "레인저의 화살통",
+      "rarity": 0,
+      "unlock": 0
+    },
+    "cloak": {
+      "name": "이실리엔 수호망토",
+      "rarity": 1,
+      "unlock": 0
+    },
+    "banner": {
+      "name": "백색나무 군기",
+      "rarity": 1,
+      "unlock": 0
+    },
+    "eagle_feather": {
+      "name": "대독수리의 깃털",
+      "rarity": 1,
+      "unlock": 0
+    },
+    "horn": {
+      "name": "곤도르의 뿔",
+      "rarity": 2,
+      "unlock": 4
+    },
+    "phial": {
+      "name": "갈라드리엘의 빛",
+      "rarity": 2,
+      "unlock": 4
+    },
+    "mithril": {
+      "name": "미스릴 셔츠",
+      "rarity": 3,
+      "unlock": 10
     }
   },
   "caps": {

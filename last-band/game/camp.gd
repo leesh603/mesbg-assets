@@ -25,20 +25,15 @@ var drawn = ""
 var player = 0
 var enemy = 2
 var art_cache = {}
-const DESCRIPTIONS = {
-	"arrow":"괴수 첫 사격 부상 +2", "horseshoe":"기병 이동 +1",
-	"eohere_horn":"돌진 부상 +1","narsil":"영웅 첫 근접 부상 +1",
-	"elven_feather":"궁수 명중 +1","numenor_map":"승전 금화 +10",
-	"narya":"라운드마다 1명 회복","nenya":"라운드 첫 피해 방어 5+"
-}
+var road = preload("res://road.gd").new()
 
 func texture(file):
 	if not file in art_cache:
 		art_cache[file]=load(file)
 	return art_cache[file]
 
-func text(v,x,y,n=20,color=TEXT,w=0):
-	h.write(v,x,y,n,color,w)
+func text(v,x,y,n=20,color=TEXT,w=0,align=HORIZONTAL_ALIGNMENT_CENTER):
+	h.write(v,x,y,n,color,w,align)
 
 func button(box,label,action,arg=null,highlight=false,enabled=true):
 	if highlight and enabled:
@@ -69,17 +64,16 @@ func background():
 	h.gem(Vector2(38,42),19,GOLD)
 	h.gem(Vector2(38,42),9,Color("35280f"))
 	text("LAST WAR BAND",73,54,30,GOLD)
+	text("%d / %d pt"%[r.points(),r.limit_points()],430,52,22,TEAL)
+	road.m = self
+	road.h = h
+	road.j = r.journey
+	road.s = s
+	road.purse(690)
 	if r.screen=="camp":
-		button(Rect2(369,13,162,58),"도트 도감","gallery")
+		button(Rect2(1010,13,240,58),"메인 메뉴","title")
 	else:
-		text("전투단  /  %d명"%s.army.size(),377,52,21,GRAY)
-	text("%d / %d pt"%[r.points(),r.limit_points()],592,52,22,TEAL)
-	text("%d 금화"%s.gold,812,52,23,GOLD)
-	if r.screen=="camp":
-		button(Rect2(973,13,148,58),"즉시 전투","quick")
-		button(Rect2(1130,13,120,58),"설정","settings")
-	else:
-		button(Rect2(1082,13,168,58),"돌아가기","camp")
+		button(Rect2(1082,13,168,58),"돌아가기","title" if r.screen in ["settings","new","factions"] else "camp")
 
 func draw(hud):
 	h = hud
@@ -93,7 +87,7 @@ func draw(hud):
 		text("출전 배치",46,63,28,GOLD)
 		text(r.GOALS[r.job.mission] if r.active else r.FACTIONS[r.faction].name+"  VS  "+r.FACTIONS[r.opponent].name,242,62,21)
 		text("%d명"%r.alive(false).size(),636,62,22,TEAL)
-		button(Rect2(24,619,170,76),"야영지","camp")
+		button(Rect2(24,619,170,76),"뒤로" if r.active else "메뉴","map" if r.active else "title")
 		h.plate(Rect2(212,619,656,76))
 		text("선택",240,667,21,TEAL)
 		text(g.current.name,320,667,22)
@@ -106,7 +100,9 @@ func draw(hud):
 			text(r.GOALS[r.job.mission],373,256,22,TEAL,534)
 		button(Rect2(418,282,444,68),"계속","continue",null,true)
 		button(Rect2(418,365,444,68),"효과음   "+("켜짐" if s.sound else "꺼짐"),"sound")
-		button(Rect2(418,448,444,68),"전투 포기  ·  야영지","camp")
+		button(Rect2(418,448,444,68),"전투 포기","camp" if r.active else "title")
+	elif drawn in road.SCREENS:
+		road.draw(self)
 	else:
 		background()
 		match drawn:
@@ -140,9 +136,11 @@ func card(box,id,sub,price,action,arg,lit=false):
 func camp():
 	text("부대 편성",34,139,27,GOLD)
 	text("출전  %d / %d"%[r.field_count(),r.MAX_ARMY],202,138,20,TEAL)
-	button(Rect2(384,99,174,54),"유물  %d/8"%s.relics.size(),"relics")
+	button(Rect2(384,99,174,54),"유물  %d/%d"%[s.relics.size(),r.data.relics.size()],"relics")
 	if s.cleared==0:
 		button(Rect2(568,99,193,54),"지휘관 변경","leader")
+	elif r.journey.injured():
+		button(Rect2(568,99,193,54),"전원 치료  %d금"%r.heal_cost(),"heal")
 	var pages = ceili(s.army.size()/8.0)
 	page = clampi(page,0,pages-1)
 	for k in 8:
@@ -150,7 +148,7 @@ func camp():
 		var i = k+page*8
 		if i<s.army.size():
 			var u = s.army[i]
-			var sub = "출전" if u.field else "대기"
+			var sub = "부상" if u.get("hurt",false) else ("출전" if u.field else "대기")
 			if r.can_promote(u):
 				sub+="  ·  진급 가능"
 			elif r.rank_of(u)>0:
@@ -174,52 +172,62 @@ func camp():
 	var job = r.job
 	var field = s.army.filter(func(u):return u.field)
 	h.plate(Rect2(790,103,460,583),LINE,INK)
-	h.draw_texture_rect(r.map,Rect2(796,109,448,238),false,Color(.76,.75,.78))
+	h.draw_texture_rect(r.map,Rect2(796,109,448,268),false,Color(.76,.75,.78))
 	h.draw_rect(Rect2(796,109,448,55),Color("060e10cf"))
-	text("원정  %02d  /  70"%job.n,815,146,21,GOLD)
-	text(r.TITLES[r.LEVELS.find(s.difficulty)],1130,146,20,TEXT,94)
+	var complete = s.cleared>=70
+	text("원정 완수" if complete else "%d막   %s"%[r.journey.chapter()+1,job.name],815,146,22,GOLD)
+	text("%d / 70전"%s.cleared,1080,146,20,TEXT,144,HORIZONTAL_ALIGNMENT_RIGHT)
 	for i in [1,2,0]:
 		if i<field.size():
-			var c = Vector2([1010,884,1138][i],264 if i else 251)
-			h.draw_set_transform(c+Vector2(0,63 if i else 78),0,Vector2(1,.23))
-			h.draw_circle(Vector2.ZERO,51,Color("00000094"))
+			var c = Vector2([1010,884,1138][i],274 if i else 262)
+			h.draw_set_transform(c+Vector2(0,69 if i else 84),0,Vector2(1,.23))
+			h.draw_circle(Vector2.ZERO,54,Color("00000094"))
 			h.draw_set_transform(Vector2.ZERO)
-			portrait(field[i].id,c,124 if i else 158,138)
-	var complete = s.cleared>=70
-	text("원정 완수" if complete else (job.title if job.title else job.name),811,395,27,GOLD)
-	text(r.TASKS[job.mission]+"   ·   "+r.GOALS[job.mission],811,431,19,TEXT)
-	h.draw_line(Vector2(812,450),Vector2(1228,450),LINE,1)
-	text("적군  %d명"%job.ids.size(),811,486,21,RED)
-	text("승전  +%d금"%(job.reward+10*int("numenor_map" in s.relics)),1059,486,20,GOLD,166)
-	var ids = []
-	if job.boss:
-		ids.append(job.boss)
-	for id in job.ids:
-		if not id in ids:
-			ids.append(id)
-	for i in mini(6,ids.size()):
-		var x = 813+i*69
-		h.plate(Rect2(x,502,64,70),Color("825249"),Color("291b18"))
-		portrait(ids[i],Vector2(x+32,537),58,58)
-	button(Rect2(808,598,424,70),"새 원정" if complete else "출전 배치","new" if complete else "start",null,true)
+			portrait(field[i].id,c,138 if i else 172,142)
+	if not complete:
+		var last = r.data.stages[s.difficulty][r.journey.chapter()*5+4]
+		for col in 7:
+			var c = Vector2(822+col*62,424)
+			var now = int(s.road.col)
+			if col<6:
+				h.draw_rect(Rect2(c.x+18,c.y-2,26,4),GOLD if col<now else Color("5b5140"))
+			h.plate(Rect2(c-Vector2(19,19),Vector2(38,38)),GOLD if col==now else LINE,Color("8a6426") if col<now else INK)
+			if col==6 or col in [2,5]:
+				road.mark("boss" if col==6 else "rest",c,1)
+			else:
+				road.mark("battle",c,1)
+		h.plate(Rect2(811,468,76,76),RED,Color("291b18"))
+		portrait(last.boss,Vector2(849,505),64,66)
+		text("결전",905,498,18,RED)
+		text(last.title,905,530,h.fit(last.title,320,24),TEXT)
+	else:
+		text("70전 완수",811,470,28,TEXT)
+	button(Rect2(808,566,424,102),"새 원정" if complete else ("전리품" if s.loot else "원정 지도"),"new" if complete else "map",null,true)
 
 func relics():
 	text("전투단 유물",32,144,27,GOLD)
-	var j = 0
-	for id in r.data.relics:
+	var ids = r.data.relics.keys()
+	var pages = ceili(ids.size()/8.0)
+	page = clampi(page,0,pages-1)
+	for j in 8:
+		if page*8+j>=ids.size():
+			break
+		var id = ids[page*8+j]
 		var item = r.data.relics[id]
 		var x = 32+(j%2)*615
-		var y = 170+int(j/2)*128
+		var y = 164+int(j/2)*112
 		var has = id in s.relics
 		var price = r.PRICES[int(item.rarity)]
-		h.plate(Rect2(x,y,600,117),GOLD if has else LINE,INK)
-		h.draw_texture_rect(texture("res://relics/relic_%s.png"%id),Rect2(x+11,y+9,96,96),false)
-		text(item.name,x+122,y+45,23,GOLD)
-		text(DESCRIPTIONS[id],x+122,y+83,19,GRAY)
+		h.plate(Rect2(x,y,600,104),GOLD if has else LINE,INK)
+		h.draw_texture_rect(texture("res://relics/relic_%s.png"%id),Rect2(x+9,y+8,88,88),false)
+		text(item.name,x+112,y+41,23,GOLD)
+		text(r.EFFECTS[id],x+112,y+77,19,GRAY)
 		var locked = item.unlock>s.cleared
 		var tag = "보유 중" if has else ("%d전 이후"%item.unlock if locked else "%d 금화"%price)
-		button(Rect2(x+413,y+23,166,72),tag,"unlock",id,false,not locked and not has and s.gold>=price)
-		j+=1
+		button(Rect2(x+423,y+18,160,68),tag,"unlock",id,false,not locked and not has and s.gold>=price)
+	button(Rect2(456,622,120,66),"이전","page",-1,false,page>0)
+	text("%d / %d"%[page+1,pages],576,662,21,TEXT,128)
+	button(Rect2(704,622,120,66),"다음","page",1,false,page+1<pages)
 
 func factions():
 	text("진영 전투",38,143,30,GOLD)
@@ -337,7 +345,7 @@ func settings():
 	h.plate(Rect2(248,145,784,430),LINE,INK)
 	if r.screen=="new":
 		text("기존 원정 초기화",248,309,30,GOLD,784)
-		button(Rect2(304,400,320,80),"취소","camp")
+		button(Rect2(304,400,320,80),"취소","title")
 		button(Rect2(656,400,320,80),"새 원정 시작","reset",null,true)
 		return
 	text("원정 난이도",289,204,25,GOLD)
@@ -345,7 +353,7 @@ func settings():
 		button(Rect2(289+i*178,234,166,69),r.TITLES[i],"level",i,r.LEVELS[i]==s.difficulty)
 	button(Rect2(289,340,342,70),"효과음   "+("켜짐" if s.sound else "꺼짐"),"sound")
 	button(Rect2(645,340,342,70),"전투 속도   ×%d"%g.speed,"speed")
-	button(Rect2(289,454,698,70),"새 원정","new")
+	button(Rect2(289,440,698,70),"화면 흔들림 · 진동   "+("켜짐" if s.shake else "꺼짐"),"shake")
 
 func press(p):
 	if drawn!=r.screen:
@@ -354,6 +362,7 @@ func press(p):
 	toast = 0
 	for b in buttons:
 		if b[0].has_point(p):
+			g.sound(preload("res://ui_select.wav"),-10)
 			handle(b[1],b[2])
 			return
 	if r.screen=="deploy":
@@ -380,7 +389,14 @@ func handle(action,arg):
 			if player==enemy:
 				player = (enemy+2)%4
 		"duel": r.skirmish(player,enemy)
-		"settings","new","relics": r.screen = action
+		"settings","new","title": r.screen = action
+		"relics":
+			page = 0
+			r.screen = action
+		"heal": r.heal_all()
+		"shake":
+			s.shake = not s.shake
+			r.save()
 		"continue": r.screen = ""
 		"level":
 			s.difficulty = r.LEVELS[arg]
@@ -395,8 +411,8 @@ func handle(action,arg):
 		"reset":
 			r.fresh()
 			g.speed = 1
-			page = 0
 			r.camp()
+			handle("leader",null)
 		"start": r.start()
 		"fight": r.fight()
 		"faction":
@@ -434,3 +450,4 @@ func handle(action,arg):
 					page = int((s.army.size()-1)/8)
 				else:
 					page = mini(page,ceili(options.size()/12.0)-1)
+		_: road.handle(action,arg)

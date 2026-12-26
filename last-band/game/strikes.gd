@@ -7,6 +7,14 @@ enum {STEEL,GOLD,FIRE,RUST,CLEAVE,CLAW,BITE,LANCE,SPEAR,SMASH,SPARK,BLOOD,CLANG,
 const STEP = 0.034 # seconds per frame
 const FANGS = ["claws","talons","none","various",""]
 
+# Blows of the shared pose sets (companies.gd). Anything missing goes by its roster weapon.
+const KITS = {
+	"wolf":BITE,"spider":BITE,"hare":SMASH,"boar":SMASH,"goat":SMASH,"cart":LANCE,"wargRider":CLAW,"bear":CLAW,"eagle":CLAW,"bat":CLAW,
+	"wyvern":CLAW,"dragon":CLAW,"water":CLAW,"troll":SMASH,"giant":SMASH,"mammoth":SMASH,"oak":SMASH,"firelord":FIRE,"mace":SMASH,
+	"knight":LANCE,"lancer":LANCE,"marshal":LANCE,"spear":SPEAR,"footpike":SPEAR,"orcPike":SPEAR,"orcSpear":SPEAR,"greenSpear":SPEAR,"sunSpear":SPEAR,
+	"axe":CLEAVE,"dwarf":CLEAVE,"hill":CLEAVE,"brute":CLEAVE,"gold":GOLD,"king":GOLD,"prince":GOLD,"highKing":GOLD
+}
+
 # Which blow this fighter lands. Sprite units match the weapon they are drawn with.
 static func style(u):
 	match u.id:
@@ -15,6 +23,8 @@ static func style(u):
 		"witchking_foot_mace": return FIRE
 		"glorfindel_foot","glorfindel_mounted","theoden_foot": return GOLD
 		"saruman": return NOVA
+	if u.get("kit","") in KITS:
+		return KITS[u.kit]
 	if u.weapon=="bite" or "warg" in u.id or "wolf" in u.id or u.id=="carcharoth":
 		return BITE if u.weapon!="spear" else CLAW
 	if u.weapon in FANGS and (u.role in ["monster","beast"] or "monster" in u.traits):

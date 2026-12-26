@@ -158,3 +158,14 @@ Integrated c8ec0b09 with the sprite atlas lookup for all poses including hit fla
 Source bd622f2bdbaa0729db2bb430934927058b11392e on last-warband-sprites. Published in main 75d5a4bc29d1c622fe82e389573ad3681678e60a to https://leesh603.github.io/mesbg-assets/warband/ with idle.png and attack.png in the same directory. GitHub Pages build 1507213839 built and deployment 8864541368 succeeded. Matched all nine files to GitHub. Only warband/ changed. The public URL cannot be accessed directly from this Cloud network. Chromium on the identical local export passed at 844×390 and 390×844 with touch, fullscreen, rotation, pinch, pan, reset, wheel, faction browsing, recruitment, deployment and automatic Rohan vs Isengard battle. No physical iOS test.
 
 The reference check added after export runs during field packing. It locks the 16 Glorfindel poses in band.png, detects single-channel edits to either row, and reproduced all 62 pages without any changes. The original sheets and portraits match e1bfa125. See last-band/README.md for the art direction. The 510 entries share 68 sets of poses. The next art pass should compare special gear against the roster, starting with standards, musicians, rare mounts and swarms, registering dedicated poses where the shared set differs. Keep the foot and mounted references unchanged.
+
+## last-band combat feel and expedition structure · 2026-12-27
+
+Work branch `last-warband-sprites`. Character art, `companies.gd` pose sets and the gallery stay with the sprite work. This batch only corrected the faction name to 머크우드 (the user's required term). Game structure lives in these files:
+
+* `strikes.gd` + `strikes.png` (`strikes.py`): weapon effects, hit stop, shake strength, damage numbers. New pose sets need a line in `STRIKES.KITS` only if the roster weapon does not match the drawing. `flash.gd` is the white silhouette. `battle.contact()` is the single place where a blow lands.
+* `terrain.gd` + `terrain.png` (`terrain.py`): rocks block walking and sight, woods cost 2 and give cover, weather comes from the stage `modifier`. Use `spent[cell]` for action cost, never `paths[cell].size()`.
+* `journey.gd` (logic) and `road.gd` (screens): 14 chapters of 5 battles + 2 stops, branching map, elite battles, spoils, trader / rest / events, morale (3 defeats send the band back to the chapter start), injuries. Saves stay version 1; missing fields are filled in and a map is generated for older saves.
+* `expedition.gd`: attacks per boss (`POWERS`), 16 relics (`EFFECTS`). `battle.gd`: one heroic act per hero and battle (`feat`).
+
+Checked with Godot 4.6.2 test.gd, check-gallery.gd and run-test.gd plus a Chromium touch run from title to the second map node at 915x412. No real phone. Not deployed: `warband/` on main still holds the earlier release.
