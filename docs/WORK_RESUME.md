@@ -116,3 +116,7 @@ The training ground uses height and travel curves for the Fell Beast. Short flig
 Run `node last-band/stride.cjs` after rebuilding band.png. The Godot battle, character viewer and portable demo use the same 16-frame foot and mounted gait rows. The extra mounted standing frame uses the same ivory and hoof colours as all four moving legs. Playback follows distance. Godot uses 0.62 and 0.42 seconds per hex respectively at normal speed. Other combatants retain their previous timings.
 
 Verified the full gait and standing leg colours, 6,321 movement paths, flight height and landing, and mouse and touch orders at 1200 × 660 and 844 × 390 in Chromium. Godot 4.6.2 passed script checks, scene startup and 24 seeded skirmishes. Inspected a WebGL export recording of both forms and a mounted attack. Next check the cadence on a landscape phone and review the flying prototype before porting flight to the main game. No production deployment.
+
+## last-band HUD — 2026-12-26
+
+`last-band/game/hud.gd` now owns all battle panels and their touch areas (`press()`); add or move HUD there, not in `battle.gd`. HUD rects use the real screen edges `L/R/T/B` because the stretch aspect is `expand`; board coordinates stay 1280x720 and `battle.gd` offsets itself by `hud.measure()`. Messages passed to `note()` must fit two short lines (`\n`). `test.gd` checks panel overlap, screen bounds and buttons.
