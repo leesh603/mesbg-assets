@@ -18,7 +18,6 @@ const INK = Color("090b10de")
 const PALE = Color("eee7d7")
 const BLUE = Color("8bdadf")
 const MAPS = [preload("res://forest.png"),preload("res://gate.png")]
-const ICONS = preload("res://skills.png")
 const RED = Color("f27b64")
 const GREEN = Color("a6df83")
 const RULES = preload("res://rules.gd")

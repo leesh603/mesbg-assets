@@ -6,6 +6,7 @@ extends Node2D
 
 const FONT = preload("res://Galmuri11-Bold.ttf")
 const RULES = preload("res://rules.gd")
+const ACTIONS = preload("res://actions.png") # drawn by last-band/icons.py
 const GOLD = Color("f0c776")
 const PALE = Color("f3ecdc")
 const DIM = Color("a89d88")
@@ -17,7 +18,6 @@ const FILL = Color("15130fee")
 const COST = [1,3,2]
 const HINT_MOVE = "이동할 칸을\n누르세요"
 const HINT_FIGHT = "공격할 적을\n누르세요"
-const FLAME = ["000010000","000110000","000111000","010121100","011122110","112222110","122332211","122333221","112333211","011222110","001111100"]
 const PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}
 
 var g
@@ -260,22 +260,14 @@ func draw_actions():
 		var on = [ap>=1,ap>=3,ap>=2,g.current.m>0][i]
 		var lit = [g.focus!=g.ZERO,near,false,g.boost][i]
 		plate(r,GOLD if lit else EDGE,Color("2a2015") if on else Color("15130f"))
-		var art = Rect2(r.position+Vector2(6,6),Vector2(r.size.x-12,50))
+		# 24px pixel icon at 2x, name, then what it costs
+		var icon = 3 if i==1 and g.current.bow else (4 if i==3 else i)
+		draw_texture_rect_region(ACTIONS,Rect2(r.position+Vector2(27,5),Vector2(48,48)),Rect2(icon*24,0,24,24),Color.WHITE if on else Color(.42,.40,.40,.75))
+		write(["이동","사격" if g.current.bow else "공격","방어","위력"][i],r.position.x,r.position.y+68,18,(GOLD if lit else PALE) if on else Color("766d5e"),r.size.x)
 		if i<3:
-			var icon = 3 if i==1 and g.current.bow else i
-			draw_texture_rect_region(g.ICONS,art,Rect2((icon%2)*627+30,int(icon/2)*627+140,567,328),Color.WHITE if on else Color(.35,.35,.38))
-			draw_rect(Rect2(r.end.x-14-COST[i]*16,art.position.y,COST[i]*16+8,18),Color(.04,.03,.02,.78))
-			cost(COST[i],r.end.x-18,art.position.y+9,GREEN if on else Color("6d6452"))
-		else:
-			draw_rect(art,Color("3b2a14") if on else Color("1b1814"))
-			for y in FLAME.size():
-				for x in FLAME[y].length():
-					var k = int(FLAME[y][x])
-					if k:
-						draw_rect(Rect2(art.get_center().x-18+x*4,art.position.y+3+y*4,4,4),[Color("c9481f"),Color("f3932f"),Color("ffe08a")][k-1] if on else [Color("2c2822"),Color("3a352d"),Color("4a4439")][k-1])
-			if on:
-				write("×%d"%g.current.m,r.position.x,r.position.y+26,18,PALE,r.size.x-12,HORIZONTAL_ALIGNMENT_RIGHT)
-		write(["이동","사격" if g.current.bow else "공격","방어","위력"][i],r.position.x,r.position.y+80,20,(GOLD if lit else PALE) if on else Color("766d5e"),r.size.x)
+			cost(COST[i],r.get_center().x+(COST[i]-1)*8,r.position.y+76,GREEN if on else Color("6d6452"))
+		elif on:
+			cost(g.current.m,r.get_center().x+(g.current.m-1)*8,r.position.y+76,GOLD)
 	var e = end_button()
 	if ap==0 or not can_do_more():
 		gold_plate(e)
