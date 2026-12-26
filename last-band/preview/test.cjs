@@ -52,3 +52,29 @@ for (const unit of [base(25),base(40),flyer]) {
   }
 }
 console.log('Passed footprint intersections, passage, flight, contact and',checks,'routes')
+
+const Motion = require('./motion.cjs')
+const screen = ({q,r}) => ({x:220+34*(q+r/2),y:346+27*r})
+for (const art of [7,8,9]){
+  const unit = {...base([25,40,60][art-7]),art,fly:art===9}
+  for (const goal of [origin,{q:1,r:0},{q:15,r:0},{q:-5,r:3}]){
+    const m = Motion.start(Hex.trace(unit,goal,[],always),unit,0,screen)
+    let last = 0,peak = 0
+    for(let i=0;i<=100;i++){
+      const p = Motion.sample(m,m.duration*i/100)
+      assert.ok(p.progress>=last && p.progress<=1)
+      assert.ok(m.fly ? p.wing>=0 && p.wing<=2 : p.frame>=0 && p.frame<16)
+      last=p.progress
+      peak=Math.max(peak,p.lift)
+    }
+    const end=Motion.sample(m,m.duration)
+    assert.equal(end.lift,0)
+    assert.equal(end.x,screen(m.to).x)
+    assert.equal(end.y,screen(m.to).y)
+    if (!goal.q)assert.equal(m.duration,0)
+    if (!m.fly)assert.equal(peak,0)
+    else if (goal.q===15)assert.ok(peak>m.from.y)
+    else assert.ok(peak>60)
+  }
+}
+console.log('Passed stride playback, takeoff, short hops and touchdown')

@@ -47,11 +47,13 @@ resize()
 window.addEventListener('resize',resize)
 const canvas=document.querySelector('canvas'), c=canvas.getContext('2d')
 @GEOMETRY@
+@MOTION@
 const mm = @BASES@
 const gold='#ffda89',red='#ff8a79',teal='#80dbdc',ink='#0b1016e8'
 const atlas=new Image(),forest=new Image(),wing=new Image();wing.src="fell.png"
 atlas.src='../game/band.png'
 forest.src='../game/forest.png'
+const walk=new Image();walk.src='../game/stride.png'
 const flames=new Image();flames.src='flames.png'
 const dx=34,dy=27,origin={x:220,y:346}
 const screen=p=>({x:origin.x+dx*(p.q+p.r/2),y:origin.y+dy*p.r})
@@ -94,21 +96,18 @@ function inBounds(p,n){
 function route(goal){return Hex.trace(hero,goal,pieces,inBounds)}
 function send(plan,time){
   if(plan.steps)face=screen(plan.to).x<screen(hero).x?-1:1
-  move={...plan,time,duration:plan.steps*88}
+  move=Motion.start(plan,hero,time,screen)
   preview=last=null
 }
 function advance(t){
   if(!move)return
-  const i=Math.max(0,(t-move.time)/88)
-  const p=move.path[Math.min(move.steps,Math.round(i))]
+  move.pose=Motion.sample(move,t)
+  const p=move.path[Math.round(move.pose.progress*move.steps)]
   hero.q=p.q;hero.r=p.r
-  if(i>=move.steps){last=move;move=null}
+  if(t>=move.time+move.duration){last=move;move=null}
 }
-function anchor(u,t){
-  if(u!==hero||!move)return screen(u)
-  const i=Math.max(0,(t-move.time)/88),j=Math.floor(i)
-  const a=screen(move.path[j]),b=screen(move.path[j+1])
-  return {x:a.x+(b.x-a.x)*(i-j),y:a.y+(b.y-a.y)*(i-j)}
+function anchor(u){
+  return u===hero&&move?move.pose:screen(u)
 }
 const corners=Array.from({length:6},(_,i)=>{
   const a=(i-.5)*Math.PI/3
@@ -180,11 +179,17 @@ function ground(u,t){
   c.save()
   c.translate(Math.round(a.x),Math.round(a.y))
   c.save()
-  c.scale(span,u.fly?28:span*.29)
+  const height=u.fly&&move?a.height:0
+  c.globalAlpha=1-.65*height
+  c.scale(span*(1-.35*height),u.fly?28-height*10:span*.29)
   const shadow=c.createRadialGradient(0,0,.12,0,0,1.14)
   shadow.addColorStop(0,'#02030afc');shadow.addColorStop(.6,'#06050ac0');shadow.addColorStop(1,'#06050900')
   c.fillStyle=shadow;c.fillRect(-1.2,-1.2,2.4,2.4)
   c.restore()
+  if(u.fly&&move){
+    c.restore()
+    return
+  }
   c.lineJoin='round';c.strokeStyle='#100e0b';c.lineWidth=2;c.fillStyle=tone
   const y=active?Math.round(span*.35)+6:16
   const jewel=new Path2D()
@@ -200,6 +205,35 @@ function ground(u,t){
       c.lineTo(span*.71,y*.7);c.closePath()
       c.stroke();c.fill();c.restore()
     }
+  }
+  c.restore()
+}
+// A broad wing shadow crosses the ground even when the rider is overhead.
+function overflight(p,dir){
+  c.save()
+  c.translate(p.x,p.y)
+  c.scale(dir,1)
+  c.globalAlpha=.52*p.height
+  c.fillStyle='#060611'
+  c.beginPath()
+  c.moveTo(-115,6)
+  c.quadraticCurveTo(-36,4,-22,-8)
+  for(const [x,y] of [[-54,-47],[-23,-60],[18,-64],[-15,-49],[8,-11],[67,-7],[86,1],[56,0],[15,6],[28,29],[53,56],[16,49],[-30,29],[-48,12]])c.lineTo(x,y)
+  c.fill()
+  c.restore()
+}
+function downdraft(at,age){
+  if(age<0||age>420)return
+  const u=age/420
+  c.save()
+  c.globalAlpha=.88*(1-u)
+  for(let i=0;i<36;i++){
+    const theta=i*2.4, r=26+(i%5*15+48)*u
+    const x=at.x+r*Math.cos(theta)
+    const y=at.y+r*Math.sin(theta)*.24-(10+4*(i%6))*4*u*(1-u)
+    c.fillStyle=['#92734e','#c9af78','#897f52','#e3c790'][i%4]
+    const size=Math.ceil((2+i%4)*(1-u))
+    c.fillRect(Math.round(x),Math.round(y),size+1,size)
   }
   c.restore()
 }
@@ -222,16 +256,22 @@ function drawPiece(u,t){
   c.imageSmoothingEnabled=false
   if(u.fly){
     const age=last?t-last.time-last.duration:Infinity
-    const f=last?.block?.enemy&&age<480?3:[0,1,2,1][Math.floor(t/145)%4]
-    const lift=Math.round(Math.sin(t/92)*5)+(move?15:0)
+    const air=move?.fly
+    const bite=last?.block?.enemy && age>=110 && age<530
+    const f=air?a.wing:bite?3:age<150?1:[0,1,2,1][Math.floor(t/145)%4]
+    const settle=age<180?-6*Math.sin(age*Math.PI/180):Math.sin(t/92)*5
+    const lift=Math.round(air?a.lift:settle)
     // Keep the saddle steady as the wings change span.
     c.drawImage(wing,(f%2)*384,Math.floor(f/2)*320,384,320,-240,-257-lift,480,400)
     // Match the wing scale and origin at the guard, even when facing left.
     c.drawImage(flames,Math.floor(t/72)%8*64,f*48,64,48,25,-142-lift,80,60)
   }else{
-    const frame=active&&move?[1,7][Math.floor(Math.max(0,t-move.time)/110)%2]:0
+    const moving=active&&move
     const z=active?1.55:1.35
-    c.drawImage(atlas,160*frame,120*u.art,160,120,-80*z,-114*z-(frame===7?6:0),160*z,120*z)
+    if(moving||u.art===8){
+      const frame=moving?a.frame:16
+      c.drawImage(walk,160*frame,120*(u.art-7),160,120,-80*z,-114*z,160*z,120*z)
+    }else c.drawImage(atlas,0,120*u.art,160,120,-80*z,-114*z,160*z,120*z)
   }
   c.restore()
 }
@@ -250,7 +290,13 @@ function draw(t){
     if(target?.block)footprint(target.block,target.block.enemy?red:teal,'#00000012')
     for(const u of [...pieces,hero])ground(u,t)
   }
-  if(target)trail(target,color)
+  if(move?.fly&&!bases){
+    if(grid)ground(hero,t)
+    overflight(move.pose,face)
+    downdraft(move.from,t-move.time-.13*move.duration)
+  }
+  if(last?.fly&&!bases)downdraft(last.destination,t-last.time-last.duration)
+  if(target&&(!move?.fly||grid||bases))trail(target,color)
   if(!bases){
     const order=[...pieces,hero].sort((a,b)=>a.r-b.r)
     if(hero.fly)order.push(order.splice(order.indexOf(hero),1)[0])
@@ -262,7 +308,7 @@ function draw(t){
     tag('근접 교전',tip.x,Math.min(540,tip.y+(grid||bases?(hero.radius+1.5)*dy:hero.fly?92:65)),gold)
   }
   tag(modes[mode][2]+'   '+hero.size+'칸',168,109,gold)
-  tag(move&&hero.fly?'비행 중':contact?'교전 중':'적과 간격   '+Math.max(0,clearance)+'칸',1081,109,contact?gold:'#f7dfce')
+  tag(move?.fly?move.pose.phase:contact?'교전 중':'적과 간격   '+Math.max(0,clearance)+'칸',1081,109,contact?gold:'#f7dfce')
   $('status').textContent=show?show.title:contact?'점유 칸이 맞닿음':stopped?'진로 차단  ·  아군과 겹침':'점유 '+hero.size+'칸　/　폭 '+(hero.radius*2+1)+'칸'
   $('hint').textContent=show?'시범 중지 후 직접 이동':preview?.block&&!preview.block.enemy?'아군에 막힘  ·  '+preview.steps+'칸 이동':preview?'이동 거리  '+preview.steps+'칸':hero.fly?'병력 위로 비행  ·  착지할 자리 필요':'길게 눌러 경로 확인  ·  떼면 이동'
 }
@@ -314,14 +360,14 @@ const sequence=[
   [0,'보병  ·  중심 1칸 + 주변 6칸',()=>{bases=false;position(0,3)}],
   [900,'보병  ·  7칸',()=>{bases=true}],
   [1850,'보병  ·  폭 3칸 통과',t=>{bases=false;approach(t)}],
-  [4150,'기마  ·  19칸',()=>{bases=true;position(1,3)}],
-  [5100,'기마  ·  폭 3칸에서 차단',t=>{bases=false;approach(t)}],
-  [6650,'기마  ·  폭 5칸 통과',t=>{position(1,5);approach(t)}],
-  [9050,'펠비스트  ·  37칸',()=>{bases=true;position(2,3)}],
-  [10200,'위치킹  ·  펠비스트 탑승',()=>{bases=false}],
-  [12500,'아군 위로 비행  ·  착지 공간 확인',approach],
-  [14150,'펠비스트  ·  근접 교전',()=>{}],
-  [15800,'',endShow]
+  [6800,'기마  ·  19칸',()=>{bases=true;position(1,3)}],
+  [7750,'기마  ·  폭 3칸에서 차단',t=>{bases=false;approach(t)}],
+  [9700,'기마  ·  폭 5칸 통과',t=>{position(1,5);approach(t)}],
+  [12900,'펠비스트  ·  37칸',()=>{bases=true;position(2,3)}],
+  [14000,'위치킹  ·  펠비스트 탑승',()=>{bases=false}],
+  [15300,'아군 위로 비행  ·  착지 공간 확인',approach],
+  [17400,'펠비스트  ·  근접 교전',()=>{}],
+  [18800,'',endShow]
 ]
 function startDemo(t){grid=false;show={start:t,i:0,title:''};tick(t)}
 $('demo').onclick=()=>show?endShow():startDemo(performance.now())
@@ -337,7 +383,7 @@ function tick(t){
 }
 function loop(t){tick(t);requestAnimationFrame(loop)}
 position(@START@)
-Promise.all([atlas.decode(),wing.decode(),flames.decode(),forest.decode(),document.fonts.load('20px band')]).then(()=>{
+Promise.all([atlas.decode(),walk.decode(),wing.decode(),flames.decode(),forest.decode(),document.fonts.load('20px band')]).then(()=>{
   ready=true;loop(performance.now())
 })
 </script></html>

@@ -1,6 +1,7 @@
 extends Node2D
 
 const FONT = preload("res://Galmuri11-Bold.ttf")
+const STRIDE = preload("res://stride.png")
 const BAND = preload("res://band.png")
 const BOARD = Vector2i(17,11)
 const PITCH = Vector2(66,42)
@@ -164,6 +165,18 @@ func cost_to(enemy):
 				route = paths[c]
 	return best
 
+func uses_stride(art):
+	return art == 7 or art == MOUNTED
+
+func walk_seconds():
+	if not uses_stride(current.art):
+		return .19
+	return .42 if current.art == MOUNTED else .62
+
+func stride_frame(art, distance):
+	var stride_length = 76.0 if art == MOUNTED else 58.0
+	return roundi(distance * 16.0 / stride_length) % 16
+
 func move_to(steps):
 	path = [current.cell]+steps
 	phase = "walk"
@@ -239,7 +252,7 @@ func _process(delta):
 			if (current.evil or auto) and elapsed>0.47:
 				decide()
 		"walk":
-			if elapsed>=0.19*(path.size()-1):
+			if elapsed>=walk_seconds()*(path.size()-1):
 				current.cell = path.back()
 				if target:
 					strike()
@@ -398,9 +411,13 @@ func swing_fx(src,dst,t,art,ranged):
 			pixel_streak(edge-ray*width,edge,Color(color,.68))
 			pixel_streak(edge,edge+ray,Color("fffeddcc"))
 
-func pose(art, frame, center, face, tint, zoom=1):
+func pose(art, frame, center, face, tint, zoom=1, walking=false):
 	draw_set_transform(center.round(),0,Vector2(face,1)*zoom)
-	draw_texture_rect_region(BAND,Rect2(-FOOT,FRAME),Rect2(Vector2(frame,art)*FRAME,FRAME),tint)
+	if art == MOUNTED and frame == 0 and not walking:
+		walking = true
+		frame = 16
+	var row = art - 7 if walking else art
+	draw_texture_rect_region(STRIDE if walking else BAND,Rect2(-FOOT,FRAME),Rect2(Vector2(frame,row)*FRAME,FRAME),tint)
 	draw_set_transform(Vector2.ZERO)
 
 func lunge(t):
@@ -412,14 +429,23 @@ func actor(u):
 	var frame = 4 if u.guard else 0
 	var shadow = center
 	var tint = Color.WHITE
+	var walking = false
 	if u==current and phase=="walk":
-		var step = minf(elapsed/0.19,path.size()-1.001)
+		var step = minf(elapsed/walk_seconds(),path.size()-1.001)
 		var a = pos(path[int(step)])
 		var b = pos(path[int(step)+1])
 		shadow = a.lerp(b,fmod(step,1))
-		center = shadow-Vector2(0,4*abs(sin(step*PI)))
 		face = 1 if b.x>a.x else -1
-		frame = WALK[int(step*2)%2]
+		walking = uses_stride(u.art)
+		if walking:
+			center = shadow
+			var distance = a.distance_to(shadow)
+			for i in int(step):
+				distance += pos(path[i]).distance_to(pos(path[i+1]))
+			frame = stride_frame(u.art,distance)
+		else:
+			center = shadow-Vector2(0,4*abs(sin(step*PI)))
+			frame = WALK[int(step*2)%2]
 	elif u==current and phase in ["strike","hit"]:
 		var t = elapsed if phase=="strike" else elapsed+CONTACT
 		var tick = clampi(int(t*20),0,15)
@@ -442,7 +468,7 @@ func actor(u):
 	draw_set_transform(shadow,0,Vector2(1,.32))
 	draw_circle(Vector2.ZERO,34 if u.art==MOUNTED else 25,Color("00000088"))
 	draw_set_transform(Vector2.ZERO)
-	pose(u.art,frame,center,face,tint)
+	pose(u.art,frame,center,face,tint,1,walking)
 	if frame==0 and u.art==1:
 		for j in 4:
 			var age = fmod(clock*1.6+j*.25,1.0)
@@ -740,32 +766,42 @@ func draw_stage():
 	var v = Vector2(605,455)
 	var frame = 0
 	var state = "대기"
+	var walking = false
+	var travel = (76 if art==MOUNTED else 58)*zoom if uses_stride(art) else 160
 	if loop>=.64 and loop<1.75:
 		state = "이동"
-		var stride = (loop-.64)*4.5
-		frame = WALK[int(stride*2)%2]
-		v.y -= 19*abs(sin(PI*stride))
-		v.x += 32*stride
+		walking = uses_stride(art)
+		var progress = (loop-.64)/1.11
+		v.x += travel*progress
+		if walking:
+			frame = stride_frame(art,travel*progress/zoom)
+		else:
+			frame = WALK[int(progress*10)%2]
+			v.y -= 19*abs(sin(PI*progress*5))
 	elif t>=0 and t<.80:
 		state = "사격" if bow else "공격"
 		frame = (SHOOT if bow else SWING)[int(t*20)]
-		v.x += 160 if bow else 160+lunge(t)*360
+		v.x += travel if bow else travel+lunge(t)*360
 	elif loop>=2.55 and loop<3.23:
 		state = "방어"
 		frame = 4
-		v.x += 160
+		v.x += travel
 	elif loop>=3.23 and loop<3.65:
 		state = "피격"
 		frame = 3
-		v.x += 160-56*sin((loop-3.23)*PI/.42)
+		v.x += travel-56*sin((loop-3.23)*PI/.42)
 	elif loop>=3.65:
-		v.x += 160*(1-smoothstep(3.65,4.4,loop))
-		frame = 1 if loop<4.12 else 0
-	v.x -= 124
+		v.x += travel*(1-smoothstep(3.65,4.4,loop))
+		walking = uses_stride(art)
+		if walking:
+			frame = stride_frame(art,(v.x-605)/zoom)
+		else:
+			frame = 1 if loop<4.12 else 0
+	v.x -= 124+(travel-160)
 	draw_set_transform(Vector2(v.x,455),0,Vector2(1,.18))
 	draw_circle(Vector2.ZERO,111 if art==MOUNTED else 102,Color("000000ad"))
 	draw_set_transform(Vector2.ZERO)
-	pose(art,frame,v,1,Color.WHITE,zoom)
+	pose(art,frame,v,1,Color.WHITE,zoom,walking)
 	if t>=0 and t<.56:
 		draw_set_transform(Vector2(641,290 if art==MOUNTED else 307),0,Vector2(zoom,zoom))
 		swing_fx(Vector2.ZERO,Vector2(140 if bow else 69,0),t,art,bow)

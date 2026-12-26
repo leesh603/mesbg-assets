@@ -108,3 +108,11 @@ Compared 4,112 route and endpoint results per view in Chromium with identical re
 Run `node last-band/preview/build.cjs /tmp/helm.html --fell` to open the portable training ground with the mounted Witch-king selected. Omitting the flag keeps the infantry opening. The original four-pose painting remains intact. The atlas builder shades the folded membranes and ribs in muted beige, with cool grey skin and pale wing highlights. The low-profile steel brow and nose guard follow each eye. A separate 8-frame flame layer anchors at the cutting edge in all four poses and runs independently of the wing cycle.
 
 Verified 20 left/right flame samples in Chromium, plus contact and a legal 37-hex landing at 1200 × 660 and 844 × 390 touch emulation. Inspected the flying and extended-bite poses. All 6,321 geometry routes passed. Next check the readability of the narrow helmet and fire on a physical phone at landscape size. No Godot battle or production deployment changes.
+
+## Flight and Glorfindel locomotion
+
+The training ground uses height and travel curves for the Fell Beast. Short flights stay low. Long flights climb past the top edge with a moving wing shadow, then descend into a dust burst before a contact bite. Ground occupancy, 37-hex landing and combat distances are unchanged. Rebuild with `node last-band/preview/build.cjs /tmp/flight.html --fell`.
+
+Run `node last-band/stride.cjs` after rebuilding band.png. The Godot battle, character viewer and portable demo use the same 16-frame foot and mounted gait rows. The extra mounted standing frame uses the same ivory and hoof colours as all four moving legs. Playback follows distance. Godot uses 0.62 and 0.42 seconds per hex respectively at normal speed. Other combatants retain their previous timings.
+
+Verified the full gait and standing leg colours, 6,321 movement paths, flight height and landing, and mouse and touch orders at 1200 × 660 and 844 × 390 in Chromium. Godot 4.6.2 passed script checks, scene startup and 24 seeded skirmishes. Inspected a WebGL export recording of both forms and a mounted attack. Next check the cadence on a landscape phone and review the flying prototype before porting flight to the main game. No production deployment.

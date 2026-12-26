@@ -12,8 +12,9 @@ const bases = Object.fromEntries(ids.map(id => {
 let page = fs.readFileSync(path.join(__dirname, 'hex-field.html'),'utf8')
   .replace('@START@',process.argv.includes('--fell')?'2':'0')
   .replace('@BASES@', JSON.stringify(bases))
+  .replace('@MOTION@', ()=>fs.readFileSync(path.join(__dirname,'motion.cjs'),'utf8'))
   .replace('@GEOMETRY@', ()=>fs.readFileSync(path.join(__dirname,'hex.cjs'),'utf8'))
-for (const file of ['forest.png','band.png','Galmuri11-Bold.ttf']) {
+for (const file of ['forest.png','band.png','stride.png','Galmuri11-Bold.ttf']) {
   const uri = 'data:' + (file.endsWith('.png') ? 'image/png' : 'font/ttf') + ';base64,'
   page = page.replace('../game/' + file, uri + fs.readFileSync(path.join(__dirname,'../game',file)).toString('base64'))
 }
