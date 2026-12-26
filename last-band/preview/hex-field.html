@@ -53,7 +53,6 @@ const gold='#ffda89',red='#ff8a79',teal='#80dbdc',ink='#0b1016e8'
 const atlas=new Image(),forest=new Image(),wing=new Image();wing.src="fell.png"
 atlas.src='../game/band.png'
 forest.src='../game/forest.png'
-const walk=new Image();walk.src='../game/stride.png'
 const flames=new Image();flames.src='flames.png'
 const dx=34,dy=27,origin={x:220,y:346}
 const screen=p=>({x:origin.x+dx*(p.q+p.r/2),y:origin.y+dy*p.r})
@@ -266,12 +265,9 @@ function drawPiece(u,t){
     // Match the wing scale and origin at the guard, even when facing left.
     c.drawImage(flames,Math.floor(t/72)%8*64,f*48,64,48,25,-142-lift,80,60)
   }else{
-    const moving=active&&move
+    const frame=active&&move?[1,7][Math.floor(Math.max(0,t-move.time)/110)%2]:0
     const z=active?1.55:1.35
-    if(moving||u.art===8){
-      const frame=moving?a.frame:16
-      c.drawImage(walk,160*frame,120*(u.art-7),160,120,-80*z,-114*z,160*z,120*z)
-    }else c.drawImage(atlas,0,120*u.art,160,120,-80*z,-114*z,160*z,120*z)
+    c.drawImage(atlas,160*frame,120*u.art,160,120,-80*z,-114*z-(frame===7?6:0),160*z,120*z)
   }
   c.restore()
 }
@@ -360,14 +356,14 @@ const sequence=[
   [0,'보병  ·  중심 1칸 + 주변 6칸',()=>{bases=false;position(0,3)}],
   [900,'보병  ·  7칸',()=>{bases=true}],
   [1850,'보병  ·  폭 3칸 통과',t=>{bases=false;approach(t)}],
-  [6800,'기마  ·  19칸',()=>{bases=true;position(1,3)}],
-  [7750,'기마  ·  폭 3칸에서 차단',t=>{bases=false;approach(t)}],
-  [9700,'기마  ·  폭 5칸 통과',t=>{position(1,5);approach(t)}],
-  [12900,'펠비스트  ·  37칸',()=>{bases=true;position(2,3)}],
-  [14000,'위치킹  ·  펠비스트 탑승',()=>{bases=false}],
-  [15300,'아군 위로 비행  ·  착지 공간 확인',approach],
-  [17400,'펠비스트  ·  근접 교전',()=>{}],
-  [18800,'',endShow]
+  [4150,'기마  ·  19칸',()=>{bases=true;position(1,3)}],
+  [5100,'기마  ·  폭 3칸에서 차단',t=>{bases=false;approach(t)}],
+  [6650,'기마  ·  폭 5칸 통과',t=>{position(1,5);approach(t)}],
+  [9050,'펠비스트  ·  37칸',()=>{bases=true;position(2,3)}],
+  [10200,'위치킹  ·  펠비스트 탑승',()=>{bases=false}],
+  [12500,'아군 위로 비행  ·  착지 공간 확인',approach],
+  [14600,'펠비스트  ·  근접 교전',()=>{}],
+  [16000,'',endShow]
 ]
 function startDemo(t){grid=false;show={start:t,i:0,title:''};tick(t)}
 $('demo').onclick=()=>show?endShow():startDemo(performance.now())
@@ -383,7 +379,7 @@ function tick(t){
 }
 function loop(t){tick(t);requestAnimationFrame(loop)}
 position(@START@)
-Promise.all([atlas.decode(),walk.decode(),wing.decode(),flames.decode(),forest.decode(),document.fonts.load('20px band')]).then(()=>{
+Promise.all([atlas.decode(),wing.decode(),flames.decode(),forest.decode(),document.fonts.load('20px band')]).then(()=>{
   ready=true;loop(performance.now())
 })
 </script></html>

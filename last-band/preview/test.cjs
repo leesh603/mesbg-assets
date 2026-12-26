@@ -63,7 +63,7 @@ for (const art of [7,8,9]){
     for(let i=0;i<=100;i++){
       const p = Motion.sample(m,m.duration*i/100)
       assert.ok(p.progress>=last && p.progress<=1)
-      assert.ok(m.fly ? p.wing>=0 && p.wing<=2 : p.frame>=0 && p.frame<16)
+      if(m.fly)assert.ok(p.wing>=0 && p.wing<=2)
       last=p.progress
       peak=Math.max(peak,p.lift)
     }
@@ -77,4 +77,4 @@ for (const art of [7,8,9]){
     else assert.ok(peak>60)
   }
 }
-console.log('Passed stride playback, takeoff, short hops and touchdown')
+console.log('Passed movement, takeoff, short hops and touchdown')
