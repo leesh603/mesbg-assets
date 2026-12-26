@@ -10,6 +10,15 @@ func verify():
 	seed(126)
 	assert(game.roster.size()==268 and game.units.size()==11)
 	assert(game.cells.size()==187)
+	assert(game.BAND.get_size()==game.FRAME*Vector2(8,7))
+	for j in game.SHOWCASE.size():
+		game.stage_input(Vector2(232+j*136,602))
+		assert(game.showcase_index==j)
+		assert(game.units[game.SHOWCASE[j]].art==j)
+		game._process(.8)
+		assert(game.elapsed==0 and game.index==0 and game.ap==6)
+	game.stage_input(Vector2(1120,64))
+	assert(game.showcase_index==-1)
 	assert(is_equal_approx(game.RULES.chance(game.current,game.current,false,0,0,false),0.5))
 	assert(is_equal_approx(game.RULES.chance(game.units[2],game.current,false,0,0,true),0.5))
 	for cell in game.cells:

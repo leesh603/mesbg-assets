@@ -5,10 +5,14 @@ const BAND = preload("res://band.png")
 const BOARD = Vector2i(17,11)
 const PITCH = Vector2(66,42)
 const ORIGIN = Vector2(49,163)
-const FRAME = Vector2(64,48)
-const FOOT = Vector2(32,44)
-const IDLE = [0,1,0,0]
-const WALK = [2,0,3,1]
+const FRAME = Vector2(144,96)
+const FOOT = Vector2(72,90)
+# Left, top, side of the portrait within the idle cell.
+const PORTRAITS = [[46,16,48],[52,6,51],[49,19,48],[48,22,45],[48,25,48],[49,25,47],[50,13,53]]
+const HEIGHTS = [71,80,68,67,61,61,75]
+const WALK = [1,7]
+const SWING = [0,4,5,5,5,5,2,2,2,6,6,6,6,4,0,0]
+const SHOOT = [5,5,2,2,6,6,6,6,6,6,6,4,4,0,0,0]
 const GOLD = Color("e8bf75")
 const INK = Color("090b10de")
 const PALE = Color("eee7d7")
@@ -208,7 +212,7 @@ func decide():
 func _process(delta):
 	clock += delta
 	queue_redraw()
-	if outcome or side>=0:
+	if outcome or side>=0 or showcase_index>=0:
 		return
 	timer -= delta
 	elapsed += delta*speed
@@ -228,7 +232,7 @@ func _process(delta):
 					clear_selection()
 					rebuild()
 		"strike":
-			if elapsed>=0.39:
+			if elapsed>=CONTACT:
 				phase = "hit"
 				elapsed = 0
 				var victim = current if result.counter else target
@@ -279,8 +283,8 @@ func draw_roster():
 func portrait(u,x,y,w,lit=false):
 	var area = Rect2(x,y,w,w)
 	panel(area,GOLD if lit else Color("665b4b"),Color("491e1b") if u.evil else Color("1a3040"))
-	var top = [7,3,8,8,10,10,8][u.art]
-	draw_texture_rect_region(BAND,area,Rect2(22,u.art*FRAME.y+top,22,22))
+	var cut = PORTRAITS[u.art]
+	draw_texture_rect_region(BAND,area,Rect2(cut[0],u.art*FRAME.y+cut[1],cut[2],cut[2]))
 	draw_rect(Rect2(x,y+w-3,w,3),RED if u.evil else BLUE)
 
 func hex(c,tint,alpha,border,width=1.0):
@@ -314,51 +318,133 @@ func paint_board():
 	for u in sorted:
 		if u.hp>0 or (phase=="hit" and u in [target,current]):
 			actor(u)
-	if phase=="strike" and result.ranged:
-		var p = pos(current.cell)-Vector2(0,37)
-		var q = pos(target.cell)-Vector2(0,37)
-		var v = p.lerp(q,clampf((elapsed-.12)/.27,0,1))
-		draw_line(v,v+v.direction_to(p)*29,GOLD,2)
-	if phase=="hit":
-		var v = pos(current.cell if result.counter else target.cell)
-		var n = result.damage
-		label("-%d"%n if n else "무효",v.x-55,v.y-70-elapsed*38,24,RED if n else PALE,110)
+	if phase in ["strike","hit"]:
+		combat_fx()
+
+# A single timing track drives anticipation, contact and recovery. The damage
+# roll remains in _process so a skipped render frame never skips a hit.
+const CONTACT = 0.39
+const TRAIL = [Color("83e8ff"), Color("ff8325"), Color("c5e3ff"), Color("52d9ff"),
+	Color("ffad69"), Color("ffce67"), Color("ff5044")]
+
+func pixel_streak(a:Vector2, b:Vector2, color:Color, width=2):
+	var steps = maxi(1,ceili(a.distance_to(b)*.5))
+	for i in steps+1:
+		var p = a.lerp(b,float(i)/steps)
+		draw_rect(Rect2((p*.5).round()*2,Vector2.ONE*width),color)
+
+func combat_fx():
+	var src = pos(current.cell)-Vector2(0,37)
+	var dst = pos(target.cell)-Vector2(0,37)
+	var t = elapsed if phase=="strike" else CONTACT+elapsed
+	swing_fx(src,dst,t,current.art,result.ranged)
+	if phase!="hit":
+		return
+	var hit = src if result.counter else dst
+	var burst = minf(elapsed/.33,1.0)
+	var spark = TRAIL[current.art] if result.damage>0 else GOLD
+	if burst<1:
+		for j in 10:
+			var ray = Vector2.from_angle(j*2.4)
+			var point = hit+ray*(6+burst*(19+(j*17)%25))
+			pixel_streak(point,point+ray*(1-burst)*11,Color(spark,1-burst),3)
+		if burst<.42:
+			for axis in [Vector2.RIGHT, Vector2.DOWN]:
+				pixel_streak(hit-axis*12,hit+axis*12,Color.WHITE,3)
+	var text = "-%d"%result.damage if result.damage else ("빗나감" if result.ranged else "방어")
+	label(text,hit.x-54,hit.y-32-elapsed*38,24,Color.BLACK,110)
+	label(text,hit.x-55,hit.y-34-elapsed*38,24,RED if result.damage else PALE,110)
+
+
+func swing_fx(src,dst,t,art,ranged):
+	var color = TRAIL[art]
+	var dir = src.direction_to(dst)
+	if ranged:
+		if t<CONTACT:
+			var p = src.lerp(dst,clampf((t-.18)/.21,0,1))
+			var ortho = dir.orthogonal()
+			if t<.18:
+				for k in 4:
+					var axis = Vector2.from_angle(t*8+k*PI/2)
+					var point = src+dir*27+axis*(1-t/.18)*28
+					pixel_streak(point,point+axis*6,color)
+			else:
+				for j in 4:
+					pixel_streak(p-dir*(14+j*10),p-dir*(24+j*10),Color(color,.65-.16*j),4)
+				pixel_streak(p-dir*26,p,Color.WHITE)
+				for signum in [-1,1]:
+					pixel_streak(p-dir*8+ortho*signum*6,p, color,3)
+	elif t>=.26 and t<.56:
+		var progress = (t-.26)/.30
+		var origin = src.lerp(dst,.12)
+		var angle = dir.angle()
+		var side_sign = 1 if dir.x>=0 else -1
+		for i in 46:
+			var rate = float(i)/45
+			if rate>progress*2.0 or rate<progress*2.0-1.05:
+				continue
+			var ray = Vector2.from_angle(angle+side_sign*lerpf(-1.43,1.02,rate))
+			var width = sin(rate*PI)*8.0
+			var edge = origin+ray*48
+			pixel_streak(edge-ray*(width+5),edge,Color(color,.46))
+			pixel_streak(edge-ray*width,edge,color)
+			pixel_streak(edge,edge+ray*2,Color("fffedd"))
+
+func pose(art, frame, center, face, tint, zoom=1):
+	draw_set_transform(center.round(),0,Vector2(face,1)*zoom)
+	draw_texture_rect_region(BAND,Rect2(-FOOT,FRAME),Rect2(Vector2(frame,art)*FRAME,FRAME),tint)
+	draw_set_transform(Vector2.ZERO)
+
+func lunge(t):
+	return .19*smoothstep(.24,.38,t)-.19*smoothstep(.50,.75,t)-.13*sin(PI*clampf(t/.26,0,1))
 
 func actor(u):
 	var center = pos(u.cell)
 	var face = u.facing
-	var frame = 8 if u.guard else IDLE[(int(clock*3)+u.serial)%4]
+	var frame = 4 if u.guard else 0
+	var shadow = center
 	var tint = Color.WHITE
 	if u==current and phase=="walk":
 		var step = minf(elapsed/0.19,path.size()-1.001)
 		var a = pos(path[int(step)])
 		var b = pos(path[int(step)+1])
-		center = a.lerp(b,fmod(step,1))-Vector2(0,3*abs(sin(step*PI)))
+		shadow = a.lerp(b,fmod(step,1))
+		center = shadow-Vector2(0,4*abs(sin(step*PI)))
 		face = 1 if b.x>a.x else -1
-		frame = WALK[int(step*2)%4]
+		frame = WALK[int(step*2)%2]
 	elif u==current and phase in ["strike","hit"]:
-		var progress = elapsed if phase=="strike" else elapsed+0.39
-		if progress<.7:
-			frame = 4 if progress<.19 else (5 if progress<.47 else 6)
-			if not result.ranged:
-				center = center.lerp(pos(target.cell),sin(PI*progress/.7)*.41)
+		var t = elapsed if phase=="strike" else elapsed+CONTACT
+		var tick = clampi(int(t*20),0,15)
+		frame = SHOOT[tick] if result.ranged else SWING[tick]
+		if not result.ranged:
+			if t>.28 and t<.52:
+				for j in [2,1]:
+					var old = t-.054*j
+					var trail_center = center.lerp(pos(target.cell),lunge(old))
+					pose(u.art,SWING[int(old*20)],trail_center,face,Color(TRAIL[u.art],.19 if j==2 else .33))
+			center = center.lerp(pos(target.cell),lunge(t))
+			shadow = center
 	if phase=="hit" and result.counter and u==target and not u.guard and elapsed<.38:
 		face = 1 if pos(current.cell).x>center.x else -1
-		frame = 5
+		frame = 2 if elapsed<.22 else 6
 		center = center.lerp(pos(current.cell),.27*sin(PI*elapsed/.38))
 	if phase=="hit" and elapsed<.42 and u==(current if result.counter else target):
 		tint = Color(1.7,.54,.49) if result.damage else Color(1.3,1.3,1.3)
-		frame = 7
+		frame = 3 if result.damage else 4
 		center.x -= face*7*sin(PI*elapsed/.42)
 		if not u.hp:
 			tint.a = 1-elapsed/.42
 	elif not u.hp:
 		return
-	draw_set_transform(center,0,Vector2(1,.32))
-	draw_circle(Vector2.ZERO,23,Color("00000088"))
-	draw_set_transform(center.round(),0,Vector2(face,1)*2)
-	draw_texture_rect_region(BAND,Rect2(-FOOT,FRAME),Rect2(Vector2(frame,u.art)*FRAME,FRAME),tint)
+	draw_set_transform(shadow,0,Vector2(1,.32))
+	draw_circle(Vector2.ZERO,25,Color("00000088"))
 	draw_set_transform(Vector2.ZERO)
+	pose(u.art,frame,center,face,tint)
+	if frame==0 and u.art==1:
+		for j in 4:
+			var age = fmod(clock*1.6+j*.25,1.0)
+			var ember = center+Vector2(face*(26+j*4+sin(age*5+j)*2),-19-age*17+j*2)
+			draw_rect(Rect2(ember.round(),Vector2(2,2)),Color(TRAIL[1],1.0-age))
 	var colour = RED if u.evil else BLUE
 	draw_rect(Rect2(center.x-19,center.y+5,38,5),Color("080809"))
 	for j in int(u.hp):
@@ -368,10 +454,13 @@ func actor(u):
 			draw_circle(center-Vector2(0,32),39-r*3,Color(BLUE,.06))
 		draw_arc(center-Vector2(0,32),39,0,TAU,42,BLUE,2,true)
 	if u==current and phase=="ready":
-		var v = center-Vector2(0,(86 if u.art==1 else 76)+sin(clock*4)*2)
+		var v = center-Vector2(0,(HEIGHTS[u.art]+6)+sin(clock*4)*2)
 		draw_colored_polygon(PackedVector2Array([v+Vector2(-7,-9),v+Vector2(7,-9),v]),GOLD)
 
 func _draw():
+	if showcase_index>=0:
+		draw_stage()
+		return
 	paint_board()
 	var count = units.filter(func(u):return u.hp>0 and u.evil).size()
 	panel(Rect2(0,10,245,78))
@@ -398,6 +487,8 @@ func _draw():
 	var shown = inspect if inspect else current
 	panel(Rect2(12,610,340,100))
 	portrait(shown,23,621,76)
+	draw_circle(Vector2(89,686),11,INK)
+	label("+",80,693,18,GOLD,18)
 	label(shown.name,112,637,19,GOLD)
 	label("생명 %d/%d    위력 %d"%[shown.hp,shown.w,shown.m],112,666,18,PALE)
 	label("전투 %d   힘 %d   방어 %d"%[shown.f,shown.s,shown.d],112,693,17,BLUE)
@@ -482,6 +573,13 @@ func _input(event):
 	if not (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT):
 		return
 	var p = event.position
+	if showcase_index>=0:
+		stage_input(p)
+		return
+	if not outcome and side<0 and Rect2(15,613,94,92).has_point(p):
+		showcase_index = (inspect if inspect else current).art
+		showcase_start = clock
+		return
 	if outcome:
 		if Rect2(392,366,495,71).has_point(p):
 			if p.x>640:
@@ -585,3 +683,73 @@ func cell_at(point):
 		if d.x<=0.5 and d.y+d.x*2.0/3.0<=2.0/3.0:
 			return c
 	return ZERO
+
+# The inspection stage uses the same atlas, attack timeline and effects as combat.
+const SHOWCASE = [0,5,4,2,1,3,9]
+var showcase_index = -1
+var showcase_start = 0.0
+
+func stage_input(p):
+	if Rect2(1070,32,153,64).has_point(p):
+		showcase_index = -1
+	elif Rect2(164,548,952,140).has_point(p):
+		showcase_index = int((p.x-164)/136)
+	showcase_start = clock
+
+func draw_stage():
+	var unit = units[SHOWCASE[showcase_index]]
+	var loop = fmod(clock-showcase_start,4.4)
+	draw_texture_rect_region(MAPS[arena],Rect2(0,0,1280,720),Rect2(264,200,960,540),Color(.57,.63,.76))
+	draw_rect(Rect2(0,0,1280,720),Color("0b101a55"))
+	draw_rect(Rect2(0,538,1280,182),Color("0b101aee"))
+	draw_line(Vector2(0,538),Vector2(1280,538),Color("806541"),2)
+	label(unit.name,0,77,35,PALE,1280)
+	panel(Rect2(1070,32,153,64))
+	label("닫기",1070,74,24,GOLD,153)
+	var t = loop-1.75
+	var v = Vector2(605,455)
+	var frame = 0
+	var state = "대기"
+	if loop>=.64 and loop<1.75:
+		state = "이동"
+		var stride = (loop-.64)*4.5
+		frame = WALK[int(stride*2)%2]
+		v.y -= 19*abs(sin(PI*stride))
+		v.x += 32*stride
+	elif t>=0 and t<.80:
+		state = "사격" if unit.bow else "공격"
+		frame = (SHOOT if unit.bow else SWING)[int(t*20)]
+		v.x += 160 if unit.bow else 160+lunge(t)*360
+	elif loop>=2.55 and loop<3.23:
+		state = "방어"
+		frame = 4
+		v.x += 160
+	elif loop>=3.23 and loop<3.65:
+		state = "피격"
+		frame = 3
+		v.x += 160-56*sin((loop-3.23)*PI/.42)
+	elif loop>=3.65:
+		v.x += 160*(1-smoothstep(3.65,4.4,loop))
+		frame = 1 if loop<4.12 else 0
+	v.x -= 124
+	draw_set_transform(Vector2(v.x,455),0,Vector2(1,.18))
+	draw_circle(Vector2.ZERO,102,Color("000000ad"))
+	draw_set_transform(Vector2.ZERO)
+	if not unit.bow and t>.28 and t<.52:
+		for j in [2,1]:
+			var prev = t-.056*j
+			var at = Vector2(641+lunge(prev)*360,455)
+			pose(unit.art,SWING[int(prev*20)],at,1,Color(TRAIL[unit.art],.25),4)
+	pose(unit.art,frame,v,1,Color.WHITE,4)
+	if t>=0 and t<.56:
+		draw_set_transform(Vector2(641,307),0,Vector2(4,4))
+		swing_fx(Vector2.ZERO,Vector2(140 if unit.bow else 69,0),t,unit.art,unit.bow)
+		draw_set_transform(Vector2.ZERO)
+	label(state,0,510,22,GOLD,1280)
+	for j in SHOWCASE.size():
+		var u = units[SHOWCASE[j]]
+		var x = 232+j*136
+		if j==showcase_index:
+			panel(Rect2(x-62,554,124,133),GOLD,Color("382e24"))
+		pose(u.art,0,Vector2(x,652),1,Color.WHITE)
+		draw_line(Vector2(x-23,668),Vector2(x+23,668),RED if u.evil else BLUE,3)

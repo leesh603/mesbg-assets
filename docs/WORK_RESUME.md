@@ -60,3 +60,9 @@ Godot 4.6.2 passed 24 seeded autoplay battles, path, occupancy, odds, AP and ran
 Branch `last-warband-sprites`. The board now has 17 × 11 cells. Both maps use the same new formation. The original top-view tokens informed colors and equipment only. To regenerate the side-facing atlas with the existing pngjs dependency, run `node last-band/draw-sprites.cjs`. Rows follow the art IDs in battle.gd. Each row contains two idle frames, two walking frames, wind-up, strike, recovery, hit and guard. The large sheets remain in source history and are excluded from the Web pack.
 
 Verified the 187 center coordinates, neighbor distances, attack paths and 24 seeded Godot 4.6.2 autoplay battles through completion. Chromium WebGL at 1280×720 and touch emulation at 844×390 confirmed movement, attack and activation handoff. Next check actual phone tap accuracy in closely spaced formations. No live deployment.
+
+## Pixel character art and motion preview
+
+On last-warband-sprites the 17 × 11 skirmish now uses seven new eight-pose characters. Run `node last-band/draw-sprites.cjs` to register the four sheets in last-band/art/ onto the 144 × 96 cells of game/band.png. Atlas order is idle, stride, extension, hit, guard, preparation, recovery, leap. The 16 timing steps reuse these poses. Open the lower left portrait to inspect all seven at 4× magnification. The stage pauses combat and reuses its attack and effects code.
+
+Godot 4.6.2 checks passed for atlas dimensions, all seven stage mappings, resumption and 24 seeded battles. Chromium WebGL at 1280 × 720 recorded the stage and combat. Touch emulation at 844 × 390 opened and closed the viewer and resolved a melee turn. Next QA is on physical iOS hardware. No production deployment.
