@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>라스트 워밴드 · 자유 이동 훈련장</title>
+<style>
+@font-face{font-family:band;src:url(../game/Galmuri11-Bold.ttf)}
+*{box-sizing:border-box}
+body{background:#080b0f;color:#f5eddc;margin:0;font:20px band,sans-serif;overflow:hidden}
+main{width:1200px;height:660px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--scale));background:#111619;user-select:none;-webkit-user-select:none}
+canvas{display:block;touch-action:none;cursor:crosshair}
+header,footer{position:absolute;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:12px 20px;background:linear-gradient(#0c1016ff,#0c1016eb);border-bottom:1px solid #807050}
+header{height:76px}footer{inset:auto 0 0;border:0;border-top:1px solid #807050;height:94px}
+strong{color:#f3d093;font-size:23px}small{font-size:16px;color:#bbc2be}
+div{display:flex;gap:8px;align-items:center}
+button{cursor:pointer;font:inherit;color:#efe8d7;height:52px;min-width:90px;padding:0 18px;background:#191d23;border:1px solid #595144;border-radius:3px;touch-action:manipulation}
+button:hover,button:focus-visible{border-color:#f7ddae}
+button[aria-pressed=true]{border-color:#efc27e;color:#ffe2a6;background:linear-gradient(#44351f,#2b241c);box-shadow:inset 0 -3px #dbac63}
+button:disabled{opacity:.5;cursor:default}
+#demo{background:#e8c17b;color:#211b14;border-color:#ffdfab;min-width:130px}
+#demo[aria-pressed=true]{background:#503b28;color:#ffdfab}
+aside{line-height:1.6;text-align:center}
+aside span{display:block;color:#f2cf8d}
+#status{font-size:19px}
+</style>
+<main>
+<canvas width="1200" height="660" aria-label="아군 사이를 지나 오크와 접촉하는 자유 이동 훈련장"></canvas>
+<header>
+<strong>자유 이동 훈련장</strong>
+<div id="grids"><button data-grid="1">큰 헥스　25 mm</button><button data-grid="3">작은 헥스　8.3 mm</button><button data-grid="0">숨김</button></div>
+<button id="snap"></button>
+</header>
+<footer>
+<div><button id="foot">도보 25</button><button id="horse">기마 40</button><button id="fell">펠비스트 60</button></div>
+<aside aria-live="polite"><span id="status"></span><small id="hint"></small></aside>
+<div><button id="reset">원위치</button><button id="demo">시범 이동</button></div>
+</footer>
+</main>
+<script>
+'use strict'
+const $ = id=>document.getElementById(id)
+function resize(){
+  const w=innerWidth, h=innerHeight
+  document.documentElement.style.setProperty('--scale',Math.min(w/1200,h/660))
+}
+resize()
+window.addEventListener('resize',resize)
+const canvas=document.querySelector('canvas'), c=canvas.getContext('2d')
+const mm = @BASES@
+const gold='#ffda89',red='#ff8a79',teal='#80dbdc',ink='#0b1016e8'
+const atlas=new Image(),forest=new Image(),wing=new Image();wing.src="fell.png"
+atlas.src='../game/band.png'
+forest.src='../game/forest.png'
+// Distances use the unprojected board plane. Projection affects drawing and input only.
+const scale=4, tilt=.85, rowY=341, startX=218
+const dot=(a,b)=>a.x*b.x+a.y*b.y
+const sub=(a,b)=>({x:a.x-b.x,y:a.y-b.y})
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+const at=(x,y)=>({x,y:(y-rowY)/tilt})
+const screen=p=>({x:p.x,y:rowY+p.y*tilt})
+function piece(id,art,x,y,enemy=false){
+  return {...at(x,y),r:mm[id]*scale/2,art,enemy}
+}
+const gap=30,gateX=544,offset=(gap+mm.warrior_minas_tirith)*scale/2
+const pieces=[
+  piece('warrior_minas_tirith',2,gateX,rowY-tilt*offset),
+  piece('warrior_minas_tirith',2,gateX,rowY+tilt*offset),
+  piece('gondor_archer',3,115,482),
+  piece('orc_sword',4,906,rowY,true),
+  piece('orc_captain',6,1054,252,true),
+  piece('orc_archer',5,1076,461,true)
+]
+const orc=pieces[3]
+let flying=false,hero,board,grid=3,snap=false,mounted=false,face=1,move,preview,drag,last,show,ready=false
+function button(b,on){b.setAttribute('aria-pressed',String(on))}
+function controls(){
+  document.querySelectorAll('[data-grid]').forEach(b=>button(b,+b.dataset.grid===grid))
+  button($('fell'),flying);button($('foot'),!mounted&&!flying);button($('horse'),mounted)
+  button($('snap'),snap);$('snap').disabled=grid!==3
+  $('snap').textContent='칸 중심 맞춤　'+(snap?'켬':'끔')
+  button($('demo'),!!show);$('demo').textContent=show?'시범 중지':'시범 이동'
+}
+function position(){
+  hero=piece(mounted?'glorfindel_mounted':'glorfindel_foot',mounted?8:7,startX,rowY)
+  if(flying)hero=piece("witchking_fellbeast",9,startX,rowY)
+  const lineup=flying?[4,4,5,2,7,3]:[2,2,3,4,6,5]
+  pieces.forEach((u,i)=>u.art=lineup[i])
+  face=1;move=preview=last=drag=null
+}
+function selectGrid(n){
+  grid=n
+  if(grid!==3)snap=false
+  board=null
+}
+function resetMode(horse,fly=false){
+  flying=fly
+  mounted=horse;show=null;position();controls()
+}
+function hex(ctx,x,y,d){
+  ctx.beginPath()
+  for(let j=0;j<6;j++){
+    const a=(j+.5)*Math.PI/3
+    ctx.lineTo(x+d*Math.cos(a)/Math.sqrt(3),y+d*tilt*Math.sin(a)/Math.sqrt(3))
+  }
+  ctx.closePath()
+}
+function backdrop(){
+  board=document.createElement('canvas');board.width=1200;board.height=660
+  const g=board.getContext('2d')
+  g.drawImage(forest,0,0,1200,660)
+  const shade=g.createRadialGradient(600,325,70,600,325,660)
+  shade.addColorStop(0,'#0b10111d');shade.addColorStop(1,'#040709af')
+  g.fillStyle=shade;g.fillRect(0,0,1200,660)
+  if(!grid)return
+  g.lineWidth=grid===3?1:1.45
+  g.strokeStyle=grid===3?'#e9e6c121':'#f6f1cb39'
+  const d=25*scale/grid
+  for(let row=-12;row<=12;row++)for(let col=-8;col<32;col++){
+    const p=screen(node(row,col,d))
+    hex(g,p.x,p.y,d);g.stroke()
+  }
+}
+function node(row,col,d){
+  return {x:startX+(col+.5*(row%2))*d,y:row*d*Math.sqrt(3)/2}
+}
+function nearest(p){
+  const d=25*scale/3, row=Math.round(p.y/(d*Math.sqrt(3)/2))
+  let best,score=Infinity
+  for(let j=row-1;j<=row+1;j++){
+    const q=node(j,Math.round((p.x-startX)/d-.5*(j%2)),d)
+    if(dist(p,q)<score){best=q;score=dist(p,q)}
+  }
+  return best
+}
+// Sweep the moving disk against each stationary disk. A command may stop
+// between grid centres. Retreat from existing contact must remain possible.
+function route(p,target=null){
+  const input=target || (snap?nearest(p):p)
+  const end={x:Math.max(hero.r,Math.min(1200-hero.r,input.x)),
+    y:Math.max(((flying?295:215)-rowY)/tilt,Math.min((556-rowY)/tilt-hero.r,input.y))}
+  const delta=sub(end,hero),len=dist(end,hero)
+  const dir={x:delta.x/(len||1),y:delta.y/(len||1)}
+  let travel=len,block=null
+  const blocked=[]
+  for(const u of pieces){
+    const v=sub(u,hero),along=dot(v,dir),r=u.r+hero.r
+    const sq=r*r-dot(v,v)+along*along
+    if(along<=0||sq<1e-6)continue
+    const hit=along-Math.sqrt(sq)
+    blocked.push({hit:Math.max(0,hit),exit:along+Math.sqrt(sq),u})
+  }
+  // Walking stops at the first obstacle. Flight backs up from the
+  // intended landing through any overlapping forbidden intervals.
+  blocked.sort((a,b)=>b.hit-a.hit)
+  for(const span of blocked){
+    if(span.hit>travel+1e-6 || (flying&&span.exit<=travel))continue
+    travel=span.hit;block=span.u
+  }
+  return {from:{...hero},to:{x:hero.x+dir.x*travel,y:hero.y+dir.y*travel},
+    end,block,travel}
+}
+function send(plan,now){
+  if(plan.travel>.01)face=plan.to.x<hero.x?-1:1
+  move={...plan,time:now,duration:plan.travel/.40}
+  preview=last=null
+}
+function advance(t){
+  if(!move)return
+  const f=move.duration?Math.min(1,Math.max(0,(t-move.time)/move.duration)):1
+  hero.x=move.from.x+(move.to.x-move.from.x)*f
+  hero.y=move.from.y+(move.to.y-move.from.y)*f
+  if(f===1){last=move;move=null}
+}
+function circle(p,r,color,fill,width=2){
+  const a=screen(p)
+  c.beginPath();c.ellipse(a.x,a.y,r,r*tilt,0,0,Math.PI*2)
+  c.fillStyle=fill;c.fill();c.strokeStyle=color;c.lineWidth=width;c.stroke()
+}
+function line(p,q,color,w=2){
+  const a=screen(p),b=screen(q)
+  c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y)
+  c.strokeStyle=color;c.lineWidth=w;c.stroke()
+}
+function tag(text,x,y,color){
+  c.font='18px band';c.textAlign='center';c.textBaseline='middle'
+  const w=c.measureText(text).width+26
+  c.fillStyle=ink;c.fillRect(x-w/2,y-17,w,34)
+  c.fillStyle=color;c.fillText(text,x,y+1)
+}
+function drawPiece(u,t){
+  const a=screen(u),active=u===hero,dir=active?face:u.enemy?-1:1
+  const elapsed=move?(t-move.time):0
+  c.save()
+  c.translate(Math.round(a.x),Math.round(a.y))
+  c.scale(dir,1)
+  c.imageSmoothingEnabled=false
+  if(u.art===9){
+    const age=last?t-last.time-last.duration:Infinity
+    const f=last?.block?.enemy&&age<530?3:[0,1,2,1][Math.floor(t/150)%4]
+    const lift=Math.round(Math.sin(t/96)*5)+(move?14:0)
+    c.drawImage(wing,(f%2)*320,Math.floor(f/2)*224,320,224,-200,-208-lift,400,280)
+  }else{
+    const frame=active&&move?[1,7][Math.floor(elapsed/110)%2]:0
+    const z=active?1.55:1.35
+    c.drawImage(atlas,160*frame,120*u.art,160,120,-80*z,-114*z-(frame===7?6:0),160*z,120*z)
+  }
+  c.restore()
+}
+function draw(t){
+  if(!board)backdrop()
+  c.drawImage(board,0,0)
+  const engaged=pieces.find(u=>u.enemy&&Math.abs(dist(u,hero)-hero.r-u.r)<.001)
+  const target=preview||move
+  const contact=!move&&engaged
+  const clearance=Math.max(0,Math.min(...pieces.filter(u=>u.enemy).map(u=>dist(u,hero)-u.r-hero.r))/scale)
+  const color=target?.block&&!target.block.enemy?red:gold
+  if(last&&last.travel>1){
+    c.setLineDash([4,7]);line(last.from,hero,'#ffdf8c96',2);c.setLineDash([])
+    circle(last.from,5,gold,'#473319')
+  }
+  for(const u of pieces){
+    const edge=u.enemy?red:teal
+    circle(u,u.r,'#0c0e15b0','#1113167a',6)
+    circle(u,u.r,edge,u.enemy?'#952b214f':'#11697157',2.5)
+  }
+  if(target){
+    c.setLineDash([8,6]);line(hero,target.to,color,3)
+    circle(target.to,hero.r,color,'#ffd67926',2.5);c.setLineDash([])
+    circle(target.to,4,color,color)
+    if(snap&&!target.block){
+      const a=screen(target.to);hex(c,a.x,a.y,25*scale/3)
+      c.strokeStyle=gold;c.stroke()
+    }
+  }
+  circle(hero,hero.r,'#171009d8','#c9983a54',7)
+  circle(hero,hero.r,gold,'#db952121',3)
+  const order=[...pieces,hero].sort((a,b)=>a.y-b.y)
+  if(flying)order.push(order.splice(order.indexOf(hero),1)[0])
+  order.forEach(u=>drawPiece(u,t))
+  const tip=screen(hero)
+  c.beginPath();c.moveTo(tip.x-8,tip.y+hero.r*tilt+14);c.lineTo(tip.x+8,tip.y+hero.r*tilt+14)
+  c.lineTo(tip.x,tip.y+hero.r*tilt+5);c.fillStyle=gold;c.fill()
+  if(!flying&&Math.abs(hero.x-gateX)>130&&(!target||Math.abs(target.to.x-gateX)>110)){
+    const p={x:gateX,y:-60},q={x:gateX,y:60}
+    line(p,q,'#99ded9aa',2)
+    for(const a of [p,q])line({...a,x:a.x-9},{...a,x:a.x+9},teal)
+    tag('30 mm',gateX,rowY,teal)
+  }
+  if(contact){
+    const k=hero.r/(engaged.r+hero.r)
+    const joint={x:hero.x+(engaged.x-hero.x)*k,y:hero.y+(engaged.y-hero.y)*k}
+    circle(joint,10+2*Math.sin(t/150),'#ffdf7c','#ee892784',2)
+    circle(joint,5,'#fffce5','#fffce5')
+    tag('교전  ·  0 mm',joint.x,screen(joint).y+64,gold)
+  }
+  const width=2*hero.r/scale
+  const label=(flying?'위치킹 · 펠비스트':mounted?'글로르핀델 · 기마':'글로르핀델 · 도보')
+  tag(label+'   '+width+' mm',168,109,gold)
+  tag('적과 간격   '+clearance.toFixed(1)+' mm',1072,109,contact?gold:'#f7dfce')
+  const span=grid?(width*grid/25).toFixed(1).replace(/\.0$/,'')+'칸 폭':'격자 숨김'
+  const stopped=!move&&last?.block&&!last.block.enemy
+  $('status').textContent=show?show.title:contact?'베이스 접촉  ·  근접 교전':stopped?'아군에 막힘  ·  경로 변경':(snap?'칸 중심 맞춤':'자유 이동')+'　/　'+span
+  $('hint').textContent=show?'화면을 누르면 직접 움직일 수 있어':preview?'이동 거리  '+(preview.travel/scale).toFixed(1)+' mm':flying?'비행 중 통과 가능  ·  착지 공간 필요':'빈 곳을 누르거나 적을 눌러 접근'
+}
+function point(event){
+  const box=canvas.getBoundingClientRect()
+  return at((event.clientX-box.left)*1200/box.width,(event.clientY-box.top)*660/box.height)
+}
+function plan(p){
+  // The whole sprite can be tapped. Empty ground always keeps the exact tap.
+  const unit=pieces.find(u=>dist(p,u)<=u.r) || pieces.find(u=>
+    Math.abs(p.x-u.x)<26 && u.y>p.y && (u.y-p.y)*tilt<84)
+  return route(p,unit)
+}
+function endShow(){
+  show=null
+  controls()
+}
+canvas.onpointerdown=e=>{
+  if(!ready||move)return
+  endShow()
+  drag=e.pointerId
+  canvas.setPointerCapture(drag)
+  preview=plan(point(e))
+}
+canvas.onpointermove=e=>{
+  if(!ready||move||show||drag!==e.pointerId)return
+  preview=plan(point(e))
+}
+canvas.onpointerup=e=>{
+  if(drag!==e.pointerId)return
+  drag=null
+  send(plan(point(e)),performance.now())
+}
+canvas.onpointercancel=()=>{drag=preview=null}
+document.querySelectorAll('[data-grid]').forEach(b=>b.onclick=()=>{
+  selectGrid(+b.dataset.grid);endShow()
+})
+$('snap').onclick=()=>{snap=!snap;endShow()}
+$('foot').onclick=()=>resetMode(false)
+$('horse').onclick=()=>resetMode(true)
+$('fell').onclick=()=>resetMode(false,true)
+$('reset').onclick=()=>resetMode(mounted,flying)
+const sequence=[
+  [0,'기본 헥스  ·  25 mm',()=>{mounted=flying=false;position();selectGrid(1)}],
+  [1200,'작은 헥스  ·  8.3 mm',()=>selectGrid(3)],
+  [2100,'자유 이동  ·  칸 사이에 정지',t=>send(route(at(343,296)),t)],
+  [3450,'칸 중심 맞춤  ·  작은 헥스',t=>{snap=true;send(route(at(385,344)),t)}],
+  [4550,'도보 25 mm  ·  통과',t=>send(route(orc,orc),t)],
+  [6400,'원끼리 접촉  ·  교전 거리 0 mm',()=>{}],
+  [7800,'기마 40 mm  ·  같은 경로',()=>{snap=false;mounted=true;position()}],
+  [8450,'기마 40 mm  ·  통과 불가',t=>send(route(orc,orc),t)],
+  [10400,'펠비스트 60 mm  ·  비행',()=>{mounted=false;flying=true;position()}],
+  [11750,'병력 위로 이동  ·  착지 공간 확인',t=>send(route(orc,orc),t)],
+  [13500,'펠비스트  ·  베이스 접촉',()=>{}],
+  [15400,'',endShow]
+]
+function startDemo(t){
+  show={start:t,i:0,title:''}
+  tick(t)
+}
+$('demo').onclick=()=>show?endShow():startDemo(performance.now())
+function tick(t){
+  advance(t)
+  while(show&&show.i<sequence.length&&t>=show.start+sequence[show.i][0]){
+    const [offset,title,run]=sequence[show.i++]
+    show.title=title;run(show.start+offset);controls();advance(t)
+  }
+  draw(t)
+}
+function loop(t){
+  tick(t)
+  requestAnimationFrame(loop)
+}
+position();controls()
+Promise.all([atlas.decode(),wing.decode(),forest.decode(),document.fonts.load('20px band')]).then(()=>{
+  ready=true;loop(performance.now())
+})
+</script></html>
