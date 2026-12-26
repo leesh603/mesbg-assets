@@ -200,3 +200,9 @@ Work branch `last-warband-sprites`. No character art changed.
 * `glow.gd` + `spells.png` (`spells.py`): spell and item effects, ground marks, per-map air, vignette.
 
 Checked: test.gd, check-gallery.gd, run-test.gd (102 battles for 70 stages), captures at 1280x720 and 1600x720, web export by touch in Chromium at 915x412 (shop, deployment, drag order, take back, long press, item, end turn). No real phone. Not deployed.
+
+## Warband drawing checkpoint 2
+
+On last-warband-sprites after 070b0c65, the source strips have two movement drawings plus windup, strike and rest for 510 units. The special drawings are stored individually under last-band/art/signals. The current proof rendered 3,159 unique filled cells including 139 orders. Recoil, parry, follow-through, order and weapon-specific revisions are still in progress. Keep the last published build live until the strict production pack passes. The new combat and inventory work was preserved when testing the integrated branch.
+
+Godot 4.6.2 test.gd passed, including drag orders and inventory. The 36 trial simulations protected the campaign save. The proof gallery rendered all 510 contacts and special-action previews and exercised forward/back cycling and the page limits. Next complete the remaining poses, check Glorfindel in the gallery, run the 70-stage campaign test and compare the final Web export on touch and desktop.
