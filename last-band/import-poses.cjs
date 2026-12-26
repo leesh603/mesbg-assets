@@ -265,7 +265,31 @@ function stancePlate(file) {
 }
 for(const arg of process.argv.slice(3)){
   const f=arg.replace(/\.png$/,'')
+  if(f==="harmonize"){
+    // Keep the idle ink, alpha and silhouette. Only map nearby shades.
+    for(const file of fs.readdirSync(art).filter(name=>name.endsWith(".png"))){
+      if(special.has(file.slice(0,-4)))continue
+      const strip=read(art+file),base=new PNG({width,height:cellHeight})
+      PNG.bitblt(strip,base,0,0,width,cellHeight,0,0)
+      for(const name of [art+file,...["signals","defeat"].map(folder=>__dirname+"/art/"+folder+"/"+file)]){
+        const tile=name===art+file?strip:read(name),before=Buffer.from(tile.data)
+        palette(tile,base)
+        if(!before.equals(tile.data))write(name,tile)
+      }
+    }
+    continue
+  }
   if(/^(oath|down)\d+$/.test(f))signalPlate(f)
+  else if(f==="royal"){
+    const {src,boxes,tag}=cut(f,{rows:1,cols:2})
+    const base=new PNG({width:160,height:120})
+    PNG.bitblt(read(__dirname+"/game/band.png"),base,0,120,160,120,0,0)
+    boxes.forEach((b,i)=>{
+      const pitch=Math.max((b.r-b.l+1)/148,(b.b-b.t+1)/(i?62:102))
+      const tile=sample(src,tag,b,pitch,b.xsum/b.n)
+      write(__dirname+"/art/"+(i?"defeat":"signals")+"/witchking_foot_mace.png",palette(tile,base))
+    })
+  }
   else if(/^stand[A-Z]$/.test(f))stancePlate(f)
   else importPlate(f)
 }
