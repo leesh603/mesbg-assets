@@ -206,3 +206,9 @@ Checked: test.gd, check-gallery.gd, run-test.gd (102 battles for 70 stages), cap
 On last-warband-sprites after 070b0c65, the source strips have two movement drawings plus windup, strike and rest for 510 units. The special drawings are stored individually under last-band/art/signals. The current proof rendered 3,159 unique filled cells including 139 orders. Recoil, parry, follow-through, order and weapon-specific revisions are still in progress. Keep the last published build live until the strict production pack passes. The new combat and inventory work was preserved when testing the integrated branch.
 
 Godot 4.6.2 test.gd passed, including drag orders and inventory. The 36 trial simulations protected the campaign save. The proof gallery rendered all 510 contacts and special-action previews and exercised forward/back cycling and the page limits. Next complete the remaining poses, check Glorfindel in the gallery, run the 70-stage campaign test and compare the final Web export on touch and desktop.
+
+## Warband drawing checkpoint 3
+
+On last-warband-sprites following 899afa37. The latest intermediate pack has 510 distinct resting silhouettes and 4,719 filled cells. It includes all 508 individual orders, 336 defeat drawings, 305 follow-throughs and both live creature exceptions. The two Glorfindel rows are preserved. Swapping 48 closely matching resting guards for new weapon stances reduced the number of pairs above 90% normalized silhouette overlap from 30 to one, the two original mounted sprites.
+
+Passed Godot 4.6.2 test.gd, check-gallery.gd (510 units, pose stepping, cache bounds), check-trials.gd (36 battles, protected progress), Web pack export and node check-art.cjs --proof --pairs. Next finish the outstanding follow-throughs and defeat frames, register the remaining stance corrections, verify the strict full pack on Web and push only warband to the site.
