@@ -42,3 +42,9 @@ PR #49 already exists. Preserve these verified results on its existing branch, m
 
 Newly redrawn battlefield artwork and newly composed regional music are not complete and are not part of this implementation. The earlier session recorded that new music generation required a paid provider plan; no new compositions were generated. This checkpoint restores existing regional OST routing and improves lighting/combat presentation. Do not describe the full art/music renewal as complete.
 
+
+## Last War Band sprite prototype
+
+Separate branch `last-warband-sprites` from 9e427549. Open last-band/game/project.godot in Godot 4.6.2. Run `bash last-band/build.sh` from the repository for the single-thread Web build in /tmp/bandweb. Uses the existing lwb2 engine binaries. Serve that directory over HTTP. Run `godot --headless --path last-band/game -s ../test.gd` after import.
+
+Verified 268 game.js profiles, 50 headless duels and Chromium WebGL including touch at 844×390 through support selection and round two. Two animated leads only. The remaining profiles supply support dice. The intent cycle, support cooldown and simplified wound rolls are prototype rules. No live deployment. Next check actual iOS Safari and refine animation continuity before expanding the cast.
