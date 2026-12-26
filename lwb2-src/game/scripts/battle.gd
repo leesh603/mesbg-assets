@@ -1,7 +1,7 @@
 class_name Battle extends Node3D
 ## One skirmish round: priority, move, shoot, fight. Distances are in inches on the card, INCH metres in the world.
 const INCH := .8
-const NAMES := {soldier="창방패병",archer="숲 궁수",dwarf="드워프 도끼병",captain="대장",rider="기병",orc="오크 칼잡이",orcbow="오크 궁수",wolfrider="늑대 기수",troll="동굴 트롤"}
+const NAMES := {soldier="창방패병",archer="숲 궁수",dwarf="드워프 도끼병",captain="아라곤",witch_king="위치킹",rider="기병",orc="오크 칼잡이",orcbow="오크 궁수",wolfrider="늑대 기수",troll="동굴 트롤"}
 # fight, shoot-on, strength, defence, attacks, wounds, move, might
 const ST := {soldier=[3,0,3,6,1,1,6,0],archer=[5,3,3,4,1,1,6,0],dwarf=[4,0,4,6,1,1,5,0],captain=[5,0,4,6,2,2,6,2],rider=[4,0,4,5,1,1,10,0],orc=[3,0,4,5,1,1,6,0],orcbow=[3,5,3,4,1,1,6,0],wolfrider=[3,0,4,4,1,1,10,0],troll=[5,0,5,6,3,3,6,0]}
 const PROPS := [["arch",-3.3,1.3,18.0,1.0],["wall",3.6,-.6,-24.0,.9],["low",.9,1.9,8.0,.9],["pillar",-3.6,-2.2,10.0,.95],["rock1",4.0,3.1,30.0,.85],["rock2",-1.5,-.6,60.0,1.0],["tree",-4.9,-5.2,0.0,1.05],["tree",5.3,-4.4,120.0,.9],["tree",5.6,5.9,40.0,1.0],["tree",-5.4,5.6,200.0,.95],["bush",4.7,-2.3,0.0,1.0],["bush",-4.6,3.4,80.0,1.1],["bush",-2.3,1.5,0.0,.8],["rock2",2.7,5.9,10.0,1.1],["rock1",-5.6,-.6,100.0,.9],["low",-2.9,-7.9,-12.0,1.0],["flag_g",-2.7,-6.6,14.0,.9],["flag_e",3.9,7.0,14.0,.9]]

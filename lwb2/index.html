@@ -12,7 +12,7 @@ html,body{margin:0;height:100%;background:#120e0b;overflow:hidden;touch-action:n
 <script>try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}</script>
 <script src="index.js"></script>
 <script>
-const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2515428,"index.wasm":37695054},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4},L=document.getElementById('load'),B=document.querySelector('#bar i'),M=document.getElementById('msg');
+const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2531624,"index.wasm":37695054},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4},L=document.getElementById('load'),B=document.querySelector('#bar i'),M=document.getElementById('msg');
 const total=Object.values(cfg.fileSizes||{}).reduce((a,b)=>a+b,0)||1;
 new Engine(cfg).startGame({onProgress:(c,t)=>{B.style.width=Math.min(100,100*c/(t||total))+'%';if(c>=(t||total))M.textContent='캐릭터 준비 중'}}).then(()=>L.remove(),e=>{M.textContent='이 브라우저에서는 열리지 않아요. '+(e&&e.message||e)});
 </script></body></html>

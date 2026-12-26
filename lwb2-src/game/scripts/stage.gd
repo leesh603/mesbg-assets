@@ -7,7 +7,7 @@ static func unit(p: Node3D, k: String) -> Figure:
 	var f := Figure.new().setup(k); p.add_child(f); var r: float = f.data.meta.base
 	if k in ["rider","wolfrider"]:
 		var h := Figure.new().setup("horse" if k=="rider" else "wolf"); p.remove_child(f); p.add_child(h); p.add_child(f); f.ride(h); r = h.data.meta.base
-	base(p,r,EVIL if k in ["orc","orcbow","wolfrider","troll"] else GOOD); return f
+	base(p,r,EVIL if k in ["witch_king","orc","orcbow","wolfrider","troll"] else GOOD); return f
 static func base(p: Node3D, r: float, c: Color) -> void:
 	var n := Node3D.new(); n.name="Base"; p.add_child(n)
 	for q in [[r,r*1.06,.07,-.035,Color("241d19")],[r*.93,r*.93,.02,.002,c],[r*.80,r*.80,.02,.006,Color("7d7350")]]:

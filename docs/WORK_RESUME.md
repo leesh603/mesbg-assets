@@ -42,3 +42,10 @@ PR #49 already exists. Preserve these verified results on its existing branch, m
 
 Newly redrawn battlefield artwork and newly composed regional music are not complete and are not part of this implementation. The earlier session recorded that new music generation required a paid provider plan; no new compositions were generated. This checkpoint restores existing regional OST routing and improves lighting/combat presentation. Do not describe the full art/music renewal as complete.
 
+
+## LWB2 articulated heroes (work, based on 2aa9a982)
+
+- Godot 4.6.2. The captain slot shows Aragorn. The Witch-king shares its sword rig in the title and gallery only. Battle roster and stats remain unchanged.
+- scripts/hero_parts.gd draws independent 2D parts in camera space from Figure.glob, including the three cape bones and a swinging flail. No reference images or full-pose sheets are included.
+- Verified Web pack, headless gallery, seven motions per hero and one hit signal per attack. Checked polygon triangulation across 360 headings per hero. Chromium WebGL at 412 × 915 showed both heroes, eight directions, attack, walk, guard, deployment and round one.
+- Next check on device: inspect occlusion when units overlap and frame time with eight animated figures. No Pages deployment.

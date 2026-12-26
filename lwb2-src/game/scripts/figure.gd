@@ -38,13 +38,15 @@ static func toon() -> ShaderMaterial:
 		var ol := ShaderMaterial.new(); ol.shader = load("res://shaders/outline.gdshader"); mat.next_pass = ol
 	return mat
 func setup(k: String) -> Figure:
-	kind = k; data = load_data(k); sk = Skeleton3D.new(); add_child(sk); seed_ = randf()*10.0
+	kind = "captain" if k == "witch_king" else k; data = load_data(kind); sk = Skeleton3D.new(); add_child(sk); seed_ = randf()*10.0
 	for i in data.bones.size():
 		sk.add_bone(data.bones[i][0]); var p := int(data.bones[i][1]); var off: Vector3 = data.pos[i]
 		if p >= 0: sk.set_bone_parent(i,p); off -= data.pos[p]
 		sk.set_bone_rest(i,Transform3D(Basis(),off)); sk.set_bone_pose_position(i,off)
 	mi = MeshInstance3D.new(); mi.mesh = data.mesh; sk.add_child(mi); mi.skeleton = NodePath("..")
 	m = toon().duplicate(); mi.material_override = m
+	if kind == "captain":
+		preload("res://scripts/hero_parts.gd").new().attach(self, k == "witch_king")
 	glob.resize(data.bones.size())
 	if data.meta.kind == "human":
 		dims(); P = Moves.stance(kind).duplicate(); from = P.duplicate()

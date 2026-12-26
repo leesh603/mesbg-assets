@@ -94,46 +94,59 @@ func terrain(field: bool) -> void:
 func prop(n: String, p: Vector3, ry: float, s: float) -> void:
 	var i := MeshInstance3D.new(); i.mesh=Figure.load_data(n).mesh; i.material_override=Figure.toon(); i.position=p; i.rotation_degrees.y=ry; i.scale=Vector3.ONE*s; world.add_child(i)
 # ---- title
-const ALL := ["soldier","archer","dwarf","captain","rider","orc","orcbow","wolfrider","troll"]
+const HEROES := ["captain","witch_king"]
+const ALL := ["captain","witch_king","soldier","archer","dwarf","rider","orc","orcbow","wolfrider","troll"]
 func spot(k: String, p: Vector3, ry := 0.0) -> Figure:
 	var n := Node3D.new(); n.position=p; n.rotation_degrees.y=ry; world.add_child(n); return Stage.unit(n,k)
 func title() -> void:
 	clear("title"); terrain(false); yaw=0; await get_tree().process_frame; if screen!="title": return
 	focus=Vector3(0,.4,-.55); reframe=func(): ppu=minf(view.size.x/7.0,view.size.y/7.5)
 	reframe.call()
-	var L := [["captain",0,1.0],["soldier",-1.25,.5],["dwarf",1.2,.55],["archer",-2.45,-.7],["rider",2.35,-1.5],["orc",-1.15,-2.5],["orcbow",.35,-2.4],["wolfrider",-2.35,-4.3],["troll",1.35,-4.7]]
+	var L := [["captain",0,1.0],["soldier",-1.25,.5],["dwarf",1.2,.55],["archer",-2.45,-.7],["rider",2.35,-1.5],["witch_king",-1.15,-2.5],["orcbow",.35,-2.4],["wolfrider",-2.35,-4.3],["troll",1.35,-4.7]]
 	for q in L: spot(q[0],Vector3(q[1],0,q[2]+1.2),-q[1]*9.0+14)
 	var v := UI.vb(2); var a := UI.label("LAST WAR BAND 2",24,Color("ffd98a"),true); a.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; var b := UI.label("새 캐릭터 샘플",13,UI.SUB); b.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; v.add_child(a); v.add_child(b); panel(top,v)
 	var w := UI.vb(8); w.add_child(UI.button("전투 해 보기",func(): sfx("ui_confirm"); start_battle(),true)); w.add_child(UI.button("캐릭터 살펴보기",func(): sfx("ui_confirm"); gallery())); panel(bottom,w)
 # ---- character viewer
 const ANIMS := [["idle","대기"],["walk","걷기"],["attack","공격"],["shoot","사격"],["block","막기"],["hit","피격"],["die","쓰러짐"],["cheer","함성"]]
-var gk := "captain"; var ga := "idle"; var eight := false; var gf: Array = []; var gyaw := 25.0; var auto_spin := true; var shootb: Button; var gname: Label
+var gk := "captain"; var ga := "idle"; var eight := false; var gf: Array = []; var gyaw := -32.0; var auto_spin := true; var shootb: Button; var gname: Label
 func gallery() -> void:
 	clear("gallery"); terrain(false); yaw=0
 	spin=func(d: Vector2): gyaw+=d.x*.6; auto_spin=false; aim()
 	var h := UI.hb(); h.add_child(UI.button("뒤로",func(): sfx("ui_select"); title())); gname=UI.label("",16,Color("ffd98a"),true); gname.size_flags_horizontal=SIZE_EXPAND_FILL; gname.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; h.add_child(gname); h.add_child(pixbtn()); panel(top,h)
-	var v := UI.vb(8); var g := ButtonGroup.new(); var f := UI.grid(3)
+	var v := UI.vb(8); var g := ButtonGroup.new(); var f := UI.grid(3); var heroes := UI.grid(2); var heavy := UI.grid(2); v.add_child(heroes)
 	for k in ALL:
-		var b := UI.button(Battle.NAMES[k],func(on): if on: gk=k; sfx("ui_select"); ga="idle" if ga=="shoot" and not k in ["archer","orcbow"] else ga; show_fig(),false,true); b.button_group=g; b.size_flags_horizontal=SIZE_EXPAND_FILL; b.set_pressed_no_signal(k==gk); f.add_child(b)
-	v.add_child(f); var g2 := ButtonGroup.new(); var f2 := UI.grid(4)
+		var b := UI.button(Battle.NAMES[k],func(on): if on: gk=k; sfx("ui_select"); ga="idle" if ga=="shoot" and not k in ["archer","orcbow"] else ga; show_fig(),false,true); b.button_group=g; b.size_flags_horizontal=SIZE_EXPAND_FILL; b.set_pressed_no_signal(k==gk)
+		var group := heroes if k in HEROES else (heavy if k in ["wolfrider","troll"] else f)
+		group.add_child(b)
+	v.add_child(f); v.add_child(heavy); var g2 := ButtonGroup.new(); var f2 := UI.grid(4)
 	for a in ANIMS:
-		var b := UI.button(a[1],func(on): if on: ga=a[0]; sfx("ui_select"); start_anim(),false,true); b.button_group=g2; b.size_flags_horizontal=SIZE_EXPAND_FILL; b.set_pressed_no_signal(a[0]==ga); f2.add_child(b); b.pressed.connect(func(): start_anim())
+		var b := UI.button(a[1],func(on): if on: ga=a[0]; sfx("ui_select"),false,true); b.button_group=g2; b.size_flags_horizontal=SIZE_EXPAND_FILL; b.set_pressed_no_signal(a[0]==ga); f2.add_child(b); b.pressed.connect(start_anim)
 		if a[0]=="shoot": shootb=b
 	v.add_child(f2); var row := UI.hb(); var e := UI.button("8방향 한눈에",func(on): eight=on; sfx("ui_select"); show_fig(),false,true); e.set_pressed_no_signal(eight); e.size_flags_horizontal=SIZE_EXPAND_FILL; row.add_child(e)
 	var s := UI.button("자동 회전",func(on): auto_spin=on,false,true); s.set_pressed_no_signal(auto_spin); s.size_flags_horizontal=SIZE_EXPAND_FILL; row.add_child(s); v.add_child(row); panel(bottom,v); show_fig()
 func show_fig() -> void:
 	for x in gf: x[0].queue_free()
 	gf.clear(); gname.text=Battle.NAMES[gk]; shootb.disabled=not gk in ["archer","orcbow"]; var big := gk in ["troll","rider","wolfrider"]
-	var n := 8 if eight else 1; var gap := 2.9 if big else 1.9
+	var n := 8 if eight else 1; var gap := 2.9 if big else (2.7 if gk in HEROES else 1.9)
 	for i in n:
 		var nd := Node3D.new(); world.add_child(nd); if eight: nd.position=Vector3((i%4-1.5)*gap,0,(i/4-.5)*gap*1.9)
-		var fg := Stage.unit(nd,gk); gf.append([nd,fg,i*45.0 if eight else 0.0]); fg.seed_=1.0; fg.finished.connect(func(): if screen=="gallery": get_tree().create_timer(.7 if ga=="die" else .25).timeout.connect(func(): if is_instance_valid(fg) and fg.done: fg.play(ga,.15)))
+		var fg := Stage.unit(nd,gk); gf.append([nd,fg,i*45.0 if eight else 0.0]); fg.seed_=1.0
+		fg.finished.connect(repeat_move.bind(weakref(fg)))
 	await get_tree().process_frame
 	reframe=func():
-		if eight: ppu=minf(view.size.x/(gap*4.15),view.size.y/(gap*1.9*2*.62+2.2)); focus=Vector3(0,.8,0)
+		if eight: ppu=minf(view.size.x/(gap*(4.52 if gk in HEROES else 4.15)),view.size.y/(gap*1.9*2*.62+2.2)); focus=Vector3(0,.8,0)
+		elif gk in HEROES:
+			ppu = minf(view.size.y / 3.0, view.size.x / (3.02 if gk == "witch_king" else 2.75))
+			focus = Vector3(0, 1.12 if gk == "witch_king" else 1.02, 0)
 		else: var H := 3.9 if big else 2.75; ppu=minf(view.size.y/H,view.size.x/(3.6 if big else 2.6)); focus=Vector3(0,1.25 if big else .85,0)
 	reframe.call()
 	aim(); start_anim()
+func repeat_move(ref: WeakRef) -> void:
+	if screen != "gallery": return
+	await get_tree().create_timer(.7 if ga == "die" else .25).timeout
+	var fg: Figure = ref.get_ref()
+	if fg and fg.done and screen == "gallery": fg.play(ga,.15)
+
 func aim() -> void: for x in gf: x[0].rotation_degrees.y=gyaw+x[2]
 func start_anim() -> void:
 	for x in gf: var f: Figure=x[1]; f.speed=0.0 if ga!="walk" else (4.6 if f.mount else 1.7); if f.mount: f.mount.speed=f.speed
