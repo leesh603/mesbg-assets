@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>라스트 워밴드 · 헥스 전술 훈련장</title>
+<style>
+@font-face{font-family:band;src:url(../game/Galmuri11-Bold.ttf)}
+*{box-sizing:border-box}
+body{background:#080b0f;color:#f5eddc;margin:0;font:20px band,sans-serif;overflow:hidden}
+main{width:1200px;height:660px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--scale));background:#111619;user-select:none;-webkit-user-select:none}
+canvas{display:block;touch-action:none;cursor:crosshair}
+header,footer{position:absolute;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:12px 20px;background:linear-gradient(#0c1016ff,#0c1016eb);border-bottom:1px solid #807050}
+header{height:76px}footer{inset:auto 0 0;border:0;border-top:1px solid #807050;height:94px}
+strong{color:#f3d093;font-size:23px}small{font-size:16px;color:#bbc2be}
+div{display:flex;gap:8px;align-items:center}
+button{cursor:pointer;font:inherit;color:#efe8d7;height:52px;min-width:90px;padding:0 14px;background:#191d23;border:1px solid #595144;border-radius:3px;touch-action:manipulation}
+button:hover,button:focus-visible{border-color:#f7ddae}
+button[aria-pressed=true]{border-color:#efc27e;color:#ffe2a6;background:linear-gradient(#44351f,#2b241c);box-shadow:inset 0 -3px #dbac63}
+button:disabled{opacity:.5;cursor:default}
+#demo{background:#e8c17b;color:#211b14;border-color:#ffdfab;min-width:130px}
+#demo[aria-pressed=true]{background:#503b28;color:#ffdfab}
+aside{line-height:1.6;text-align:center}
+aside span{display:block;color:#f2cf8d}
+#status{font-size:19px}
+</style>
+<main>
+<canvas width="1200" height="660" aria-label="아군 사이를 지나 오크와 접촉하는 헥스 전술 훈련장"></canvas>
+<header>
+<strong>헥스 전술 훈련장</strong>
+<div><small>통로 너비</small><button id="narrow">3칸</button><button id="wide">5칸</button></div>
+<button id="bases">점유 칸만 보기</button>
+</header>
+<footer>
+<div><button id="foot">보병 7칸</button><button id="horse">기마 19칸</button><button id="fell">펠비스트 37칸</button></div>
+<aside aria-live="polite"><span id="status"></span><small id="hint"></small></aside>
+<div><button id="reset">원위치</button><button id="demo">시범 이동</button></div>
+</footer>
+</main>
+<script>
+'use strict'
+const $ = id=>document.getElementById(id)
+function resize(){
+  const w=innerWidth, h=innerHeight
+  document.documentElement.style.setProperty('--scale',Math.min(w/1200,h/660))
+}
+resize()
+window.addEventListener('resize',resize)
+const canvas=document.querySelector('canvas'), c=canvas.getContext('2d')
+@GEOMETRY@
+const mm = @BASES@
+const gold='#ffda89',red='#ff8a79',teal='#80dbdc',ink='#0b1016e8'
+const atlas=new Image(),forest=new Image(),wing=new Image();wing.src="fell.png"
+atlas.src='../game/band.png'
+forest.src='../game/forest.png'
+const dx=34,dy=27,origin={x:220,y:346}
+const screen=p=>({x:origin.x+dx*(p.q+p.r/2),y:origin.y+dy*p.r})
+const cell=(x,y)=>Hex.nearest((x-origin.x)/dx-(y-origin.y)/(2*dy),(y-origin.y)/dy)
+function unit(id,art,q,r,enemy=false){
+  const radius=Hex.radius(mm[id])
+  return {id,art,q,r,enemy,radius,fly:art===9,size:1+3*radius*(radius+1)}
+}
+const modes=[['glorfindel_foot',7,'글로르핀델 · 도보'],['glorfindel_mounted',8,'글로르핀델 · 기마'],
+             ['witchking_fellbeast',9,'위치킹 · 펠비스트']]
+let hero,pieces,board,mode=0,width=3,face=1,move,preview,drag,last,show,ready=false,bases=false
+function controls(){
+  const toggle=(id,on)=>$(id).setAttribute('aria-pressed',String(on))
+  for(const [i,id] of ['foot','horse','fell'].entries())toggle(id,i===mode)
+  toggle('narrow',width===3);toggle('wide',width===5)
+  toggle('bases',bases);toggle('demo',!!show)
+  $('bases').textContent=bases?'전투원 보기':'점유 칸만 보기'
+  $('demo').textContent=show?'시범 중지':'시범 이동'
+}
+function position(type=mode,gap=width){
+  mode=type;width=gap
+  const [id,art]=modes[mode]
+  hero=unit(id,art,0,0)
+  const wing=hero.fly
+  const rank=(width+3)/2
+  const guard=(r)=>unit(wing?'orc_sword':'warrior_minas_tirith',wing?4:2,Math.floor(10-r/2),r)
+  pieces=[guard(-rank),guard(rank),
+    unit(wing?'orc_archer':'gondor_archer',wing?5:3,-6,5),
+    unit(wing?'warrior_minas_tirith':'orc_sword',wing?2:4,20,0,true),
+    unit(wing?'glorfindel_foot':'orc_captain',wing?7:6,26,-3,true),
+    unit(wing?'gondor_archer':'orc_archer',wing?3:5,23,5,true)]
+  face=1;move=preview=last=drag=null
+  controls()
+}
+function inBounds(p,n){
+  const a=screen(p)
+  return a.x>=(n+.5)*dx && a.x<=1200-(n+.5)*dx &&
+    a.y>=Math.max(170,80+(n+.67)*dy) && a.y<=562-(n+.67)*dy
+}
+function route(goal){return Hex.trace(hero,goal,pieces,inBounds)}
+function send(plan,time){
+  if(plan.steps)face=screen(plan.to).x<screen(hero).x?-1:1
+  move={...plan,time,duration:plan.steps*88}
+  preview=last=null
+}
+function advance(t){
+  if(!move)return
+  const i=Math.max(0,(t-move.time)/88)
+  const p=move.path[Math.min(move.steps,Math.round(i))]
+  hero.q=p.q;hero.r=p.r
+  if(i>=move.steps){last=move;move=null}
+}
+function anchor(u,t){
+  if(u!==hero||!move)return screen(u)
+  const i=Math.max(0,(t-move.time)/88),j=Math.floor(i)
+  const a=screen(move.path[j]),b=screen(move.path[j+1])
+  return {x:a.x+(b.x-a.x)*(i-j),y:a.y+(b.y-a.y)*(i-j)}
+}
+const corners=Array.from({length:6},(_,i)=>{
+  const a=(i-.5)*Math.PI/3
+  return [dx/Math.sqrt(3)*Math.cos(a),dy*2/3*Math.sin(a)]
+})
+function hex(g,p){
+  const {x,y}=screen(p)
+  g.beginPath()
+  for(const [a,b] of corners)g.lineTo(x+a,y+b)
+  g.closePath()
+}
+function backdrop(){
+  board=document.createElement('canvas');board.width=1200;board.height=660
+  const g=board.getContext('2d')
+  g.drawImage(forest,0,0,1200,660)
+  const shade=g.createRadialGradient(600,325,70,600,325,660)
+  shade.addColorStop(0,'#09121840');shade.addColorStop(1,'#040709bb')
+  g.fillStyle=shade;g.fillRect(0,0,1200,660)
+  g.lineWidth=1;g.strokeStyle='#e9e6c126'
+  for(let r=-11;r<=10;r++)for(let q=-13;q<=35;q++){
+    hex(g,{q,r});g.stroke()
+  }
+}
+// Follow only exposed edges. Keep subdivisions visible inside each footprint.
+function footprint(u,color,fill,ghost=false){
+  const edge=new Path2D()
+  const cells=Hex.cells(u,u.radius)
+  for(const p of cells){
+    const a=screen(p)
+    hex(c,p)
+    c.fillStyle=fill;c.fill()
+    c.lineWidth=1;c.strokeStyle=color+'68';c.stroke()
+    Hex.directions.forEach(([q,r],i)=>{
+      if(Hex.distance(u,{q:p.q+q,r:p.r+r})<=u.radius)return
+      const [x,y]=corners[i],[xx,yy]=corners[(i+1)%6]
+      edge.moveTo(a.x+x,a.y+y);edge.lineTo(a.x+xx,a.y+yy)
+    })
+  }
+  c.save()
+  if(ghost)c.setLineDash([5,4])
+  c.lineCap='round'
+  c.strokeStyle='#0c0b0ec4';c.lineWidth=5;c.stroke(edge)
+  c.strokeStyle=color;c.lineWidth=2.4;c.stroke(edge)
+  c.restore()
+  if(bases&&!ghost){
+    const a=screen(u)
+    hex(c,u);c.fillStyle=ink;c.fill()
+    c.font='17px band';c.textAlign='center';c.textBaseline='middle'
+    c.fillStyle=color;c.fillText(u.size,a.x,a.y)
+  }
+}
+function tag(text,x,y,color){
+  c.font='18px band';c.textAlign='center';c.textBaseline='middle'
+  const w=c.measureText(text).width+26
+  x=Math.max(w/2+4,Math.min(1196-w/2,x))
+  c.fillStyle=ink;c.fillRect(x-w/2,y-17,w,34)
+  c.fillStyle=color;c.fillText(text,x,y+1)
+}
+function drawPiece(u,t){
+  const a=anchor(u,t),active=u===hero,dir=active?face:u.enemy?-1:1
+  c.save()
+  c.translate(Math.round(a.x),Math.round(a.y))
+  c.scale(dir,1)
+  c.imageSmoothingEnabled=false
+  if(u.fly){
+    const age=last?t-last.time-last.duration:Infinity
+    const f=last?.block?.enemy&&age<480?3:[0,1,2,1][Math.floor(t/145)%4]
+    const lift=Math.round(Math.sin(t/92)*5)+(move?15:0)
+    // Keep the saddle steady as the wings change span.
+    c.drawImage(wing,(f%2)*384,Math.floor(f/2)*320,384,320,-240,-257-lift,480,400)
+  }else{
+    const frame=active&&move?[1,7][Math.floor(Math.max(0,t-move.time)/110)%2]:0
+    const z=active?1.55:1.35
+    c.drawImage(atlas,160*frame,120*u.art,160,120,-80*z,-114*z-(frame===7?6:0),160*z,120*z)
+  }
+  c.restore()
+}
+function draw(t){
+  if(!board)backdrop()
+  c.drawImage(board,0,0)
+  const target=preview||move
+  const clearance=Math.min(...pieces.filter(u=>u.enemy).map(u=>Hex.gap(hero,u)))
+  const contact=!move&&clearance===0
+  const color=target?.block&&!target.block.enemy?red:gold
+  for(const u of pieces)footprint(u,u.enemy?red:teal,u.enemy?'#892721a5':'#105461ae')
+  if(target){
+    for(const p of target.path){
+      hex(c,p);c.fillStyle='#f3d37952';c.fill()
+    }
+    footprint({...hero,...target.to},color,'#ffd67928',true)
+  }
+  if(!hero.fly||!move)footprint(hero,gold,'#aa682fa1')
+  if(!bases){
+    const order=[...pieces,hero].sort((a,b)=>a.r-b.r)
+    if(hero.fly)order.push(order.splice(order.indexOf(hero),1)[0])
+    order.forEach(u=>drawPiece(u,t))
+  }
+  const stopped=!move&&last?.block&&!last.block.enemy
+  if(contact){
+    const tip=screen(hero)
+    tag('근접 교전',tip.x,Math.min(540,tip.y+(hero.radius+1.5)*dy),gold)
+  }
+  tag(modes[mode][2]+'   '+hero.size+'칸',168,109,gold)
+  tag(move&&hero.fly?'비행 중':contact?'교전 중':'적과 간격   '+Math.max(0,clearance)+'칸',1081,109,contact?gold:'#f7dfce')
+  $('status').textContent=show?show.title:contact?'점유 칸이 맞닿음':stopped?'진로 차단  ·  아군과 겹침':'점유 '+hero.size+'칸　/　폭 '+(hero.radius*2+1)+'칸'
+  $('hint').textContent=show?'시범 중지 후 직접 이동':preview?'이동 거리  '+preview.steps+'칸':hero.fly?'병력 위로 비행  ·  착지할 자리 필요':'빈 칸이나 적을 누르면 직선 이동'
+}
+function plan(event){
+  const box=canvas.getBoundingClientRect()
+  const x=(event.clientX-box.left)*1200/box.width
+  const y=(event.clientY-box.top)*660/box.height
+  const p=cell(x,y)
+  const unit=pieces.find(u=>Hex.distance(p,u)<=u.radius) || (!bases&&pieces.find(u=>{
+    const a=screen(u)
+    return Math.abs(x-a.x)<24 && y<a.y && a.y-y<84
+  }))
+  return route(unit||p)
+}
+function endShow(){show=null;controls()}
+canvas.onpointerdown=e=>{
+  if(!ready||move)return
+  endShow()
+  drag=e.pointerId
+  canvas.setPointerCapture(drag)
+  preview=plan(e)
+}
+canvas.onpointermove=e=>{
+  if(drag===e.pointerId)preview=plan(e)
+}
+canvas.onpointerup=e=>{
+  if(drag!==e.pointerId)return
+  drag=null
+  send(plan(e),performance.now())
+}
+canvas.onpointercancel=()=>{drag=preview=null}
+function reset(type=mode,gap=width){show=null;position(type,gap)}
+$('foot').onclick=()=>reset(0)
+$('horse').onclick=()=>reset(1)
+$('fell').onclick=()=>reset(2)
+$('reset').onclick=()=>reset()
+$('narrow').onclick=()=>reset(mode,3)
+$('wide').onclick=()=>reset(mode,5)
+$('bases').onclick=()=>{bases=!bases;endShow()}
+const approach=t=>send(route(pieces[3]),t)
+const sequence=[
+  [0,'보병  ·  중심 1칸 + 주변 6칸',()=>{bases=false;position(0,3)}],
+  [900,'보병  ·  7칸',()=>{bases=true}],
+  [1850,'보병  ·  폭 3칸 통과',t=>{bases=false;approach(t)}],
+  [4150,'기마  ·  19칸',()=>{bases=true;position(1,3)}],
+  [5100,'기마  ·  폭 3칸에서 차단',t=>{bases=false;approach(t)}],
+  [6650,'기마  ·  폭 5칸 통과',t=>{position(1,5);approach(t)}],
+  [9050,'펠비스트  ·  37칸',()=>{bases=true;position(2,3)}],
+  [10200,'위치킹  ·  펠비스트 탑승',()=>{bases=false}],
+  [12500,'아군 위로 비행  ·  착지 공간 확인',approach],
+  [14150,'펠비스트  ·  근접 교전',()=>{}],
+  [15800,'',endShow]
+]
+function startDemo(t){show={start:t,i:0,title:''};tick(t)}
+$('demo').onclick=()=>show?endShow():startDemo(performance.now())
+function tick(t){
+  while(show&&show.i<sequence.length&&t>=show.start+sequence[show.i][0]){
+    const [offset,title,run]=sequence[show.i++]
+    show.title=title
+    advance(show.start+offset)
+    run(show.start+offset);controls()
+  }
+  advance(t)
+  draw(t)
+}
+function loop(t){tick(t);requestAnimationFrame(loop)}
+position()
+Promise.all([atlas.decode(),wing.decode(),forest.decode(),document.fonts.load('20px band')]).then(()=>{
+  ready=true;loop(performance.now())
+})
+</script></html>

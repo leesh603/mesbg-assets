@@ -9,11 +9,12 @@ const bases = Object.fromEntries(ids.map(id => {
   if (!(mm > 0)) throw new Error('Missing base for ' + id)
   return [id, mm]
 }))
-let page = fs.readFileSync(path.join(__dirname, 'free-move.html'),'utf8')
+let page = fs.readFileSync(path.join(__dirname, 'hex-field.html'),'utf8')
   .replace('@BASES@', JSON.stringify(bases))
+  .replace('@GEOMETRY@', ()=>fs.readFileSync(path.join(__dirname,'hex.cjs'),'utf8'))
 for (const file of ['forest.png','band.png','Galmuri11-Bold.ttf']) {
   const uri = 'data:' + (file.endsWith('.png') ? 'image/png' : 'font/ttf') + ';base64,'
   page = page.replace('../game/' + file, uri + fs.readFileSync(path.join(__dirname,'../game',file)).toString('base64'))
 }
 page=page.replace('fell.png','data:image/png;base64,'+require('./wings.cjs').toString('base64'))
-fs.writeFileSync(process.argv[2] || '/tmp/free-move.html', page)
+fs.writeFileSync(process.argv[2] || '/tmp/hex-field.html', page)

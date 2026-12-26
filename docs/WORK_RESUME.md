@@ -90,3 +90,9 @@ Validated opaque pixels, margins and one connected silhouette in all 72 cells. G
 Run `node last-band/preview/build.cjs /tmp/free-move.html` to package the standalone training ground with its own art and font. The existing Godot battle and deployment rules remain unchanged. Compare 25 mm and 25/3 mm grid spacing or hide the grid. Only the fine grid offers optional centre snapping. Circle contact is continuous. The mounted Witch-king uses the original on-foot sprite over a separate four-frame Fell Beast with a 60 mm base. The prototype lets flight cross occupied ground and requires clear landing space. It ends at contact without resolving damage.
 
 Verified in Chromium at 1200 × 660 and touch emulation at 844 × 390. Confirmed free and snapped destinations, foot passage and cavalry obstruction at a 30 mm gap, airborne crossing, contact, and 1,500 randomized legal endpoints. Next evaluate the three grid settings on a physical phone before porting any chosen rules to Godot. No production deployment.
+
+## Hex footprints and mounted rider
+
+The standalone training ground now uses complete rings of small hexes, replacing the free-movement prototype. Run `node last-band/preview/build.cjs /tmp/hex-field.html`. The 25/40/60 mm profiles use 7/19/37 hexes at widths 3/5/7. The new four-frame Witch-king and Fell Beast art includes a seated rider, saddle and reins drawn together with the mount.
+
+`node last-band/preview/test.cjs` verified footprint intersections, clearance, ground vs airborne movement, contact and 6,321 paths. Chromium mouse at 1200 × 660 and touch emulation at 844 × 390 verified infantry passage, the cavalry stop at width 3 and passage at width 5, and a legal flying landing. Next soften the visible hex grid and compare the same scenarios with overlays hidden. The Godot game and production site are unchanged.
