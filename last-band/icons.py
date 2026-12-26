@@ -85,7 +85,17 @@ def save(name, icons):
     sheet.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'game', name))
 
 
-save('actions.png', (boot, sword, shield, bow, fire, horn))
+satchel = icon([
+    ('p', LE[1], [(3, 9), (20, 9), (22, 20), (19, 22), (4, 22), (1, 20)]), ('p', LE[2], [(3, 9), (20, 9), (21, 17), (2, 17)]), ('p', LE[3], [(4, 9), (12, 9), (10, 15), (3, 15)]),
+    ('l', LE[2], [(5, 9), (7, 3), (16, 3), (18, 9)]), ('l', LE[3], [(6, 8), (8, 4), (15, 4)]), ('l', LE[0], [(2, 17), (21, 17)]),
+    ('p', GO[1], [(10, 14), (13, 14), (13, 19), (10, 19)]), ('p', GO[2], [(10, 14), (12, 14), (12, 16), (10, 16)]),
+    ('p', '#4b9a52', [(16, 5), (19, 1), (22, 2), (20, 8), (17, 9)]), ('p', '#8fd27a', [(17, 5), (19, 2), (20, 3), (18, 7)]),
+])
+back = icon([
+    ('p', GO[1], [(1, 9), (9, 2), (9, 6), (16, 6), (21, 10), (21, 17), (16, 21), (8, 21), (8, 17), (15, 17), (17, 15), (17, 12), (15, 11), (9, 11), (9, 15)]),
+    ('l', GO[2], [(3, 9), (8, 4)]), ('l', GO[2], [(9, 7), (16, 7)]), ('l', GO[2], [(9, 18), (15, 18)]),
+])
+save('actions.png', (boot, sword, shield, bow, fire, horn, satchel, back))
 
 # Expedition map marks: battle, elite, boss, rest, trader, event, gold, wound, standard, drill
 battle = icon([

@@ -25,6 +25,7 @@ var drawn = ""
 var player = 0
 var enemy = 2
 var art_cache = {}
+var shelf = 0 # shop side of the gear screen: gear or one-use items
 var road = preload("res://road.gd").new()
 
 func texture(file):
@@ -36,13 +37,23 @@ func text(v,x,y,n=20,color=TEXT,w=0,align=HORIZONTAL_ALIGNMENT_CENTER):
 	h.write(v,x,y,n,color,w,align)
 
 func button(box,label,action,arg=null,highlight=false,enabled=true):
-	if highlight and enabled:
-		h.gold_plate(box)
-	else:
-		h.plate(box,LINE if enabled else Color("47423a"),INK)
-	text(label,box.position.x,box.get_center().y+8,h.fit(label,box.size.x-14,22), (Color("241908") if highlight else TEXT) if enabled else Color("918977"),box.size.x)
 	if enabled:
 		buttons.append([box,action,arg])
+	var down = enabled and h.sunk(box)
+	var over = enabled and not g.field.touch and box.has_point(h.hover)
+	if enabled:
+		h.draw_rect(Rect2(box.position+Vector2(3,box.size.y),Vector2(box.size.x-6,4)),Color(0,0,0,.55))
+	if down:
+		box.position.y += 4
+	if highlight and enabled:
+		h.gold_plate(box)
+		# A slow glint keeps the main choice alive.
+		var at = fmod(g.clock*190,box.size.x+460)-60
+		if at<box.size.x-26 and at>4:
+			h.draw_colored_polygon(PackedVector2Array([box.position+Vector2(at+14,4),box.position+Vector2(at+26,4),box.position+Vector2(at+12,box.size.y-4),box.position+Vector2(at,box.size.y-4)]),Color(1,1,.85,.20))
+	else:
+		h.plate(box,(GOLD if over or down else LINE) if enabled else Color("47423a"),Color("2b2a24f4") if down or over else INK)
+	text(label,box.position.x,box.get_center().y+8,h.fit(label,box.size.x-14,22), (Color("241908") if highlight else TEXT) if enabled else Color("918977"),box.size.x)
 
 func portrait(id,c,size,limit=999):
 	var art = g.SHOWCASE.find(id)
@@ -131,13 +142,16 @@ func card(box,id,sub,price,action,arg,lit=false):
 	var u = g.roster[id]
 	var x = box.position.x
 	var y = box.position.y
-	h.plate(box,TEAL if lit else LINE,Color("152427ed") if lit else INK)
+	buttons.append([box,action,arg])
+	if h.sunk(box):
+		box.position.y += 3
+		y += 3
+	h.plate(box,GOLD if h.sunk(box) or (not g.field.touch and box.has_point(h.hover)) else (TEAL if lit else LINE),Color("152427ed") if lit else INK)
 	h.draw_rect(Rect2(x+6,y+6,91,box.size.y-12),Color("193033") if lit else Color("242523"))
 	portrait(id,Vector2(x+52,box.get_center().y),box.size.y-20,88)
 	text(u.name,x+111,y+37,h.fit(u.name,box.size.x-126,21))
 	text(sub,x+111,y+70,h.fit(sub,box.size.x-205,17),TEAL if lit else GRAY)
 	h.write(price,x+box.size.x-95,y+71,18,GOLD,80,HORIZONTAL_ALIGNMENT_RIGHT)
-	buttons.append([box,action,arg])
 
 func camp():
 	text("부대 편성",34,139,27,GOLD)
@@ -436,7 +450,7 @@ func member():
 			button(Rect2(box.position.x+12,box.end.y-70,372,58),"해제","strip",id)
 		else:
 			button(box.grow(-12),"+  장비","gear",index)
-	button(Rect2(842,606,396,64),"장비 상점","gear",index)
+	button(Rect2(842,606,396,64),"상점","gear",index)
 
 # What an ordinary fighter can become.
 func ladder(u):
@@ -497,6 +511,11 @@ func gear():
 			buttons.append([box,"strip",id])
 		else:
 			text("빈 칸",box.position.x,box.position.y+49,19,GRAY,box.size.x)
+	for k in 2:
+		button(Rect2(1010+k*122,188,116,42),["장비","소모품"][k],"shelf",k,shelf==k)
+	if shelf==1:
+		pantry()
+		return
 	text("보관함",32,222,23,GOLD)
 	text("상점",658,222,23,GOLD)
 	var pages = maxi(1,ceili(s.stash.size()/4.0))
@@ -515,6 +534,25 @@ func gear():
 	text("%d / %d"%[page+1,pages],130,664,20,GRAY,140)
 	button(Rect2(270,626,100,62),">","page",1,false,page+1<pages)
 	text("전투마다 새 물건",656,664,19,GRAY,596,HORIZONTAL_ALIGNMENT_RIGHT)
+
+# One-use items: always in stock, eight to a bag.
+func pantry():
+	var P = g.supplies
+	text("소모품",32,222,23,GOLD)
+	text("가방  %d / %d"%[P.total(),P.LIMIT],150,221,20,TEAL if P.total()<P.LIMIT else RED)
+	for k in P.ITEMS.size():
+		var id = P.ITEMS.keys()[k]
+		var item = P.ITEMS[id]
+		var box = Rect2(30+(k%3)*409,238+int(k/3)*112,402,106)
+		var n = int(P.bag().get(id,0))
+		h.plate(box,TEAL if n else LINE,INK)
+		h.draw_rect(Rect2(box.position+Vector2(8,8),Vector2(90,90)),Color("0a0e10"))
+		h.draw_texture_rect(texture("res://items/%s.png"%id),Rect2(box.position+Vector2(11,11),Vector2(84,84)),false)
+		if n:
+			h.outlined("×%d"%n,box.position.x+8,box.position.y+94,20,TEXT,86,HORIZONTAL_ALIGNMENT_RIGHT)
+		text(item[0],box.position.x+108,box.position.y+30,h.fit(item[0],284,20),GOLD)
+		fold(item[4],box.position.x+108,box.position.y+54,184,16,TEAL)
+		button(Rect2(box.end.x-106,box.position.y+44,96,52),"%d 금"%item[1],"stockup",id,true,s.gold>=item[1] and P.total()<P.LIMIT)
 
 func ware(box,id,u,mine):
 	var c = r.company
@@ -607,6 +645,12 @@ func handle(action,arg):
 			page = 0
 			r.screen = "gear"
 		"wearer": index = arg
+		"shelf": shelf = arg
+		"stockup":
+			s.gold -= g.supplies.ITEMS[arg][1]
+			g.supplies.gain(arg)
+			g.sound(preload("res://reward_select.wav"),-6)
+			r.save()
 		"equip": r.company.equip(s.army[index],arg)
 		"strip": r.company.strip(s.army[index],arg)
 		"sell": r.company.sell(arg)
@@ -623,7 +667,7 @@ func handle(action,arg):
 			s.sound = not s.sound
 			r.save()
 		"speed":
-			g.speed = 3 if g.speed==1 else 1
+			g.speed = g.speed%3+1
 			r.save()
 		"reset":
 			r.fresh()

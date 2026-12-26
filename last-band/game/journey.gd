@@ -4,7 +4,7 @@ extends RefCounted
 const BATTLES = [0,1,3,4,6]
 const STOPS = ["rest","trade","event"]
 const NAMES = {"battle":"전투","elite":"정예","boss":"결전","rest":"야영","trade":"상인","event":"사건"}
-const MARKS = {"battle":0,"elite":1,"boss":2,"rest":3,"trade":4,"event":5,"gold":6,"heal":7,"morale":8,"drill":9,"xp":9,"gear":9}
+const MARKS = {"battle":0,"elite":1,"boss":2,"rest":3,"trade":4,"event":5,"gold":6,"heal":7,"morale":8,"drill":9,"xp":9,"gear":9,"item":4}
 const MORALE = 3
 const SKIES = ["clear","clear","clear","rain","gale","fog","snow","mud","dark"]
 const STATS = {f="결투",s="힘",d="방어",a="공격",w="상처",courage="용기",m="위력",will="의지",t="운명"}
@@ -187,7 +187,7 @@ func settle_injuries():
 		if not m.field:
 			m.hurt = false
 	for u in r.g.units:
-		if not u.evil and u.hp<=0 and not u.get("guest",false):
+		if not u.evil and u.hp<=0 and not u.get("guest",false) and not u.safe:
 			u.member.hurt = true
 
 func injured():
@@ -203,7 +203,7 @@ func spoils(rich):
 	var find = relic()
 	if rich and find:
 		bag.append({kind="relic",id=find})
-	var others = ["gold","troop","drill","gear"]
+	var others = ["gold","troop","drill","gear","item"]
 	if rich and s.cleared>=5:
 		var prize = r.company.find(true)
 		if prize:
@@ -234,6 +234,10 @@ func offer(kind,find=""):
 			var open_stats = r.DRILLS.keys().filter(func(k):return k not in s.army[member].drills)
 			return {kind=kind,who=member,stat=open_stats.pick_random()} if open_stats else {kind="xp",n=4}
 		"relic": return {kind=kind,id=find} if find else null
+		"item":
+			var kinds = r.g.supplies.ITEMS.keys()
+			kinds.shuffle()
+			return {kind=kind,ids=kinds.slice(0,2)}
 		"gear":
 			var id = r.company.find(false)
 			return {kind=kind,id=id} if id else null
@@ -255,6 +259,7 @@ func describe(item):
 		"relic": return [r.data.relics[item.id].name,r.EFFECTS[item.id]]
 		"troop": return [r.g.roster[item.id].name,"합류  ·  %d pt"%r.g.roster[item.id].points]
 		"drill": return [r.g.roster[s.army[int(item.who)].id].name,STATS[item.stat]+" +1"]
+		"item": return ["보급품","  ·  ".join(item.ids.map(func(id):return r.g.supplies.ITEMS[id][0]))]
 		"gear": return [r.company.label(item.id),r.company.effect(item.id)]
 		"heal": return ["치료","부상 전원 회복"]
 		"morale": return ["군기 회복","군기 +1"]
@@ -270,6 +275,10 @@ func grant(item):
 				s.relics.append(item.id)
 		"troop": r.enlist(item.id)
 		"gear": s.stash.append(item.id)
+		"item":
+			for id in item.ids:
+				if not r.g.supplies.gain(id):
+					s.gold += 15 # a full bag turns the rest into coin
 		"drill": s.army[int(item.who)].drills.append(item.stat)
 		"heal": cure(99)
 		"morale": s.morale = clampi(int(s.morale)+int(item.n),1,MORALE)
@@ -302,6 +311,10 @@ func enter():
 			var ware = r.company.find(s.cleared>=10 and randf()<.4)
 			if ware:
 				stop.offers[1] = {kind="gear",id=ware,cost=int(r.company.price(ware)*.7)} if stop.offers.size()>2 else stop.offers[1]
+			var pack = offer("item")
+			pack.cost = 30
+			if stop.offers.size()>3 or randf()<.5:
+				stop.offers[-1] = pack
 			stop.offers.append({kind="room",cost=int((45+25*s.bought)*.7)})
 		"event": stop.event = draw_tale()
 	s.stop = stop

@@ -188,3 +188,15 @@ Checked: test.gd (all 293 acts run and expire), check-gallery.gd, run-test.gd on
 Continuing on `last-warband-sprites` after 29882b04. The source art in `last-band/art/individual` is keyed by roster ID and registered to the same baseline as `band.png`. Keep the original 19 rows, in particular both Glorfindel strips. The 491 additional strips are in progress. New images are being added by action. The production atlas will switch over once all actions pass inspection. Do not publish the proof build.
 
 Checked 510 distinct idle masks and 2,339 filled cells across the proof and original sheets. Empty action slots in this artwork checkpoint are deliberate pending drawings. The integrated working copy passed the headless test and 36 isolated trial simulations, plus a Chromium touch run through the gallery and two trials. The latest campaign and old save format are retained. Next finish the remaining poses, run the strict pack check and verify the resulting export.
+
+## last-band items, HUD, touch control and effects · 2026-12-27
+
+Work branch `last-warband-sprites`. No character art changed.
+
+* `supplies.gd`: 12 one-use items, bag of eight in `state.bag`, 2 action points. Sold in the shop's second tab; also trader, spoils.
+* `field_view.gd`: drag orders, pan with inertia, smooth zoom, long press, zoom buttons hidden on touch. Everything the HUD covers is declared in `hud.covers()`; add new panels there or taps fall through to the board.
+* `battle.gd`: `memo` keeps steps for `take_back()`; it is emptied by attacks, items, acts and captured points. A turn that ends on a step waits `fuse` seconds so the step can still be taken back.
+* `hud.gd`: six action buttons, item tray, detail window (`run.screen == "sheet"`), sliding turn order, round banner, screen wipe. Speed cycles 1-2-3.
+* `glow.gd` + `spells.png` (`spells.py`): spell and item effects, ground marks, per-map air, vignette.
+
+Checked: test.gd, check-gallery.gd, run-test.gd (102 battles for 70 stages), captures at 1280x720 and 1600x720, web export by touch in Chromium at 915x412 (shop, deployment, drag order, take back, long press, item, end turn). No real phone. Not deployed.

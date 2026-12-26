@@ -22,7 +22,13 @@ The 510 enabled profiles include 296 good and 214 evil entries. All 38 factions 
 
 The build runs `node last-band/pack-field.cjs` (sharp and pngjs) to assemble 62 pages from the indexed source sheets in art/field and original poses. Edit field-poses.cjs for pose registration and field-kits.cjs for assignments. Keep the original Glorfindel rows intact and compare new poses beside them before release.
 
-The 18 maps are backgrounds. Bosses, missions and the 25 relics use simplified tactical rules. The original's one-use items, network modes, old saves and account state have not been ported.
+The 18 maps are backgrounds. Bosses, missions and the 25 relics use simplified tactical rules. The original's network modes, old saves and account state have not been ported.
+
+Twelve one-use items live in `game/supplies.gd` (eight to a bag, 2 action points each). `game/glow.gd` with `spells.png` and `vignette.png` holds spell effects, scorch marks and weather; `python3 last-band/spells.py` redraws both sheets.
+
+## Controls
+
+Drag from the acting fighter to a hex or an enemy to give an order; release over the HUD to cancel. Tap twice does the same. Hold a fighter for the detail window, hold the screen during enemy turns to fast-forward, drag empty ground to pan, pinch to zoom. A step can be taken back until an attack, item, act or captured point. Desktop: 1-6 actions, Enter confirm, Space end turn, Z take back, Esc cancel, right click cancel, wheel zoom.
 
 `node last-band/import-legacy.cjs` refreshes hero acts, bonds and gear prices from the original game. `python3 last-band/strikes.py`, `terrain.py` and `icons.py` redraw the effects, obstacles and icons.
 

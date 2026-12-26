@@ -128,6 +128,7 @@ func verify():
 	verify_campaign(game)
 	verify_journey(game)
 	verify_company(game)
+	verify_control(game)
 	verify_factions(game)
 	game.queue_free()
 	await create_timer(.5).timeout
@@ -156,7 +157,8 @@ func verify_hud(game):
 	game.reset()
 	assert(hud.press(hud.leader_button().get_center()) and game.picking_commander and game.showcase_index==0)
 	game.showcase_index = -1
-	assert(hud.press(hud.top_button(1).get_center()) and game.speed==3)
+	assert(hud.press(hud.top_button(1).get_center()) and game.speed==2)
+	game.speed = 1
 	hud.press(hud.top_button(1).get_center())
 	game.select_unit(game.units[1])
 	var o = hud.odds()
@@ -369,6 +371,84 @@ func verify_valor(g):
 	assert(ran.size()>90)
 	print("PASS hero acts ",ran.size()," run and expire, give ground, surround")
 
+# Dragging, taking back a step, items and the detail window, all through the same calls a finger makes.
+func verify_control(g):
+	var hud = g.hud
+	var f = g.field
+	hud.measure(Vector2(1280,720))
+	g.run.camp()
+	g.commander = 7
+	g.reset()
+	var start = g.current.cell
+	var goal = start+Vector2i(2,0)
+	assert(g.can_order(g.pos(start)) and not g.can_order(g.pos(goal)) and not g.can_order(hud.action(0).get_center()))
+	f.press(g.pos(start),g)
+	f.move(g.pos(start),g.pos(goal),true,g)
+	assert(f.ordering and g.focus==goal and g.route.size()==2)
+	f.release(g.pos(goal),g,false)
+	assert(g.phase=="walk" and g.memo.size()==1)
+	while g.phase=="walk":
+		g._process(.1)
+	assert(g.current.cell==goal and g.ap==4)
+	hud.press(hud.undo_button().get_center())
+	assert(g.current.cell==start and g.ap==6 and g.memo.is_empty() and g.phase=="ready")
+	# the last action point leaves a moment to change one's mind, then the turn ends
+	g.focus = g.paths.keys().filter(func(c):return g.spent[c]==6)[0]
+	g.route = g.paths[g.focus]
+	g.confirm()
+	while g.phase=="walk":
+		g._process(.1)
+	assert(g.ap==0 and g.index==0 and g.fuse>0)
+	hud.press(hud.undo_button().get_center())
+	assert(g.ap==6 and g.fuse==0 and g.current.cell==start)
+	# dropping on empty air cancels
+	f.press(g.pos(start),g)
+	f.move(g.pos(start),Vector2(1270,500),true,g)
+	f.release(Vector2(1270,500),g,false)
+	assert(g.phase=="ready" and g.focus==g.ZERO)
+	# every item, with targets found by its own rule
+	g.run.fresh()
+	g.run.state.sound = false
+	g.run.refresh()
+	var used = 0
+	for id in g.supplies.ITEMS:
+		g.reset()
+		g.run.state.bag = {id:1}
+		g.units[0].hp = 1
+		g.units[1].cell = Vector2i(8,5)
+		var health = g.units[1].hp
+		g.rebuild()
+		hud.act(5)
+		assert(hud.tray and g.supplies.held()==[id])
+		assert(hud.press(hud.tray_cell(0).get_center()) and g.using==id)
+		var cells = g.supplies.cells(g.current,id)
+		assert(cells)
+		var c = Vector2i(8,5) if Vector2i(8,5) in cells else cells.keys()[0]
+		g.tap(f.camera*g.pos(c)) if g.focus!=c else null
+		assert(g.focus==c)
+		assert(hud.press(hud.forecast().get_center()))
+		assert(g.using=="" and g.ap==(8 if id=="miruvor" else 4) and g.supplies.total()==0)
+		assert(g.units[0].hp==(1 if id not in ["salve","athelas_leaf","lembas"] else (int(g.units[0].w) if id=="lembas" else 2)))
+		g._process(.05)
+		used += 1
+	for i in 12:
+		g.supplies.gain("salve")
+	assert(g.supplies.total()==g.supplies.LIMIT)
+	g.reset()
+	hud.key(KEY_1)
+	hud.key(KEY_ESCAPE)
+	assert(hud.press(hud.card().get_center()) and g.run.screen=="sheet" and hud.states(hud.sheet) is Array)
+	hud.press_sheet(hud.close_box().get_center())
+	assert(g.run.screen=="")
+	f.glide_to(2.0,g.pos(Vector2i(2,2)))
+	for i in 90:
+		f.glide(.03)
+	assert(absf(f.magnification-2.0)<.01 and not f.gliding)
+	f.reset()
+	hud.key(KEY_SPACE)
+	assert(g.index==1)
+	print("PASS drag orders, take back, ",used," items, detail window, camera, keys")
+
 func verify_company(g):
 	var r = g.run
 	var c = r.company
@@ -389,7 +469,6 @@ func verify_company(g):
 	c.equip(r.state.army[1],"whetstone")
 	assert(r.state.army[1].gear.is_empty())
 	r.start()
-	print(g.units[0].d," ",g.units[0].f," ",g.roster[r.state.army[0].id].d," ",r.state.army[0])
 	assert(g.units[0].d==g.roster[r.state.army[0].id].d+1 and g.units[0].f>=g.roster[r.state.army[0].id].f+1)
 	r.fight()
 	# a rival escapes, returns on the map with a title and pays when beaten

@@ -60,7 +60,7 @@ var fled = [] # rivals made in this battle, kept only after a victory
 func setup(run):
 	r = run
 	s = run.state
-	for key in [["stash",[]],["market",{at=-1,ids=[]}],["rivals",[]],["next",[]],["log",[]]]:
+	for key in [["stash",[]],["bag",{"salve":2,"bandage":1}],["market",{at=-1,ids=[]}],["rivals",[]],["next",[]],["log",[]]]:
 		if not s.has(key[0]):
 			s[key[0]] = key[1]
 	for m in s.army:

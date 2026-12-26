@@ -51,7 +51,12 @@ func purse(x):
 	for i in j.MORALE:
 		mark("morale",Vector2(x+i*38,43),1.5,Color.WHITE if i<s.morale else Color(.25,.25,.27))
 	mark("gold",Vector2(x+144,43),1.5)
-	m.text(int(s.gold),x+168,52,23,GOLD)
+	# Coins count up and down instead of jumping.
+	if h.gold_shown<0 or absf(h.gold_shown-s.gold)<1:
+		h.gold_shown = float(s.gold)
+	else:
+		h.gold_shown = lerpf(h.gold_shown,float(s.gold),.13)
+	m.text(roundi(h.gold_shown),x+168,52,23,TEXT if absf(h.gold_shown-s.gold)>1 else GOLD)
 
 # ---- title
 func title():
@@ -66,11 +71,15 @@ func title():
 			h.draw_circle(Vector2.ZERO,82 if i==0 else 58,Color(0,0,0,.5))
 			h.draw_set_transform(Vector2.ZERO)
 			m.portrait(field[i].id,c,214 if i==0 else 150,250 if i==0 else 190)
+	for i in 34:
+		var up = fmod(g.clock*(26+i%7*7)+i*53,h.B-h.T)
+		var p = Vector2(h.L+fposmod(i*131.0+sin(g.clock*.7+i)*26,h.R-h.L),h.B-up)
+		h.draw_rect(Rect2(p.round(),Vector2.ONE*(2+i%3)),Color(1,.62,.25,.75*(1-up/(h.B-h.T))))
 	h.outlined("LAST",70,170,76,GOLD)
 	h.outlined("WAR BAND",70,248,76,TEXT)
 	h.draw_rect(Rect2(72,268,398,4),GOLD)
 	h.draw_rect(Rect2(72,274,398,2),Color("5c4320"))
-	var fresh = s.cleared==0 and s.retreats==0
+	var fresh = s.cleared==0 and not s.get("retreats",0)
 	m.button(Rect2(70,318,400,82),"원정 시작" if fresh else "원정 계속","camp",null,true)
 	if not fresh:
 		m.text("%d막  ·  %d / 70전  ·  %s"%[j.chapter()+1,s.cleared,r.TITLES[r.LEVELS.find(s.difficulty)]],72,432,20,TEXT)
@@ -109,6 +118,8 @@ func map():
 		for lane in road.cols[col].size():
 			var here = road.cols[col][lane]
 			var c = place(col,lane)
+			if col==now-1 and int(road.lane)==lane:
+				mark("morale",c+Vector2(4,-58+sin(g.clock*3)*3),2)
 			var ready = col==now and lane in ways
 			var chosen = ready and j.node()==here
 			var passed = col<now
@@ -185,6 +196,8 @@ func panel():
 
 # ---- cards shared by spoils and stops
 func offer(box,item,action,arg,state=""):
+	var late = smoothstep(arg*.07,.24+arg*.07,g.clock-h.wiped-.12)
+	box.position.y += (1-late)*70 # cards are dealt one after another
 	var words = j.describe(item)
 	var rare = item.kind=="relic" or item.kind=="gear" and r.company.rarity(item.id)>1
 	h.plate(box,GOLD if rare else LINE,Color("2c2212f6") if rare else INK)
@@ -197,6 +210,9 @@ func offer(box,item,action,arg,state=""):
 			m.portrait(s.army[int(item.who)].id,c-Vector2(34,0),130,150)
 			mark("drill",c+Vector2(66,24),2.5)
 		"room": mark("trade",c,5)
+		"item":
+			for k in item.ids.size():
+				h.draw_texture_rect(m.texture("res://items/%s.png"%item.ids[k]),Rect2(c+Vector2(-112+k*114,-54),Vector2(108,108)),false)
 		"gear": h.draw_texture_rect(m.texture("res://gear/%s.png"%item.id),Rect2(c-Vector2(70,70),Vector2(140,140)),false)
 		_: mark(item.kind,c,5)
 	m.text(words[0],box.position.x+10,box.position.y+218,h.fit(words[0],box.size.x-24,24),GOLD if rare else TEXT,box.size.x-20)

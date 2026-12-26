@@ -273,9 +273,10 @@ ROWS = [
     lambda f: spark(f, GOLD), lambda f: spark(f, BLOOD, 13, 5, 50, .7), lambda f: clang(f, ICE),
     lambda f: fall(f, DUST), lambda f: nova(f, ICE),
 ]
-sheet = np.zeros((S * len(ROWS), S * N, 4), np.uint8)
-for j, row in enumerate(ROWS):
-    for f in range(N):
-        sheet[j * S:(j + 1) * S, f * S:(f + 1) * S] = row(f)
-Image.fromarray(sheet).save(Path(__file__).parent / 'game' / 'strikes.png')
-print(sheet.shape)
+if __name__ == '__main__':
+    sheet = np.zeros((S * len(ROWS), S * N, 4), np.uint8)
+    for j, row in enumerate(ROWS):
+        for f in range(N):
+            sheet[j * S:(j + 1) * S, f * S:(f + 1) * S] = row(f)
+    Image.fromarray(sheet).save(Path(__file__).parent / 'game' / 'strikes.png')
+    print(sheet.shape)

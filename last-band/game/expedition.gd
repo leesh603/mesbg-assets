@@ -465,6 +465,18 @@ func felled(killer,victim,res):
 	elif victim.has("rival") and victim.evil:
 		notes.append(["숙적 처치  +%d 금화"%(25*int(victim.rival.level)),true])
 
+# Dropping a fighter on another during deployment trades their places.
+func swap(u,c):
+	if c not in g.cells or c.x>5 or c==cart or c in g.land.blocks or c==u.cell:
+		return
+	var other = g.occupant(c)
+	if other:
+		if other.evil:
+			return
+		other.cell = u.cell
+	u.cell = c
+	g.sound(preload("res://base_contact.wav"),-6)
+
 func place(c):
 	if c not in g.cells or c.x>5 or c==cart or c in g.land.blocks:
 		return
@@ -554,6 +566,10 @@ func check():
 		for i in 2:
 			pending.append(job.ids.filter(func(id):return id!=boss.id and not g.roster[id].hero).pick_random())
 		g.show_cutin(boss,"격노  ·  증원")
+		g.glow.burn(boss,1.6)
+		g.glow.at_unit(g.glow.QUAKE,boss,1.4)
+		g.glow.flash(Color("ff3a1a"),.3)
+		g.shake = 9.0 if state.get("shake",true) else 0.0
 		g.say(boss,"공격 +1",g.RED)
 	elif job.mission=="breakthrough" and good.filter(func(u):return u.cell.x>=16).size()>=mini(2,good.size()):
 		finish(true)
@@ -667,6 +683,13 @@ func threaten(good):
 
 func release():
 	blast = {cells=warning.duplicate(),at=g.clock,kind=power()}
+	var F = g.glow
+	var row = {"낙뢰":F.BOLT,"파동":F.QUAKE,"화염":F.BLAST,"독무":F.VENOM,"급습":F.DREAD}.get(blast.kind,F.QUAKE)
+	for i in blast.cells.size():
+		F.at_cell(row,blast.cells[i],1.15,(i%5)*.045)
+		if i%2==0 and row!=F.DREAD and row!=F.VENOM:
+			F.scar(blast.cells[i],"scorch" if row in [F.BLAST,F.BOLT] else "crack")
+	F.flash({"낙뢰":Color("bfe6ff"),"화염":Color("ff8a2a"),"독무":Color("7fbf3a")}.get(blast.kind,Color("fff0d8")),.34)
 	for u in g.units:
 		if u.hp>0 and not u.evil and u.cell in warning:
 			g.hurt(u,boss,1)
@@ -691,33 +714,6 @@ func release():
 	g.sound(preload("res://cast.wav") if blast.kind in ["낙뢰","파동","독무"] else preload("res://axe_hit.wav"))
 	g.sound(preload("res://push.wav"),3)
 	check()
-
-func draw_blast():
-	if not blast:
-		return
-	var age = g.clock-blast.at
-	if age>.7:
-		return
-	var S = g.STRIKES
-	for i in blast.cells.size():
-		var at = g.pos(blast.cells[i])
-		var k = int((age-(i%4)*.03)/.055)
-		match blast.kind:
-			"낙뢰","파동":
-				if blast.kind=="낙뢰" and age<.22:
-					for q in 9:
-						var y = -300+q*34
-						g.pixel_streak(at+Vector2(sin(q*9.1+i)*16,y),at+Vector2(sin((q+1)*9.1+i)*16*float(q<8),y+34),g.FX.ICE,4)
-				S.frame(g,S.NOVA,k,at-Vector2(0,20),0,1,.8)
-			"화염":
-				for q in 5:
-					var t = fmod(age*2.4+q*.21+i*.13,1.0)
-					var size = int(16*(1-t)*(1-age/.7))+2
-					g.draw_rect(Rect2((at+Vector2(sin(q*7.7+i)*22,-t*46)).round(),Vector2.ONE*size),[Color("ffe58a"),Color("ff9a35"),Color("e2491d")][q%3])
-			"독무":
-				S.frame(g,S.FALL,k,at-Vector2(0,30),0,1,1.2,Color(.55,1,.45))
-			_:
-				S.frame(g,S.SMASH,k,at-Vector2(0,20),0,1,.8)
 
 func goal():
 	match job.mission:

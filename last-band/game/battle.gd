@@ -62,6 +62,13 @@ var danger = {} # tiles the inspected enemy can strike next turn
 var cutin = {}
 var valor = preload("res://valor.gd").new()
 var floats = []
+var glow = preload("res://glow.gd").new()
+var supplies = preload("res://supplies.gd").new()
+var using = "" # item being aimed
+var fuse = 0.0 # seconds before a spent turn ends by itself
+var memo = [] # steps that can still be taken back
+var dragging = false
+var loss = 0 # wounds the forecast expects
 var history = [] # recent rolls, newest first
 var land = preload("res://terrain.gd").new()
 var route = []
@@ -97,6 +104,8 @@ var hud = preload("res://hud.gd").new()
 func _ready():
 	companies.register(self)
 	valor.g = self
+	glow.g = self
+	supplies.g = self
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	for i in 5:
 		var voice = AudioStreamPlayer.new()
@@ -167,6 +176,9 @@ func make_unit(id,cell):
 	u.hunt = false
 	u.spree = false
 	u.slide = {}
+	u.trail = 0.0
+	u.hit_at = -9.0
+	u.safe = false
 	valor.ready(u)
 	valor.caps(u)
 	land.apply(u)
@@ -196,6 +208,9 @@ func prepare():
 	cutin = {}
 	floats = []
 	history = []
+	memo = []
+	using = ""
+	glow.clear()
 	valor.pair_up()
 	freeze = 0.0
 	drag = 0.0
@@ -223,9 +238,12 @@ func begin():
 		say(current,"공포",RED)
 	current.rally = 0
 	boost = false
+	memo = []
+	hud.tray = false
 	phase = "ready"
 	clear_selection()
 	rebuild()
+	field.look(pos(current.cell))
 
 func clear_selection():
 	elapsed = 0
@@ -235,8 +253,11 @@ func clear_selection():
 	focus = ZERO
 	intent = -1
 	danger = {}
+	using = ""
+	loss = 0
 
 func next_turn():
+	fuse = 0
 	for i in units.size()+1:
 		index = (index+1)%units.size()
 		if index == 0:
@@ -245,6 +266,7 @@ func next_turn():
 				if outcome:
 					return
 			cycle += 1
+			hud.round_at = clock
 		var u = units[index]
 		if u.hp > 0:
 			var nerve = valor.falter(u)
@@ -342,8 +364,11 @@ func feat_ready(u):
 
 func use_feat():
 	var goal = target
+	var list = valor.subjects(current)
 	if not valor.perform(current):
 		return
+	memo = []
+	glow.act(current,list)
 	show_cutin(current,current.act.name)
 	if goal and goal.hp<=0:
 		clear_selection()
@@ -371,6 +396,7 @@ func draw_floats():
 # Damage outside a duel: thrown spears, ripostes, boss powers.
 func hurt(v,by,n):
 	v.hp = maxi(0,v.hp-n)
+	v.hit_at = clock
 	v.push = pos(by.cell).direction_to(pos(v.cell)) if by!=v else Vector2.RIGHT
 	say(v,"-%d"%n,RED)
 	if v.hp==0:
@@ -419,7 +445,91 @@ func show_cutin(u,text):
 	cutin = {unit=u,text=text,at=clock}
 	sound(preload("res://war_horn.wav"),-7)
 
+# ---- direct control: drag the fighter onto a tile or an enemy
+func can_order(p):
+	if using or outcome or showcase_index>=0 or side>=0:
+		return false
+	var at = field.board_point(p)
+	if run.screen=="deploy":
+		var u = occupant(cell_at(at))
+		return u!=null and not u.evil and p.y<600
+	if run.screen or phase!="ready" or current.evil or auto or hud.covers(p):
+		return false
+	return cell_at(at)==current.cell or Rect2(pos(current.cell)-Vector2(24,height(current)),Vector2(48,height(current)+12)).has_point(at)
+
+func order_to(at):
+	dragging = true
+	var c = cell_at(at)
+	if run.screen=="deploy":
+		if current==null or not hud.lift:
+			var u = occupant(cell_at(field.board_point(field.start)))
+			if u:
+				current = u
+				hud.lift = true
+		focus = c
+		return
+	var u = occupant(c)
+	if not u:
+		for v in units:
+			if v.hp>0 and v.evil and Rect2(pos(v.cell)-Vector2(20,height(v)),Vector2(40,height(v)+8)).has_point(at):
+				u = v
+	if u and u.evil:
+		if u!=target:
+			clear_selection()
+			select_unit(u)
+			sound(preload("res://ui_select.wav"),-16)
+	elif c!=focus:
+		clear_selection()
+		if c in paths and c!=current.cell:
+			focus = c
+			route = paths[c]
+			sound(preload("res://ui_select.wav"),-20)
+
+func order_done(canceled):
+	dragging = false
+	if run.screen=="deploy":
+		hud.lift = false
+		if not canceled:
+			run.swap(current,focus)
+		focus = ZERO
+		return
+	if canceled or (not target and focus==ZERO):
+		clear_selection()
+	elif target and cost_to(target)+3>ap:
+		note("시야 막힘" if hidden(target) else "사거리 밖")
+		clear_selection()
+	else:
+		confirm()
+
+func cancel_order():
+	if phase=="ready" and not current.evil and not run.screen:
+		clear_selection()
+
+func take_back():
+	if not memo or phase!="ready" or current.evil:
+		return
+	fuse = 0
+	var m = memo.pop_back()
+	current.cell = m.cell
+	current.moved = m.moved
+	current.charge = m.charge
+	current.facing = m.facing
+	ap = m.ap
+	clear_selection()
+	rebuild()
+	sound(preload("res://ui_select.wav"),-8)
+
+func use_item(c):
+	var id = using
+	using = ""
+	memo = []
+	supplies.use(current,id,c)
+	clear_selection()
+	rebuild()
+	check_end()
+
 func move_to(steps):
+	memo.append({cell=current.cell,ap=ap,moved=current.moved,charge=current.charge,facing=current.facing,marks=run.marked.size()})
 	current.moved = true
 	if "mounted" in current.traits and steps.size()>=3:
 		current.charge = true
@@ -437,6 +547,8 @@ func strike():
 	if not run.active and (current.serial==0 or current.leader or current.art==1) and not support_used[faction]:
 		support_used[faction] = true
 		extra = 1
+	memo = []
+	field.look((pos(current.cell)+pos(target.cell))/2)
 	size_up(current,target,current.cell)
 	result = RULES.attack(current,target,boost,extra,roster[team[faction]].f)
 	if current.caster and result.ranged:
@@ -473,7 +585,7 @@ func music(name):
 func pick_tune():
 	if not run.state.get("music",true):
 		return ""
-	if run.screen in ["","deploy","pause","log"] and (run.active or run.faction>=0):
+	if run.screen in ["","deploy","pause","log","sheet"] and (run.active or run.faction>=0):
 		if outcome:
 			return "aftermath"
 		return "heroes-bosses" if run.boss and run.active else ("battle" if run.faction<0 or run.faction>1 else "rohan")
@@ -589,12 +701,28 @@ func _notification(what):
 const HIT = 0.56
 const PACE = 0.19
 
+var rushing = false
+
+func playable():
+	return phase=="ready" and not current.evil and not auto and not outcome
+
+# Lost health stays pale for a moment, then drains.
+func tick_bars(delta):
+	for u in units:
+		if u.trail>u.hp:
+			u.trail = maxf(u.hp,u.trail-delta*(0.0 if clock-u.hit_at<.4 else 3.5))
+		else:
+			u.trail = u.hp
+
 func pace():
 	return .15 if "mounted" in current.traits else PACE
 
 func _process(delta):
 	clock += delta
 	settle(delta)
+	glow.settle(delta)
+	field.glide(delta)
+	tick_bars(delta)
 	update_view()
 	queue_redraw()
 	flash.queue_redraw()
@@ -603,27 +731,46 @@ func _process(delta):
 	if run.screen or outcome or side>=0 or showcase_index>=0:
 		return
 	timer -= delta
-	var step = delta*speed*(.32 if drag>0 else 1.0)
+	if field.held>.45 and not field.dragged and playable():
+		var who = occupant(cell_at(field.board_point(field.start)))
+		if who and not hud.covers(field.start):
+			field.dragged = true
+			field.ordering = false
+			hud.touch = null
+			hud.sheet = who
+			run.screen = "sheet"
+			return
+	# Holding the screen hurries the enemy along.
+	rushing = field.held>.28 and field.down() and not playable()
+	var step = delta*speed*(.32 if drag>0 else (4.0 if rushing else 1.0))
 	drag -= delta
-	var held = minf(freeze,delta*speed)
+	var held = minf(freeze,delta*speed*(4.0 if rushing else 1.0))
 	freeze -= held
-	elapsed += step*(1.0-held/(delta*speed)) if delta>0 else 0.0
+	elapsed += step*(1.0-held/(delta*speed*(4.0 if rushing else 1.0))) if delta>0 else 0.0
 	match phase:
 		"ready":
 			if (current.evil or auto) and elapsed>0.47:
 				decide()
+			elif fuse>0 and not current.evil and not field.down():
+				fuse -= delta*speed
+				if fuse<=0:
+					next_turn()
 		"walk":
 			if elapsed>=pace()*(path.size()-1):
 				current.cell = path.back()
 				if run.active:
 					run.check()
+					if memo and memo.back().marks!=run.marked.size():
+						memo = [] # a captured point cannot be handed back
 					if outcome:
 						return
 				if target:
 					strike()
-				elif ap==0 or auto or current.evil:
+				elif auto or current.evil:
 					next_turn()
 				else:
+					# A last step can still be taken back for a moment.
+					fuse = 1.4 if ap==0 and not feat_ready(current) else 0.0
 					phase = "ready"
 					clear_selection()
 					rebuild()
@@ -661,6 +808,7 @@ func contact():
 	var victim = current if result.counter else target
 	var big = STRIKES.heavy(striker) or current.charge
 	victim.hp = maxi(0,victim.hp-result.damage)
+	victim.hit_at = clock
 	victim.push = pos(striker.cell).direction_to(pos(victim.cell))
 	var dead = victim.hp==0
 	if dead:
@@ -679,6 +827,15 @@ func contact():
 			say(striker,"+1",GREEN)
 		if RULES.marked(striker,victim,"leechWill"):
 			striker.will += 1
+	if current.charge and not result.ranged and not result.counter:
+		glow.at_unit(glow.RUSH,current,1.15)
+	if result.missed and not current.caster and not STRIKES.breath(current):
+		glow.scar(target.cell,"arrow")
+	if dead and (striker.hero or boost) and not result.ranged:
+		glow.at_cell(glow.FINISH,victim.cell,1.3 if big else 1.0)
+		glow.flash(Color("fff0c0"),.16)
+	if result.damage and big:
+		glow.scar(victim.cell,"crack")
 	victim.slide = {}
 	if not result.ranged and not dead:
 		striker.won += 1
@@ -751,6 +908,8 @@ func paint_board():
 	wide /= minf(field.magnification,1.0)
 	var tall = wide*ground.get_height()/ground.get_width()
 	draw_texture_rect(ground,Rect2(640-wide/2,360-tall/2,wide,tall),false,Color(.54,.55,.60) if run.active or run.faction>=0 else Color(.92,.93,1))
+	glow.shade(Rect2(640-wide/2,360-tall/2,wide,tall).intersection(field.camera.affine_inverse()*Rect2(hud.L,hud.T,hud.R-hud.L,hud.B-hud.T)))
+	glow.ground()
 	for c in cells:
 		if c not in land.blocks:
 			hex(c,PALE,0,.05)
@@ -780,7 +939,9 @@ func paint_board():
 			if c not in land.blocks:
 				hex(c,RED,.085,.16)
 		for c in route:
-			hex(c,GOLD,0.22,0.9,2)
+			hex(c,GOLD,0.13,0.5,2)
+		if using:
+			paint_aim()
 		for u in units:
 			if u.hp>0 and u.evil and RULES.distance(u.cell,current.cell)<=current.reach and ap>=3 and land.sight(current.cell,u.cell):
 				hex(u.cell,RED,.30 if intent==1 else .12,1 if intent==1 else .62,3 if intent==1 else 2)
@@ -788,6 +949,9 @@ func paint_board():
 			hex(target.cell,RED,.2,1,3)
 	if phase!="walk":
 		hex(current.cell,GOLD,.1+.045*sin(clock*4),.88,2)
+	if run.screen=="deploy" and dragging and focus in cells:
+		hex(focus,GOLD if focus.x<=5 and focus not in land.blocks else RED,.35,1,3)
+	glow.draw(false)
 	var ranks = []
 	for y in BOARD.y:
 		ranks.append([])
@@ -802,11 +966,61 @@ func paint_board():
 		for u in ranks[y]:
 			actor(u)
 		land.draw(self,y,true)
-	run.draw_blast()
+	if playable() and route and not run.screen:
+		draw_route()
+	glow.draw(true)
 	draw_floats()
 	if phase in ["strike","hit"]:
 		combat_fx()
-	land.draw_sky(self,field.camera.affine_inverse()*Rect2(hud.L,hud.T,hud.R-hud.L,hud.B-hud.T))
+	var view = field.camera.affine_inverse()*Rect2(hud.L,hud.T,hud.R-hud.L,hud.B-hud.T)
+	land.draw_sky(self,view)
+	glow.air(view)
+
+# Item targets, and the tiles a thrown or shared one covers.
+func paint_aim():
+	var area = supplies.cells(current,using)
+	var foe = supplies.ITEMS[using][2] in ["foe","tile"]
+	for c in area:
+		hex(c,RED if foe else GREEN,.16,.7,2)
+	if focus in area:
+		for c in supplies.area(current,using,focus):
+			if c not in land.blocks:
+				hex(c,RED if foe else GREEN,.34,1,2)
+
+# The planned walk: a moving dashed arrow and the fighter waiting at its end.
+func draw_route():
+	var line = [pos(current.cell)]
+	for c in route:
+		line.append(pos(c))
+	var full = 0.0
+	for i in line.size()-1:
+		full += line[i].distance_to(line[i+1])
+	for layer in 2:
+		var gone = 0.0
+		for i in line.size()-1:
+			var a = line[i]
+			var b = line[i+1]
+			var n = int(a.distance_to(b)/7)
+			for k in n:
+				var at = a.lerp(b,float(k)/n)
+				var along = gone+7*k
+				if along<16 or along>full-14:
+					continue
+				var lit = fposmod(along-clock*64,28)<17
+				if layer==0:
+					draw_rect(Rect2((at/2).round()*2-Vector2(5,5),Vector2(10,10)),Color(.06,.04,.02,.85))
+				else:
+					draw_rect(Rect2((at/2).round()*2-Vector2(3,3),Vector2(6,6)),GOLD if lit else Color("8a6a35"))
+			gone += a.distance_to(b)
+	var last = line[-1]
+	var dir = line[-2].direction_to(last)
+	var side_way = dir.orthogonal()
+	if target:
+		return
+	var tip = last-dir*2
+	draw_colored_polygon(PackedVector2Array([tip+dir*8,tip-dir*14+side_way*14,tip-dir*14-side_way*14]),Color(.06,.04,.02))
+	draw_colored_polygon(PackedVector2Array([tip+dir*4,tip-dir*11+side_way*10,tip-dir*11-side_way*10]),GOLD)
+	body(self,current,0,last,1 if dir.x>=0 else -1,Color(1,1,1,.42))
 
 # A single timing track drives anticipation, contact and recovery. The damage
 # roll remains in _process so a skipped render frame never skips a hit.
@@ -1019,6 +1233,8 @@ func actor(u):
 			if u.token:
 				turn = .16*signf(u.push.x)*(1-smoothstep(.05,.36,elapsed))
 	ellipse(shadow,clampf(u.mm*.82,23,41),.53)
+	if u==current and (boost or u.chain>0) and phase in ["ready","walk","strike"]:
+		glow.aura(u,shadow)
 	u.seen = {frame=frame,at=center,face=face,turn=turn}
 	body(self,u,frame,center,face,tint,turn,breath)
 	if u.leader:
@@ -1029,7 +1245,13 @@ func actor(u):
 			var ember = center+Vector2(face*(-17+j*5+sin(age*5+j)*2),-32-age*12+j*7)
 			draw_rect(Rect2(ember.round(),Vector2(2,2)),Color(TRAIL[1],1.0-age))
 	var colour = RED if u.evil else BLUE
-	hud_bar(Rect2(shadow.x-20,shadow.y+6,40,5),u.hp,u.w,colour)
+	var bar = Rect2(shadow.x-22,shadow.y+6,44,6)
+	hud_bar(bar,u.hp,u.w,colour,u.trail)
+	if u==target and loss>0 and phase=="ready":
+		# Wounds the shown attack is expected to deal.
+		var w = (bar.size.x-(u.w-1)*2)/u.w
+		for j in range(maxi(0,u.hp-loss),u.hp):
+			draw_rect(Rect2(bar.position.x+j*(w+2),bar.position.y,w,bar.size.y),Color("fff3d0") if fmod(clock,.5)<.25 else Color("7a2f22"))
 	if u.get("open",false):
 		label("빈틈",shadow.x-41,center.y-height(u)-5,18,Color.BLACK,84)
 		label("빈틈",shadow.x-42,center.y-height(u)-7,18,GOLD if fmod(clock,.7)<.45 else PALE,84)
@@ -1075,14 +1297,16 @@ func collapse(u,ground):
 	if air>=1:
 		STRIKES.frame(self,STRIKES.FALL,int((age-(.42 if heavy else .30))/.05),at-Vector2(0,34),0,1,1.4 if heavy else 1.0)
 
-func hud_bar(r,hp,most,color):
+func hud_bar(r,hp,most,color,trail=0.0):
 	draw_rect(r.grow(2),Color("060504"))
 	var w = (r.size.x-(most-1)*2)/most
 	for j in int(most):
 		draw_rect(Rect2(r.position.x+j*(w+2),r.position.y,w,r.size.y),color if j<hp else Color("4a3a31"))
+		if j>=hp and trail>j:
+			draw_rect(Rect2(r.position.x+j*(w+2),r.position.y,w*minf(1,trail-j),r.size.y),Color("ffe9c4"))
 
 func _draw():
-	if run.screen and run.screen not in ["deploy","pause"]:
+	if run.screen and run.screen not in ["deploy","pause","sheet","log"]:
 		return
 	if showcase_index>=0:
 		draw_stage()
@@ -1117,6 +1341,9 @@ func _input(event):
 
 func tap(p):
 	if can_zoom() and field.button(p,hud.R):
+		return
+	if run.screen=="sheet":
+		hud.press_sheet(p)
 		return
 	if run.screen:
 		hud.menu.press(p)
@@ -1156,6 +1383,16 @@ func tap(p):
 		return
 	p = field.board_point(p)
 	var nearest = cell_at(p)
+	if using:
+		if nearest==focus and focus in supplies.cells(current,using):
+			use_item(focus)
+		elif nearest in supplies.cells(current,using):
+			focus = nearest
+			sound(preload("res://ui_select.wav"),-10)
+		else:
+			using = ""
+			clear_selection()
+		return
 	var picked = occupant(nearest)
 	if not picked and nearest!=focus and (nearest==ZERO or pos(nearest).distance_to(p)>13):
 		for u in units:
