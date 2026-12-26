@@ -44,6 +44,7 @@ From the repository root, set GODOT to the 4.6.2 executable with web templates i
 
 ```sh
 bash last-band/build.sh /tmp/warband-web
+node last-band/check-web-art.cjs /tmp/warband-web
 cd last-band/game
 "$GODOT" --headless --script ../test.gd
 "$GODOT" --headless --fixed-fps 60 --script ../check-gallery.gd
@@ -51,5 +52,7 @@ cd last-band/game
 "$GODOT" --headless --script ../check-trials.gd
 "$GODOT" --headless --script ../run-test.gd
 ```
+
+The Web check decodes each lossless strip and compares every visible pixel in the 5,100 display slots with the registered art and blade overlay. Four slots in the lightweight viewer show representative frames of the two live sequences.
 
 Serve the resulting web directory over HTTP or HTTPS. The build script pairs the pack with the project's single-threaded web runtime in lwb2. Check the logs for script errors and the final PASS lines. The continuous test uses a fixed seed, purchases within the gold and deployment budgets, and separate QA save slots.

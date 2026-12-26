@@ -222,3 +222,11 @@ The gallery includes ten pose controls, a special action loop, a comparison view
 Passed Godot 4.6.2 import, script checks, test.gd, 510 motion tests, gallery drawing at three times for each character, 36 trial simulations and a 70-stage run in 241 battles. Chromium Web checks passed for 390 × 844, 844 × 390, 960 × 540, and 1366 × 768, including roster filters, motion scrubbing, game launch, combat, zoom and the two special creatures. Tested touch emulation only. Next verify the final creature framing and landscape roster overlay, then deploy the warband directory alone and verify GitHub Pages.
 
 The final touch checks now include the two-column landscape roster at 844 × 390, scrubbing all ten frames and returning to the game. Re-exported and recaptured the mounted Witch-king and Watcher with clear space between their wing or water effects and the gallery controls. The battlefield retains its original world scale.
+
+## Warband release verification
+
+The full game source is 44cf8e973a1ac91c14004cde441b763aae8a54ac on last-warband-sprites. The Web release is 6be93c2b0923c62f38e036df5f570e7a0fe486d4 on main. Only warband/ changed in that release. GitHub Pages build 1508260813 reported built and deployment 8870517338 reported success. The GitHub API matched the 13 top-level files and the tree containing 510 unit strips. The game pack is about 52.5 MiB and the engine is another 36 MiB before HTTP compression. The lightweight roster does not load the full engine until the player opens the game.
+
+The independent check-web-art.cjs script decoded all 510 WebP strips. All 5,100 display cells matched the source art, including representative frames for four live effects slots. Chromium opened all 510 cards and exercised pose selection and the 38 filters at each of 390 × 844, 844 × 390 and 667 × 375 without dialog overflow or missing entries. Direct HTTP access to the public github.io host from this network was blocked with 403. The browser checks used the exact local release files. A physical iPhone remains untested.
+
+Next art review should use the deployed warband/roster.html and the in-game comparison mode. Use the roster ID to make corrections directly in art/individual, art/signals or art/defeat. Keep both source and release checks in last-band/README.md. There is no outstanding release action for this build.
