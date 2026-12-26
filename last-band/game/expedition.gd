@@ -156,14 +156,18 @@ func skirmish(player,enemy,challenge=-1):
 	var army = test.army if test else FACTIONS[player].army
 	var rivals = test.enemy if test else FACTIONS[enemy].army
 	g.team = [army[0],rivals[0]] if test else [FACTIONS[player].support, FACTIONS[enemy].support]
-	g.land.build(890+trial if test else randi(),arena,ALLY+FRONT,sky)
+	var front = FRONT.duplicate()
+	# Leave the air above the rider clear of the second health bar.
+	if rivals[0]==g.GIANT.TYRANT:
+		front[1] = Vector2i(12,1)
+	g.land.build(890+trial if test else randi(),arena,ALLY+front,sky)
 	g.units.clear()
 	for i in maxi(army.size(),rivals.size()):
 		for side in 2:
 			var ids = rivals if side else army
 			if i>=ids.size():
 				continue
-			var u = g.make_unit(ids[i],FRONT[i] if side else ALLY[i])
+			var u = g.make_unit(ids[i],front[i] if side else ALLY[i])
 			u.evil = side==1
 			u.facing = -1 if u.evil else 1
 			u.leader = i==0 and u.evil

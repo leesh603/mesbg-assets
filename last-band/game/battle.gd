@@ -1095,7 +1095,7 @@ func draw_route():
 	var tip = last-dir*2
 	draw_colored_polygon(PackedVector2Array([tip+dir*8,tip-dir*14+side_way*14,tip-dir*14-side_way*14]),Color(.06,.04,.02))
 	draw_colored_polygon(PackedVector2Array([tip+dir*4,tip-dir*11+side_way*10,tip-dir*11-side_way*10]),GOLD)
-	body(self,current,0,last,1 if dir.x>=0 else -1,Color(1,1,1,.42))
+	body(self,current,combat_stance(current.art),last,1 if dir.x>=0 else -1,Color(1,1,1,.42))
 
 # A single timing track drives anticipation, contact and recovery. The damage
 # roll remains in _process so a skipped render frame never skips a hit.
@@ -1271,6 +1271,19 @@ func token_rect(u):
 func height(u):
 	return clampi(74+int((u.mm-25)*.8),68,112) if u.token else roundi((92 if u.id==GIANT.TYRANT else HEIGHTS[u.art])*GIANT.scale_for(self,u.art))
 
+# Use the unit's own brace or wind-up without granting Guard.
+# Zero drives the live wing and water cycles, not a static portrait.
+func combat_stance(art):
+	if art<0:return 0
+	var id = SHOWCASE[art]
+	if id in [GIANT.TYRANT,GIANT.WATCHER]:return 0
+	if mounted(art):return 4
+	var kit = companies.kit(art)
+	if roster[id].shootRange>0 or kit in companies.POLES:return 5
+	if art in [1,2,4,6,9,10,12,13,14,17,18]:return 5
+	if kit in ["brute","orc","goblin","troll","giant","axe","dwarf","mage","grey","firelord","wraith","mace"]:return 5
+	return 4
+
 func actor(u):
 	var center = pos(u.cell)
 	var face = u.facing
@@ -1359,6 +1372,9 @@ func actor(u):
 			tint = Color(1.5,.78,.70).lerp(Color.WHITE,smoothstep(.08,.36,elapsed))
 			if u.token:
 				turn = .16*signf(u.push.x)*(1-smoothstep(.05,.36,elapsed))
+	# Resolve recovery from strikes, orders and assists here as well.
+	if frame==0:
+		frame = combat_stance(u.art)
 	# The imported base is a rules stat. Ground shadows also take the
 	# visible body into account (a tiny crouched body, a long mount).
 	var radius = clampf(u.mm*.82,23,83)
@@ -1816,6 +1832,8 @@ func draw_stage():
 		state = "특수 동작"
 		v = Vector2(640 if special_only else start_x,455)
 		frame = signals.frame(self,art,order_time)
+	if frame==0 and pose_idx<0:
+		frame = combat_stance(art)
 	if pose_idx>=0:
 		frame = POSES[pose_idx]
 		state = "%s   %d/%d"%[CAPTIONS[pose_idx],pose_idx+1,POSES.size()]
@@ -1826,13 +1844,13 @@ func draw_stage():
 	var winged_king = SHOWCASE[art]==GIANT.TYRANT
 	var water = SHOWCASE[art]==GIANT.WATCHER
 	if winged_king:
-		zoom = 2.0
-		v.y -= 100
+		zoom = 2.25 if compare else 2.5
+		v.y = maxf(332 if compare else 316,v.y-112)
 	elif water:
 		zoom = minf(zoom,3.0)
 		v.y -= 94
 	if compare:
-		var ref = MOUNTED if mounted(art) or companies.kit(art)=="wyvern" else 7
+		var ref = MOUNTED if mounted(art) or (companies.kit(art)=="wyvern" and not winged_king) else 7
 		if art==ref:
 			ref = 7 if art==MOUNTED else MOUNTED
 		var ref_height=maxf(GIANT.display_height(self,ref),signals.top(ref))
@@ -1842,7 +1860,8 @@ func draw_stage():
 		draw_set_transform(Vector2(ref_pos.x,455),0,Vector2(1,.18))
 		draw_circle(Vector2.ZERO,96,Color("000000ad"))
 		draw_set_transform(Vector2.ZERO)
-		pose(ref,frame,ref_pos,1,Color.WHITE,zoom/actual)
+		var ref_frame = combat_stance(ref) if winged_king and pose_idx<0 and state=="대기" else frame
+		pose(ref,ref_frame,ref_pos,1,Color.WHITE,zoom/actual)
 		label(roster[SHOWCASE[ref]].name,252,128,21,GOLD,300)
 		label(unit.name,707,128,hud.fit(unit.name,300,21),PALE,300)
 	draw_set_transform(Vector2(v.x,361 if water else (443 if winged_king else 455)),0,Vector2(1,.18))

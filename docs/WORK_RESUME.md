@@ -236,3 +236,6 @@ Compared all 510 pose strips at thumbnail scale. Replaced witchking_foot_mace co
 
 ### Witch-king ride selection
 Member and gallery now offer five forms. Camp retains progression and checks points plus equipment compatibility. Royal importer registers the idle helm on command and defeat. Inspector uses 384x320 wing cells. Godot ride save/XP/limit tests, full build, check-web-art and Chromium gallery switch + inspector passed. Next inspect helmet continuity on the other variants and campaign touch targets on hardware.
+
+### Battle readiness
+Reused each unit's own guard or wind-up on the field and during recovery. Kept live wing and water loops. Rider scale 2.68 gives 51px saddle-to-crown, preserving rules footprint. Trial rear cavalry moved to avoid a bar over the rider. Godot verified 284 brace, 224 ready, 2 animated and all 13 actors at deployment. Web art check passed, Chromium battle and paired gallery checked. Next review sustained melee overlap and ranged silhouettes on mobile.

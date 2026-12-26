@@ -62,7 +62,7 @@ const scale={
   isengard_troll:1.4,half_troll:1.12,ent:1.71,quickbeam:1.51,leaflock:1.57,
   beechbone:1.62,huorn:1.48,beorn_bear:1.32,shelob:1.43,ungoliant:1.68,
   spider_queen:1.24,carcharoth:1.25,draugluin:1.21,sauron_wolf:1.26,huan:1.14,
-  witchking_fellbeast:1.62,nazgul_fellbeast:1.57,fellbeast:1.48,gulavhar:1.54,
+  witchking_fellbeast:2.68,nazgul_fellbeast:1.57,fellbeast:1.48,gulavhar:1.54,
   great_eagle:1.34,gwaihir:1.48,landroval:1.32,meneldor:1.26,thorondor:1.66,
   watcher_in_the_water:1.83,morgoth:1.36,melkor:1.49,sauron:1.16,khandish_chariot:1.21
 }
