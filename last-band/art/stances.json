@@ -1,0 +1,12 @@
+{
+  "A": ["dol_amroth_swordshield","beregond","ingold","dol_amroth_man_at_arms","noldor_warrior","dale_guard","numenorean_warrior","arvedui","isildur","hirgon","frealaf","dwarf_axeshield","mim","nori","khazad_guard","thrain"],
+  "B": ["grimbeorn","beorning","gwindor","maglor","turin","finrod_felagund","feanor","eol","edain_warrior","wulf","arpharazon","golden_king","hurin","denethor","maeglin","ranger_north"],
+  "C": ["gil_galad_mounted","turgon_mounted","rohan_redshield","sons_of_eorl","rohan_royal_guard_mounted","grimbold_mounted","durburz","ufthak",null,"uruk_swordshield2","serpent_guard","castellan","dwarf_shieldbearers",null,"ori","elendur"],
+  "D": ["aragorn",null,null,null,"frodo","samwise","merry","pippin",null,null,null,null,null,"eomer_foot","eowyn",null],
+  "E": [null,null,"nazgul_sword_2",null,null,"dark_marshal","shadow_lord","dwimmerlaik","tainted",null,null,"forsaken","barrow_wight",null,"necromancer",null],
+  "F": ["shagrat","gorbag",null,"guritz","orc_drummer","orc_tracker",null,"morgul_duellist","ugluk","lurtz",null,"uruk_scout",null,null,null,"goblin_king"],
+  "G": ["elladan","elrohir","haldir","orophin",null,null,"elf_glaive",null,"fingon","turgon","ecthelion","maedhros","cirdan",null,"thingol","fingolfin"],
+  "H": ["dwalin",null,"bifur",null,"fili",null,"dori","oin","bombur","balin",null,"thorin","nain","thror",null,null],
+  "I": ["earnur","numenorean_captain","arnor_warrior","citadel_guard","hama","gorulf","huor","beren","erestor","gildor","mablung_sindar","doriath_warrior","orc_spearman","snaga","dale_warrior","dunlending_warrior"],
+  "J": ["tuor_mounted","turin_mounted","maeglin_mounted","cirdan_mounted",null,"cirion_mounted",null,"aragorn_mounted",null,"khamul_mounted","dark_marshal_mounted","nazgul_mounted",null,"morgul_knight","dead_rider","forsaken_mounted"]
+}

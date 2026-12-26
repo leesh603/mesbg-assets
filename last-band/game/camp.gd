@@ -84,7 +84,7 @@ func background():
 	if r.screen=="camp":
 		button(Rect2(1010,13,240,58),"메인 메뉴","title")
 	else:
-		button(Rect2(1082,13,168,58),"돌아가기","title" if r.screen in ["settings","new","factions"] else "camp")
+		button(Rect2(1082,13,168,58),"돌아가기","title" if r.screen in ["settings","new","factions","trial_menu"] else "camp")
 
 func draw(hud):
 	h = hud
@@ -96,9 +96,9 @@ func draw(hud):
 	if drawn=="deploy":
 		h.plate(Rect2(24,18,742,70))
 		text("출전 배치",46,63,28,GOLD)
-		text(r.GOALS[r.job.mission] if r.active else r.FACTIONS[r.faction].name+"  VS  "+r.FACTIONS[r.opponent].name,242,62,21)
+		text(r.GOALS[r.job.mission] if r.active else (r.TRIALS.LIST[r.trial].name if r.trial>=0 else r.FACTIONS[r.faction].name+"  VS  "+r.FACTIONS[r.opponent].name),242,62,21)
 		text("%d명"%r.alive(false).size(),636,62,22,TEAL)
-		button(Rect2(24,619,170,76),"뒤로" if r.active else "메뉴","map" if r.active else "title")
+		button(Rect2(24,619,170,76),"뒤로" if r.active else "메뉴","map" if r.active else ("trial_menu" if r.trial>=0 else "title"))
 		h.plate(Rect2(212,619,656,76))
 		text("선택",240,667,21,TEAL)
 		text(g.current.name,320,667,22)
@@ -113,8 +113,9 @@ func draw(hud):
 				var side = r.company.GOALS[r.job.goal]
 				text("추가 목표  %s  +%d"%[side[0],side[1]],373,273,18,GOLD,534)
 		button(Rect2(418,282,444,68),"계속","continue",null,true)
-		button(Rect2(418,365,444,68),"효과음   "+("켜짐" if s.sound else "꺼짐"),"sound")
-		button(Rect2(418,448,444,68),"전투 포기","camp" if r.active else "title")
+		button(Rect2(418,365,216,68),"효과음   "+("켜짐" if s.sound else "꺼짐"),"sound")
+		button(Rect2(646,365,216,68),music_label(),"music")
+		button(Rect2(418,448,444,68),"전투 포기","camp" if r.active else ("trial_menu" if r.trial>=0 else "title"))
 	elif drawn=="log":
 		log_book()
 	elif drawn in road.SCREENS:
@@ -124,6 +125,7 @@ func draw(hud):
 		match drawn:
 			"camp": camp()
 			"factions": factions()
+			"trial_menu": r.TRIALS.menu(self)
 			"relics": relics()
 			"leader","hire": shop()
 			"member": member()
@@ -580,6 +582,9 @@ func log_book():
 		text("기록 없음",150,360,22,GRAY,980)
 	button(Rect2(490,584,300,60),"닫기","continue",null,true)
 
+func music_label():
+	return "음악   "+["꺼짐","작게","켜짐"][int(s.get("music",2))]
+
 func settings():
 	h.plate(Rect2(248,145,784,430),LINE,INK)
 	if r.screen=="new":
@@ -593,7 +598,7 @@ func settings():
 	button(Rect2(289,340,342,70),"효과음   "+("켜짐" if s.sound else "꺼짐"),"sound")
 	button(Rect2(645,340,342,70),"전투 속도   ×%d"%g.speed,"speed")
 	button(Rect2(289,440,342,70),"흔들림 · 진동   "+("켜짐" if s.shake else "꺼짐"),"shake")
-	button(Rect2(645,440,342,70),"음악   "+("켜짐" if s.music else "꺼짐"),"music")
+	button(Rect2(645,440,342,70),music_label(),"music")
 
 func press(p):
 	if drawn!=r.screen:
@@ -614,10 +619,7 @@ func handle(action,arg):
 			page = 0
 			r.camp()
 		"gallery":
-			r.screen = ""
 			g.open_stage(g.SHOWCASE.find("aragorn"),false,true)
-			g.pose_idx = 0
-			g.compare = true
 		"quick": r.screen = "factions"
 		"classic": g.reset()
 		"player":
@@ -629,6 +631,11 @@ func handle(action,arg):
 			if player==enemy:
 				player = (enemy+2)%4
 		"duel": r.skirmish(player,enemy)
+		"trial_menu": r.screen = action
+		"trial": r.skirmish(0,2,arg)
+		"music":
+			s.music = (int(s.get("music",2))+1)%3
+			r.save()
 		"settings","new","title": r.screen = action
 		"relics":
 			page = 0
@@ -636,9 +643,6 @@ func handle(action,arg):
 		"heal": r.heal_all()
 		"shake":
 			s.shake = not s.shake
-			r.save()
-		"music":
-			s.music = not s.music
 			r.save()
 		"gear":
 			index = arg

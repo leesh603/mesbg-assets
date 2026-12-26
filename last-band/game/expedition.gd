@@ -29,6 +29,9 @@ const FACTIONS = [
 	{name="모르도르",support="gothmog",map="minas_morgul",army=["witchking_foot_mace","orc_sword","orc_archer","warg_rider","morannon_orc","orc_captain"]},
 	{name="아이센가드",support="lurtz",map="orthanc",army=["saruman","uruk_berserker","uruk_swordshield","uruk_crossbow","uruk_pike","warg"]}
 ]
+const TRIALS = preload("res://trials.gd")
+const COURT = preload("res://court.png")
+var trial = -1
 var faction = -1
 var opponent = 2
 const LEADERS = ["glorfindel_foot","glorfindel_mounted","imrahil","theoden_foot","aragorn","boromir","legolas","gimli","gandalf"]
@@ -106,7 +109,7 @@ func refresh():
 	company.setup(self)
 	journey.setup(self)
 	job = journey.job()
-	map = load("res://expedition/%s.jpg"%job.map)
+	map = COURT if job.map=="amon_sul" else load("res://expedition/%s.jpg"%job.map)
 
 func open_map():
 	refresh()
@@ -138,17 +141,22 @@ func save():
 	if DirAccess.rename_absolute(ProjectSettings.globalize_path(file+".tmp"),ProjectSettings.globalize_path(file))!=OK:
 		alert = "저장 실패"
 
-func skirmish(player,enemy):
+func skirmish(player,enemy,challenge=-1):
+	trial = challenge
+	ended = -1
 	faction = player
 	opponent = enemy
 	active = false
 	screen = "deploy"
-	map = load("res://expedition/%s.jpg"%FACTIONS[player].map)
 	cart = g.ZERO
-	var army = FACTIONS[player].army
-	var rivals = FACTIONS[enemy].army
-	g.team = [FACTIONS[player].support, FACTIONS[enemy].support]
-	g.land.build(randi(),FACTIONS[player].map,ALLY+FRONT,["clear","clear","rain","fog","snow"].pick_random())
+	var test = TRIALS.LIST[trial] if trial>=0 else {}
+	var arena = test.map if test else FACTIONS[player].map
+	var sky = test.weather if test else ["clear","clear","rain","fog","snow"].pick_random()
+	map = TRIALS.ground(trial) if test else (COURT if arena=="amon_sul" else load("res://expedition/%s.jpg"%arena))
+	var army = test.army if test else FACTIONS[player].army
+	var rivals = test.enemy if test else FACTIONS[enemy].army
+	g.team = [army[0],rivals[0]] if test else [FACTIONS[player].support, FACTIONS[enemy].support]
+	g.land.build(890+trial if test else randi(),arena,ALLY+FRONT,sky)
 	g.units.clear()
 	for i in maxi(army.size(),rivals.size()):
 		for side in 2:
@@ -161,7 +169,20 @@ func skirmish(player,enemy):
 			u.leader = i==0 and u.evil
 	g.prepare()
 
+func record_trial():
+	ended = g.clock
+	var won = g.outcome=="승리"
+	g.sound(preload("res://victory.wav") if won else preload("res://defeat.wav"),-4)
+	if not won:
+		return
+	if not state.has("records"):
+		state.records={}
+	var key = TRIALS.LIST[trial].name
+	state.records[key] = mini(g.cycle,int(state.records.get(key,g.cycle)))
+	save()
+
 func camp():
+	trial = -1
 	faction = -1
 	screen = "camp"
 	g.showcase_index = -1
@@ -284,6 +305,7 @@ func change(i,id):
 	save()
 
 func start():
+	trial = -1
 	if state.cleared>=70 or not field_count():
 		return
 	if points()>limit_points():

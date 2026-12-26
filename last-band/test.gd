@@ -204,6 +204,8 @@ func verify_campaign(g):
 	loaded.file = r.file
 	loaded.setup(g)
 	assert(loaded.state.gold==83 and loaded.state.army[0].x==1 and loaded.job.n==2)
+	loaded.journey.r = null
+	loaded.company.r = null
 	r.state.army[1].xp = 24
 	r.state.army[1].battles = 3
 	r.change(1,"osgiliath_veteran")
@@ -515,10 +517,10 @@ func verify_factions(g):
 	assert(is_equal_approx(g.hud.wound_odds(1,2,1.0,2,true),2.0/3.0))
 	r.camp()
 	g.open_stage(15,false,true)
-	for i in 8:
+	for i in g.POSES.size():
 		g.pose_idx = i
 		g.stage_input(Vector2(1160,490))
-		assert(g.pose_idx==(i+1)%8)
+		assert(g.pose_idx==(i+1)%g.POSES.size())
 	g.stage_input(Vector2(1110,68))
 	assert(g.showcase_index<0 and r.screen=="camp")
 	print("PASS all 12 faction matchups, charge, magic, Fate, all 70 enemy art sets")

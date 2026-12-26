@@ -11876,15 +11876,60 @@
     }
   },
   "relics": {
+    "lembas": {
+      "name": "렘바스",
+      "rarity": 0,
+      "unlock": 0
+    },
+    "cloak": {
+      "name": "이실리엔 수호망토",
+      "rarity": 1,
+      "unlock": 0
+    },
+    "horn": {
+      "name": "곤도르의 뿔",
+      "rarity": 2,
+      "unlock": 4
+    },
     "horseshoe": {
       "name": "로한의 말굽",
       "rarity": 0,
+      "unlock": 0
+    },
+    "phial": {
+      "name": "갈라드리엘의 빛",
+      "rarity": 2,
+      "unlock": 4
+    },
+    "mithril": {
+      "name": "미스릴 셔츠",
+      "rarity": 3,
+      "unlock": 10
+    },
+    "cart": {
+      "name": "라다가스트의 동물마차",
+      "rarity": 2,
+      "unlock": 4
+    },
+    "palantir": {
+      "name": "팔란티르 파편",
+      "rarity": 1,
+      "unlock": 0
+    },
+    "banner": {
+      "name": "백색나무 군기",
+      "rarity": 1,
       "unlock": 0
     },
     "arrow": {
       "name": "검은 화살",
       "rarity": 2,
       "unlock": 4
+    },
+    "silmaril": {
+      "name": "실마릴",
+      "rarity": 3,
+      "unlock": 5
     },
     "narya": {
       "name": "나랴",
@@ -11896,8 +11941,48 @@
       "rarity": 3,
       "unlock": 10
     },
+    "vilya": {
+      "name": "빌랴",
+      "rarity": 3,
+      "unlock": 10
+    },
     "narsil": {
       "name": "나르실의 파편",
+      "rarity": 1,
+      "unlock": 0
+    },
+    "quiver": {
+      "name": "레인저의 화살통",
+      "rarity": 0,
+      "unlock": 0
+    },
+    "darkpact": {
+      "name": "위력의 반지",
+      "rarity": 3,
+      "unlock": 5
+    },
+    "warbanner": {
+      "name": "로한의 전쟁깃발",
+      "rarity": 2,
+      "unlock": 4
+    },
+    "durin_axe": {
+      "name": "두린의 도끼",
+      "rarity": 2,
+      "unlock": 4
+    },
+    "eagle_feather": {
+      "name": "대독수리의 깃털",
+      "rarity": 1,
+      "unlock": 0
+    },
+    "second_breakfast": {
+      "name": "두 번째 아침상",
+      "rarity": 0,
+      "unlock": 0
+    },
+    "crown_west": {
+      "name": "웨스터네스의 왕관",
       "rarity": 1,
       "unlock": 0
     },
@@ -11915,91 +12000,6 @@
       "name": "누메노르의 지도",
       "rarity": 1,
       "unlock": 0
-    },
-    "lembas": {
-      "name": "렘바스",
-      "rarity": 0,
-      "unlock": 0
-    },
-    "quiver": {
-      "name": "레인저의 화살통",
-      "rarity": 0,
-      "unlock": 0
-    },
-    "cloak": {
-      "name": "이실리엔 수호망토",
-      "rarity": 1,
-      "unlock": 0
-    },
-    "banner": {
-      "name": "백색나무 군기",
-      "rarity": 1,
-      "unlock": 0
-    },
-    "eagle_feather": {
-      "name": "대독수리의 깃털",
-      "rarity": 1,
-      "unlock": 0
-    },
-    "horn": {
-      "name": "곤도르의 뿔",
-      "rarity": 2,
-      "unlock": 4
-    },
-    "phial": {
-      "name": "갈라드리엘의 빛",
-      "rarity": 2,
-      "unlock": 4
-    },
-    "mithril": {
-      "name": "미스릴 셔츠",
-      "rarity": 3,
-      "unlock": 10
-    },
-    "second_breakfast": {
-      "name": "두 번째 아침상",
-      "rarity": 0,
-      "unlock": 0
-    },
-    "crown_west": {
-      "name": "웨스터네스의 왕관",
-      "rarity": 1,
-      "unlock": 0
-    },
-    "palantir": {
-      "name": "팔란티르 파편",
-      "rarity": 1,
-      "unlock": 0
-    },
-    "warbanner": {
-      "name": "로한의 전쟁깃발",
-      "rarity": 2,
-      "unlock": 4
-    },
-    "durin_axe": {
-      "name": "두린의 도끼",
-      "rarity": 2,
-      "unlock": 4
-    },
-    "cart": {
-      "name": "라다가스트의 동물마차",
-      "rarity": 2,
-      "unlock": 4
-    },
-    "vilya": {
-      "name": "빌랴",
-      "rarity": 3,
-      "unlock": 10
-    },
-    "silmaril": {
-      "name": "실마릴",
-      "rarity": 3,
-      "unlock": 15
-    },
-    "darkpact": {
-      "name": "위력의 반지",
-      "rarity": 3,
-      "unlock": 15
     }
   },
   "caps": {

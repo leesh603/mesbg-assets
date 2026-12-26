@@ -1,0 +1,163 @@
+extends RefCounted
+
+# Scale belongs to the combatant, not to the board or the HUD viewport.
+const WINGS = preload("res://wings.png")
+const BLADE = preload("res://blade.png")
+const ON_FOOT = preload("res://foot-fire.png")
+const TYRANT = "witchking_fellbeast"
+const WATCHER = "watcher_in_the_water"
+
+static func scale_for(g,art):
+	if art==12:return 1.48
+	if art==13:return 1.34
+	if art<g.ORIGINAL.size():return 1.0
+	return g.companies.rows[art-g.ORIGINAL.size()].scale
+
+static func display_height(g,art):
+	if g.SHOWCASE[art]==TYRANT:
+		return 99
+	if art<g.ORIGINAL.size():
+		return g.HEIGHTS[art]+5
+	return g.companies.rows[art-g.ORIGINAL.size()].extent
+
+static func flies(g,art):
+	return g.companies.kit(art) in g.companies.FLYERS and g.SHOWCASE[art] not in ["glaurung","scatha","cave_drake"]
+
+# One stride is measured in board cells. Keep extension and gathering
+# tied to distance, so increasing combat speed cannot slide the feet.
+static func stride(g,art):
+	var kind = g.companies.kit(art)
+	if flies(g,art):return 1.75
+	if g.mounted(art):return 1.13 if kind in ["goat","boar","wargRider"] else 1.31
+	if g.heavy(art):return 1.49 if kind in ["oak","mammoth","giant"] else 1.26
+	if kind in ["wolf","spider","hare"]:return .88
+	return clampf(g.HEIGHTS[art]/75.0,.76,1.08)
+
+static func footfall(g,art,step):
+	return step/stride(g,art)
+
+static func walk_frame(g,art,step):
+	var phase=fposmod(footfall(g,art,step),1.0)
+	if flies(g,art):return 7 if phase<.42 else 1
+	# In band.png the collected pose comes first. Never repack the
+	# approved strips to change the stride or the moment of lift.
+	var extended=7 if art<g.ORIGINAL.size() else 1
+	var collected=8-extended
+	if g.mounted(art):return collected if phase<.23 or phase>.77 else extended
+	if g.heavy(art):return extended if phase<.65 else collected
+	return extended if phase<.53 else collected
+
+# The gallery magnifies each step. Complete whole strides before the
+# strike, using the same contact beats for the footsteps and the sprite.
+static func preview_strides(g,art):
+	if g.mounted(art) or g.heavy(art) or flies(g,art):return 2
+	return 3 if stride(g,art)<.9 else 2
+
+static func float_height(g,art,step,distance):
+	var phase=step/distance
+	if flies(g,art):
+		var peak = 87 if g.companies.kit(art)=="wyvern" else 65
+		var amount = smoothstep(0,.36,phase)*(1-smoothstep(.61,1,phase))
+		return (peak+sin(step*3.6)*3)*amount
+	if g.SHOWCASE[art]==WATCHER:return 0.0
+	var gait = fposmod(footfall(g,art,step),1)
+	if g.mounted(art):
+		# Coat and saddle move together. Four hooves off the ground only
+		# around the extended pose, then a short, quiet landing.
+		return 3.0*smoothstep(.21,.46,gait)*(1-smoothstep(.57,.84,gait))
+	if g.heavy(art):return 1.5*smoothstep(.27,.67,gait)*(1-smoothstep(.73,.96,gait))
+	return 1.4*(1-cos(gait*TAU))*.5
+
+# In the original Fell Beast painting each frame registers to the
+# breastbone. Using the wing tips for alignment would shake the rider.
+static func rider(on,clock,frame,still,tint):
+	var f = [0,1,3,2,1,0,2,2][frame]
+	if not still and frame in [0,1,7]:
+		var beat = .14 if frame else .195
+		f = [0,1,2,1][int(clock/beat)%4]
+	var flame = 0 if still else int(clock/.072)%8
+	var size = .49
+	var anchor = Vector2(192,209)
+	on.draw_texture_rect_region(WINGS,Rect2(-anchor*size,Vector2(384,320)*size),Rect2((f%2)*384,floori(f*.5)*320,384,320),tint)
+	on.draw_texture_rect_region(BLADE,Rect2((Vector2(212,92)-anchor)*size,Vector2(64,48)*size),Rect2(flame*64,f*48,64,48),tint)
+
+static func sword(on,clock,frame,still,tint):
+	var tick = 0 if still else int(clock/.083)%8
+	on.draw_texture_rect_region(ON_FOOT,Rect2(-80,-114,160,120),Rect2(frame*160,tick*120,160,120),tint)
+
+# The fixed waterline keeps the watcher anchored during its wind-up.
+static func wave(clock,frame):
+	if frame==0:
+		return [0,1,7,4,7,1][int(clock/.19)%6]
+	if frame in [1,7]:
+		return [1,7,4,0][int(clock/.105)%4]
+	return frame
+
+static func eddy(g,at,radius,t,alpha):
+	if alpha<=0:return
+	for side in [-1,1]:
+		var last = at+Vector2(radius,0)
+		for j in range(1,27):
+			var a = j*PI/26.0
+			var p = at+Vector2(radius*cos(a),radius*.21*sin(a)*side+sin(a*5+t)*1.5)
+			if (j+int(t*2)+side)%7<5:
+				g.pixel_streak(last.round(),p.round(),Color(Color("5eeaff") if side==1 else Color("8763eb"),alpha),2)
+			last = p
+
+static func breach(g,at,t):
+	var k = t-g.CONTACT+.04
+	if k<0 or k>.48:return
+	eddy(g,at,14+76*sqrt(k*2),k*15,(1-k*2)*.88)
+	for i in 34:
+		var a = i*2.399963
+		var age = k-(i%6)*.013
+		if age<0:continue
+		var speed = 110+(i*31)%170
+		var velocity = Vector2(cos(a)*(70+i%4*46),-speed)
+		var point = at+velocity*age+Vector2(0,age*age*566+sin(a)*7)
+		if point.y>at.y+11:continue
+		var col = [Color("f4ffff"),Color("69e4ff"),Color("3b87ed"),Color("a682ff")][i%4]
+		var tail = (velocity+Vector2(0,age*1132))*.027
+		g.pixel_streak(point.round(),(point-tail).round(),Color(col,1-smoothstep(.28,.47,k)),2+i%3)
+
+# Lower the whole drawing through a fixed horizontal water line.
+static func sink(g,art,ground,face,age,tint):
+	var frame=3 if age<.20 else (7 if age<.42 else 4)
+	var scale=scale_for(g,art)
+	var dropped=roundf(g.HEIGHTS[art]*smoothstep(.20,.81,age))
+	var source=g.region(art,frame)
+	source.size.y=maxf(0,g.FOOT.y-dropped)
+	g.draw_set_transform(ground.round(),0,Vector2(face,1)*scale)
+	g.draw_texture_rect_region(g.sheet(art),Rect2(Vector2(-g.FOOT.x,-source.size.y),source.size),source,tint)
+	g.draw_set_transform(Vector2.ZERO)
+	eddy(g,ground,124-age*72,age*10,tint.a)
+	breach(g,ground,age+.05)
+
+static func ash(g,at,h,fire,t,alpha):
+	for i in 32:
+		var q=clampf((t-(i%4)*.025)*1.8,0,1)
+		var origin=Vector2(sin(i*17.54)*h*.28,-fposmod(i*.738,1)*h*.54)
+		var travel=Vector2(q*q*42+sin(q*4+i)*8,-q*h*.53)
+		var p=(at+origin+travel).round()
+		var c=Color("ffb649") if fire else Color("a591c2")
+		if i%4==0:c=Color("151424")
+		g.draw_rect(Rect2(p,Vector2.ONE*(2+i%4)),Color(c,alpha*sin(q*PI)))
+
+static func attack(art,t,bow,g):
+	var id = g.SHOWCASE[art]
+	if id==WATCHER:
+		if t>=.80:return 0
+		return 4 if t<.12 else (5 if t<.365 else (2 if t<.54 else (3 if t<.68 else 6)))
+	if id==TYRANT:
+		if t>=.80:return 0
+		return 5 if t<.29 else (2 if t<.55 else 6)
+	var k = g.companies.kit(art)
+	if k in ["spider","wolf","bat","eagle","bear"]:
+		return 4 if t<.10 else (5 if t<.27 else (2 if t<.48 else (6 if t<.66 else 0)))
+	if bow:
+		return 5 if t<.16 else (2 if t<.29 else (6 if t<.65 else 0))
+	if g.heavy(art):
+		return 5 if t<.31 else (2 if t<.53 else (6 if t<.79 else 0))
+	if k in g.companies.POLES or g.mounted(art):
+		return 5 if t<.245 else (2 if t<.49 else (6 if t<.67 else 0))
+	return 4 if t<.08 else (5 if t<.29 else (2 if t<.48 else (6 if t<.68 else 0)))

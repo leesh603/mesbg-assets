@@ -71,7 +71,7 @@ const relics = {}
 const relicTable = vm.runInNewContext('['+src.split('    relics: [')[1].split('].map(')[0]+']',{}, {timeout:500})
 for(const [id,name,rarity] of relicTable){
   if(!fs.existsSync(__dirname+'/game/relics/relic_'+id+'.png'))continue
-  relics[id]={name,rarity,unlock:growth.relicMinimumWaveByRarity[rarity]}
+  relics[id]={name,rarity,unlock:growth.relicMinimumWave[id]??growth.relicMinimumWaveByRarity[rarity]??0}
 }
 if(Object.keys(relics).length!==25)throw Error('Relics unavailable')
 write('campaign.json',{stages,experience,promotions,relics,caps:growth.personalCaps,veterancy:growth.veterancy,reinforcements:growth.reinforcements,

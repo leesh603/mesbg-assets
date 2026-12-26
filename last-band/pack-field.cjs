@@ -1,9 +1,11 @@
-// Pack shared hand poses into bounded pages, so a battle only needs to decode
-// the deployed soldiers. Individual uniforms take their accents from the old
-// campaign art and use one fixed ink ramp across all eight action frames.
-const fs=require('node:fs'),sharp=require('sharp'),{PNG}=require('pngjs')
+// One original strip per character. Keep the first 19 authored rows intact.
+// The kit influences audio and effects only. No frame can come from a
+// different character, even when characters share a weapon or faction.
+const fs=require('node:fs'),{PNG}=require('pngjs')
 const {createHash}=require('node:crypto')
 const {kit,kits}=require('./field-kits.cjs')
+const {slots,special,stripWidth,width:cellWidth,height:cellHeight,baseline}=require('./field-poses.cjs')
+const stature=require('./stature.cjs')
 const roster=require('./game/roster.json')
 const out=__dirname+'/game/field'
 const reference=JSON.parse(fs.readFileSync(__dirname+'/game/battle.gd','utf8').match(/const ORIGINAL = (\[[^\]]+\])/)[1])
@@ -11,7 +13,7 @@ const priority=['gondor','rohan','mordor','isengard','rivendell','lothlorien','e
 const ids=Object.keys(roster).filter(id=>!reference.includes(id))
 const order=id=>{const i=priority.indexOf(roster[id].faction);return i<0?100:i}
 ids.sort((a,b)=>order(a)-order(b)||roster[a].faction.localeCompare(roster[b].faction)||roster[a].slot-roster[b].slot)
-const hex=s=>[0,2,4].map(i=>parseInt(s.slice(i,i+2),16))
+
 const dye={
   gondor:'365583',rohan:'266744',mordor:'863531',isengard:'67373a',rivendell:'3a6ea0',
   lothlorien:'328686',elf:'364f8c',dwarf:'73312d',moria:'77562d',harad:'b62233',angmar:'544669',
@@ -28,59 +30,6 @@ const uniform={
   gandalf:'74778c',gandalf_white:'dadbcf',radagast:'956335',alatar:'2957a6',pallando:'397e94',
   sauron:'83242e',morgoth:'432955',gothmog:'543b39',uruk_pike:'763126',shelob:'705086',haradrim_spearman:'ab2229'
 }
-const mix=(a,b,t)=>a.map((c,i)=>Math.max(0,Math.min(255,Math.round(c*(1-t)+b[i]*t))))
-const indexColor=(c,n)=>Math.max(0,Math.min(n,Math.round(c*n/255)))
-// Preserve the glints on blades, dark outline, flesh and golden wood tones.
-// Cloth and enamel, metal and leather are lit independently.
-const ramps={
- iron:'100f1e 201e31 323246 4b4e64 69728a 939eb1 bcc8d7 e1e9ee fff9e9',
- gold:'1a111e 3c1e21 75411d a76322 da8e2b f7b746 ffda7b ffeba3 fff7d4',
- hide:'18101f 37202b 5c322b 884c32 b97449 e89c64 f9be88 ffddb1 fff0d9',
- leaf:'121122 1f2225 373528 5b5534 89824a aba465 c4be77 dad49c fbf7bf'
-}
-for(const k in ramps)ramps[k]=ramps[k].split(' ').map(hex)
-async function accent(id){
-  const {data}=await sharp(__dirname+'/../assets/mesbg/thumbs/'+id+'.webp').ensureAlpha().raw().toBuffer({resolveWithObject:true})
-  const sum=[0,0,0], bright=[0,0,0]
-  let weights=0,hi=0
-  for(let i=0;i<data.length;i+=4){
-    if(data[i+3]<210)continue
-    const [r,g,b]=[data[i],data[i+1],data[i+2]],v=(r+2*g+b)/4
-    if(v<36||v>227)continue
-    const w=(Math.max(r,g,b)-Math.min(r,g,b)+6)**2
-    for(let j=0;j<3;j++){sum[j]+=data[i+j]*w;bright[j]+=data[i+j]*v}
-    weights+=w;hi+=v
-  }
-  return [sum.map(x=>Math.round(x/(weights||1))),bright.map(x=>Math.round(x/(hi||1)))]
-}
-function dyes(id,k,[cloth,shine]){
-  const u=roster[id]
-  const base=hex(dye[u.faction]||'845337')
-  const main=uniform[id]?hex(uniform[id]):mix(base,cloth,0.38)
-  const light=mix(shine,[200,202,225],.55)
-  const vivid=main.map(x=>Math.min(255,Math.round(x*1.45)))
-  const dyed=[[16,15,30],mix([13,13,30],main,.24),mix([13,13,30],main,.58),main,vivid,mix(vivid,light,.35),light,mix(light,[255,244,222],.55),[255,251,231]]
-  const human=!['wolf','spider','oak','dragon','eagle','mammoth','bat','firelord','wyvern','water','bear','giant'].includes(k)
-  const metal=ramps.iron.map((v,i)=>mix(v,shine,Math.min(i,8-i)*.025))
-  const dark=['wraith','blackHorse','troll','mace'].includes(k)
-  return (r,g,b)=>{
-    const v=(r+g*2+b)/4
-    if(v<=25)return ramps.iron[0]
-    const ix=indexColor(v,8)
-    let group=metal
-    if(r-b>28&&r-g>8)group=g-b>(r-b)*.55?ramps.gold:ramps.hide
-    else if(g>b+15 && r>b+12)group=ramps.leaf
-    let trim=human && (b>r+15&&b>g-10 || g>r+6&&g>b+3 || r>g*1.65&&b>g*.74&&r>68)
-    if(['hood','woods','ranger','ranger2','small'].includes(k)&&g>=r*.89&&r>b+10)trim=true
-    if(['highKing','marshal'].includes(k)&&g>r) return [r,g,b].map(c=>Math.min(255,Math.round(c/8)*8))
-    if(k==='mage' && v>52 && v<216)trim=true
-    if(k==='whiteHorse' && id==='gandalf_mounted' && b>r+12)trim=true
-    if(u.faction==='dead')trim=true
-    if(trim)return dyed[indexColor(v*(dark?1.03:1.21),8)]
-    if(!human)return mix(group===metal?metal[ix]:[r,g,b],shine,.08).map(c=>Math.min(255,Math.round(c/16)*16))
-    return group[ix]
-  }
-}
 // Pin decoded pixels so a PNG recompression is harmless. These are the
 // approved eight-pose reference strips, including transparency and pivots.
 function verifyGlorfindel(){
@@ -89,57 +38,113 @@ function verifyGlorfindel(){
     [7,'glorfindel_foot','a679f9d6328737e1cec43a93e582e840e79b2b035478081f34129735cc781c38'],
     [8,'glorfindel_mounted','4ad63083c99604370ccf22926386aa12eb7121cb8bf559cd20c65ff75f3128b0']
   ]
-  const stride=160*8*120*4
+  const stride=stripWidth*cellHeight*4
   for(const [i,id,expected] of rows){
     const pixels=image.data.subarray(i*stride,(i+1)*stride)
     const actual=createHash('sha256').update(pixels).digest('hex')
-    if(image.width!==1280 || reference[i]!==id || actual!==expected)
+    if(image.width!==stripWidth || reference[i]!==id || actual!==expected)
       throw Error(id+' reference art changed. Compare band.png with the approved Glorfindel poses in e1bfa125.')
   }
 }
-
-async function build(){
+const seenPixels=new Map(),seenShape=new Map()
+const hash=pixels=>createHash('sha256').update(pixels).digest('hex')
+const proof=process.argv.includes('--proof')
+function check(src,id,frame) {
+  let pixels=0,l=160,r=0,t=120,b=0,edge=0,white=0
+  const mask=Buffer.alloc(160*120)
+  for(let y=0;y<120;y++)for(let x=0;x<160;x++){
+    const p=y*160+x
+    if(!src.data[4*p+3])continue
+    mask[p]=255
+    // A light matte can survive alpha extraction and form a pale halo.
+    // Inspect the first ink pixels just inside the added keyline.
+    const k=4*p
+    if(x>0&&x<159&&y>0&&y<119&&src.data.readUInt32BE(k)!==0x100f1eff){
+      for(const j of [k-4,k+4,k-640,k+640]){
+        if(src.data[j+3]&&src.data.readUInt32BE(j)!==0x100f1eff)continue
+        edge++
+        if(src.data[k]+2*src.data[k+1]+src.data[k+2]>872)white++
+        break
+      }
+    }
+    pixels++
+    l=Math.min(l,x);r=Math.max(r,x)
+    t=Math.min(t,y);b=Math.max(b,y)
+  }
+  if(proof&&!pixels&&frame!==0)return null
+  if(pixels<200||l<1||r>158||t<1||b>118)throw Error(id+' empty or clipped frame '+frame)
+  if(edge>60&&white/edge>.65)throw Error(id+' white matte around pose '+frame)
+  const signature=hash(src.data),shape=hash(mask)
+  if(seenPixels.has(signature))throw Error(id+' repeats '+seenPixels.get(signature)+' in frame '+frame)
+  seenPixels.set(signature,id+':'+frame)
+  if(frame===0){
+    if(seenShape.has(shape))throw Error(id+' shares silhouette with '+seenShape.get(shape))
+    seenShape.set(shape,id)
+  }
+  return {width:2*Math.max(80-l,r-79),height:baseline-t}
+}
+function slice(src,id,row){
+  const sizes=[]
+  if(src.width!==stripWidth)throw Error(id+' strip width '+src.width)
+  for(let k=0;k<slots.length;k++){
+    const frame=new PNG({width:160,height:120})
+    PNG.bitblt(src,frame,cellWidth*k,cellHeight*row,cellWidth,cellHeight,0,0)
+    sizes.push(check(frame,id,k))
+  }
+  return sizes
+}
+// Six compact sheets contain a separately painted command pose. The
+// airborne king and watcher use their own animated sequences instead.
+function packSupplement(folder,atlas,slot){
+  const all=reference.concat(ids)
+  let page,count=0
+  const available=[]
+  for(const [i,id] of all.entries()){
+    if(i%100===0)page=new PNG({width:1600,height:1200})
+    if(!special.has(id)){
+      const f=__dirname+'/art/'+folder+'/'+id+'.png'
+      if(fs.existsSync(f)){
+        const tile=PNG.sync.read(fs.readFileSync(f))
+        if(tile.width!==160||tile.height!==120)throw Error('bad '+folder+' size '+id)
+        const pose=check(tile,id,slot)
+        PNG.bitblt(tile,page,0,0,160,120,i%10*160,Math.floor(i%100/10)*120)
+        count++
+        available.push([i,pose.height])
+      }else if(!proof)throw Error('missing '+folder+' pose '+id)
+    }
+    if(i%100===99||i===all.length-1)
+      fs.writeFileSync(out+'/'+atlas+Math.floor(i/100)+'.png',PNG.sync.write(page,{deflateLevel:8,filterType:0}))
+  }
+  fs.writeFileSync(out+'/'+folder+'.json',JSON.stringify(available)+'\n')
+  console.log(count,folder,'+ 2 animated creatures')
+}
+function build(){
   verifyGlorfindel()
   fs.mkdirSync(out,{recursive:true})
-  const bank=require('./field-poses.cjs')()
-  const meta=[],seen=new Map()
+  const orig=PNG.sync.read(fs.readFileSync(__dirname+'/game/band.png'))
+  reference.forEach((id,i)=>slice(orig,id,i))
+  const meta=[]
   const perPage=8
   let page
   for(const id of Object.keys(kits))if(!roster[id])throw Error(id)
   for(const [i,id] of ids.entries()){
     if(i%perPage===0)page=new PNG({width:1280,height:120*perPage})
-    const k=kit(id,roster[id]),entry=bank[k]
-    if(!entry)throw Error(id+' missing '+k)
-    const colors=await accent(id)
-    const paint=dyes(id,k,colors), cache=new Map()
-    const hashes=new Set()
-    let width=0
-    entry.frames.forEach((src,j)=>{
-      const pixels=Buffer.from(src)
-      let ink=0
-      for(let n=0;n<pixels.length;n+=4){
-        if(!src[n+3])continue
-        const key=src.readUInt32BE(n)
-        if(!cache.has(key))cache.set(key,paint(src[n],src[n+1],src[n+2]))
-        pixels.set(cache.get(key),n);ink++
-        const x=n/4%160,y=Math.floor(n/640)
-        if(j===0)width=Math.max(width,2*Math.abs(x-80)+2)
-        if(x<1||x>=159||y<1||y>=119)throw Error(id+' clipped '+j)
-      }
-      if(ink<280)throw Error(id+' missing pixels')
-      hashes.add(createHash('sha1').update(pixels).digest('hex'))
-      for(let y=0;y<120;y++)pixels.copy(page.data,((i%perPage*120+y)*1280+j*160)*4,y*640,y*640+640)
-
-    })
-    if(hashes.size!==8)throw Error(id+' duplicated pose')
-    const hash=[...hashes].join('')
-    if(seen.has(hash))throw Error(id+' duplicates '+seen.get(hash))
-    seen.set(hash,id)
-    meta.push({id,kit:k,width,height:entry.height,trail:uniform[id]||dye[roster[id].faction]||'b2916b'})
+    const src=PNG.sync.read(fs.readFileSync(__dirname+'/art/individual/'+id+'.png'))
+    const sizes=slice(src,id,0)
+    const {width,height}=sizes[0], scale=stature.scale(id)
+    const trail=uniform[id]||dye[roster[id].faction]||'b2916b'
+    const reach=Math.max(...sizes.map(size=>size?.width||0))
+    const extent=Math.max(...sizes.map(size=>size?.height||0))
+    const entry={id,kit:kit(id,roster[id]),width,height,reach,extent,scale,trail}
+    if(proof)entry.frames=sizes.map((s,k)=>s?k:0)
+    meta.push(entry)
+    PNG.bitblt(src,page,0,0,1280,120,0,i%perPage*120)
     if(i%perPage===perPage-1||i===ids.length-1)
       fs.writeFileSync(out+'/page'+Math.floor(i/perPage)+'.png',PNG.sync.write(page,{deflateLevel:8,filterType:0}))
   }
   fs.writeFileSync(out+'/catalog.json',JSON.stringify(meta,null,1)+'\n')
-  console.log(ids.length,'profiles',seen.size,'distinct strips',new Set(meta.map(a=>a.kit)).size,'pose sets')
+  packSupplement('signals','actions',slots.length)
+  packSupplement('defeat','fallen',slots.length+1)
+  console.log(seenShape.size,'distinct silhouettes',seenPixels.size,'unique cells')
 }
-build().catch(e=>{console.error(e);process.exitCode=1})
+build()

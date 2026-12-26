@@ -7,7 +7,7 @@ const art=__dirname+'/art/individual/'
 const read=f=>PNG.sync.read(fs.readFileSync(f))
 const write=(file,image)=>fs.writeFileSync(file,PNG.sync.write(image,{filterType:0,deflateLevel:8}))
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
-const slots=['new','step','attack','hurt','brace','ready','follow','pass']
+const {slots,special,width,height:cellHeight,baseline,stripWidth}=require('./field-poses.cjs')
 const latest=new Map()
 order.forEach(({ids},n)=>ids.forEach(id=>latest.set(id,n)))
 
@@ -54,10 +54,10 @@ function split(src,layout,alpha){
   })
   return {tag,boxes}
 }
-function sample(src,tag,box,pitch,pivot,base=114){
+function sample(src,tag,box,pitch,pivot,base=baseline){
   const {l,t,r,b,index}=box
   pivot=clamp(pivot,r-75*pitch,l+75*pitch)
-  const frame=new PNG({width:160,height:120}), pixels=frame.data
+  const frame=new PNG({width,height:cellHeight}), pixels=frame.data
   const minX=Math.max(-76,Math.floor((l-pivot)/pitch))
   const maxX=Math.min(75,Math.ceil((r+1-pivot)/pitch))
   const height=Math.round((b+1-t)/pitch)
@@ -93,21 +93,33 @@ function sample(src,tag,box,pitch,pivot,base=114){
   return frame
 }
 
-const dir=process.argv[2]
+const dir=process.argv[2]||__dirname+'/art'
 function put(id,slot,frame){
   const file=art+id+'.png'
-  const strip=fs.existsSync(file)?read(file):new PNG({width:1280,height:120})
+  const strip=fs.existsSync(file)?read(file):new PNG({width:stripWidth,height:cellHeight})
   PNG.bitblt(frame,strip,0,0,160,120,slot*160,0)
   write(file,strip)
 }
 function cut(file,grid){
   const src=read(dir+'/'+file+'.png')
-  return {src,...split(src,grid,170)}
+  // Some transparent plates have a faint continuous matte. Only raise the
+  // alpha cutoff when the normal pass cannot separate every full figure.
+  const total=grid.ids?.length??grid.rows*grid.cols
+  for(const alpha of [170,210,225,240]){
+    const result=split(src,grid,alpha)
+    const ok=result.boxes.slice(0,total).every(b=>b&&b.n>=1400&&
+      b.r-b.l<=src.width/grid.cols*1.35&&b.b-b.t<=src.height/grid.rows*1.25)
+    if(ok){
+      if(alpha>170)console.log(file,'alpha',alpha)
+      return {src,...result}
+    }
+  }
+  throw Error('Check spacing and transparency on '+file+' before importing any cell')
 }
-const special=new Set(['watcher_in_the_water','witchking_fellbeast'])
 function importPlate(file){
   const [,key,number]=file.match(/^([a-z]+)(\d+)$/)
   const n=Number(number),grid=order[n],slot=slots.indexOf(key)
+  if(n===31)throw Error('Reference poses only accept oath31 and down31')
   if(!grid||slot===-1)throw Error('Unknown plate '+file)
   const {src,tag,boxes}=cut(file,grid)
   const source=slot===0?boxes:cut('new'+n,grid).boxes
@@ -136,12 +148,132 @@ function importPlate(file){
   }
   console.log(file,count)
 }
-for(const arg of process.argv.slice(3))importPlate(arg.replace(/\.png$/,''))
+// Commands and defeat drawings are independent of band.png.
+const isOriginal=JSON.parse(fs.readFileSync(__dirname+'/game/battle.gd','utf8').match(/const ORIGINAL = (\[[^\]]+\])/)[1])
+// Measured against the heads, breastplates and saddle in the original
+// rows. A trophy, rearing mount or sword point is allowed above the head.
+const raised = {
+  imrahil:83,witchking_foot_mace:104,warrior_minas_tirith:64,gondor_archer:77,
+  orc_sword:71,orc_archer:70,orc_captain:87,glorfindel_foot:103,
+  glorfindel_mounted:108,moria_goblin:59,uruk_berserker:84,warg_rider:101,
+  war_troll:105,cave_troll:93,saruman:84,rohan_rider:108,theoden_foot:89,
+  rohan_swordshield:74,uruk_swordshield:83
+}
+// Limit stray in-between colours on alternate poses. Keep distinct accents
+// (the horn, a lantern, flames) if they are outside the idle palette.
+function palette(tile,base){
+  const colors=new Set(),map=new Map()
+  for(let j=0;j<base.data.length;j+=4){
+    const c=base.data.readUInt32BE(j)
+    if(c&255)colors.add(c)
+  }
+  for(let i=0;i<tile.data.length;i+=4){
+    const src=tile.data.readUInt32BE(i)
+    if(!(src&255)||src===0x100f1eff)continue
+    if(!map.has(src)){
+      let best=src,d=42*42*4
+      const r=src>>>24,g=src>>>16&255,b=src>>>8&255
+      for(const c of colors){
+        const delta=(r-(c>>>24))**2+2*(g-(c>>>16&255))**2+(b-(c>>>8&255))**2
+        if(delta<d){d=delta;best=c}
+      }
+      map.set(src,best)
+    }
+    tile.data.writeUInt32BE(map.get(src),i)
+  }
+  return tile
+}
+function signalPlate(file){
+  const down=file.startsWith('down')
+  const dest=__dirname+'/art/'+(down?'defeat/':'signals/')
+  fs.mkdirSync(dest,{recursive:true})
+  const n=parseInt(file.slice(4))
+  const grid=n===31?{ids:isOriginal,cols:5,rows:4}:order[n]
+  const {src,tag,boxes}=cut(file,grid)
+  const old=read(__dirname+'/game/band.png')
+  let count=0
+  for(const [j,id] of grid.ids.entries()){
+    if(n!==31&&(latest.get(id)!==n||special.has(id)))continue
+    const box=boxes[j]
+    if(!box||box.n<1400||box.r-box.l>src.width/grid.cols*1.4||box.b-box.t>src.height/grid.rows*1.2){
+      console.warn('CHECK',file,j,id,box)
+      process.exitCode=1
+      continue
+    }
+    const base=new PNG({width,height:cellHeight})
+    const sheet=n===31?old:read(art+id+'.png')
+    PNG.bitblt(sheet,base,0,n===31?j*120:0,160,120,0,0)
+    let ink=0,h=0
+    for(let i=0;i<160*120;i++)if(base.data[4*i+3]){
+      ink++;h=Math.max(h,114-Math.floor(i/160))
+    }
+    const bh=box.b+1-box.t
+    // A crouch should take less space than standing. Retain head size
+    // and colour without stretching the fallen figure to its idle height.
+    const density=Math.sqrt(box.n/ink)
+    const wanted=down?clamp(density*1.12,bh/(.91*h),bh/(.49*h)):
+      n===31?bh/raised[id]:clamp(density*1.06,bh/(1.35*h),bh/(.82*h))
+    const pitch=Math.max((box.r+1-box.l)/150,bh/111,wanted)
+    const tile=sample(src,tag,box,pitch,box.xsum/box.n)
+    write(dest+id+'.png',n===31?palette(tile,base):tile)
+    count++
+  }
+  console.log(file,count)
+}
+// Second drawing pass for units whose resting poses were too close.
+// The unchanged pre-stance plate, not the last import, is the scale
+// reference. Re-importing a drawing must not make it grow or shrink.
+const reference = new Map()
+// Full heights include raised weapons. Measure helmet, breastplate
+// and saddle against the moving figure for wide or crouched stances.
+const standingHeight = {
+  dol_amroth_man_at_arms:70,beregond:68,ingold:68,dale_guard:68,
+  numenorean_warrior:83,hirgon:72,dwarf_axeshield:56,khazad_guard:64,
+  gwindor:71,maglor:70,finrod_felagund:74,maeglin:68,hurin:78,
+  denethor:82,beorning:66,gil_galad_mounted:102,rohan_redshield:91,
+  rohan_royal_guard_mounted:100,uruk_swordshield2:70,
+  aragorn:92,frodo:45,samwise:46,merry:47,pippin:43,eowyn:69,
+  eomer_foot:94,elladan:73,ecthelion:69,maedhros:77,fingon:75,
+  thingol:78,cirdan:71,arnor_warrior:68,huor:72,erestor:73,
+  gildor:76,mablung_sindar:71,doriath_warrior:68,dale_warrior:68,
+  nazgul_sword_2:77,shadow_lord:76,dwimmerlaik:79,dark_marshal:77,tainted:80,
+  barrow_wight:66,necromancer:84,shagrat:96,guritz:80,ugluk:73,
+  orc_drummer:76,morgul_duellist:77,lurtz:85,uruk_scout:70,goblin_king:86,
+  fili:58,balin:55,bifur:57,oin:55,thorin:57,nain:59,thror:63,
+  tuor_mounted:110,maeglin_mounted:109,cirdan_mounted:105,cirion_mounted:108,
+  aragorn_mounted:97,turin_mounted:95,dark_marshal_mounted:108,morgul_knight:112
+}
+function stancePlate(file) {
+  const ids = require('./art/stances.json')[file.slice(5)]
+  if (!ids || ids.length !== 16) throw Error('Invalid stance plate '+file)
+  const {src,tag,boxes}=cut(file,{ids,cols:4,rows:4})
+  for (const [index,id] of ids.entries()) {
+    // Null cells retain the first drawing after visual review.
+    if (id===null) continue
+    const n=latest.get(id),grid=order[n]
+    if (isOriginal.includes(id) || special.has(id) || !grid) throw Error('Reserved art '+id)
+    if (!reference.has(n)) reference.set(n,cut('new'+n,grid).boxes)
+    const idle=reference.get(n)[grid.ids.indexOf(id)],box=boxes[index]
+    const u=roster[id],h=stature.height(id,u,kit(id,u))
+    const bh=box.b-box.t+1
+    const pitch=Math.max((box.r+1-box.l)/149,bh/111,
+      standingHeight[id] ? bh/standingHeight[id] :
+        clamp((idle.b-idle.t+1)/h*Math.sqrt(box.n/idle.n),bh/(h*1.18),bh/(h*.83)))
+    put(id,0,sample(src,tag,box,pitch,box.xsum/box.n))
+  }
+  console.log(file,ids.filter(Boolean).length)
+}
+for(const arg of process.argv.slice(3)){
+  const f=arg.replace(/\.png$/,'')
+  if(/^(oath|down)\d+$/.test(f))signalPlate(f)
+  else if(/^stand[A-Z]$/.test(f))stancePlate(f)
+  else importPlate(f)
+}
 
 
 // Dedicated water choreography. The pivots share a fixed water line and
 // the exact same scale, including the dip below the surface on frame 7.
-if(process.argv.length===3){
+if(process.argv.length<=3){
   const {src,boxes,tag}=cut('tide',{cols:4,rows:2})
   const pitch=Math.max(...boxes.map(b=>(b.r+1-b.l)/147))
   ;[0,1,6,7,3,5,4,2].forEach((i,j)=>{
@@ -156,7 +288,7 @@ if(process.argv.length===3){
   fs.writeFileSync(__dirname+'/game/blade.png',flame)
   const giant=PNG.sync.read(wings),fx=PNG.sync.read(flame)
   ;[0,1,3,2,1,0,2,2].forEach((f,slot)=>{
-    const thumb=new PNG({width:160,height:120})
+    const thumb=new PNG({width,height:cellHeight})
     const zoom=.398
     for(let y=2;y<118;y++)for(let x=2;x<158;x++){
       const sx=Math.floor(192+(x-80)/zoom),sy=Math.floor(152+(y-72)/zoom)

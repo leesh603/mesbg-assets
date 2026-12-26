@@ -66,5 +66,15 @@ const scale={
   great_eagle:1.34,gwaihir:1.48,landroval:1.32,meneldor:1.26,thorondor:1.66,
   watcher_in_the_water:1.83,morgoth:1.36,melkor:1.49,sauron:1.16,khandish_chariot:1.21
 }
-module.exports.height=(id,unit,k)=>tall[id]||module.exports(id,unit,k,defaults[k]||73)
+// Remeasure the full painted height where the weapon is carried upright.
+// Otherwise the spear tip silently takes height away from the rider.
+const raisedWeapons={
+  mt_spearshield:91,citadel_guard:94,morannon_orc:84,black_guard:87,rohan_royal_guard:88,
+  haleth:86,vault_warden:79,celeborn:88,dead_soldier:88,mahud_chieftain:85,
+  dol_amroth_knight:110,gondor_knight:110,sons_of_eorl:108,arnor_knight:109,
+  eorl_the_young:110,rohan_redshield:108,eorl_the_young_mounted:110,dunhere_mounted:110,
+  black_numenorean_mounted:107,morgul_knight:104,easterling_kataphrakt:108,
+  haradrim_raider:106,sharku:107,gundabad_warg_rider:103,goat_rider:106,mahud_camel_raider:111
+}
+module.exports.height=(id,unit,k)=>raisedWeapons[id]||tall[id]||module.exports(id,unit,k,defaults[k]||73)
 module.exports.scale=id=>scale[id]||1

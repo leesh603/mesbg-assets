@@ -1,0 +1,66 @@
+extends RefCounted
+
+# Short standalone battles that use the same terrain, duel and movement
+# logic as the expedition. Only the best round count goes to the save.
+const COURTS = ["lakeside","meadow","embers","webs","summit","furnace"]
+
+static func ground(i):
+	return load("res://trials/%s.png"%COURTS[i])
+
+const LIST = [
+	{
+		name="물속의 감시자",map="amon_sul",weather="rain",goal="호수의 촉수를 베어라",
+		army=["aragorn","gimli","legolas","frodo","boromir","samwise"],
+		enemy=["watcher_in_the_water","goblin_bow","goblin_spear","goblin_prowler","moria_goblin","cave_troll","goblin_shaman"]
+	},
+	{
+		name="나즈굴의 날개",map="pelennor",weather="gale",goal="기마대로 하늘의 적을 맞아라",
+		army=["eowyn_mounted","theoden","eomer","rohan_spear","rohan_archer","merry"],
+		enemy=["witchking_fellbeast","morgul_knight","morannon_orc","orc_tracker","haradrim_raider","black_guard","orc_spearman"]
+	},
+	{
+		name="불과 그림자",map="erebor_hall",weather="clear",goal="지하 전당의 불길을 꺼라",
+		army=["gandalf_white","glorfindel_foot","dwalin","gimli","thorin","dwarf_ranger","dwarf_guardian","dain","ironhills_crossbow"],
+		enemy=["balrog","goblin_spear","goblin_bow"]
+	},
+	{
+		name="그물에 갇힌 숲",map="mirkwood",weather="fog",goal="거미들의 포위를 뚫어라",
+		army=["glorfindel_foot","arwen","mirkwood_ranger","tauriel","elf_glaive","legolas"],
+		enemy=["shelob","mirkwood_spider","bat_swarm","spider_queen","mirkwood_spider","goblin_bow"]
+	},
+	{
+		name="하늘의 군주",map="gondolin",weather="snow",goal="거대한 날개로 산맥을 지켜라",
+		army=["thorondor","gwaihir","meneldor","landroval","great_eagle","great_eagle"],
+		enemy=["smaug","crebain_swarm","cave_drake","bat_swarm"]
+	},
+	{
+		name="거인들의 행진",map="isengard",weather="rain",goal="숲의 힘으로 성벽을 무너뜨려라",
+		army=["ent","quickbeam","leaflock","beechbone","huorn"],
+		enemy=["stone_giant","isengard_troll","uruk_pike","uruk_crossbow","uruk_berserker","saruman","olog_hai","lurtz"]
+	}
+]
+static func menu(m):
+	var h=m.h
+	var g=m.g
+	m.text("시련의 장",38,131,29,m.GOLD)
+	m.text("적을 전멸시키세요. 원정 부대와 보급품은 그대로 유지됩니다.",238,130,20,m.GRAY)
+	for i in LIST.size():
+		var test=LIST[i]
+		var x=32+(i%3)*408
+		var y=155+floori(i/3.0)*269
+		var box=Rect2(x,y,394,254)
+		var record=m.s.get("records",{}).get(test.name,0)
+		h.plate(box,m.GOLD if record else m.LINE,m.INK)
+		var art=g.SHOWCASE.find(test.enemy[0])
+		var bg=ground(i)
+		h.draw_texture_rect_region(bg,Rect2(x+4,y+4,386,149),Rect2(Vector2.ZERO,bg.get_size()),Color(.77,.78,.83))
+		var zoom=minf(1.65,(94.0 if i==1 else 128.0)/g.GIANT.display_height(g,art))
+		g.pose(art,0,Vector2(x+262,y+(105 if i==1 else 136)),-1,Color.WHITE,zoom,0,0,h)
+		for j in 2:
+			var a=g.SHOWCASE.find(test.army[j])
+			g.pose(a,0,Vector2(x+44+64*j,y+143-j*8),1,Color.WHITE,minf(1,82.0/g.HEIGHTS[a]),0,0,h)
+		m.text(test.name,x+14,y+185,23,m.GOLD)
+		m.text(test.goal,x+14,y+220,16,m.GRAY)
+		m.text("%dR"%record if record else "미정복",x+270,y+182,16,m.TEAL if record else m.GRAY,102)
+		m.button(Rect2(x+252,y+192,130,53),"도전","trial",i,true)
+		m.buttons.append([box,"trial",i])

@@ -7,7 +7,7 @@ enum {STEEL,GOLD,FIRE,RUST,CLEAVE,CLAW,BITE,LANCE,SPEAR,SMASH,SPARK,BLOOD,CLANG,
 const STEP = 0.034 # seconds per frame
 const FANGS = ["claws","talons","none","various",""]
 
-# Blows of the shared pose sets (companies.gd). Anything missing goes by its roster weapon.
+# Impact effects by weapon and fighting style. Sprite art is stored per fighter.
 const KITS = {
 	"wolf":BITE,"spider":BITE,"hare":SMASH,"boar":SMASH,"goat":SMASH,"cart":LANCE,"wargRider":CLAW,"bear":CLAW,"eagle":CLAW,"bat":CLAW,
 	"wyvern":CLAW,"dragon":CLAW,"water":CLAW,"troll":SMASH,"giant":SMASH,"mammoth":SMASH,"oak":SMASH,"firelord":FIRE,"mace":SMASH,
@@ -20,7 +20,7 @@ static func style(u):
 	match u.id:
 		"warg_rider": return CLAW
 		"rohan_rider","imrahil": return SPEAR if u.id=="rohan_rider" else STEEL
-		"witchking_foot_mace": return FIRE
+		"witchking_foot_mace","witchking_foot": return FIRE
 		"glorfindel_foot","glorfindel_mounted","theoden_foot": return GOLD
 		"saruman": return NOVA
 	if u.get("kit","") in KITS:

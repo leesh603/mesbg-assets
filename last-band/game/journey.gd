@@ -15,7 +15,9 @@ var s
 func setup(run):
 	r = run
 	s = run.state
-	for key in [["morale",MORALE],["loot",[]],["stop",{}],["shake",true],["music",true],["retreats",0],["grit",0]]:
+	if s.get("music") is bool:
+		s.music = 2 if s.music else 0
+	for key in [["morale",MORALE],["loot",[]],["stop",{}],["shake",true],["music",2],["retreats",0],["grit",0]]:
 		if not s.has(key[0]):
 			s[key[0]] = key[1]
 	sync()

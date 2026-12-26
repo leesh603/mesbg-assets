@@ -1,0 +1,88 @@
+// Run after pack-field.cjs. Verify the game textures, including both
+// optional pose pages, independently of the source plate importer.
+const fs = require('node:fs')
+const {createHash} = require('node:crypto')
+const {PNG} = require('pngjs')
+const assert = require('node:assert/strict')
+const {width,height,slots,special} = require('./field-poses.cjs')
+const roster = require('./game/roster.json')
+const catalog = require('./game/field/catalog.json')
+const original = JSON.parse(fs.readFileSync(__dirname+'/game/battle.gd','utf8').match(/const ORIGINAL = (\[[^\]]+\])/)[1])
+const order = original.concat(catalog.map(unit=>unit.id))
+const read = key=>PNG.sync.read(fs.readFileSync(__dirname+'/game/'+key+'.png'))
+const proof = process.argv.includes('--proof')
+const silhouettes = new Map(), comparisons = []
+const stats = Array(10).fill(0)
+const N=48
+
+function check(src,sx,sy,index,k){
+  const id=order[index], left=sx*width, top=sy*height
+  let x0=width, y0=height, x1=-1, y1=-1
+  const mask=Buffer.alloc(width*height)
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    const i=4*((top+y)*src.width+left+x)
+    if(!src.data[i+3])continue
+    x0=Math.min(x0,x); x1=Math.max(x1,x)
+    y0=Math.min(y0,y); y1=Math.max(y1,y)
+    mask[y*width+x]=1
+  }
+  if(x1<0&&special.has(id)&&k>=slots.length)return
+  if(proof&&x1<0&&k>0)return
+  assert(x1>=0,id+' has no pixels in pose '+k)
+  assert(x0>0&&x1<width-1&&y0>0&&y1<height-1,id+' clipped in pose '+k)
+  const w=x1+1-x0,h=y1+1-y0
+  // Ignore registration, colour and unused transparent margin.
+  const core=Buffer.alloc(w*h)
+  for(let y=0;y<h;y++)mask.copy(core,y*w,(y+y0)*width+x0,(y+y0)*width+x0+w)
+  const key=w+'x'+h+':'+createHash('sha256').update(core).digest('hex')
+  const prior=silhouettes.get(key)
+  if(prior&&prior.id!==id)throw Error(id+' '+k+' reuses the outline of '+prior.id+' '+prior.pose)
+  silhouettes.set(key,{id,pose:k})
+  stats[k]++
+  if(k!==0)return
+  // Scale without changing aspect, and centre on the lower edge.
+  const bits=new Uint32Array(N*N/32)
+  const q=Math.max(w,h)/N
+  let size=0
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const u=Math.floor(w/2+(x+.5-N/2)*q),v=Math.floor(h-(N-.5-y)*q)
+    if(v<0||u<0||u>=w||!core[v*w+u])continue
+    const j=N*y+x
+    bits[j>>5]|=1<<(j&31)
+    size++
+  }
+  comparisons.push({id,bits,size})
+}
+
+assert.deepEqual([...order].sort(),Object.keys(roster).sort())
+let sheet=read('band')
+for(const [i,id] of order.entries()){
+  const j=i-original.length
+  if(j>=0&&j%8===0)sheet=read('field/page'+Math.floor(j/8))
+  if(!proof&&j>=0)assert(!('frames' in catalog[j]),id+' uses a draft pose table')
+  for(let k=0;k<slots.length;k++)check(sheet,k,j<0?i:j%8,i,k)
+}
+for(const [name,slot] of [['actions',8],['fallen',9]]){
+  for(let i=0;i<order.length;i++){
+    if(i%100===0)sheet=read('field/'+name+Math.floor(i/100))
+    check(sheet,i%10,Math.floor(i%100/10),i,slot)
+  }
+}
+if(!proof)assert.deepEqual(stats,Array(slots.length).fill(order.length).concat([order.length-special.size,order.length-special.size]))
+console.log('PASS',comparisons.length,'characters, counts by pose',stats.join(' / '),'independent of colour and margin')
+
+function count(x){
+  x-=(x>>>1)&0x55555555
+  x=(x&0x33333333)+((x>>>2)&0x33333333)
+  return (((x+(x>>>4))&0x0f0f0f0f)*0x01010101)>>>24
+}
+let max=0,closest
+for(const [i,a] of comparisons.entries())for(let j=0;j<i;j++){
+  const b=comparisons[j]
+  let overlap=0
+  for(let k=0;k<a.bits.length;k++)overlap+=count(a.bits[k]&b.bits[k])
+  const similarity=overlap/(a.size+b.size-overlap)
+  if(process.argv.includes("--pairs")&&similarity>.82)console.log(similarity.toFixed(4),a.id,b.id)
+  if(similarity>max){max=similarity;closest=[a.id,b.id]}
+}
+console.log('Inspect closest idle silhouettes:',closest.join(' and '),'at',max.toFixed(3),'IoU after aspect-preserving normalization')

@@ -34,7 +34,7 @@ func mark(kind,c,size=2,tint=Color.WHITE):
 	h.draw_texture_rect_region(MARK,Rect2((c-Vector2.ONE*w/2).round(),Vector2.ONE*w),Rect2(j.MARKS[kind]*24,0,24,24),tint)
 
 func backdrop(file,shade):
-	var art = m.texture("res://expedition/%s.jpg"%file)
+	var art = r.COURT if file=="amon_sul" else m.texture("res://expedition/%s.jpg"%file)
 	var view = Rect2(h.L,h.T,h.R-h.L,h.B-h.T)
 	var wide = maxf(view.size.x,view.size.y*art.get_width()/art.get_height())
 	var tall = wide*art.get_height()/art.get_width()
@@ -60,33 +60,7 @@ func purse(x):
 
 # ---- title
 func title():
-	backdrop(r.job.map,.38)
-	for i in 14:
-		h.draw_rect(Rect2(h.L,h.B-240+i*18,h.R-h.L,18),Color(.02,.02,.03,.06*i))
-	var field = s.army.filter(func(u):return u.field)
-	for i in [3,4,1,2,0]:
-		if i<field.size():
-			var c = Vector2([866,742,1000,640,1106][i],[470,430,440,396,404][i])
-			h.draw_set_transform(c+Vector2(0,96 if i==0 else 72),0,Vector2(1,.24))
-			h.draw_circle(Vector2.ZERO,82 if i==0 else 58,Color(0,0,0,.5))
-			h.draw_set_transform(Vector2.ZERO)
-			m.portrait(field[i].id,c,214 if i==0 else 150,250 if i==0 else 190)
-	for i in 34:
-		var up = fmod(g.clock*(26+i%7*7)+i*53,h.B-h.T)
-		var p = Vector2(h.L+fposmod(i*131.0+sin(g.clock*.7+i)*26,h.R-h.L),h.B-up)
-		h.draw_rect(Rect2(p.round(),Vector2.ONE*(2+i%3)),Color(1,.62,.25,.75*(1-up/(h.B-h.T))))
-	h.outlined("LAST",70,170,76,GOLD)
-	h.outlined("WAR BAND",70,248,76,TEXT)
-	h.draw_rect(Rect2(72,268,398,4),GOLD)
-	h.draw_rect(Rect2(72,274,398,2),Color("5c4320"))
-	var fresh = s.cleared==0 and not s.get("retreats",0)
-	m.button(Rect2(70,318,400,82),"원정 시작" if fresh else "원정 계속","camp",null,true)
-	if not fresh:
-		m.text("%d막  ·  %d / 70전  ·  %s"%[j.chapter()+1,s.cleared,r.TITLES[r.LEVELS.find(s.difficulty)]],72,432,20,TEXT)
-	m.button(Rect2(70,456,194,68),"진영 전투","quick")
-	m.button(Rect2(276,456,194,68),"도트 도감","gallery")
-	m.button(Rect2(70,536,194,68),"새 원정","new")
-	m.button(Rect2(276,536,194,68),"설정","settings")
+	h.herald.title(h,m,g,s)
 
 # ---- chapter map
 func place(col,lane):

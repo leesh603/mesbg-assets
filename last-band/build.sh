@@ -4,12 +4,15 @@ cd "$(dirname "$0")/.."
 timeout 10 node tools/work-session.cjs status
 node last-band/import.cjs
 node last-band/pack-art.cjs
+node last-band/preview/foot-fire.cjs
 node last-band/pack-field.cjs
+node last-band/check-art.cjs
 out=${1:-/tmp/bandweb}
 mkdir -p "$out"
 out=$(realpath "$out")
 cp last-band/game/manifest.webmanifest "$out/"
 node last-band/preview.cjs "$out"
+node last-band/roster.cjs "$out"
 cp lwb2/index.{js,wasm,audio.position.worklet.js,audio.worklet.js} "$out/"
 cd last-band/game
 timeout 60 "${GODOT:-godot}" --headless --import

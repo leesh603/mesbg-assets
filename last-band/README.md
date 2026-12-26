@@ -6,9 +6,11 @@ Open `game/project.godot` with Godot 4.6.2. The existing root browser game and t
 
 * 원정 opens the camp, 원정 지도 the chapter map. Choose 지휘관 변경 before the first victory. 병력 영입 and the member cards manage the squad and reserves. Filter recruits by faction with the arrows.
 * On the map pick a connected node, deploy, win, take one of three spoils. Stops are 야영, 상인 and 사건. Three defeats return the band to the start of the chapter.
-* In battle select a destination or enemy, then confirm by tapping again or with the action bar. Selecting an enemy shows the ground it can strike. Each hero has one heroic act per battle. Red hexes are the next boss attack. The upper-left objective pauses combat. Leaving mid-battle returns to the last camp.
-* 진영 전투 opens a separate four-faction match. 도트 도감 compares the registered poses and steps through eight poses. Tap the faction title to jump to a company, or 원화 to inspect the original 19. The comparison uses the original foot or mounted Glorfindel as the scale reference.
+* In battle select a destination or enemy, then confirm by tapping again or with the action bar. Selecting an enemy shows the ground it can strike. A hero can spend Might or Will on a heroic act once per round. Red hexes are the next boss attack. The upper-left objective pauses combat. Leaving mid-battle returns to the last camp.
+* 진영 전투 opens a separate four-faction match. 시련의 장 contains six standalone boss encounters with their own records. 도트 도감 plays movement, combat and special actions, with ten steps for inspection. Tap the faction title to jump to a company, or 원화 to inspect the original 19. The comparison uses the original foot or mounted Glorfindel as the scale reference.
 * In deployment and battle use pinch, wheel or the side controls to zoom from 80% to 300%. Drag to pan when enlarged. Tap the percentage to reset. In portrait the game rotates the field and remaps touch coordinates. Browser fullscreen and orientation lock depend on platform support and may require a gesture.
+
+The Web build includes `roster.html`. Search in Korean or by unit ID, filter by faction and switch between rest, attack and orders. Choose a card to load one lossless strip from moves/, play the drawings or scrub all ten poses. Open the game for movement, effects, sound and side-by-side comparisons. Direct links accept `?unit=glorfindel_mounted&pose=special`. Leaving a linked gallery returns to the title without changing the campaign.
 
 ## Art direction
 
@@ -16,11 +18,15 @@ The original Glorfindel on foot and horseback are the visual standard. Use five 
 
 ## Data and art
 
-Run `node last-band/import.cjs` in the repository root. The importer uses the original unit definitions, additional tables, prices, troop careers, growth, relics, stage generator and base reward formula. The map and atlas packer uses Node with `sharp`. The compiled Godot assets are checked in. Run `node last-band/draw-sprites.cjs` with `pngjs` after changing the hand-registered poses in `company-poses.cjs`. The sprite art order must match ORIGINAL in battle.gd. The images in art are source sheets. Only the indexed rectangles are exported. Edited rider and berserker sheets supersede the corresponding earlier drawings on the paired sheets.
+Run `node last-band/import.cjs` in the repository root. The importer uses the original unit definitions, additional tables, prices, troop careers, growth, relics, stage generator and base reward formula. Per-relic unlocks in data/warband-growth.json take priority over rarity as in src/warband-growth.js. The map and atlas packer uses Node with `sharp`. The compiled Godot assets are checked in. Run `node last-band/draw-sprites.cjs` with `pngjs` after changing the hand-registered poses in `company-poses.cjs`. The sprite art order must match ORIGINAL in battle.gd. The images in art are source sheets. Only the indexed rectangles are exported. Edited rider and berserker sheets supersede the corresponding earlier drawings on the paired sheets.
 
-The 510 enabled profiles include 296 good and 214 evil entries. All 38 factions use the new field sprites. There are 68 shared pose sets including the original 19. The other 491 profiles use unit and faction palettes based on the earlier artwork. Characters sharing a set also share silhouettes and weapon poses. Some special gear is represented by the closest class.
+The 510 enabled profiles span 38 factions. Each combatant has an individual row. Keep the 19 approved rows in game/band.png in ORIGINAL order. The other 491 use art/individual/<id>.png. Store eight 160 by 120 cells in the order in field-poses.cjs, with the feet at (80,114). Special actions and falls each add 508 single-cell files in art/signals and art/defeat. The Watcher and the mounted Witch-king use live sequences in colossus.gd for those states. The total of 5,096 stored cells includes their eight preview cells apiece.
 
-The build runs `node last-band/pack-field.cjs` (sharp and pngjs) to assemble 62 pages from the indexed source sheets in art/field and original poses. Edit field-poses.cjs for pose registration and field-kits.cjs for assignments. Keep the original Glorfindel rows intact and compare new poses beside them before release.
+The normalized pixel art in this repository is the build input. New drawings were generated with image assistance using the unit artwork as reference. No external art service or raw plate directory is needed to build. To import replacement plates, use `node last-band/import-poses.cjs /path/to/plates new0 step0 pass0 attack0 ready0 brace0 hurt0 follow0 oath0 down0`. Each action needs its matching new plate. art/poses.json records cell order. Later sheets supersede earlier ones for specific weapon corrections. Index 31 adds only orders and falls to the original 19. A null entry in the second-pass stance table retains the original rest frame. For a second pass on a rest pose, import the relevant stand letter from art/stances.json last, with its original new plates present for scale. Running the importer with no parameters rebuilds the two live creature previews.
+
+The field packer writes 62 regular pages and two groups of six supplemental pages, indexed by unit ID. stature.cjs sets painted height and world scale separately from the base size used in the rules. signals.gd coordinates the order gestures and effects. ambience.gd handles sound cues, weather and score transitions. score.py and creature-foley.py contain the procedural audio sources.
+
+The build runs check-art.cjs after pack-field.cjs. It rejects missing or clipped drawings and exact silhouette reuse across units, ignoring colour, padding and registration. Run `node last-band/check-art.cjs --pairs` to review near matches at the same scale. Inspect faces, weapons and the animation in motion as well. A silhouette test cannot gauge visual continuity.
 
 The 18 maps are backgrounds. Bosses, missions and the 25 relics use simplified tactical rules. The original's network modes, old saves and account state have not been ported.
 
@@ -41,6 +47,8 @@ bash last-band/build.sh /tmp/warband-web
 cd last-band/game
 "$GODOT" --headless --script ../test.gd
 "$GODOT" --headless --fixed-fps 60 --script ../check-gallery.gd
+"$GODOT" --headless --script ../check-motion.gd
+"$GODOT" --headless --script ../check-trials.gd
 "$GODOT" --headless --script ../run-test.gd
 ```
 

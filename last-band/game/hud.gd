@@ -14,8 +14,8 @@ const BLUE = Color("7fd3e0")
 const RED = Color("f27b64")
 const GREEN = Color("a9e07f")
 const WILL = Color("c39bf0")
-const EDGE = Color("77664a")
-const FILL = Color("15130fee")
+const EDGE = Color("837257")
+const FILL = Color("101625f6")
 const COST = [1,3,2]
 const HINT_MOVE = "이동 위치 선택"
 const HINT_FIGHT = "공격 대상 선택"
@@ -31,6 +31,7 @@ var gold_shown = -1.0
 var slots = {} # smoothed places in the turn order
 var last_screen = "title"
 var wiped = -9.0
+var herald = preload("res://herald.gd").new()
 var menu = preload("res://camp.gd").new()
 var g
 var L = 0.0
@@ -132,8 +133,14 @@ func plate(r,edge=EDGE,fill=FILL):
 	draw_rect(Rect2(r.position+Vector2(8,4),Vector2(r.size.x-16,2)),Color(1,.95,.8,.10))
 	draw_rect(Rect2(r.position+Vector2(8,r.size.y-6),Vector2(r.size.x-16,2)),Color(0,0,0,.35))
 
+	if r.size.y>=48 and r.size.x>=64:
+		draw_rect(Rect2(r.position+Vector2(5,5),Vector2(r.size.x-10,r.size.y*.38)),Color(.65,.81,.97,.035))
+		for x in [r.position.x+5,r.end.x-7]:
+			for y in [r.position.y+5,r.end.y-7]:
+				draw_rect(Rect2(x,y,2,2),edge.lightened(.3))
+
 func gold_plate(r):
-	plate(r,Color("ffe3a0"),Color("b9822f"))
+	plate(r,Color("fff0bc"),Color("cd9342"))
 	draw_rect(Rect2(r.position+Vector2(6,6),Vector2(r.size.x-12,r.size.y*.42)),Color(1,.86,.5,.20))
 
 func gem(c,size,color,filled=true):
@@ -164,8 +171,9 @@ func face(u,r,edge):
 		draw_texture_rect_region(g.TOKENS,r.grow(-4),g.token_rect(u))
 		return
 	if u.art>=g.ORIGINAL.size():
-		var head = g.region(u.art,0).position+g.FOOT-Vector2(0,g.height(u))
-		var size = 56 if g.heavy(u.art) else 37
+		var head = g.region(u.art,0).position+g.FOOT-Vector2(0,g.HEIGHTS[u.art])
+		var size = 74 if g.heavy(u.art) or u.kit in ["eagle","wyvern","spider"] else 37
+		head.y = minf(head.y,g.region(u.art,0).position.y+120-size)
 		if g.mounted(u.art):
 			# Lances reach above the rider, so frame horse and rider instead of the top pixels.
 			size = 72
@@ -365,6 +373,8 @@ func draw_zoom():
 
 func draw_order():
 	var fresh = {}
+	draw_rect(Rect2(L,T,R-L,74),Color("080d18a0"))
+	draw_rect(Rect2(L,T+73,R-L,2),Color("bf985852"))
 	for e in order():
 		var u = e.unit
 		var r = e.rect
@@ -404,7 +414,7 @@ func draw_corner():
 	plate(m)
 	var title = ["고갯길의 매복","성문 앞의 전투"][g.arena]
 	if g.run.faction>=0:
-		title = g.run.FACTIONS[g.run.faction].name+"  ·  섬멸전"
+		title = g.run.TRIALS.LIST[g.run.trial].name if g.run.trial>=0 else g.run.FACTIONS[g.run.faction].name+"  ·  섬멸전"
 	if g.run.active:
 		title = g.run.goal()
 		left+=g.run.pending.size()
@@ -849,6 +859,8 @@ func draw_outcome():
 	gold_plate(Rect2(392,366,235,76))
 	plate(Rect2(652,366,235,76))
 	var next = "진영 선택" if g.run.faction>=0 else "다른 전장"
+	if g.run.trial>=0:
+		next = "시련의 장"
 	if g.run.active:
 		next = ("원정 완수" if g.run.state.cleared==70 else "전리품") if win else ("원정 지도" if g.run.retreat else "다시 도전")
 	write(next,392,413,24,Color("fff6df"),235)
