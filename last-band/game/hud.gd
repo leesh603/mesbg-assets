@@ -20,6 +20,7 @@ const HINT_MOVE = "이동 위치 선택"
 const HINT_FIGHT = "공격 대상 선택"
 const PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}
 
+var menu = preload("res://camp.gd").new()
 var g
 var L = 0.0
 var R = 1280.0
@@ -55,6 +56,8 @@ func order():
 			continue
 		var next = j>0 and i<g.index and out.all(func(e):return not e.round)
 		var w = 60 if u==g.current else 50
+		if width+w+4+(26 if next else 0)>top_button(0).position.x-mission().end.x-24:
+			break
 		out.append({unit=u,w=w,round=next})
 		width += w+4+(26 if next else 0)
 	var x = clampf(640-width/2,mission().end.x+12,maxf(mission().end.x+12,top_button(0).position.x-12-width))
@@ -121,6 +124,9 @@ func face(u,r,edge):
 	draw_rect(r,Color("060504"))
 	draw_rect(r.grow(-2),edge)
 	draw_rect(r.grow(-4),Color("4b211d") if u.evil else Color("1c3646"))
+	if u.token:
+		draw_texture_rect_region(g.TOKENS,r.grow(-4),g.token_rect(u))
+		return
 	var s = g.PORTRAITS.get_width()
 	draw_texture_rect_region(g.PORTRAITS,r.grow(-4),Rect2(0,u.art*s,s,s))
 
@@ -142,22 +148,44 @@ func at_least(n,dice,chance_each):
 		total += ways*pow(chance_each,k)*pow(1-chance_each,dice-k)
 	return total
 
+# Each wound consumes at most one Fate point, with a 4+ save.
+func wound_odds(n,dice,hit,fate,ward=false):
+	if fate==0 and not ward:
+		return at_least(n,dice,hit)
+	var total = 0.0
+	for k in range(n,dice+1):
+		var mass = at_least(k,dice,hit)-at_least(k+1,dice,hit)
+		var normal = 1.0-at_least(k-n+1,mini(k,fate),0.5)
+		if ward:
+			# A successful Nenya roll removes one wound before Fate is spent.
+			var protected = 1.0-at_least(k-n,mini(k-1,fate),0.5)
+			normal = (protected+2*normal)/3.0
+		total+=mass*normal
+	return total
+
 func odds():
 	var a = g.current
 	var b = g.target
 	var shoot = a.bow and RULES.distance(b.cell,a.cell)>1
 	var extra = int(a.serial==0 and not g.support_used[0])
-	var win = RULES.chance(a,b,g.boost,extra,g.roster[g.team[0]].f,shoot)
-	var need = RULES.wound(3 if shoot else a.s,b.d+int(shoot and b.guard))
+	var charge = not shoot and (a.charge or ("mounted" in a.traits and g.route.size()>=3)) and b.mm<=32 and not b.guard
+	var win = RULES.chance(a,b,g.boost,extra,g.roster[g.team[0]].f,shoot,charge)
+	var need = RULES.threshold_for(a,b,shoot,charge)
 	var hurt = 0.0
 	if not shoot and not b.guard:
-		hurt = (1-win)*at_least(1,int(b.a),(7-RULES.wound(b.s,a.d))/6.0)
-	return {win=win,kill=win*at_least(int(b.hp),int(a.a),(7-need)/6.0),hurt=hurt,shoot=shoot}
+		hurt = (1-win)*wound_odds(1,int(b.a),(7-RULES.threshold_for(b,a,false,false))/6.0,a.t,RULES.ward(a))
+	var hit = (7-need)/6.0
+	if shoot and a.rank>=3 and not a.moved and not g.route:
+		hit = 1.0-pow(1.0-hit,2)
+	return {win=win,kill=win*wound_odds(int(b.hp),int(a.a)+int(charge),hit,b.t,RULES.ward(b)),hurt=hurt,shoot=shoot,charge=charge}
 
 func percent(v): return "%d%%"%roundi(100*v)
 
 # ---- drawing
 func _draw():
+	if g.run.screen:
+		menu.draw(self)
+		return
 	if g.showcase_index>=0:
 		return
 	if g.side>=0:
@@ -195,7 +223,15 @@ func draw_corner():
 	var m = mission()
 	var left = g.units.filter(func(u):return u.hp>0 and u.evil).size()
 	plate(m)
-	write(["고갯길의 매복","성문 앞의 전투"][g.arena],m.position.x+14,m.position.y+27,20,GOLD)
+	var title = ["고갯길의 매복","성문 앞의 전투"][g.arena]
+	if g.run.faction>=0:
+		title = g.run.FACTIONS[g.run.faction].name+"  ·  섬멸전"
+	if g.run.active:
+		title = g.run.goal()
+		left+=g.run.pending.size()
+	write(title,m.position.x+14,m.position.y+27,fit(title,165,20),GOLD)
+	for offset in [27,20]:
+		draw_rect(Rect2(m.end.x-offset,m.position.y+13,4,14),DIM)
 	write("%d라운드"%g.cycle,m.position.x+14,m.position.y+50,18,PALE)
 	write("남은 적 %d"%left,m.position.x+14,m.position.y+50,18,RED,m.size.x-28,HORIZONTAL_ALIGNMENT_RIGHT)
 	for i in 3:
@@ -230,6 +266,8 @@ func draw_card():
 	write(hp_text,x+hp_w+10,r.position.y+58,19,PALE)
 	for j in might:
 		gem(Vector2(r.end.x-20-j*18,r.position.y+51),8,GOLD)
+	for j in mini(u.t,6):
+		gem(Vector2(r.end.x-20-j*18,r.position.y+63),5,BLUE)
 	var labels = ["전투","힘","방어","공격"]
 	var values = [u.f,u.s,u.d,u.a]
 	for j in 4:
@@ -250,9 +288,9 @@ func draw_actions():
 	var dock = Rect2(first.position-Vector2(8,28),Vector2(436,122))
 	plate(dock)
 	write("행동점",dock.position.x+16,dock.position.y+23,18,DIM)
-	for j in 6:
+	for j in g.current.budget:
 		var spent = j>=after and j<ap
-		gem(Vector2(dock.position.x+96+j*24,dock.position.y+17),12,GOLD if spent else GREEN,j<ap and (not spent or fmod(g.clock,.8)<.5))
+		gem(Vector2(dock.position.x+92+j*22,dock.position.y+17),12,GOLD if spent else GREEN,j<ap and (not spent or fmod(g.clock,.8)<.5))
 	if after<ap:
 		write("%d점 남음"%maxi(after,0),dock.position.x,dock.position.y+23,18,GOLD if after>=0 else RED,dock.size.x-16,HORIZONTAL_ALIGNMENT_RIGHT)
 	for i in 4:
@@ -262,8 +300,14 @@ func draw_actions():
 		plate(r,GOLD if lit else EDGE,Color("2a2015") if on else Color("15130f"))
 		# 24px pixel icon at 2x, name, then what it costs
 		var icon = 3 if i==1 and g.current.bow else (4 if i==3 else i)
-		draw_texture_rect_region(ACTIONS,Rect2(r.position+Vector2(27,5),Vector2(48,48)),Rect2(icon*24,0,24,24),Color.WHITE if on else Color(.42,.40,.40,.75))
-		write(["이동","사격" if g.current.bow else "공격","방어","위력"][i],r.position.x,r.position.y+68,18,(GOLD if lit else PALE) if on else Color("766d5e"),r.size.x)
+		if g.current.caster and g.current.bow and i==1:
+			var center = r.get_center()-Vector2(0,15)
+			g.FX.glow(self,center,21,BLUE)
+			gem(center,15,BLUE,false)
+			gem(center,6,PALE)
+		else:
+			draw_texture_rect_region(ACTIONS,Rect2(r.position+Vector2(27,5),Vector2(48,48)),Rect2(icon*24,0,24,24),Color.WHITE if on else Color(.42,.40,.40,.75))
+		write(["이동",("마법" if g.current.caster else "사격") if g.current.bow else "공격","방어","위력"][i],r.position.x,r.position.y+68,18,(GOLD if lit else PALE) if on else Color("766d5e"),r.size.x)
 		if i<3:
 			cost(COST[i],r.get_center().x+(COST[i]-1)*8,r.position.y+76,GREEN if on else Color("6d6452"))
 		elif on:
@@ -294,8 +338,8 @@ func draw_forecast():
 		for k in 3:
 			write(cols[k][0],r.position.x+8+k*third,r.position.y+26,16,DIM,third)
 			write(percent(cols[k][1]),r.position.x+8+k*third,r.position.y+51,25,cols[k][2],third)
-		confirm_bar(r,"사격" if o.shoot else "공격",price)
-		var head = g.pos(g.target.cell)-Vector2(0,g.HEIGHTS[g.target.art]+12)
+		confirm_bar(r,("마법" if g.current.caster else "사격") if o.shoot else ("돌진" if o.charge else "공격"),price)
+		var head = g.pos(g.target.cell)-Vector2(0,g.height(g.target)+12)
 		outlined(percent(o.win),head.x-40,head.y,21,PALE,80)
 	elif g.focus!=g.ZERO:
 		plate(r,GOLD)
@@ -332,7 +376,7 @@ func draw_events():
 		var roll = int(g.clock*18)
 		die(Rect2(r.position+Vector2(100,28),Vector2(44,44)),res.left if done else roll%6+1,not done or won,RED if a.evil else BLUE)
 		if res.ranged:
-			write("4+",r.end.x-146,r.position.y+60,24,PALE,48)
+			write("%d+"%res.need,r.end.x-146,r.position.y+60,24,PALE,48)
 		else:
 			die(Rect2(Vector2(r.end.x-144,r.position.y+28),Vector2(44,44)),res.right if done else (roll+3)%6+1,not done or not won,RED if b.evil else BLUE)
 		if done:
@@ -340,7 +384,7 @@ func draw_events():
 			write(res.verb,r.position.x+146,r.position.y+45,20,GOLD,144)
 			write("피해 %d"%hit if hit else "피해 없음",r.position.x+146,r.position.y+73,20,RED if hit else DIM,144)
 		else:
-			write("사격" if res.ranged else "결투",r.position.x+146,r.position.y+58,22,PALE,144)
+			write(("마법" if g.current.caster else "사격") if res.ranged else "결투",r.position.x+146,r.position.y+58,22,PALE,144)
 		var half = r.size.x/2-16
 		write(a.name,r.position.x+12,r.end.y-13,fit(a.name,half,17),DIM,half,HORIZONTAL_ALIGNMENT_LEFT)
 		write(b.name,r.get_center().x+4,r.end.y-13,fit(b.name,half,17),DIM,half,HORIZONTAL_ALIGNMENT_RIGHT)
@@ -394,22 +438,32 @@ func draw_outcome():
 	plate(r,GOLD if win else Color("a34f41"),Color("17130ff5"))
 	write(g.outcome,r.position.x,r.position.y+76,52,GOLD if win else RED,r.size.x)
 	var allies = g.units.filter(func(u):return not u.evil and u.hp>0).size()
-	write("%d라운드   ·   생존 %d"%[g.cycle,allies],r.position.x,r.position.y+122,20,PALE,r.size.x)
+	var detail = "%d라운드   ·   생존 %d"%[g.cycle,allies]
+	if win and g.run.active:
+		detail+="   ·   +%d 금화"%g.run.last_reward
+	write(detail,r.position.x,r.position.y+122,20,PALE,r.size.x)
 	gold_plate(Rect2(392,366,235,76))
 	plate(Rect2(652,366,235,76))
-	write("다시 도전",392,413,24,Color("fff6df"),235)
-	write("다른 전장",652,413,24,PALE,235)
+	var next = "진영 선택" if g.run.faction>=0 else "다른 전장"
+	if g.run.active:
+		next = ("원정 완수" if g.run.state.cleared==70 else "다음 전투") if win else "다시 도전"
+	write(next,392,413,24,Color("fff6df"),235)
+	write("야영지",652,413,24,PALE,235)
 
 # ---- touch; true when the HUD used the tap
 func hit(r,p,pad=4): return r.grow(pad).has_point(p)
 
 func press(p):
+	if hit(mission(),p):
+		g.run.screen = "pause"
+		return true
 	for i in 3:
 		if Rect2(top_button(i).position-Vector2(2,8),Vector2(80,78)).has_point(p):
 			if i==0:
 				g.choose(0)
 			elif i==1:
 				g.speed = 3 if g.speed==1 else 1
+				g.run.save()
 			else:
 				g.auto = not g.auto
 				if g.phase=="ready":
@@ -419,7 +473,9 @@ func press(p):
 		g.open_stage(g.commander,true)
 		return true
 	if hit(Rect2(card().position,Vector2(100,104)),p):
-		g.open_stage((g.inspect if g.inspect else g.current).art,false)
+		var unit = g.inspect if g.inspect else g.current
+		if not unit.token:
+			g.open_stage(unit.art,false)
 		return true
 	if not playable():
 		return hit(card(),p) or hit(mission(),p)

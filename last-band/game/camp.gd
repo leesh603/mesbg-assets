@@ -1,0 +1,426 @@
+extends RefCounted
+# One layout for drawing and tap targets, in the HUD's 1280 x 720 coordinates.
+const GOLD = Color("f4c77a")
+const TEXT = Color("fcf3d9")
+const GRAY = Color("bbb39b")
+const TEAL = Color("85d6cb")
+const RED = Color("f58667")
+const LINE = Color("796440")
+const INK = Color("111515f4")
+const FILTERS = ["전체","영웅","보병","궁병","기병","괴수","영입 가능"]
+const SKY = preload("res://forest.png")
+var h
+var g
+var r
+var s
+var buttons = []
+var page = 0
+var index = 0
+var category = 0
+var options = []
+var legacy = false
+var toast = 0.0
+var drawn = ""
+var player = 0
+var enemy = 2
+var art_cache = {}
+const DESCRIPTIONS = {
+	"arrow":"괴수 첫 사격 부상 +2", "horseshoe":"기병 이동 +1",
+	"eohere_horn":"돌진 부상 +1","narsil":"영웅 첫 근접 부상 +1",
+	"elven_feather":"궁수 명중 +1","numenor_map":"승전 금화 +10",
+	"narya":"라운드마다 1명 회복","nenya":"라운드 첫 피해 방어 5+"
+}
+
+func texture(file):
+	if not file in art_cache:
+		art_cache[file]=load(file)
+	return art_cache[file]
+
+func text(v,x,y,n=20,color=TEXT,w=0):
+	h.write(v,x,y,n,color,w)
+
+func button(box,label,action,arg=null,highlight=false,enabled=true):
+	if highlight and enabled:
+		h.gold_plate(box)
+	else:
+		h.plate(box,LINE if enabled else Color("47423a"),INK)
+	text(label,box.position.x,box.get_center().y+8,h.fit(label,box.size.x-14,22), (Color("241908") if highlight else TEXT) if enabled else Color("918977"),box.size.x)
+	if enabled:
+		buttons.append([box,action,arg])
+
+func portrait(id,c,size):
+	var art = g.SHOWCASE.find(id)
+	var unit = g.roster[id]
+	if art<0:
+		h.draw_texture_rect_region(g.TOKENS,Rect2(c-Vector2.ONE*size/2,Vector2.ONE*size),g.token_rect(unit))
+	else:
+		h.draw_set_transform(c+Vector2(0,size*.48),0,Vector2.ONE*size/g.HEIGHTS[art])
+		h.draw_texture_rect_region(g.BAND,Rect2(-g.FOOT,g.FRAME),Rect2(Vector2(0,art)*g.FRAME,g.FRAME))
+		h.draw_set_transform(Vector2.ZERO)
+
+func background():
+	var view = Rect2(h.L,h.T,h.R-h.L,h.B-h.T)
+	h.draw_texture_rect(SKY,view,false,Color(.39,.39,.43))
+	h.draw_rect(view,Color("070e11aa"))
+	h.draw_rect(Rect2(h.L,h.T,view.size.x,85-h.T),Color("0b1013ef"))
+	h.draw_line(Vector2(h.L,84),Vector2(h.R,84),LINE,2)
+	h.gem(Vector2(38,42),19,GOLD)
+	h.gem(Vector2(38,42),9,Color("35280f"))
+	text("LAST WAR BAND",73,54,30,GOLD)
+	if r.screen=="camp":
+		button(Rect2(369,13,162,58),"도트 도감","gallery")
+	else:
+		text("전투단  /  %d명"%s.army.size(),377,52,21,GRAY)
+	text("%d / %d pt"%[r.points(),r.limit_points()],592,52,22,TEAL)
+	text("%d 금화"%s.gold,812,52,23,GOLD)
+	if r.screen=="camp":
+		button(Rect2(973,13,148,58),"즉시 전투","quick")
+		button(Rect2(1130,13,120,58),"설정","settings")
+	else:
+		button(Rect2(1082,13,168,58),"돌아가기","camp")
+
+func draw(hud):
+	h = hud
+	g = h.g
+	r = g.run
+	s = r.state
+	buttons.clear()
+	drawn = r.screen
+	if drawn=="deploy":
+		h.plate(Rect2(24,18,742,70))
+		text("출전 배치",46,63,28,GOLD)
+		text(r.GOALS[r.job.mission] if r.active else r.FACTIONS[r.faction].name+"  VS  "+r.FACTIONS[r.opponent].name,242,62,21)
+		text("%d명"%r.alive(false).size(),636,62,22,TEAL)
+		button(Rect2(24,619,170,76),"야영지","camp")
+		h.plate(Rect2(212,619,656,76))
+		text("선택",240,667,21,TEAL)
+		text(g.current.name,320,667,22)
+		button(Rect2(926,619,330,76),"전투 시작","fight",null,true)
+	elif drawn=="pause":
+		h.shade()
+		h.plate(Rect2(373,140,534,416),GOLD,INK)
+		text("일시 정지",373,211,31,GOLD,534)
+		if r.active:
+			text(r.GOALS[r.job.mission],373,256,22,TEAL,534)
+		button(Rect2(418,282,444,68),"계속","continue",null,true)
+		button(Rect2(418,365,444,68),"효과음   "+("켜짐" if s.sound else "꺼짐"),"sound")
+		button(Rect2(418,448,444,68),"전투 포기  ·  야영지","camp")
+	else:
+		background()
+		match drawn:
+			"camp": camp()
+			"factions": factions()
+			"relics": relics()
+			"leader","hire": shop()
+			"member": member()
+			"new","settings": settings()
+	if r.alert:
+		if toast==0:
+			toast = g.clock+1.5
+		h.plate(Rect2(462,91,356,55),GOLD,INK)
+		text(r.alert,462,127,21,GOLD,356)
+		if g.clock>=toast:
+			r.alert = ""
+			toast = 0
+
+func card(box,id,sub,price,action,arg,lit=false):
+	var u = g.roster[id]
+	var x = box.position.x
+	var y = box.position.y
+	h.plate(box,TEAL if lit else LINE,Color("152427ed") if lit else INK)
+	h.draw_rect(Rect2(x+6,y+6,91,box.size.y-12),Color("193033") if lit else Color("242523"))
+	portrait(id,Vector2(x+52,box.get_center().y),box.size.y-20)
+	text(u.name,x+111,y+37,h.fit(u.name,box.size.x-126,21))
+	text(sub,x+111,y+70,h.fit(sub,box.size.x-205,17),TEAL if lit else GRAY)
+	h.write(price,x+box.size.x-95,y+71,18,GOLD,80,HORIZONTAL_ALIGNMENT_RIGHT)
+	buttons.append([box,action,arg])
+
+func camp():
+	text("부대 편성",34,139,27,GOLD)
+	text("출전  %d / %d"%[r.field_count(),r.MAX_ARMY],202,138,20,TEAL)
+	button(Rect2(384,99,174,54),"유물  %d/8"%s.relics.size(),"relics")
+	if s.cleared==0:
+		button(Rect2(568,99,193,54),"지휘관 변경","leader")
+	var pages = ceili(s.army.size()/8.0)
+	page = clampi(page,0,pages-1)
+	for k in 8:
+		var box = Rect2(30+k%2*370,166+int(k/2)*105,362,98)
+		var i = k+page*8
+		if i<s.army.size():
+			var u = s.army[i]
+			var sub = "출전" if u.field else "대기"
+			if r.can_promote(u):
+				sub+="  ·  진급 가능"
+			elif r.rank_of(u)>0:
+				sub+="  ·  "+r.data.veterancy[r.rank_of(u)-1].name
+			elif i==s.army.find_custom(func(m):return m.field):
+				sub+="  ·  지휘관"
+			else:
+				sub+="  ·  %d XP"%u.xp
+			card(box,u.id,sub,"%d pt"%g.roster[u.id].points,"member",i,u.field)
+		elif i==s.army.size():
+			button(box,"+  병력 영입","hire")
+		else:
+			h.draw_rect(box.grow(-3),Color("080d1180"))
+			h.draw_rect(box.grow(-3),Color("78694966"),false,2)
+			h.gem(box.get_center(),10,LINE,false)
+	button(Rect2(30,611,180,72),"병력 영입","hire")
+	button(Rect2(220,611,246,72),"+50 pt   /   %d금"%(45+25*s.bought),"expand")
+	button(Rect2(495,611,80,72),"<","page",-1,false,page>0)
+	text("%d / %d"%[page+1,pages],574,655,20,GRAY,108)
+	button(Rect2(682,611,80,72),">","page",1,false,page+1<pages)
+	var job = r.job
+	var field = s.army.filter(func(u):return u.field)
+	h.plate(Rect2(790,103,460,583),LINE,INK)
+	h.draw_texture_rect(r.map,Rect2(796,109,448,238),false,Color(.76,.75,.78))
+	h.draw_rect(Rect2(796,109,448,55),Color("060e10cf"))
+	text("원정  %02d  /  70"%job.n,815,146,21,GOLD)
+	text(r.TITLES[r.LEVELS.find(s.difficulty)],1130,146,20,TEXT,94)
+	for i in [1,2,0]:
+		if i<field.size():
+			var c = Vector2([1010,884,1138][i],264 if i else 251)
+			h.draw_set_transform(c+Vector2(0,63 if i else 78),0,Vector2(1,.23))
+			h.draw_circle(Vector2.ZERO,51,Color("00000094"))
+			h.draw_set_transform(Vector2.ZERO)
+			portrait(field[i].id,c,124 if i else 158)
+	var complete = s.cleared>=70
+	text("원정 완수" if complete else (job.title if job.title else job.name),811,395,27,GOLD)
+	text(r.TASKS[job.mission]+"   ·   "+r.GOALS[job.mission],811,431,19,TEXT)
+	h.draw_line(Vector2(812,450),Vector2(1228,450),LINE,1)
+	text("적군  %d명"%job.ids.size(),811,486,21,RED)
+	text("승전  +%d금"%(job.reward+10*int("numenor_map" in s.relics)),1059,486,20,GOLD,166)
+	var ids = []
+	if job.boss:
+		ids.append(job.boss)
+	for id in job.ids:
+		if not id in ids:
+			ids.append(id)
+	for i in mini(6,ids.size()):
+		var x = 813+i*69
+		h.plate(Rect2(x,502,64,70),Color("825249"),Color("291b18"))
+		portrait(ids[i],Vector2(x+32,537),58)
+	button(Rect2(808,598,424,70),"새 원정" if complete else "출전 배치","new" if complete else "start",null,true)
+
+func relics():
+	text("전투단 유물",32,144,27,GOLD)
+	var j = 0
+	for id in r.data.relics:
+		var item = r.data.relics[id]
+		var x = 32+(j%2)*615
+		var y = 170+int(j/2)*128
+		var has = id in s.relics
+		var price = r.PRICES[int(item.rarity)]
+		h.plate(Rect2(x,y,600,117),GOLD if has else LINE,INK)
+		h.draw_texture_rect(texture("res://relics/relic_%s.png"%id),Rect2(x+11,y+9,96,96),false)
+		text(item.name,x+122,y+45,23,GOLD)
+		text(DESCRIPTIONS[id],x+122,y+83,19,GRAY)
+		var locked = item.unlock>s.cleared
+		var tag = "보유 중" if has else ("%d전 이후"%item.unlock if locked else "%d 금화"%price)
+		button(Rect2(x+413,y+23,166,72),tag,"unlock",id,false,not locked and not has and s.gold>=price)
+		j+=1
+
+func factions():
+	text("진영 전투",38,143,30,GOLD)
+	for side in 2:
+		var selected = enemy if side else player
+		var x = 32+side*619
+		h.plate(Rect2(x,167,596,399),LINE,INK)
+		var force = r.FACTIONS[selected]
+		var color = RED if side else TEAL
+		text("적군" if side else "아군",x+24,209,22,color)
+		text(force.name,x+163,213,26,TEXT,270)
+		text("%d명"%force.army.size(),x+494,209,21,GRAY,90)
+		h.draw_texture_rect(texture("res://expedition/%s.jpg"%force.map),Rect2(x+9,233,578,233),false,Color(.48,.49,.52))
+		var ids = []
+		for id in force.army:
+			if id not in ids:
+				ids.append(id)
+		for i in ids.size():
+			var c = Vector2(x+299+(i-(ids.size()-1)*.5)*mini(160,466.0/maxi(ids.size()-1,1)),346)
+			portrait(ids[i],c,154 if i==0 else 99)
+			h.outlined("×%d"%force.army.count(ids[i]),c.x-47,451,19,TEXT,94)
+		for i in 4:
+			button(Rect2(x+12+i*144,483,140,66),r.FACTIONS[i].name,"enemy" if side else "player",i,selected==i)
+	button(Rect2(32,601,280,79),"고갯길 전투","classic")
+	button(Rect2(893,601,356,79),"출전 배치","duel",null,true)
+
+func list_options():
+	options = []
+	if r.screen=="leader":
+		options = r.LEADERS.filter(func(id):return legacy or id in g.SHOWCASE)
+		return
+	for id in g.roster:
+		var u = g.roster[id]
+		if u.side!="good" or (not legacy and id not in g.SHOWCASE):
+			continue
+		if [true,u.hero,not u.hero and not u.shootRange and u.mm<=32,u.shootRange>0,
+			"mounted" in u.traits or u.role=="cavalry","monster" in u.traits or u.mm>40,
+			u.price<=s.gold and not r.owns(id)][category]:
+			options.append(id)
+	options.sort_custom(func(a,b):
+		if (a in g.SHOWCASE)!=(b in g.SHOWCASE):
+			return a in g.SHOWCASE
+		return g.roster[a].price<g.roster[b].price)
+
+func shop():
+	var leader = r.screen=="leader"
+	if leader:
+		text("첫 지휘관",34,148,28,GOLD)
+	else:
+		for j in FILTERS.size():
+			button(Rect2(30+j*174,106,166,57),FILTERS[j],"filter",j,j==category)
+	var pages = maxi(1,ceili(options.size()/12.0))
+	for k in 12:
+		var i = page*12+k
+		if i>=options.size():
+			break
+		var id = options[i]
+		var u = g.roster[id]
+		var box = Rect2(30+(k%3)*409,178+int(k/3)*105,402,98)
+		var sub = "%d pt  ·  전투 %d  방어 %d"%[u.points,u.f,u.d]
+		var price = "선택" if leader else ("보유 중" if r.owns(id) else "%d 금"%u.price)
+		card(box,id,sub,price,"select" if leader else "buy",id,s.army[0].id==id if leader else (not r.owns(id) and s.gold>=u.price))
+	if not options:
+		text("영입 가능 병력 없음",0,388,24,GRAY,1280)
+	button(Rect2(998,612,250,72),"도트만" if legacy else "구판 포함","legacy")
+	text("%s  ·  %d명"%["전체" if legacy else "도트",options.size()],50,659,21,GRAY)
+	button(Rect2(356,612,179,72),"이전","page",-1,false,page>0)
+	text("%d  /  %d"%[page+1,pages],536,656,21,TEXT,208)
+	button(Rect2(746,612,179,72),"다음","page",1,false,page+1<pages)
+
+func member():
+	var u = s.army[index]
+	var stats = g.roster[u.id].duplicate()
+	for key in u.drills:
+		stats[key]+=1
+	h.plate(Rect2(138,146,1004,446),LINE,INK)
+	h.draw_texture_rect_region(r.map,Rect2(147,155,351,428),Rect2(345,0,590,720),Color(.44,.44,.46))
+	portrait(u.id,Vector2(322,370),262)
+	text(stats.name,537,208,29,GOLD)
+	text("%d pt   /   %d mm   /   %d전   /   %d XP"%[stats.points,stats.mm,u.battles,u.xp],537,253,21,TEAL)
+	var rank = r.rank_of(u)
+	for i in 6:
+		text(["전투","힘","방어","공격","상처","위력"][i],536+i*92,307,18,GRAY,76)
+		text(int([stats.f+int(rank>=2),stats.s,stats.d+int(rank>=2),stats.a+int(rank>=3 and not stats.shootRange),stats.w+int(rank>=3),stats.m][i]),536+i*92,344,26,TEXT,76)
+	if not u.id in r.data.promotions:
+		text("이동 %d   ·   의지 %d   ·   운명 %d"%[clampi(roundi(stats.move/45.0),5,9),stats.will,stats.t],537,409,21,TEAL)
+		if stats.shootRange:
+			text("사격 %d+   ·   사거리 %d"%[stats.shootValue,clampi(roundi(stats.shootRange/160.0),3,8)],537,453,20,GRAY)
+	if u.id in r.data.promotions:
+		var e = r.data.promotions[u.id]
+		text("진급   %d전  ·  %d XP"%[e.battles,e.xp],537,390,19,GOLD)
+		var w = 562.0/e.targets.size()
+		for j in e.targets.size():
+			var id = e.targets[j]
+			button(Rect2(537+j*w,408,w-8,62),g.roster[id].name,"promote",id,false,r.can_promote(u))
+	var cost = r.drill_cost(u)
+	h.plate(Rect2(138,602,1004,89),LINE,INK)
+	text("훈련  %d금"%cost,165,655,22,GOLD)
+	for k in 5:
+		var key = r.DRILLS.keys()[k]
+		var trained = key in u.drills
+		var label = ["전투","힘","방어","공격","상처"][k]+(" 완료" if trained else " +1")
+		button(Rect2(342+k*157,614,149,65),label,"train",key,false,not trained and s.gold>=cost and s.cleared>0)
+	button(Rect2(537,495,550,66),"예비대로" if u.field else "출전 편성","toggle",index,not u.field)
+
+func settings():
+	h.plate(Rect2(248,145,784,430),LINE,INK)
+	if r.screen=="new":
+		text("기존 원정 초기화",248,309,30,GOLD,784)
+		button(Rect2(304,400,320,80),"취소","camp")
+		button(Rect2(656,400,320,80),"새 원정 시작","reset",null,true)
+		return
+	text("원정 난이도",289,204,25,GOLD)
+	for i in 4:
+		button(Rect2(289+i*178,234,166,69),r.TITLES[i],"level",i,r.LEVELS[i]==s.difficulty)
+	button(Rect2(289,340,342,70),"효과음   "+("켜짐" if s.sound else "꺼짐"),"sound")
+	button(Rect2(645,340,342,70),"전투 속도   ×%d"%g.speed,"speed")
+	button(Rect2(289,454,698,70),"새 원정","new")
+
+func press(p):
+	if drawn!=r.screen:
+		return
+	r.alert = ""
+	toast = 0
+	for b in buttons:
+		if b[0].has_point(p):
+			handle(b[1],b[2])
+			return
+	if r.screen=="deploy":
+		r.place(g.cell_at(p))
+
+func handle(action,arg):
+	match action:
+		"camp":
+			page = 0
+			r.camp()
+		"gallery":
+			r.screen = ""
+			g.open_stage(15,false,true)
+			g.pose_idx = 0
+			g.compare = true
+		"quick": r.screen = "factions"
+		"classic": g.reset()
+		"player":
+			player = arg
+			if player==enemy:
+				enemy = (player+2)%4
+		"enemy":
+			enemy = arg
+			if player==enemy:
+				player = (enemy+2)%4
+		"duel": r.skirmish(player,enemy)
+		"settings","new","relics": r.screen = action
+		"continue": r.screen = ""
+		"level":
+			s.difficulty = r.LEVELS[arg]
+			r.refresh()
+			r.save()
+		"sound":
+			s.sound = not s.sound
+			r.save()
+		"speed":
+			g.speed = 3 if g.speed==1 else 1
+			r.save()
+		"reset":
+			r.fresh()
+			g.speed = 1
+			page = 0
+			r.camp()
+		"start": r.start()
+		"fight": r.fight()
+		"legacy":
+			page = 0
+			legacy = not legacy
+			list_options()
+		"hire","leader","filter":
+			page = 0
+			if action=="filter":
+				category = arg
+			else:
+				category = 6
+				legacy = false
+				r.screen = action
+			list_options()
+		"page": page+=arg
+		"member":
+			index = arg
+			r.screen = "member"
+		"toggle":
+			r.toggle(arg)
+			if not r.alert:
+				r.screen = "camp"
+		"expand": r.expand()
+		"train": r.train(s.army[index],arg)
+		"unlock": r.unlock(arg)
+		"select": r.change(0,arg)
+		"promote": r.change(index,arg)
+		"buy":
+			r.hire(arg)
+			if category==6:
+				list_options()
+				if not options:
+					r.screen = "camp"
+					page = int((s.army.size()-1)/8)
+				else:
+					page = mini(page,ceili(options.size()/12.0)-1)

@@ -3,6 +3,7 @@ set -eu
 cd "$(dirname "$0")/.."
 timeout 10 node tools/work-session.cjs status
 node last-band/import.cjs
+node last-band/pack-art.cjs
 out=${1:-/tmp/bandweb}
 mkdir -p "$out"
 out=$(realpath "$out")

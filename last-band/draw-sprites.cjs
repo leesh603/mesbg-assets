@@ -45,6 +45,13 @@ const poses = [
     [14,499,364,855,184,91,516,575,4.1],[418,450,774,856,572,94,503,561,4.1],
     [815,526,1235,853,1040,85,534,599,4.1],[1282,526,1759,825,1533,79,531,592,4.1]]]
 ]
+const company = require('./company-poses.cjs')
+const firstNew = poses.length
+for(const unit of company){
+  if(unit.poses.length!==8)throw Error(unit.id)
+  poses.push([unit.sheet,unit.poses.map(box=>[...box,unit.pitch])])
+  heads.push(unit.head)
+}
 const atlas = new PNG({width:cell.width*8,height:cell.height*poses.length})
 // Shared ramps keep the dots in moving cloth, steel and skin consistent.
 // Quantize after coverage sampling, with no dithering or translucent edges.
@@ -56,12 +63,26 @@ const ramps = {
   fire: '8f2f24 d54d1d fa8126 ffc141 fff8ae',
   skin: '292725 494532 686441 8e8951 b6ae71 dad99b',
   gold: '734217 a4621d d69430 f6be53 ffdf84 fff5c9',
+  stone:'24232c 41404b 61585a 87776d b4a490 dfd0b4 fff1d6',
+  green:'122228 1a4236 23664a 498359 679160 a3b57a',
+  ivory:'524858 7b6e73 b2a498 e8dccc fff7e2',
+  rust:'562121 843531 b34e36 d97a51 f59b66',
   flag: '480f20 76182a ac2632 d74434 fc7750'
 }
-const palettes = ['blue','ash fire','','','skin','skin','skin flag','blue gold','blue gold'].map(extra=>
+const palettes = ['blue','ash fire','','','skin','skin','skin flag','blue gold','blue gold',...company.map(u=>u.palette)].map(extra=>
   ('iron hide '+extra).trim().split(' ').flatMap(key=>ramps[key].split(' ')).map(
     hex=>[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16))))
+// Keep forms legible at 1x. Group the dense metal, fur and cloth highlights
+// into the same shadow, middle tone and highlight clusters as the knights.
 function ink(row,r,g,b){
+  if(row>=firstNew){
+    const light = v=>Math.max(0,Math.min(255,v*1.28-20))
+    const c=(r+g+b)/3
+    if(["warg_rider","war_troll","cave_troll"].includes(company[row-firstNew].id) && r-b<55 && g-b<40){
+      r=c*1.03;g=c;b=c*1.03
+    }
+    r=light(r);g=light(g);b=light(b)
+  }
   let best, score=Infinity
   for(const color of palettes[row]){
     const distance=2*(color[0]-r)**2+3*(color[1]-g)**2+2*(color[2]-b)**2
@@ -85,7 +106,7 @@ function pack(sheet, row, column, [l,t,r,b,pivot,body,top,chin,pitch], target=at
   const src = source(sheet)
   const head = heads[row]
   // Mounted height runs to the hooves, so only test standing figures.
-  if(!portrait && !column && sheet!=='glorfindel_mounted' && body!==head*5)throw Error('Expected five heads')
+  if(!portrait && !column && sheet!=='glorfindel_mounted' && !company[row-firstNew]?.mount && !company[row-firstNew]?.beast && body!==head*5)throw Error('Expected five heads')
   // Fixed head size across all eight poses. Reserve separate space for
   // accessories, even when a character ducks or kneels.
   const above = portrait ? 0 : Math.round((top-t)/pitch)
@@ -101,6 +122,7 @@ function pack(sheet, row, column, [l,t,r,b,pivot,body,top,chin,pitch], target=at
   let minX = width, maxX = 0
   for(let y=0;y<h;y++)for(let dx=-width/2;dx<width/2;dx++){
     let weight=0,red=0,green=0,blue=0
+    const samples=row>=firstNew && !portrait?[]:null
     // Box sample with premultiplied alpha to preserve narrow dark outlines.
     for(let sy=0;sy<4;sy++)for(let sx=0;sx<4;sx++){
       const px=Math.floor(pivot+(dx+(sx+.5)/4)*pitch)
@@ -110,6 +132,7 @@ function pack(sheet, row, column, [l,t,r,b,pivot,body,top,chin,pitch], target=at
       const at=4*(py*src.width+px), a=src.data[at+3]/255
       if(a<.45)continue
       weight+=a
+      if(samples)samples.push([src.data[at],src.data[at+1],src.data[at+2]])
       red+=src.data[at]*a
       green+=src.data[at+1]*a
       blue+=src.data[at+2]*a
@@ -119,6 +142,20 @@ function pack(sheet, row, column, [l,t,r,b,pivot,body,top,chin,pitch], target=at
     minX=Math.min(minX,x)
     maxX=Math.max(maxX,x)
     const dst=4*((row*height+baseline-h+y)*target.width+column*width+x)
+    // At a high contrast edge, use the dominant surface instead of mixing
+    // the outline and the highlight into a third, visibly softer color.
+    if(samples){
+      const luma=rgb=>rgb[0]+2*rgb[1]+rgb[2]
+      samples.sort((a,b)=>luma(a)-luma(b))
+      const mid=samples[Math.floor(samples.length/2)]
+      if(luma(samples.at(-1))-luma(samples[0])>150){
+        const same=samples.filter(rgb=>Math.abs(luma(rgb)-luma(mid))<112)
+        red=same.reduce((n,c)=>n+c[0],0)
+        green=same.reduce((n,c)=>n+c[1],0)
+        blue=same.reduce((n,c)=>n+c[2],0)
+        weight=same.length
+      }
+    }
     const color=ink(row,red/weight,green/weight,blue/weight)
     target.data.set(color,dst)
     target.data[dst+3]=255
@@ -154,7 +191,7 @@ fs.writeFileSync(__dirname+'/game/band.png',PNG.sync.write(atlas))
 const crops = [
   [76,6,125],[71,894,153],[79,311,122],[75,613,116],
   [106,29,151],[100,355,154],[104,724,141],
-  [138,17,150],[82,40,194]
+  [138,17,150],[82,40,194],...company.map(u=>u.face)
 ]
 const portraits = new PNG({width:72,height:72*crops.length})
 crops.forEach(([x,y,size],row)=>{

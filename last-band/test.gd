@@ -7,9 +7,15 @@ func verify():
 	var game = load("res://main.tscn").instantiate()
 	root.add_child(game)
 	game.set_process(false)
+	game.run.file = "user://test-warband.json"
+	game.run.fresh()
+	game.speed = 1
+	game.reset()
 	seed(126)
-	assert(game.roster.size()==268 and game.units.size()==11)
+	assert(game.roster.size()==510 and game.units.size()==11)
 	assert(game.cells.size()==187)
+	assert(game.STRIP.size.x==game.SHOWCASE.size()*game.SLOT)
+	assert(game.HEIGHTS.size()==game.SHOWCASE.size() and game.TRAIL.size()==game.SHOWCASE.size())
 	assert(game.BAND.get_size()==game.FRAME*Vector2(8,game.SHOWCASE.size()))
 	assert(game.PORTRAITS.get_height()==game.PORTRAITS.get_width()*game.SHOWCASE.size())
 	for j in game.SHOWCASE.size():
@@ -78,6 +84,8 @@ func verify():
 		assert(game.outcome!="")
 		results[game.outcome] = results.get(game.outcome,0)+1
 	print("PASS 24 skirmishes ",results)
+	verify_campaign(game)
+	verify_factions(game)
 	game.audio.stop()
 	game.queue_free()
 	await create_timer(.5).timeout
@@ -117,3 +125,107 @@ func verify_hud(game):
 	game.reset()
 	assert(hud.press(hud.end_button().get_center()) and game.index==1)
 	print("PASS HUD")
+
+func verify_campaign(g):
+	var r = g.run
+	r.fresh()
+	r.camp()
+	assert(r.points()==196 and r.state.gold==35)
+	assert(r.owns("glorfindel_mounted"))
+	r.change(0,"glorfindel_mounted")
+	r.hire("warrior_minas_tirith")
+	assert(r.points()==225 and r.state.gold==15)
+	r.toggle(5)
+	assert(r.points()==216)
+	r.start()
+	assert(r.job.ids.size()==5 and r.allies.size()==5)
+	assert(g.units.all(func(u):return u.cell in g.cells and g.occupant(u.cell)==u))
+	r.place(Vector2i(1,2))
+	r.fight()
+	assert(g.current.cell==Vector2i(1,2))
+	r.finish(false)
+	assert(r.state.cleared==0 and r.state.gold==15)
+	r.camp()
+	r.start()
+	r.fight()
+	for u in g.units:
+		if u.evil:
+			u.hp=0
+	r.check()
+	r.check()
+	assert(r.state.gold==83 and r.state.cleared==1)
+	assert(r.state.army[1].xp==6 and r.state.army[5].xp==0)
+	var loaded = load("res://expedition.gd").new()
+	loaded.file = r.file
+	loaded.setup(g)
+	assert(loaded.state.gold==83 and loaded.state.army[0].x==1 and loaded.job.n==2)
+	r.state.army[1].xp = 24
+	r.state.army[1].battles = 3
+	r.change(1,"osgiliath_veteran")
+	assert(r.state.army[1].id=="osgiliath_veteran")
+	for difficulty in r.LEVELS:
+		var stages = r.data.stages[difficulty]
+		assert(stages.size()==70)
+		for stage in stages:
+			assert(stage.ids and stage.reward>0 and ResourceLoader.exists("res://expedition/%s.jpg"%stage.map))
+			for id in stage.ids:
+				assert(g.roster[id].side=="evil")
+			if stage.boss:
+				assert(stage.boss in stage.ids)
+	print("PASS camp, points, reserve, deployment, reward, save/load, promotion and 280 encounters")
+	r.fresh()
+	r.state.sound=false
+	var results = {}
+	for wave in [1,2,3,4,5,6,7,8,9,11,15,20,30,50,60,70]:
+		r.state.cleared = wave-1
+		r.refresh()
+		r.start()
+		r.fight()
+		g.auto=true
+		for tick in 6000:
+			g._process(1.3)
+			if g.outcome:
+				break
+		assert(g.outcome and g.cycle<200)
+		results[wave]=g.outcome
+	print("PASS 16 campaign simulations ",results)
+
+func verify_factions(g):
+	var r = g.run
+	var count = 0
+	var magic = false
+	var charge = false
+	for ally in r.FACTIONS.size():
+		for enemy in r.FACTIONS.size():
+			if ally==enemy:
+				continue
+			r.skirmish(ally,enemy)
+			assert(g.units.all(func(u):return not u.token and g.occupant(u.cell)==u))
+			assert(not g.current.evil and g.current.id==r.FACTIONS[ally].army[0])
+			assert(g.team.all(func(id):return id in g.roster))
+			r.fight()
+			g.auto = true
+			for tick in 4500:
+				g._process(.5)
+				if g.phase=="strike":
+					magic = magic or (g.current.caster and g.result.ranged)
+					charge = charge or g.current.charge
+				if g.outcome:
+					break
+			assert(g.outcome!="" and g.cycle<100)
+			count+=1
+	assert(charge and magic and count==12)
+	for stage in r.data.stages.normal.slice(0,10):
+		assert(stage.ids.all(func(id):return id in g.SHOWCASE))
+	assert(is_equal_approx(g.hud.wound_odds(1,1,1.0,1),.5))
+	assert(is_equal_approx(g.hud.wound_odds(2,2,1.0,2),.25))
+	assert(is_equal_approx(g.hud.wound_odds(1,2,1.0,2,true),2.0/3.0))
+	r.camp()
+	g.open_stage(15,false,true)
+	for i in 8:
+		g.pose_idx = i
+		g.stage_input(Vector2(1160,490))
+		assert(g.pose_idx==(i+1)%8)
+	g.stage_input(Vector2(1110,68))
+	assert(g.showcase_index<0 and r.screen=="camp")
+	print("PASS all 12 faction matchups, charge, magic, Fate, opening 10 enemy art sets")
