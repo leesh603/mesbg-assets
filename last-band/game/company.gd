@@ -237,7 +237,15 @@ func felled(killer,victim,res):
 	tally.trap += int(victim.get("caught",false) and not res.get("ranged",false))
 
 func goals(job):
-	var out = ["flawless","rout","volley","slayer","trap"]
+	# Only goals this enemy and this band can meet.
+	var foes = job.ids.size()
+	var out = ["flawless","trap"]
+	if foes>=10:
+		out.append("rout")
+	if foes>=6:
+		out.append("slayer")
+		if s.army.filter(func(m):return m.field and r.g.roster[m.id].shootRange>0).size()>=2:
+			out.append("volley")
 	if job.mission!="survive":
 		out.append("blitz")
 	if job.boss or job.ids.any(func(id):return r.g.roster[id].hero):

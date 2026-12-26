@@ -1,0 +1,294 @@
+extends RefCounted
+# What outlives one expedition: honours, totals, the battle of the day, the end of the road and the round after it.
+var r
+var s
+
+# id -> [name, condition, counter, needed]
+const HONOURS = {
+	"first":["첫 승전","전투 1승","win",1], "act":["개척자","1막 돌파","act",1], "half":["반환점","7막 돌파","act",7], "done":["원정 완수","70전 돌파","done",1],
+	"hard":["불굴","어려움 이상 완수","hard",1], "again":["끝없는 길","2회차 완수","done",2], "clean":["무손실 부대","무손실 승리 10회","clean",10], "steady":["철벽","패배 없이 막 돌파","steady",1],
+	"kill":["백전노장","적 500 처치","kills",500], "hero":["대장 사냥","적 영웅 30 처치","hero",30], "monster":["괴수 사냥","괴수 30 처치","monster",30], "shot":["명사수","사격 100 처치","shot",100],
+	"trap":["포위망","포위 50 처치","trap",50], "charge":["돌격대","돌진 50 처치","charge",50], "relic":["수집가","유물 15개","relic",15], "gold":["군자금","금화 2000 보유","gold",2000],
+	"trial":["시련의 끝","시련 6종 정복","trial",6], "day":["개근","오늘의 전투 7일 승리","day",7]
+}
+const PURSE = 20 # gold each honour adds to a new expedition
+
+func setup(run):
+	r = run
+	s = run.state
+	if not s.has("legacy"):
+		s.legacy = {won={},count={},day={}}
+	if not s.has("tour"):
+		s.tour = 0
+	if not s.has("tally"):
+		s.tally = {fights=0,won=0,kills=0,rounds=0,lost=0}
+	for m in s.army:
+		if not m.has("kills"):
+			m.kills = 0
+
+# A new expedition keeps the honours, the records and the player's settings.
+func carry(old):
+	for key in ["legacy","records","sound","music","shake","speed","difficulty"]:
+		if old.has(key):
+			s[key] = old[key]
+	s.gold += PURSE*s.legacy.won.size()
+
+func add(key,n=1):
+	s.legacy.count[key] = int(s.legacy.count.get(key,0))+int(n)
+
+func top(key,n):
+	s.legacy.count[key] = maxi(int(s.legacy.count.get(key,0)),int(n))
+
+func has(id):
+	return s.legacy.won.has(id)
+
+# After every battle. Returns the names of new honours.
+func battle(won):
+	var g = r.g
+	var t = r.company.tally
+	if r.active:
+		for key in ["kills","hero","monster","shot","trap","charge"]:
+			add(key,t[key])
+		s.tally.fights += 1
+		s.tally.won += int(won)
+		s.tally.kills += t.kills
+		s.tally.rounds += g.cycle
+		for u in g.units:
+			if not u.evil and not u.get("guest",false):
+				u.member.kills = int(u.member.get("kills",0))+u.kills
+				s.tally.lost += int(u.hp<=0)
+	if won:
+		add("win")
+		if g.units.all(func(u):return u.evil or u.hp>0):
+			add("clean")
+	return review()
+
+func review():
+	var fresh = []
+	top("relic",s.relics.size())
+	top("gold",s.gold)
+	top("trial",r.TRIALS.LIST.filter(func(t):return s.get("records",{}).has(t.name)).size())
+	top("day",s.legacy.day.values().filter(func(v):return int(v)>0).size())
+	for id in HONOURS:
+		var h = HONOURS[id]
+		if not has(id) and int(s.legacy.count.get(h[2],0))>=h[3]:
+			s.legacy.won[id] = true
+			fresh.append(h[0])
+	return fresh
+
+func act_cleared():
+	top("act",r.journey.chapter() if s.cleared<70 else 14)
+	if int(s.get("slips",0))==0:
+		top("steady",1)
+	s.slips = 0
+	if s.cleared>=70:
+		add("done")
+		if r.LEVELS.find(s.difficulty)>=2:
+			top("hard",1)
+
+# ---- another round with the same band against a harder enemy
+func again():
+	s.tour += 1
+	s.cleared = 0
+	s.morale = r.journey.MORALE
+	s.grit = 0
+	s.loot = []
+	s.stop = {}
+	s.tally = {fights=0,won=0,kills=0,rounds=0,lost=0}
+	for m in s.army:
+		m.hurt = false
+	r.journey.generate()
+	r.camp()
+
+func label():
+	return "%d회차  "%(int(s.tour)+1) if s.tour else ""
+
+# ---- the battle of the day: the same two bands for everyone on that date
+func today():
+	var d = Time.get_date_dict_from_system()
+	return "%d-%02d-%02d"%[d.year,d.month,d.day]
+
+const FIELDS = ["pelennor","helms_deep","weathertop","mirkwood","isengard","dale","lothlorien","minas_morgul","gorgoroth","erebor","dol_guldur","gondolin"]
+
+# Factions with a leader and enough ranks to field a band.
+var homes = []
+
+func houses():
+	if not homes:
+		var g = r.g
+		for f in g.companies.FACTIONS:
+			var all = g.SHOWCASE.filter(func(id):return g.roster[id].faction==f and g.roster[id].points>0 and g.roster[id].mm<100)
+			if all.filter(func(id):return not g.roster[id].hero).size()>=3 and all.any(func(id):return g.roster[id].hero and g.roster[id].points<=160):
+				homes.append(f)
+	return homes
+
+# A match between two chosen factions of equal worth.
+func match_up(a,b,worth,seeds):
+	var dice = RandomNumberGenerator.new()
+	var most = clampi(worth/75,6,10)
+	dice.seed = seeds[0]
+	var one = band(dice,"",worth,most,a)
+	dice.seed = seeds[1]
+	var two = band(dice,"",worth,most,b)
+	var names = r.g.companies.FACTIONS
+	return {name="%s  VS  %s"%[names[a],names[b]],date="%d/%d"%seeds,map=battlefields()[int(seeds[0]+seeds[1])%battlefields().size()],
+		weather=["clear","clear","rain","fog","snow","gale"][int(seeds[1])%6],goal="",army=one,enemy=two}
+
+func battlefields():
+	return FIELDS.filter(func(f):return ResourceLoader.exists("res://expedition/%s.jpg"%f))
+
+var day_plan = {}
+
+func daily(date=""):
+	if not date:
+		date = today()
+	if day_plan.get("date","")==date:
+		return day_plan
+	var dice = RandomNumberGenerator.new()
+	dice.seed = hash(date)
+	var fields = battlefields()
+	var out = {name="오늘의 전투",date=date,map=fields[dice.randi()%fields.size()],weather=["clear","clear","rain","fog","snow","gale"][dice.randi()%6],goal=""}
+	var worth = dice.randi_range(9,16)*50
+	out.army = band(dice,"good",worth,8)
+	out.enemy = band(dice,"evil",int(worth*1.05),10)
+	day_plan = out
+	return out
+
+func band(dice,side,worth,most,home=""):
+	var g = r.g
+	var homes = {}
+	for id in g.SHOWCASE:
+		var u = g.roster[id]
+		if (u.faction==home if home else u.side==side) and u.points>0 and u.mm<100 and u.points<=worth*.55:
+			homes.get_or_add(u.faction,[]).append(id)
+	var names = homes.keys().filter(func(f):return homes[f].filter(func(id):return not g.roster[id].hero).size()>=3 and homes[f].any(func(id):return g.roster[id].hero))
+	names.sort()
+	if home:
+		names = [home]
+	var pool = homes[names[dice.randi()%names.size()]]
+	var chiefs = pool.filter(func(id):return g.roster[id].hero and g.roster[id].points>=mini(60,int(worth*.12)))
+	if not chiefs:
+		chiefs = pool.filter(func(id):return g.roster[id].hero)
+	var troops = pool.filter(func(id):return not g.roster[id].hero)
+	var out = [chiefs[dice.randi()%chiefs.size()]]
+	var left = worth-g.roster[out[0]].points
+	while out.size()<most:
+		# Spend evenly: aim for what each empty place can still afford.
+		var share = left/float(most-out.size())
+		var hero = chiefs.filter(func(id):return id not in out and g.roster[id].points<=left*.6)
+		if hero and share>32 and out.size()<4:
+			out.append(hero[dice.randi()%hero.size()])
+		else:
+			var fit = troops.filter(func(id):return g.roster[id].points<=maxf(left,8))
+			if not fit:
+				break
+			fit.sort_custom(func(a,b):return absf(g.roster[a].points-share)<absf(g.roster[b].points-share))
+			out.append(fit[dice.randi()%mini(4,fit.size())])
+		left -= g.roster[out[-1]].points
+	# Trade places until the band is worth what it should be.
+	for step in 6:
+		var best = absf(left)
+		var trade = []
+		for i in range(1,out.size()):
+			for id in pool:
+				var rest = left+g.roster[out[i]].points-g.roster[id].points
+				if rest>=-5 and absf(rest)<best-4 and not (g.roster[id].hero and id in out):
+					best = absf(rest)
+					trade = [i,id,rest]
+		if not trade:
+			break
+		out[trade[0]] = trade[1]
+		left = trade[2]
+	return out
+
+func record_day(won):
+	if won:
+		var old = int(s.legacy.day.get(today(),0))
+		s.legacy.day[today()] = r.g.cycle if old==0 else mini(old,r.g.cycle)
+		# Keep a season of dates; the count survives in the tally.
+		while s.legacy.day.size()>120:
+			s.legacy.day.erase(s.legacy.day.keys()[0])
+
+# ---- screens
+const RULES_PAGE = [
+	[["결투","공격 수만큼 주사위  ·  최고값 비교"],["동률","결투 수치가 높은 쪽 승"],["힘 · 방어","아래 부상 굴림표"],["공격","결투 주사위 · 타격 횟수"],["사격","명중 굴림  →  부상 굴림"],
+	["위력","결투 최고값 +1"],["의지","마법 · 영웅 행동 비용"],["운명","피해 1당 4+ 로 막음"],["용기","5 미만  ·  공포 유발 적에게 결투 -1"]],
+	[["방어 태세","방어 주사위 2배  ·  반격 없음"],["포위","퇴로 없는 적 타격 2배"],["창 지원","인접 창병  ·  결투 주사위 +1"],["돌진","기마 이동 후 공격  ·  주사위 · 타격 +1"],["수풀","이동 2  ·  피사격 명중 -1"],
+	["붕괴","절반 전사  ·  적 도주 · 아군 동요"],["부상","전사 시 발생  ·  결투 -1  ·  야영 회복"],["군기","전투 패배 시 -1  ·  0이면 막 처음"],["숙련","경험으로 결투 · 방어 · 상처 상승"]]
+]
+
+func rules(m):
+	var h = m.h
+	m.text("규칙",38,143,30,m.GOLD)
+	for side in 2:
+		var x = 32+side*616
+		h.plate(Rect2(x,164,600,392),m.LINE,m.INK)
+		for i in 9:
+			var row = RULES_PAGE[side][i]
+			m.text(row[0],x+22,203+i*41,20,m.GOLD)
+			m.text(row[1],x+142,203+i*41,h.fit(row[1],440,18),m.TEXT)
+			if i:
+				h.draw_rect(Rect2(x+20,176+i*41,560,1),Color(m.LINE,.35))
+	h.plate(Rect2(32,570,1216,118),m.LINE,m.INK)
+	m.text("부상 굴림",54,612,21,m.GOLD)
+	m.text("힘 - 방어",54,658,18,m.GRAY)
+	for i in 5:
+		var x = 190+i*208
+		h.draw_rect(Rect2(x,582,2,94),Color(m.LINE,.5))
+		m.text(["+2 이상","0 ~ +1","-1 ~ -2","-3 이하",""][i],x+14,610,18,m.GRAY)
+		if i<4:
+			for k in 6:
+				var on = k+1>=[3,4,5,6][i]
+				h.die(Rect2(x+14+k*30,628,26,26),k+1,on,m.TEAL if on else Color("33383a"))
+	m.text("성공 눈",1040,612,18,m.TEAL)
+
+func honours(m):
+	var h = m.h
+	m.text("업적",38,143,30,m.GOLD)
+	m.text("%d / %d"%[s.legacy.won.size(),HONOURS.size()],130,142,22,m.TEAL)
+	m.text("새 원정 금화 +%d"%(PURSE*s.legacy.won.size()),700,142,20,m.GOLD,548,HORIZONTAL_ALIGNMENT_RIGHT)
+	for i in HONOURS.size():
+		var id = HONOURS.keys()[i]
+		var e = HONOURS[id]
+		var on = has(id)
+		var box = Rect2(32+(i%3)*408,162+int(i/3)*88,400,80)
+		var n = mini(int(s.legacy.count.get(e[2],0)),e[3])
+		h.plate(box,m.GOLD if on else m.LINE,Color("2d2412f0") if on else m.INK)
+		h.gem(box.position+Vector2(36,40),18,m.GOLD if on else Color("3a3d3c"),on)
+		m.text(e[0],box.position.x+68,box.position.y+32,21,m.GOLD if on else m.TEXT)
+		m.text(e[1],box.position.x+68,box.position.y+57,17,m.TEXT if on else m.GRAY)
+		if not on:
+			m.text("%d / %d"%[n,e[3]],box.position.x+240,box.position.y+32,17,m.GRAY,144,HORIZONTAL_ALIGNMENT_RIGHT)
+			h.draw_rect(Rect2(box.position+Vector2(68,66),Vector2(316,4)),Color("0a0d0f"))
+			h.draw_rect(Rect2(box.position+Vector2(68,66),Vector2(316.0*n/e[3],4)),m.TEAL)
+
+func finale(m):
+	var h = m.h
+	var g = r.g
+	var view = Rect2(h.L,h.T,h.R-h.L,h.B-h.T)
+	h.draw_texture_rect(h.herald.SKY,view,false,Color(.72,.72,.80))
+	for i in 12:
+		h.draw_rect(Rect2(h.L,h.B-330+i*14,view.size.x,330-i*14),Color(.02,.02,.05,.10))
+	h.herald.motes(h,view,g.clock,false,70)
+	h.outlined("원정 완수",240,118,58,m.GOLD,800)
+	h.herald.divider(h,Vector2(640,146),250)
+	h.outlined("%s%s"%[label(),r.TITLES[r.LEVELS.find(s.difficulty)]],240,184,22,m.TEXT,800)
+	var line = s.army.duplicate()
+	line.sort_custom(func(a,b):return int(a.kills)>int(b.kills))
+	var n = mini(line.size(),8)
+	for i in n:
+		var x = 640+(i-(n-1)*.5)*146
+		var c = Vector2(x,372+4*sin(g.clock*1.3+i))
+		h.draw_set_transform(Vector2(x,436),0,Vector2(1,.2))
+		h.draw_circle(Vector2.ZERO,50,Color(0,0,0,.5))
+		h.draw_set_transform(Vector2.ZERO)
+		m.portrait(line[i].id,c,132,138)
+		h.outlined(g.roster[line[i].id].name,x-70,474,h.fit(g.roster[line[i].id].name,138,18),m.GOLD if i==0 else m.TEXT,140)
+		h.outlined("%d 처치"%int(line[i].kills),x-70,499,18,m.TEAL,140)
+	h.plate(Rect2(190,522,900,66),m.LINE,m.INK)
+	var t = s.tally
+	for i in 4:
+		m.text(["전투","승리","처치","전사"][i],220+i*220,563,19,m.GRAY)
+		m.text(int([t.fights,t.won,t.kills,t.lost][i]),280+i*220,565,27,m.GOLD)
+	m.button(Rect2(330,612,360,78),"%d회차 원정"%(int(s.tour)+2),"again",null,true)
+	m.button(Rect2(714,612,236,78),"메인 메뉴","title")

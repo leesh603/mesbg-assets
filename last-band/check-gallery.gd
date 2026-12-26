@@ -26,7 +26,7 @@ func verify():
 		for stage in [0,1,2]:
 			if stage==1:
 				game.clock=game.showcase_start+3.78
-				if game.signals.defeat.has(i):
+				if game.signals.has_fall(i):
 					fallen+=1
 			elif stage==2:
 				game.stage_input(game.SPECIAL.get_center())

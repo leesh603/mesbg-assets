@@ -32,6 +32,7 @@ const FACTIONS = [
 const TRIALS = preload("res://trials.gd")
 const COURT = preload("res://court.png")
 var trial = -1
+var custom = {} # chosen faction battle
 var faction = -1
 var opponent = 2
 const LEADERS = ["glorfindel_foot","glorfindel_mounted","imrahil","theoden_foot","aragorn","boromir","legolas","gimli","gandalf"]
@@ -60,6 +61,7 @@ var screen = "camp"
 var alert = ""
 var journey = preload("res://journey.gd").new()
 var company = preload("res://company.gd").new()
+var chronicle = preload("res://chronicle.gd").new()
 var goal_met = false
 var notes = []
 var strength = [0,0]
@@ -101,19 +103,23 @@ func setup(game):
 	refresh()
 
 func fresh():
+	var before = state
 	state = {version=1,army=[],relics=[],gold=data.gold,cleared=0,bought=0,difficulty="normal",sound=true,speed=1}
 	for id in [LEADERS[0],"warrior_minas_tirith","gondor_archer","warrior_minas_tirith","gondor_archer"]:
 		enlist(id)
+	chronicle.setup(self)
+	chronicle.carry(before)
 
 func refresh():
 	company.setup(self)
 	journey.setup(self)
+	chronicle.setup(self)
 	job = journey.job()
 	map = COURT if job.map=="amon_sul" else load("res://expedition/%s.jpg"%job.map)
 
 func open_map():
 	refresh()
-	screen = "title" if state.cleared>=70 else ("reward" if state.loot else ("stop" if state.stop else "map"))
+	screen = "finale" if state.cleared>=70 else ("reward" if state.loot else ("stop" if state.stop else "map"))
 
 func pay():
 	return int(job.reward)+10*int("numenor_map" in state.relics)+10*int("palantir" in state.relics)
@@ -121,7 +127,10 @@ func pay():
 # Buttons under the result: left goes on, right returns to camp.
 func after_battle(onward):
 	var win = g.outcome=="승리"
-	if state.cleared>=70 and win or not onward:
+	if state.cleared>=70 and win:
+		active = false
+		open_map()
+	elif not onward:
 		camp()
 	elif win or retreat:
 		active = false
@@ -149,10 +158,10 @@ func skirmish(player,enemy,challenge=-1):
 	active = false
 	screen = "deploy"
 	cart = g.ZERO
-	var test = TRIALS.LIST[trial] if trial>=0 else {}
+	var test = TRIALS.entry(self,trial) if trial>=0 else {}
 	var arena = test.map if test else FACTIONS[player].map
 	var sky = test.weather if test else ["clear","clear","rain","fog","snow"].pick_random()
-	map = TRIALS.ground(trial) if test else (COURT if arena=="amon_sul" else load("res://expedition/%s.jpg"%arena))
+	map = TRIALS.ground(trial) if test and trial<TRIALS.LIST.size() else (COURT if arena=="amon_sul" else load("res://expedition/%s.jpg"%arena))
 	var army = test.army if test else FACTIONS[player].army
 	var rivals = test.enemy if test else FACTIONS[enemy].army
 	g.team = [army[0],rivals[0]] if test else [FACTIONS[player].support, FACTIONS[enemy].support]
@@ -160,7 +169,7 @@ func skirmish(player,enemy,challenge=-1):
 	# Leave the air above the rider clear of the second health bar.
 	if rivals[0]==g.GIANT.TYRANT:
 		front[1] = Vector2i(12,1)
-	g.land.build(890+trial if test else randi(),arena,ALLY+front,sky)
+	g.land.build(hash(test.get("date",str(trial))) if trial>=TRIALS.LIST.size() else (890+trial if test else randi()),arena,ALLY+front,sky)
 	g.units.clear()
 	for i in maxi(army.size(),rivals.size()):
 		for side in 2:
@@ -172,17 +181,24 @@ func skirmish(player,enemy,challenge=-1):
 			u.facing = -1 if u.evil else 1
 			u.leader = i==0 and u.evil
 	g.prepare()
+	g.expect(g.units.map(func(u):return u.id))
 
 func record_trial():
 	ended = g.clock
 	var won = g.outcome=="승리"
 	g.sound(preload("res://victory.wav") if won else preload("res://defeat.wav"),-4)
-	if not won:
-		return
-	if not state.has("records"):
-		state.records={}
-	var key = TRIALS.LIST[trial].name
-	state.records[key] = mini(g.cycle,int(state.records.get(key,g.cycle)))
+	notes = []
+	if won and trial>TRIALS.LIST.size():
+		pass
+	elif won and trial==TRIALS.LIST.size():
+		chronicle.record_day(true)
+	elif won:
+		if not state.has("records"):
+			state.records={}
+		var key = TRIALS.LIST[trial].name
+		state.records[key] = mini(g.cycle,int(state.records.get(key,g.cycle)))
+	for name in chronicle.battle(won):
+		notes.append(["업적   "+name,true])
 	save()
 
 func camp():
@@ -195,6 +211,7 @@ func camp():
 	active = false
 	refresh()
 	save()
+	g.sheets.ask(g.companies.names(state.army.map(func(m):return m.id)+job.ids,g,false))
 
 func limit_points():
 	return int(data.limit+state.bought*data.step)
@@ -457,8 +474,22 @@ func start():
 			if i==0 and job.boss:
 				boss = enemy
 				# Eighteen wounds outlast any squad of twelve on this small board.
-				boss.w = mini(int(boss.w),12)
+				# Lesser lords hold out longer, and no single blow ends the fight.
+				boss.w = clampi(int(boss.w),5+journey.chapter()/3,11 if state.cleared>=69 else 9)+4*mini(2,int(state.tour))
+				boss.stout = 3
+				if boss.d>=8:
+					boss.d -= 1
+				boss.a = mini(5,int(boss.a))+2*mini(2,int(state.tour))
+				boss.d += mini(2,int(state.tour))
 				boss.hp = boss.w
+	# Lords on foot command from behind their line.
+	if boss and boss.mm<60:
+		for c in [Vector2i(14,4),Vector2i(13,7),Vector2i(12,4)]:
+			var guard = g.occupant(c)
+			if guard and not guard.leader:
+				guard.cell = boss.cell
+				boss.cell = c
+				break
 	if "cart" in state.relics and int(state.cleared)%3==2:
 		for c in ALLY:
 			if not g.occupant(c) and c not in g.land.blocks:
@@ -468,6 +499,7 @@ func start():
 				eagle.member = {tactic="free"}
 				break
 	g.prepare()
+	g.expect(g.units.map(func(u):return u.id)+job.ids)
 	save()
 
 # The next enemy in line, or a returning rival.
@@ -479,14 +511,27 @@ func muster(c):
 	u.facing = -1
 	# Veterans fill the ranks as the road goes on.
 	var tier = int(state.cleared)/15
+	var tour = mini(3,int(state.tour))
 	if not u.hero and u.mm<60:
-		u.f += int(tier>=1)+int(tier>=3)
+		u.f += int(tier>=1)+int(tier>=3)+2*tour
 		u.courage += int(tier>=2)
-		u.d += int(tier>=2)
-		u.s += int(tier>=4)
+		u.d += int(tier>=2)+tour
+		u.s += int(tier>=4)+tour
+		u.w += tour
+		u.a += tour
+		u.hp = int(u.w)
 	elif u.hero:
 		u.m += int(tier>=2)
+		u.f += tour
+		u.d += tour
+		u.a += tour
+		u.w += 2*tour
+		u.hp = int(u.w)
 		g.valor.caps(u)
+	elif tour:
+		u.f += tour
+		u.w += 2*tour
+		u.hp = int(u.w)
 	if e:
 		company.toughen(u,e)
 	if "palantir" in state.relics:
@@ -569,8 +614,13 @@ func finish(win):
 				company.fled.append(u.rival)
 		state.rivals.append_array(company.fled)
 		journey.won()
+		if job.boss:
+			chronicle.act_cleared()
 	else:
+		state.slips = int(state.get("slips",0))+1
 		retreat = journey.lost()
+	for name in chronicle.battle(win):
+		notes.push_front(["업적   "+name,true])
 	save()
 
 func heal_cost():

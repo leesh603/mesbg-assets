@@ -136,6 +136,11 @@ func job():
 	if not here.has("goal"):
 		here.goal = r.company.goals(out).pick_random()
 	out.goal = here.goal
+	if s.get("tour",0):
+		var more = out.ids.duplicate()
+		more.shuffle()
+		out.ids = out.ids+more.slice(0,roundi(out.ids.size()*.3*mini(2,int(s.tour))))
+		out.reward = roundi(out.reward*1.25)
 	return out
 
 func advance():

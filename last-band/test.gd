@@ -129,6 +129,7 @@ func verify():
 	verify_journey(game)
 	verify_company(game)
 	verify_control(game)
+	verify_chronicle(game)
 	verify_factions(game)
 	game.queue_free()
 	await create_timer(.5).timeout
@@ -450,6 +451,94 @@ func verify_control(g):
 	hud.key(KEY_SPACE)
 	assert(g.index==1)
 	print("PASS drag orders, take back, ",used," items, detail window, camera, keys")
+
+# Honours, the battle of the day, the end of the road, the second round, threat counts and sheets.
+func verify_chronicle(g):
+	var r = g.run
+	var L = r.chronicle
+	r.file = "user://qa-chronicle.json"
+	r.fresh()
+	r.state.sound = false
+	r.refresh()
+	assert(L.HONOURS.size()==18 and r.state.legacy.won.is_empty())
+	var seen = {}
+	for i in 420:
+		var plan = L.daily("2027-%d"%i)
+		assert(plan.army.size() in range(3,9) and plan.enemy.size() in range(3,11))
+		assert(plan.army.all(func(id):return g.roster[id].side=="good") and plan.enemy.all(func(id):return g.roster[id].side=="evil"))
+		seen[plan.army[0]] = true
+	assert(seen.size()>25)
+	var a = L.daily("x")
+	L.day_plan = {}
+	assert(JSON.stringify(a)==JSON.stringify(L.daily("x")))
+	var wins = 0
+	for i in 16:
+		L.day_plan = L.daily("t%d"%i)
+		L.day_plan.date = L.today()
+		r.skirmish(0,2,r.TRIALS.LIST.size())
+		assert(g.units.size()==L.day_plan.army.size()+L.day_plan.enemy.size())
+		r.fight()
+		g.auto = true
+		for step in 4000:
+			g._process(1.0)
+			if g.outcome:
+				break
+		assert(g.outcome)
+		wins += int(g.outcome=="승리")
+	assert(wins>=3 and wins<=14 and r.state.legacy.day.size()==1 and L.has("first"))
+	# every faction can meet every other at each size
+	var houses = L.houses()
+	print("houses ",houses.size())
+	assert(houses.size()>=16)
+	for i in houses.size():
+		for size in [300,500,800]:
+			var plan = L.match_up(houses[i],houses[(i*7+3)%houses.size()],size,[i,size])
+			assert(plan.army.size() in range(2,11) and plan.enemy.size() in range(2,11))
+			assert(plan.army.all(func(id):return g.roster[id].faction==houses[i]))
+			assert(plan.army.reduce(func(t,id):return t+int(g.roster[id].points),0)<=size*1.06)
+	r.custom = L.match_up("gondor","rohan",500,[3,4])
+	r.skirmish(0,2,r.TRIALS.LIST.size()+1)
+	assert(g.units.filter(func(u):return u.evil).all(func(u):return u.faction=="rohan"))
+	r.fight()
+	# the last battle opens the closing screen, and a second round starts from it
+	r.camp()
+	r.state.cleared = 69
+	r.refresh()
+	r.journey.generate()
+	r.camp()
+	r.start()
+	r.fight()
+	r.finish(true)
+	assert(r.state.cleared==70 and L.has("done") and int(r.state.legacy.count.act)==14)
+	r.after_battle(true)
+	assert(r.screen=="finale")
+	var troops = r.state.army.size()
+	L.again()
+	assert(r.state.tour==1 and r.state.cleared==0 and r.state.army.size()==troops and r.screen=="camp")
+	r.start()
+	assert(r.pending.size()+g.units.filter(func(u):return u.evil).size()>=r.data.stages.normal[0].ids.size())
+	var purse = r.data.gold+L.PURSE*r.state.legacy.won.size()
+	r.camp()
+	r.fresh()
+	assert(L.has("done") and r.state.gold==purse and not r.state.tour and not r.state.sound)
+	# threat: the tile beside an enemy is dangerous, counted once per enemy
+	g.reset()
+	g.watch_threat()
+	while g.threat_line:
+		g.count_threat()
+	var foe = g.units.filter(func(u):return u.evil)[0]
+	assert(g.RULES.neighbours(foe.cell).any(func(c):return g.threat.get(c,0)>=1))
+	assert(g.threat.values().max()<=g.units.filter(func(u):return u.evil).size())
+	g.ap = 5
+	assert(g.hud.press(g.hud.top_button(-1).get_center()) and g.show_threat)
+	# sheets: a missing one is asked for and never crashes the drawing
+	assert(g.companies.names(["aragorn","aragorn"],g,false).size()==1 and g.gathered()==1.0)
+	assert(g.sheets.ready_for("page0") and not g.sheets.ready_for("page999"))
+	for id in g.SHOWCASE.slice(g.ORIGINAL.size()):
+		var f = g.hud.FACES[id]
+		assert(f[2]>=24 and f[0]>-30 and f[0]+f[2]<190 and f[1]<100)
+	g.show_threat = false
+	print("PASS honours, 420 daily battles (",wins,"/16 won), ending, second round, threat, faces")
 
 func verify_company(g):
 	var r = g.run

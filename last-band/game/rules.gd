@@ -120,6 +120,8 @@ static func attack(a,b,boost,extra,ally_f):
 		if randi_range(1,6)>=4:
 			prevented+=1
 	damage-=prevented
+	if victim.get("stout",0):
+		damage = mini(damage,victim.stout)
 	var head = "사격 %d / %d+"%[left,need] if ranged else "결투 %d 대 %d"%[left,right]
 	var verb = "빗나감" if ranged and not wins else ("반격" if not wins and not b.guard else "공격")
 	if b.guard and not wins and not ranged:

@@ -239,3 +239,17 @@ Member and gallery now offer five forms. Camp retains progression and checks poi
 
 ### Battle readiness
 Reused each unit's own guard or wind-up on the field and during recovery. Kept live wing and water loops. Rider scale 2.68 gives 51px saddle-to-crown, preserving rules footprint. Trial rear cavalry moved to avoid a bar over the rider. Godot verified 284 brace, 224 ready, 2 animated and all 13 actors at deployment. Web art check passed, Chromium battle and paired gallery checked. Next review sustained melee overlap and ranged silhouettes on mobile.
+
+## last-band loading, drawing cost, late game and faction battles · 2026-12-27
+
+Work branch `last-warband-sprites`, after 1a1df35b. No sprite pixels changed.
+
+* Web pack 54.4 MB to 10 MB: character sheets moved out of the pack to `field/*.webp` (24 MiB, fetched on demand), unused `expedition/units.webp` dropped, large backgrounds stored as lossy WebP 0.9 through their `.import` files. `build.sh` calls `pages.cjs`. **Publish `warband/field/` with every release, otherwise no character outside the original 19 appears.**
+* A battle frame went from about 1050 to 150 draw calls (`floor.gd`).
+* `faces.json` replaces the height-based portrait crop, which missed the head on many of the individual sprites.
+* `chronicle.gd`: honours, closing screen, second and later rounds, battle of the day, faction battles. Before this the game had no screen after stage 70.
+* `battle.decide()` weighs expected wounds, kills and counterblows (`appraise`). Threat view: `watch_threat()` counts enemies per tile, three per frame.
+* Bosses: 5-9 wounds (11 for the last), at most 3 wounds per blow (`stout`), lords on foot start behind their line. Earlier several fell in round 1.
+* Side goals are offered only when the enemy count and the band allow them.
+
+Checked: test.gd, check-gallery.gd, check-trials.gd, check-motion.gd, run-test.gd on three seeds (133, 147 and 186 battles for 70 stages with automatic play), web export by touch in Chromium at 915x412 and 390x844 with the network throttled to 3 MB/s. No real phone. Not deployed: main 8a47ec96 still serves the previous build.

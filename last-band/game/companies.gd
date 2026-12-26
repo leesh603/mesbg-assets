@@ -34,6 +34,7 @@ const SETS = {
 var rows = JSON.parse_string(FileAccess.get_file_as_string("res://field/catalog.json"))
 var first: int
 var cache = {}
+var sheets
 var groups = {}
 var factions = []
 
@@ -61,7 +62,9 @@ func page(i):
 	if tex:
 		cache.erase(key)
 	else:
-		tex = load("res://field/page%d.png"%key)
+		tex = sheets.open("page%d"%key)
+		if not tex:
+			return sheets.blank
 	if cache.size()>=MAX_RESIDENT:
 		cache.erase(cache.keys()[0])
 	cache[key] = tex
@@ -75,3 +78,18 @@ const WIDTHS = [66,62,48,62,40,48,62,76,90,40,48,88,94,80,52,90,62,74,56]
 
 func width(i):
 	return rows[i-first].width if i>=first else WIDTHS[i]
+
+# Sheets these fighters stand on: every pose first, orders and falls after.
+func names(ids,g,extra=true):
+	var out = []
+	for id in ids:
+		var i = g.SHOWCASE.find(id)
+		if i>=first and "page%d"%int((i-first)/float(PAGE_ROWS)) not in out:
+			out.append("page%d"%int((i-first)/float(PAGE_ROWS)))
+	if extra:
+		for id in ids:
+			for kind in ["fallen","actions"]:
+				var name = kind+str(floori(g.SHOWCASE.find(id)/100.0))
+				if name not in out:
+					out.append(name)
+	return out

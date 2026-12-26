@@ -4,37 +4,40 @@ extends RefCounted
 # logic as the expedition. Only the best round count goes to the save.
 const COURTS = ["lakeside","meadow","embers","webs","summit","furnace"]
 
+static func entry(run,i):
+	return LIST[i] if i<LIST.size() else (run.chronicle.daily() if i==LIST.size() else run.custom)
+
 static func ground(i):
 	return load("res://trials/%s.png"%COURTS[i])
 
 const LIST = [
 	{
-		name="물속의 감시자",map="amon_sul",weather="rain",goal="호수의 촉수를 베어라",
+		name="물속의 감시자",map="amon_sul",weather="rain",goal="촉수 1  ·  고블린 무리",
 		army=["aragorn","gimli","legolas","frodo","boromir","samwise"],
 		enemy=["watcher_in_the_water","goblin_bow","goblin_spear","goblin_prowler","moria_goblin","cave_troll","goblin_shaman"]
 	},
 	{
-		name="나즈굴의 날개",map="pelennor",weather="gale",goal="기마대로 하늘의 적을 맞아라",
+		name="나즈굴의 날개",map="pelennor",weather="gale",goal="펠비스트  ·  모르굴 기사",
 		army=["eowyn_mounted","theoden","eomer","rohan_spear","rohan_archer","merry"],
 		enemy=["witchking_fellbeast","morgul_knight","morannon_orc","orc_tracker","haradrim_raider","black_guard","orc_spearman"]
 	},
 	{
-		name="불과 그림자",map="erebor_hall",weather="clear",goal="지하 전당의 불길을 꺼라",
+		name="불과 그림자",map="erebor_hall",weather="clear",goal="발로그  ·  지하 전당",
 		army=["gandalf_white","glorfindel_foot","dwalin","gimli","thorin","dwarf_ranger","dwarf_guardian","dain","ironhills_crossbow"],
 		enemy=["balrog","goblin_spear","goblin_bow"]
 	},
 	{
-		name="그물에 갇힌 숲",map="mirkwood",weather="fog",goal="거미들의 포위를 뚫어라",
+		name="그물에 갇힌 숲",map="mirkwood",weather="fog",goal="쉴로브  ·  거미 떼",
 		army=["glorfindel_foot","arwen","mirkwood_ranger","tauriel","elf_glaive","legolas"],
 		enemy=["shelob","mirkwood_spider","bat_swarm","spider_queen","mirkwood_spider","goblin_bow"]
 	},
 	{
-		name="하늘의 군주",map="gondolin",weather="snow",goal="거대한 날개로 산맥을 지켜라",
+		name="하늘의 군주",map="gondolin",weather="snow",goal="스마우그  ·  공중전",
 		army=["thorondor","gwaihir","meneldor","landroval","great_eagle","great_eagle"],
 		enemy=["smaug","crebain_swarm","cave_drake","bat_swarm"]
 	},
 	{
-		name="거인들의 행진",map="isengard",weather="rain",goal="숲의 힘으로 성벽을 무너뜨려라",
+		name="거인들의 행진",map="isengard",weather="rain",goal="거인  ·  우루크 군단",
 		army=["ent","quickbeam","leaflock","beechbone","huorn"],
 		enemy=["stone_giant","isengard_troll","uruk_pike","uruk_crossbow","uruk_berserker","saruman","olog_hai","lurtz"]
 	}
@@ -43,7 +46,10 @@ static func menu(m):
 	var h=m.h
 	var g=m.g
 	m.text("시련의 장",38,131,29,m.GOLD)
-	m.text("적을 전멸시키세요. 원정 부대와 보급품은 그대로 유지됩니다.",238,130,20,m.GRAY)
+	var best = int(m.s.legacy.day.get(m.r.chronicle.today(),0))
+	var date = m.r.chronicle.today().split("-")
+	m.text("적 전멸  ·  편성 고정",210,130,19,m.GRAY)
+	m.button(Rect2(842,95,398,52),"오늘의 전투   %d월 %d일%s"%[int(date[1]),int(date[2]),"   %dR"%best if best else ""],"trial",LIST.size(),true)
 	for i in LIST.size():
 		var test=LIST[i]
 		var x=32+(i%3)*408
@@ -52,7 +58,7 @@ static func menu(m):
 		var record=m.s.get("records",{}).get(test.name,0)
 		h.plate(box,m.GOLD if record else m.LINE,m.INK)
 		var art=g.SHOWCASE.find(test.enemy[0])
-		var bg=ground(i)
+		var bg=m.texture("res://trials/%s.png"%COURTS[i])
 		h.draw_texture_rect_region(bg,Rect2(x+4,y+4,386,149),Rect2(Vector2.ZERO,bg.get_size()),Color(.77,.78,.83))
 		var zoom=minf(1.65,(94.0 if i==1 else 128.0)/g.GIANT.display_height(g,art))
 		g.pose(art,0,Vector2(x+262,y+(105 if i==1 else 136)),-1,Color.WHITE,zoom,0,0,h)

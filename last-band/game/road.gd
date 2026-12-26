@@ -78,7 +78,7 @@ func map():
 	var road = s.road
 	var now = int(road.col)
 	backdrop(r.data.stages[s.difficulty][j.chapter()*5+4].map,.58)
-	header("%d막   %s"%[j.chapter()+1,r.data.stages[s.difficulty][j.chapter()*5+4].title])
+	header("%s%d막   %s"%[r.chronicle.label(),j.chapter()+1,r.data.stages[s.difficulty][j.chapter()*5+4].title])
 	m.button(Rect2(1082,13,168,58),"야영지","camp")
 	if s.grit:
 		m.text("절치부심 %d단계   결투 · 용기 +%d%s"%[s.grit,s.grit,"   방어 +1" if s.grit>1 else ""],40,680,19,TEAL)

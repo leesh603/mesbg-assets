@@ -32,6 +32,18 @@ The 18 maps are backgrounds. Bosses, missions and the 25 relics use simplified t
 
 Twelve one-use items live in `game/supplies.gd` (eight to a bag, 2 action points each). `game/glow.gd` with `spells.png` and `vignette.png` holds spell effects, scorch marks and weather; `python3 last-band/spells.py` redraws both sheets.
 
+## Loading
+
+The web pack holds everything except the 74 character sheets in `game/field`. `node last-band/pages.cjs OUT` writes those as lossless WebP to `OUT/field`, and `game/sheets.gd` fetches a sheet the first time somebody on it is needed. A release must publish `field/` beside `index.pck`. Battles wait on the deployment screen until their sheets are in. Desktop builds read the same sheets from the pack.
+
+`game/floor.gd` draws the ground and all hexes from one texture (`stamps.py`), so the board is a single draw call. Keep new tile highlights on `battle.hex()`.
+
+Portraits are cut by `game/faces.json`. After changing resting sprites run `godot --headless --path last-band/game --script last-band/dump-idle.gd`, then `python3 last-band/faces.py /tmp/idle.png /tmp/idle.json last-band/game/faces.json`.
+
+## Beyond the expedition
+
+`game/chronicle.gd`: 18 honours (each adds 20 gold to a new expedition), the closing screen after stage 70, further rounds with the same band against stronger enemies (`state.tour`), the battle of the day (seeded by date) and faction battles between any of 19 factions at equal worth. `state.legacy` and `state.records` survive a new expedition.
+
 ## Controls
 
 Drag from the acting fighter to a hex or an enemy to give an order; release over the HUD to cancel. Tap twice does the same. Hold a fighter for the detail window, hold the screen during enemy turns to fast-forward, drag empty ground to pan, pinch to zoom. A step can be taken back until an attack, item, act or captured point. Desktop: 1-6 actions, Enter confirm, Space end turn, Z take back, Esc cancel, right click cancel, wheel zoom.

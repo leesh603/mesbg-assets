@@ -97,21 +97,28 @@ var support_used = [false,false]
 var focus = ZERO
 var intent = -1
 var run = preload("res://expedition.gd").new()
-const TOKENS = preload("res://expedition/units.webp")
 var field = preload("res://field_view.gd").new()
 var hud = preload("res://hud.gd").new()
 
 var ambience = preload("res://ambience.gd").new()
 var signals = preload("res://signals.gd").new()
+var sheets = preload("res://sheets.gd").new()
+var ground = preload("res://floor.gd").new()
 
 func _exit_tree():
 	# Break both RefCounted owner links when a session or test closes.
 	run.journey.r = null
 	run.company.r = null
+	run.chronicle.r = null
 	if hud:
 		hud.menu.road.m = null
 
 func _ready():
+	add_child(sheets)
+	companies.sheets = sheets
+	signals.sheets = sheets
+	ground.g = self
+	add_child(ground)
 	ambience.setup(self)
 	companies.register(self)
 	valor.g = self
@@ -152,6 +159,18 @@ func open_link(query:String):
 	special_only = params.get("pose","")=="special"
 	compare = params.get("compare","")=="1"
 	return true
+
+# Sheets the coming battle cannot start without.
+var needed = []
+
+func expect(ids):
+	needed = companies.names(ids,self,false)
+	sheets.ask(needed,true)
+	sheets.ask(companies.names(ids,self))
+
+func gathered():
+	var p = sheets.progress(needed)
+	return 1.0 if p[1]==0 else p[0]/float(p[1])
 
 func can_deploy():
 	return not gallery_home and not run.active and run.faction<0 and cycle==1 and index==0 and phase=="ready" and ap==6 and not auto and not outcome
@@ -334,6 +353,8 @@ func rebuild():
 	spent = way[1]
 	quotes = {}
 	valor.close_ties()
+	if not current.evil and not auto:
+		watch_threat()
 	for u in units:
 		u.cover = u.cell in land.woods or (u.bow and "cloak" in u.relics)
 
@@ -379,13 +400,39 @@ func cost_to(enemy):
 func hidden(enemy):
 	return RULES.distance(current.cell,enemy.cell)<=current.reach and not land.sight(current.cell,enemy.cell)
 
+# Every tile within a distance, kept because the board never changes shape.
+var discs = {}
+
+func disc(c,far):
+	var key = Vector3i(c.x,c.y,far)
+	if not discs.has(key):
+		discs[key] = cells.filter(func(q):return RULES.distance(c,q)<=far)
+	return discs[key]
+
 func strike_zone(u):
 	var zone = {}
 	for c in roam(u,maxi(0,u.budget-3))[0]:
-		for q in cells:
-			if q not in zone and RULES.distance(c,q)<=u.reach:
-				zone[q] = true
+		for q in disc(c,int(u.reach)):
+			zone[q] = true
 	return zone
+
+# How many enemies could strike each tile on their next turn.
+var show_threat = false
+var threat = {}
+var threat_line = []
+
+func watch_threat():
+	threat = {}
+	threat_line = units.filter(func(u):return u.hp>0 and u.evil)
+
+func count_threat():
+	for i in 3:
+		if not threat_line:
+			return
+		var u = threat_line.pop_back()
+		if u.hp>0:
+			for c in strike_zone(u):
+				threat[c] = threat.get(c,0)+1
 
 func circle(u,far):
 	return units.filter(func(v):return v.hp>0 and v.evil==u.evil and RULES.distance(u.cell,v.cell)<=far)
@@ -658,8 +705,24 @@ func check_end():
 	if outcome and run.trial>=0:
 		run.record_trial()
 
+# Worth of striking a target from here: expected wounds and kills against what comes back.
+func appraise(u):
+	var shoot = current.bow and RULES.distance(current.cell,u.cell)>1
+	var win = RULES.chance(current,u,0,0,0,shoot,RULES.charged(current,u))
+	var bite = (7.0-RULES.threshold_for(current,u,shoot,current.charge))/6
+	var swings = float(current.a+int(current.charge))
+	var dealt = win*minf(u.hp,swings*bite)
+	var kill = win*(1-pow(1-bite,swings)) if u.hp<=1 else (win*pow(bite,u.hp) if swings>=u.hp else 0.0)
+	var back = 0.0
+	if not shoot and not u.guard:
+		var sting = (7.0-RULES.threshold_for(u,current,false,false))/6
+		back = (1-win)*minf(current.hp,u.a*sting)
+	var rank = 1.6 if u.hero or u.leader else 1.0
+	return {value=(dealt*5+kill*9)*rank-back*(5 if current.hero else 3),win=win,bite=bite}
+
 func decide():
 	var best = INF
+	var foes = units.filter(func(v):return v.hp>0 and v.evil!=current.evil)
 	var best_path = []
 	var keen = valor.can_act(current) and (not current.evil or cycle>1)
 	var order = run.order(current) if run.active and not current.evil else "free"
@@ -674,11 +737,24 @@ func decide():
 			"weak": prize += u.hp*4+u.d
 			"strong": prize -= 12*int(u.hero)+8*int(u.mm>=50)+u.f
 			"hold": prize += 60*int(RULES.distance(current.cell,u.cell)>current.reach+3)
+		var near = RULES.distance(current.cell,u.cell)<=current.reach+ap-3
+		var worth = appraise(u) if near else null
 		for c in paths:
 			var d = RULES.distance(c,u.cell)
-			var score = maxi(0,d-current.reach)*20+spent[c]+prize
+			var score = maxi(0,d-current.reach)*20+spent[c]*.7+prize
 			if spent[c]+3>ap:
 				score += 10
+			elif worth and d<=current.reach:
+				score -= worth.value
+				if d==1:
+					# A stand that closes the ring doubles every blow.
+					if not u.caught and exits(u.cell,c,current).is_empty():
+						score -= 9*worth.win*worth.bite*current.a
+				elif d>1:
+					for v in foes:
+						if RULES.distance(c,v.cell)<=2:
+							score += 5
+				score -= 2*int(c in land.woods)
 			if run.active and c in run.warning and not current.evil:
 				score += 70 if current.hp<2 else 14
 			if score<best and d>1 and d<=current.reach and not land.sight(c,u.cell):
@@ -787,6 +863,9 @@ func _process(delta):
 	tick_bars(delta)
 	update_view()
 	queue_redraw()
+	if threat_line and phase=="ready":
+		count_threat()
+	ground.queue_redraw()
 	flash.queue_redraw()
 	hud.queue_redraw()
 	music(pick_tune())
@@ -960,28 +1039,24 @@ func choose(i):
 			choices.append(id)
 
 func hex(c,tint,alpha,border,width=1.0):
-	var poly = PackedVector2Array()
-	for j in 6:
-		poly.append(pos(c)+Vector2(PITCH.x/sqrt(3.0),PITCH.y*2/3)*Vector2.from_angle(PI/6+j*PI/3))
-	if alpha:
-		draw_colored_polygon(poly,Color(tint,alpha))
-	poly.append(poly[0])
-	draw_polyline(poly,Color(tint,border),width,true)
+	ground.hex(pos(c),tint,alpha,border,width)
 
-func paint_board():
-	var ground = run.map if run.active or run.faction>=0 else MAPS[arena]
-	var wide = maxf(hud.R-hud.L,(hud.B-hud.T)*ground.get_width()/ground.get_height())
+func paint_ground(on):
+	var picture = run.map if run.active or run.faction>=0 else MAPS[arena]
+	var wide = maxf(hud.R-hud.L,(hud.B-hud.T)*picture.get_width()/picture.get_height())
 	wide /= minf(field.magnification,1.0)
-	var tall = wide*ground.get_height()/ground.get_width()
-	var shade = Color(.54,.55,.60) if (run.active or run.faction>=0) and ground!=run.COURT else Color(.91,.93,.99)
+	var tall = wide*picture.get_height()/picture.get_width()
+	var shade = Color(.54,.55,.60) if (run.active or run.faction>=0) and picture!=run.COURT else Color(.91,.93,.99)
 	if run.trial>=0:
 		shade = Color(.79,.81,.88)
-	draw_texture_rect(ground,Rect2(640-wide/2,360-tall/2,wide,tall),false,shade)
-	glow.shade(Rect2(640-wide/2,360-tall/2,wide,tall).intersection(field.camera.affine_inverse()*Rect2(hud.L,hud.T,hud.R-hud.L,hud.B-hud.T)))
-	glow.ground()
+	var box = Rect2(640-wide/2,360-tall/2,wide,tall)
+	on.draw_texture_rect(picture,box,false,shade)
+	on.draw_texture_rect(glow.DARK,box.intersection(field.camera.affine_inverse()*Rect2(hud.L,hud.T,hud.R-hud.L,hud.B-hud.T)),false)
+
+func paint_tiles():
 	for c in cells:
 		if c not in land.blocks:
-			hex(c,PALE,0,.05)
+			hex(c,PALE,0,.075)
 	if run.active:
 		if run.job.mission in ["defense","hold","rescue","escort"]:
 			for c in RULES.neighbours(run.marked[0]):
@@ -989,9 +1064,6 @@ func paint_board():
 					hex(c,GOLD,.12,.56,1.5)
 		for c in run.marked:
 			hex(c,GOLD,.22,.84,2)
-			if run.job.mission in run.PROPS and not occupant(c):
-				var point = pos(c)
-				draw_texture_rect(run.PROPS[run.job.mission],Rect2(point.x-34,point.y-57,68,68),false)
 		for c in run.warning:
 			if c in cells:
 				hex(c,RED,.42,.96,3)
@@ -1007,6 +1079,10 @@ func paint_board():
 		for c in danger:
 			if c not in land.blocks:
 				hex(c,RED,.085,.16)
+		if show_threat:
+			for c in threat:
+				if c not in land.blocks:
+					hex(c,RED,.14+.05*mini(threat[c],5),.16)
 		for c in route:
 			hex(c,GOLD,0.13,0.5,2)
 		if using:
@@ -1020,6 +1096,14 @@ func paint_board():
 		hex(current.cell,GOLD,.1+.045*sin(clock*4),.88,2)
 	if run.screen=="deploy" and dragging and focus in cells:
 		hex(focus,GOLD if focus.x<=5 and focus not in land.blocks else RED,.35,1,3)
+
+func paint_board():
+	glow.ground()
+	if run.active:
+		for c in run.marked:
+			if run.job.mission in run.PROPS and not occupant(c):
+				var point = pos(c)
+				draw_texture_rect(run.PROPS[run.job.mission],Rect2(point.x-34,point.y-57,68,68),false)
 	glow.draw(false)
 	var ranks = []
 	for y in BOARD.y:
@@ -1210,7 +1294,7 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self):
 	on.draw_set_transform(center.round(),turn,Vector2(face,1)*zoom)
 	var still = showcase_index>=0 and pose_idx>=0
 	if frame==9:
-		if signals.defeat.has(art):
+		if signals.has_fall(art):
 			signals.draw(on,art,tint,true)
 			on.draw_set_transform(Vector2.ZERO)
 			return
@@ -1241,13 +1325,7 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self):
 	on.draw_set_transform(Vector2.ZERO)
 
 func body(on,u,frame,at,face,tint,turn=0.0,breath=0):
-	if not u.token:
-		pose(u.art,frame,at,face,tint,GIANT.scale_for(self,u.art),turn,breath,on)
-		return
-	var h = height(u)
-	on.draw_set_transform(at.round(),turn,Vector2.ONE)
-	on.draw_texture_rect_region(TOKENS,Rect2(-h/2.0,-h,h,h),token_rect(u),tint)
-	on.draw_set_transform(Vector2.ZERO)
+	pose(u.art,frame,at,face,tint,GIANT.scale_for(self,u.art),turn,breath,on)
 
 # Hold the anticipation on a heavy weapon. Contact still lands on the
 # same simulation tick for every weapon, independent of playback speed.
@@ -1265,11 +1343,8 @@ func attack_frame(art,t,ranged):
 func lunge(t):
 	return .19*smoothstep(.24,.38,t)-.19*smoothstep(.50,.75,t)-.13*sin(PI*clampf(t/.26,0,1))
 
-func token_rect(u):
-	return Rect2(int(u.slot)%24*128,floori(u.slot/24.0)*128,128,128)
-
 func height(u):
-	return clampi(74+int((u.mm-25)*.8),68,112) if u.token else roundi((92 if u.id==GIANT.TYRANT else HEIGHTS[u.art])*GIANT.scale_for(self,u.art))
+	return roundi((92 if u.id==GIANT.TYRANT else HEIGHTS[u.art])*GIANT.scale_for(self,u.art))
 
 # Use the unit's own brace or wind-up without granting Guard.
 # Zero drives the live wing and water cycles, not a static portrait.
@@ -1319,8 +1394,6 @@ func actor(u):
 				var x = -face*(44+(j*29)%23+fmod(clock*240+j*37,26))
 				pixel_streak(center+Vector2(x,y),center+Vector2(x-face*(18+j%3*7),y),Color(PALE,.34),1)
 		frame = GIANT.walk_frame(self,u.art,step)
-		if u.token:
-			turn = .05*sin(step*PI*2)
 	elif u==current and phase in ["strike","hit"]:
 		var t = elapsed if phase=="strike" else elapsed+CONTACT
 		frame = attack_frame(u.art,t,result.ranged)
@@ -1332,8 +1405,6 @@ func actor(u):
 			shadow.x = center.x
 		else:
 			center.x -= face*4*smoothstep(.17,.22,t)*(1-smoothstep(.22,.45,t))
-		if u.token:
-			turn = face*(-.13*sin(PI*clampf(t/.28,0,1))+.24*smoothstep(.26,.38,t)*(1-smoothstep(.5,.72,t)))
 	else:
 		idle = frame==0
 		breath = int(fmod(clock*.62+u.serial*.37,1.0)<.42) if idle else 0
@@ -1370,8 +1441,6 @@ func actor(u):
 		frame = 3 if result.damage else 4
 		if result.damage:
 			tint = Color(1.5,.78,.70).lerp(Color.WHITE,smoothstep(.08,.36,elapsed))
-			if u.token:
-				turn = .16*signf(u.push.x)*(1-smoothstep(.05,.36,elapsed))
 	# Resolve recovery from strikes, orders and assists here as well.
 	if frame==0:
 		frame = combat_stance(u.art)
@@ -1546,7 +1615,7 @@ func tap(p):
 			if p.x>640:
 				run.camp()
 			elif run.faction>=0:
-				run.screen = "trial_menu" if run.trial>=0 else "factions"
+				run.screen = "trial_menu" if run.trial>=0 and run.trial<=run.TRIALS.LIST.size() else "factions"
 			else:
 				arena = 1-arena
 				reset()
@@ -1582,7 +1651,7 @@ func tap(p):
 	var picked = occupant(nearest)
 	if not picked and nearest!=focus and (nearest==ZERO or pos(nearest).distance_to(p)>13):
 		for u in units:
-			var extent = Vector2(32,height(u)) if mounted(u.art) or height(u)>80 or u.token else Vector2(18,60)
+			var extent = Vector2(32,height(u)) if mounted(u.art) or height(u)>80 else Vector2(18,60)
 			if u.hp>0 and Rect2(pos(u.cell)-extent,Vector2(extent.x*2,extent.y+2)).has_point(p):
 				picked = u
 	if picked:

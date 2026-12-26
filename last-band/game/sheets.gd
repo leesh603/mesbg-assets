@@ -1,0 +1,75 @@
+extends Node
+# Character sheets. Desktop builds read them from the pack. The web build leaves
+# them outside and fetches each one the first time somebody on it is needed.
+const AT_ONCE = 4
+var bytes = {} # compressed copies, so a sheet dropped from memory comes back without the network
+var line = [] # names in order of need
+var busy = {}
+var failed = {}
+var blank
+var root = ""
+
+func _ready():
+	blank = ImageTexture.create_from_image(Image.create(4,4,false,Image.FORMAT_RGBA8))
+	if OS.has_feature("web"):
+		root = str(JavaScriptBridge.eval("new URL('field/',location.href).href"))
+
+func packed(name):
+	return ResourceLoader.exists("res://field/%s.png"%name)
+
+func ready_for(name):
+	return packed(name) or bytes.has(name)
+
+# The sheet itself, or null while it travels.
+func open(name):
+	if packed(name):
+		return load("res://field/%s.png"%name)
+	if bytes.has(name):
+		var img = Image.new()
+		if img.load_webp_from_buffer(bytes[name])==OK:
+			return ImageTexture.create_from_image(img)
+		bytes.erase(name)
+	ask([name],true)
+	return null
+
+func ask(names,urgent=false):
+	for name in names:
+		if ready_for(name) or busy.has(name):
+			continue
+		line.erase(name)
+		if urgent:
+			line.push_front(name)
+		else:
+			line.append(name)
+	pump()
+
+func pump():
+	while busy.size()<AT_ONCE and line:
+		var name = line.pop_front()
+		if ready_for(name) or busy.has(name):
+			continue
+		var web = HTTPRequest.new()
+		add_child(web)
+		busy[name] = web
+		web.request_completed.connect(arrived.bind(name,web))
+		if web.request(root+name+".webp")!=OK:
+			arrived(1,0,[],PackedByteArray(),name,web)
+
+func arrived(result,code,_headers,body,name,web):
+	busy.erase(name)
+	web.queue_free()
+	if result==HTTPRequest.RESULT_SUCCESS and code==200 and body.size()>100:
+		bytes[name] = body
+		failed.erase(name)
+	else:
+		# Wait longer after each failure, then try again.
+		failed[name] = failed.get(name,0)+1
+		await get_tree().create_timer(minf(8,failed[name]*1.5)).timeout
+		if name not in line:
+			line.append(name)
+	pump()
+
+# How many of these are here, for the loading note.
+func progress(names):
+	var here = names.filter(ready_for).size()
+	return [here,names.size()]

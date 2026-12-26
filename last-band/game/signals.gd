@@ -17,8 +17,20 @@ func _init():
 func top(art):
 	return maxf(available.get(art,0),defeat.get(art,0))
 
+var sheets
+
+# Until its sheet arrives an order falls back to the ordinary poses.
+func here(name):
+	if sheets.ready_for(name):
+		return true
+	sheets.ask([name])
+	return false
+
 func has_pose(art):
-	return available.has(art)
+	return available.has(art) and here("actions%d"%floori(art/100.0))
+
+func has_fall(art):
+	return defeat.has(art) and here("fallen%d"%floori(art/100.0))
 
 var cache = {}
 
@@ -27,7 +39,7 @@ func draw(on,art,tint,fallen=false):
 	if not cache.has(page):
 		if cache.size()>=2:
 			cache.erase(cache.keys()[0])
-		cache[page] = load("res://field/%s.png"%page)
+		cache[page] = sheets.open(page)
 	var corner = Vector2(art%10,floori(art%100/10.0))*CELL
 	on.draw_texture_rect_region(cache[page],Rect2(-FOOT,CELL),Rect2(corner,CELL),tint)
 

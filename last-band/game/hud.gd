@@ -31,6 +31,7 @@ var gold_shown = -1.0
 var slots = {} # smoothed places in the turn order
 var last_screen = "title"
 var wiped = -9.0
+static var FACES = JSON.parse_string(FileAccess.get_file_as_string("res://faces.json"))
 var herald = preload("res://herald.gd").new()
 var menu = preload("res://camp.gd").new()
 var g
@@ -63,7 +64,7 @@ func tray_cell(i): return Rect2(367+(i%6)*82,tray_box().position.y+6+int(i/6)*80
 
 # Anything under the interface belongs to the interface, never to the map below.
 func covers(p):
-	if p.y<T+84 and (mission().grow(6).has_point(p) or p.x>top_button(0).position.x-8):
+	if p.y<T+84 and (mission().grow(6).has_point(p) or p.x>top_button(-1).position.x-8):
 		return true
 	if card().has_point(p) or dock().has_point(p) or end_button().has_point(p):
 		return true
@@ -93,11 +94,11 @@ func order():
 			continue
 		var next = j>0 and i<g.index and out.all(func(e):return not e.round)
 		var w = 60 if u==g.current else 50
-		if width+w+4+(26 if next else 0)>top_button(0).position.x-mission().end.x-24:
+		if width+w+4+(26 if next else 0)>top_button(-1).position.x-mission().end.x-24:
 			break
 		out.append({unit=u,w=w,round=next})
 		width += w+4+(26 if next else 0)
-	var x = clampf(640-width/2,mission().end.x+12,maxf(mission().end.x+12,top_button(0).position.x-12-width))
+	var x = clampf(640-width/2,mission().end.x+12,maxf(mission().end.x+12,top_button(-1).position.x-12-width))
 	for e in out:
 		if e.round:
 			x += 26
@@ -167,18 +168,14 @@ func face(u,r,edge):
 	draw_rect(r,Color("060504"))
 	draw_rect(r.grow(-2),edge)
 	draw_rect(r.grow(-4),Color("4b211d") if u.evil else Color("1c3646"))
-	if u.token:
-		draw_texture_rect_region(g.TOKENS,r.grow(-4),g.token_rect(u))
-		return
 	if u.art>=g.ORIGINAL.size():
-		var head = g.region(u.art,0).position+g.FOOT-Vector2(0,g.HEIGHTS[u.art])
-		var size = 74 if g.heavy(u.art) or u.kit in ["eagle","wyvern","spider"] else 37
-		head.y = minf(head.y,g.region(u.art,0).position.y+120-size)
-		if g.mounted(u.art):
-			# Lances reach above the rider, so frame horse and rider instead of the top pixels.
-			size = 72
-			head = g.region(u.art,0).position+g.FOOT-Vector2(0,82)
-		draw_texture_rect_region(g.sheet(u.art),r.grow(-4),Rect2(head-Vector2(size/2.0,1),Vector2.ONE*size))
+		# faces.json marks the head of every sprite (faces.py).
+		var spot = FACES[g.SHOWCASE[u.art]]
+		var cell = g.region(u.art,0)
+		var part = Rect2(cell.position+Vector2(spot[0],spot[1]),Vector2.ONE*spot[2]).intersection(cell)
+		var box = r.grow(-4)
+		var k = box.size.x/spot[2]
+		draw_texture_rect_region(g.sheet(u.art),Rect2(box.position+(part.position-cell.position-Vector2(spot[0],spot[1]))*k,part.size*k),part)
 		return
 	var s = g.PORTRAITS.get_width()
 	draw_texture_rect_region(g.PORTRAITS,r.grow(-4),Rect2(0,u.art*s,s,s))
@@ -381,7 +378,7 @@ func draw_order():
 		# Portraits slide along as turns pass instead of jumping.
 		var from = slots.get(u.serial,r.position.x+40)
 		var x = lerpf(from,r.position.x,.22) if absf(from-r.position.x)>1 else r.position.x
-		x = minf(x,top_button(0).position.x-12-r.size.x)
+		x = minf(x,top_button(-1).position.x-12-r.size.x)
 		if g.speed>2:
 			x = r.position.x
 		fresh[u.serial] = x
@@ -414,7 +411,7 @@ func draw_corner():
 	plate(m)
 	var title = ["고갯길의 매복","성문 앞의 전투"][g.arena]
 	if g.run.faction>=0:
-		title = g.run.TRIALS.LIST[g.run.trial].name if g.run.trial>=0 else g.run.FACTIONS[g.run.faction].name+"  ·  섬멸전"
+		title = g.run.TRIALS.entry(g.run,g.run.trial).name if g.run.trial>=0 else g.run.FACTIONS[g.run.faction].name+"  ·  섬멸전"
 	if g.run.active:
 		title = g.run.goal()
 		left+=g.run.pending.size()
@@ -428,6 +425,9 @@ func draw_corner():
 		var chip = Rect2(m.position.x,m.end.y+5,m.size.x,32)
 		plate(chip,Color("4d5a66"))
 		write(sky[0]+("  ·  "+sky[1] if sky[1] else ""),chip.position.x,chip.position.y+23,17,BLUE if sky[1] else DIM,chip.size.x)
+	if not g.can_deploy():
+		var w = knob(top_button(-1),RED if g.show_threat else EDGE,Color("4a1d18f2") if g.show_threat else FILL)
+		write("위협",w.position.x,w.position.y+38,21,RED if g.show_threat else PALE,w.size.x)
 	for i in 3:
 		var lit = [not g.support_used[0],g.speed>1,g.auto][i]
 		var r = knob(top_button(i),GOLD if lit and i else EDGE,Color("5a4120f2") if lit and i else FILL)
@@ -501,7 +501,7 @@ func states(u):
 	var out = []
 	for e in [[u.guard,"방어 태세",GREEN],[u.shaken,"공포  행동점 -3",RED],[u.reroll>0,"결투 주사위 +1",GREEN],[u.hold>0,"밀림 면역",GREEN],[u.calm>0,"공포 면역",GREEN],
 		[u.veil>0,"피사격 명중 -1",GREEN],[u.aimed>0,"명중 재굴림",GREEN],[u.chain>0,"처치 시 추가 공격",GREEN],[u.tie>0,"유대  결투 +1",GREEN],[u.cover,"수풀 엄폐",GREEN],
-		[u.edge>0,"부상 1회 재굴림",GREEN],[u.tough>0,"피격 부상 -1",GREEN],[u.safe,"부상 방지",GREEN],[u.get("open",false),"빈틈  방어 -2",RED],[u.foul>0,"명중 -%d"%u.foul,RED],[u.rank>0,"숙련 %d"%u.rank,GOLD]]:
+		[u.edge>0,"부상 1회 재굴림",GREEN],[u.tough>0,"피격 부상 -1",GREEN],[u.safe,"부상 방지",GREEN],[u.get("stout",0)>0,"완강  1회 피해 최대 %d"%u.get("stout",0),GREEN],[u.get("open",false),"빈틈  방어 -2",RED],[u.foul>0,"명중 -%d"%u.foul,RED],[u.rank>0,"숙련 %d"%u.rank,GOLD]]:
 		if e[0]:
 			out.append([e[1],e[2]])
 	return out
@@ -542,16 +542,16 @@ func draw_sheet():
 	var list = states(u)
 	if not list:
 		write("상태 이상 없음",540,y,18,DIM)
-	for i in mini(list.size(),6):
+	for i in mini(list.size(),4 if u.get("member") is Dictionary and u.member.get("gear") else 8):
 		write(list[i][0],540+(i%2)*264,y+int(i/2)*28,18,list[i][1])
 	if u.get("member") is Dictionary and u.member.get("gear"):
 		for i in u.member.gear.size():
 			var id = u.member.gear[i]
-			var box = Rect2(540+i*264,476,64,64)
+			var box = Rect2(540,448+i*54,48,48)
 			plate(box,GOLD,Color("0a0e10"))
-			draw_texture_rect(menu.texture("res://gear/%s.png"%id),box.grow(-4),false)
-			write(g.run.company.label(id),box.end.x+8,box.position.y+26,fit(g.run.company.label(id),186,18),GOLD)
-			write(g.run.company.effect(id),box.end.x+8,box.position.y+50,fit(g.run.company.effect(id),186,16),TEAL)
+			draw_texture_rect(menu.texture("res://gear/%s.png"%id),box.grow(-3),false)
+			write(g.run.company.label(id),box.end.x+12,box.position.y+20,18,GOLD)
+			write(g.run.company.effect(id),box.end.x+12,box.position.y+42,fit(g.run.company.effect(id),450,16),TEAL)
 	for b in [[close_box(),"닫기"],[book_box(),"도감"]]:
 		var q = knob(b[0],GOLD if b[1]=="닫기" else EDGE)
 		write(b[1],q.position.x,q.position.y+41,23,PALE,q.size.x)
@@ -587,7 +587,7 @@ func draw_actions():
 	for i in 6:
 		var on = [ap>=1,ap>=3,ap>=2,g.current.m>0,ready,stock>0 and ap>=g.supplies.PRICE_AP][i]
 		var lit = [g.focus!=g.ZERO and not g.using,near,false,g.boost,g.intent==4,tray or g.using!=""][i]
-		var r = knob(action(i),GOLD if lit else EDGE,Color("4a3417") if lit else (Color("2a2015") if on else Color("15130f")),on)
+		var r = knob(action(i),GOLD if lit else EDGE,Color("4a3417") if lit else (Color("1a2133") if on else Color("10131c")),on)
 		var icon = 3 if i==1 and g.current.bow else (i+1 if i>=3 else i)
 		if g.current.caster and g.current.bow and i==1:
 			var center = r.get_center()-Vector2(0,15)
@@ -669,7 +669,15 @@ func draw_forecast():
 		outlined(percent(o.win),head.x-40,head.y,21,PALE,80)
 	elif g.focus!=g.ZERO:
 		plate(r,GOLD)
-		write("%d칸%s"%[g.route.size(),"  ·  수풀" if g.focus in g.land.woods else ""],r.position.x,r.position.y+37,22,PALE,r.size.x)
+		var danger = int(g.threat.get(g.focus,0))
+		var line = "%d칸%s"%[g.route.size(),"  ·  수풀" if g.focus in g.land.woods else ""]
+		if danger:
+			var w = span(line+"  ·  ",21)
+			var full = w+span("위협 %d"%danger,21)
+			write(line+"  ·  ",r.get_center().x-full/2,r.position.y+37,21,PALE)
+			write("위협 %d"%danger,r.get_center().x-full/2+w,r.position.y+37,21,RED)
+		else:
+			write(line,r.position.x,r.position.y+37,22,PALE,r.size.x)
 		confirm_bar(r,"이동",g.spent[g.focus])
 	elif g.timer>0:
 		lines(g.message,r,GOLD)
@@ -839,27 +847,38 @@ func draw_outcome():
 	elif g.run.active:
 		detail+="   ·   "+("퇴각" if g.run.retreat else "군기 %d / 3"%int(g.run.state.morale))
 	write(detail,r.position.x,r.position.y+116,20,PALE,r.size.x)
-	if g.run.active and win:
+	if g.run.active and win or g.run.notes and g.run.ended>=0:
 		var rows = []
-		if g.run.job.get("goal"):
+		if g.run.active and win and g.run.job.get("goal"):
 			var side = g.run.company.GOALS[g.run.job.goal]
 			rows.append([("추가 목표  %s  +%d"%[side[0],side[1]]) if g.run.goal_met else "추가 목표 실패  %s"%side[0],GOLD if g.run.goal_met else DIM])
-		for e in g.run.company.fled:
+		for e in g.run.company.fled if g.run.active and win else []:
 			rows.append(["%s  도주  ·  숙적"%g.roster[e.id].name,RED])
 		for n in g.run.notes:
 			rows.append([n[0],GOLD if n[1] else RED])
 		for k in mini(rows.size(),4):
 			outlined(rows[k][0],r.position.x,r.end.y+34+k*28,19,rows[k][1],r.size.x)
 	var w = 42.0
+	var ace = mine[0]
+	for u in mine:
+		if u.kills>ace.kills:
+			ace = u
 	for i in mini(mine.size(),12):
-		var box = Rect2(640-mini(mine.size(),12)*w/2+i*w,r.position.y+134,w-4,w-4)
-		face(mine[i],box,BLUE if mine[i].hp>0 else RED)
+		var late = smoothstep(.2+i*.05,.4+i*.05,age)
+		var box = Rect2(640-mini(mine.size(),12)*w/2+i*w,r.position.y+130+(1-late)*14,w-4,w-4)
+		if late<=0:
+			continue
+		face(mine[i],box,GOLD if mine[i]==ace and ace.kills else (BLUE if mine[i].hp>0 else RED))
 		if mine[i].hp<=0:
 			draw_rect(box.grow(-2),Color(.35,.04,.02,.55))
+		if mine[i].kills:
+			outlined(mine[i].kills,box.position.x,box.end.y+3,17,GOLD,box.size.x-2,HORIZONTAL_ALIGNMENT_RIGHT)
+	if ace.kills and mine.size()>1:
+		outlined("최다 처치   %s   %d"%[ace.name,ace.kills],L,r.position.y-14,20,GOLD,R-L)
 	gold_plate(Rect2(392,366,235,76))
 	plate(Rect2(652,366,235,76))
 	var next = "진영 선택" if g.run.faction>=0 else "다른 전장"
-	if g.run.trial>=0:
+	if g.run.trial>=0 and g.run.trial<=g.run.TRIALS.LIST.size():
 		next = "시련의 장"
 	if g.run.active:
 		next = ("원정 완수" if g.run.state.cleared==70 else "전리품") if win else ("원정 지도" if g.run.retreat else "다시 도전")
@@ -887,6 +906,9 @@ func press(p):
 				if g.phase=="ready":
 					g.clear_selection()
 			return true
+	if not g.can_deploy() and Rect2(top_button(-1).position-Vector2(2,8),Vector2(80,78)).has_point(p):
+		g.show_threat = not g.show_threat
+		return true
 	if g.can_deploy() and hit(leader_button(),p,0):
 		g.open_stage(g.commander,true)
 		return true

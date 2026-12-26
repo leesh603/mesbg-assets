@@ -22,8 +22,6 @@ var faction_filter = 0
 var filters = ["all"]
 var toast = 0.0
 var drawn = ""
-var player = 0
-var enemy = 2
 var art_cache = {}
 var shelf = 0 # shop side of the gear screen: gear or one-use items
 var road = preload("res://road.gd").new()
@@ -58,13 +56,19 @@ func button(box,label,action,arg=null,highlight=false,enabled=true):
 func portrait(id,c,size,limit=999):
 	var art = g.SHOWCASE.find(id)
 	var unit = g.roster[id]
-	if art<0:
-		h.draw_texture_rect_region(g.TOKENS,Rect2(c-Vector2.ONE*size/2,Vector2.ONE*size),g.token_rect(unit))
-	else:
+	if art>=0:
+		waiting(art,c,mini(size,limit))
 		var factor = minf(float(size)/g.HEIGHTS[art],float(limit)/g.companies.width(art))
 		h.draw_set_transform(c+Vector2(0,factor*g.HEIGHTS[art]*.48),0,Vector2.ONE*factor)
 		h.draw_texture_rect_region(g.sheet(art),Rect2(-g.FOOT,g.FRAME),g.region(art,0))
 		h.draw_set_transform(Vector2.ZERO)
+
+# Marks a fighter whose sheet is still on its way.
+func waiting(art,c,size):
+	if art<g.companies.first or g.sheets.ready_for("page%d"%int((art-g.companies.first)/8.0)):
+		return
+	for i in 3:
+		h.draw_rect(Rect2(c+Vector2(-13+i*10,-3),Vector2(6,6)),Color(TEAL,.25+.6*absf(sin(g.clock*3-i*.7))))
 
 func background():
 	var view = Rect2(h.L,h.T,h.R-h.L,h.B-h.T)
@@ -84,7 +88,7 @@ func background():
 	if r.screen=="camp":
 		button(Rect2(1010,13,240,58),"메인 메뉴","title")
 	else:
-		button(Rect2(1082,13,168,58),"돌아가기","title" if r.screen in ["settings","new","factions","trial_menu"] else "camp")
+		button(Rect2(1082,13,168,58),"돌아가기","title" if r.screen in ["settings","new","factions","trial_menu","honours","rules"] else "camp")
 
 func draw(hud):
 	h = hud
@@ -96,13 +100,14 @@ func draw(hud):
 	if drawn=="deploy":
 		h.plate(Rect2(24,18,742,70))
 		text("출전 배치",46,63,28,GOLD)
-		text(r.GOALS[r.job.mission] if r.active else (r.TRIALS.LIST[r.trial].name if r.trial>=0 else r.FACTIONS[r.faction].name+"  VS  "+r.FACTIONS[r.opponent].name),242,62,21)
+		text(r.GOALS[r.job.mission] if r.active else (r.TRIALS.entry(r,r.trial).name if r.trial>=0 else r.FACTIONS[r.faction].name+"  VS  "+r.FACTIONS[r.opponent].name),242,62,21)
 		text("%d명"%r.alive(false).size(),636,62,22,TEAL)
-		button(Rect2(24,619,170,76),"뒤로" if r.active else "메뉴","map" if r.active else ("trial_menu" if r.trial>=0 else "title"))
+		button(Rect2(24,619,170,76),"뒤로" if r.active else "메뉴","map" if r.active else (("factions" if r.trial>r.TRIALS.LIST.size() else "trial_menu") if r.trial>=0 else "title"))
 		h.plate(Rect2(212,619,656,76))
 		text("선택",240,667,21,TEAL)
 		text(g.current.name,320,667,22)
-		button(Rect2(926,619,330,76),"전투 시작","fight",null,true)
+		var got = g.gathered()
+		button(Rect2(926,619,330,76),"전투 시작" if got>=1 else "불러오는 중  %d%%"%int(got*100),"fight",null,true,got>=1)
 	elif drawn=="pause":
 		h.shade()
 		h.plate(Rect2(373,140,534,416),GOLD,INK)
@@ -115,9 +120,11 @@ func draw(hud):
 		button(Rect2(418,282,444,68),"계속","continue",null,true)
 		button(Rect2(418,365,216,68),"효과음   "+("켜짐" if s.sound else "꺼짐"),"sound")
 		button(Rect2(646,365,216,68),music_label(),"music")
-		button(Rect2(418,448,444,68),"전투 포기","camp" if r.active else ("trial_menu" if r.trial>=0 else "title"))
+		button(Rect2(418,448,444,68),"전투 포기","camp" if r.active else (("factions" if r.trial>r.TRIALS.LIST.size() else "trial_menu") if r.trial>=0 else "title"))
 	elif drawn=="log":
 		log_book()
+	elif drawn=="finale":
+		r.chronicle.finale(self)
 	elif drawn in road.SCREENS:
 		road.draw(self)
 	else:
@@ -126,6 +133,8 @@ func draw(hud):
 			"camp": camp()
 			"factions": factions()
 			"trial_menu": r.TRIALS.menu(self)
+			"honours": r.chronicle.honours(self)
+			"rules": r.chronicle.rules(self)
 			"relics": relics()
 			"leader","hire": shop()
 			"member": member()
@@ -259,29 +268,42 @@ func relics():
 	text("%d / %d"%[page+1,pages],576,662,21,TEXT,128)
 	button(Rect2(704,622,120,66),"다음","page",1,false,page+1<pages)
 
+# Any faction against any other, both bands worth the same.
+var sides = ["gondor","mordor"]
+var worth = 500
+var seeds = [11,12]
+
 func factions():
 	text("진영 전투",38,143,30,GOLD)
+	for i in 3:
+		button(Rect2(838+i*138,101,132,52),"%d pt"%[300,500,800][i],"worth",[300,500,800][i],worth==[300,500,800][i])
+	var plan = r.custom
+	if plan.get("date","")!="%d/%d"%seeds or plan.get("key","")!=str(sides,worth):
+		plan = r.chronicle.match_up(sides[0],sides[1],worth,seeds)
+		plan.key = str(sides,worth)
+		r.custom = plan
+		g.sheets.ask(g.companies.names(plan.army+plan.enemy,g,false),true)
 	for side in 2:
-		var selected = enemy if side else player
 		var x = 32+side*619
-		h.plate(Rect2(x,167,596,399),LINE,INK)
-		var force = r.FACTIONS[selected]
-		var color = RED if side else TEAL
-		text("적군" if side else "아군",x+24,209,22,color)
-		text(force.name,x+163,213,26,TEXT,270)
-		text("%d명"%force.army.size(),x+494,209,21,GRAY,90)
-		h.draw_texture_rect(texture("res://expedition/%s.jpg"%force.map),Rect2(x+9,233,578,233),false,Color(.48,.49,.52))
+		var force = plan.enemy if side else plan.army
+		h.plate(Rect2(x,167,596,410),LINE,INK)
+		text("적군" if side else "아군",x+24,210,22,RED if side else TEAL)
+		text(g.companies.FACTIONS[sides[side]],x+120,213,27,TEXT,356)
+		text("%d pt"%force.reduce(func(sum,id):return sum+int(g.roster[id].points),0),x+440,209,20,GRAY,136,HORIZONTAL_ALIGNMENT_RIGHT)
+		h.draw_texture_rect_region(texture("res://expedition/%s.jpg"%plan.map),Rect2(x+9,233,578,244),Rect2(0,0,1280,540),Color(.48,.49,.52))
 		var ids = []
-		for id in force.army:
+		for id in force:
 			if id not in ids:
 				ids.append(id)
 		for i in ids.size():
 			var cell = 562.0/ids.size()
-			var c = Vector2(x+17+cell*(i+.5),346)
-			portrait(ids[i],c,137 if i==0 else 103,cell-4)
-			h.outlined("×%d"%force.army.count(ids[i]),c.x-47,451,19,TEXT,94)
-		for i in 4:
-			button(Rect2(x+12+i*144,483,140,66),r.FACTIONS[i].name,"enemy" if side else "player",i,selected==i)
+			var c = Vector2(x+17+cell*(i+.5),350)
+			portrait(ids[i],c,137 if i==0 else 108,minf(cell+8,150))
+			if force.count(ids[i])>1:
+				h.outlined("×%d"%force.count(ids[i]),c.x-47,462,19,TEXT,94)
+		button(Rect2(x+12,494,84,66),"<","house",[side,-1])
+		button(Rect2(x+500,494,84,66),">","house",[side,1])
+		button(Rect2(x+108,494,380,66),"편성 변경","reroll",side)
 	button(Rect2(32,601,280,79),"고갯길 전투","classic")
 	button(Rect2(893,601,356,79),"출전 배치","duel",null,true)
 
@@ -628,16 +650,14 @@ func handle(action,arg):
 			g.open_stage(g.SHOWCASE.find("aragorn"),false,true)
 		"quick": r.screen = "factions"
 		"classic": g.reset()
-		"player":
-			player = arg
-			if player==enemy:
-				enemy = (player+2)%4
-		"enemy":
-			enemy = arg
-			if player==enemy:
-				player = (enemy+2)%4
-		"duel": r.skirmish(player,enemy)
-		"trial_menu": r.screen = action
+		"worth": worth = arg
+		"house":
+			var all = r.chronicle.houses()
+			sides[arg[0]] = all[posmod(all.find(sides[arg[0]])+arg[1],all.size())]
+		"reroll": seeds[arg] = randi()%100000
+		"duel": r.skirmish(0,2,r.TRIALS.LIST.size()+1)
+		"trial_menu","honours","rules","finale","factions": r.screen = action
+		"again": r.chronicle.again()
 		"trial": r.skirmish(0,2,arg)
 		"music":
 			s.music = (int(s.get("music",2))+1)%3

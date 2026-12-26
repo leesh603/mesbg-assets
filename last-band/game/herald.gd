@@ -96,11 +96,9 @@ func title(h,m,g,s):
 	h.draw_texture_rect(logo(),pos.grow(3),false,Color("100f19"))
 	h.draw_texture_rect(logo(),pos,false)
 	divider(h,Vector2(266,255),188)
-	var fresh = s.cleared==0 and s.retreats==0
-	m.button(Rect2(60,296,412,82),"원정 시작" if fresh else "원정 계속","camp",null,true)
-	m.button(Rect2(60,391,201,70),"진영 전투","quick")
-	m.button(Rect2(271,391,201,70),"시련의 장","trial_menu")
-	m.button(Rect2(60,471,201,70),"도트 도감","gallery")
-	m.button(Rect2(271,471,201,70),"설정","settings")
-	m.button(Rect2(60,551,412,62),"새 원정","new")
-	h.outlined("%d막    ·    %s    ·    %d / 70전"%[m.r.journey.chapter()+1,m.r.job.name,s.cleared],60,659,20,SUN,412)
+	var fresh = s.cleared==0 and not s.get("retreats",0)
+	m.button(Rect2(60,284,412,80),"원정 시작" if fresh else ("원정 완수" if s.cleared>=70 else "원정 계속"),"finale" if s.cleared>=70 else "camp",null,true)
+	for i in 6:
+		m.button(Rect2(60+i%2*211,376+int(i/2)*72,201,64),["진영 전투","시련의 장","도트 도감","업적","규칙","설정"][i],["quick","trial_menu","gallery","honours","rules","settings"][i])
+	m.button(Rect2(60,592,412,60),"새 원정","new")
+	h.outlined("%s%d막    ·    %s    ·    %d / 70전"%[m.r.chronicle.label(),m.r.journey.chapter()+1,m.r.job.name,s.cleared],60,690,20,SUN,412)

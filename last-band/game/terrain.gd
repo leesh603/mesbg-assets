@@ -142,12 +142,15 @@ func draw_sky(g,view):
 	var h = view.size.y
 	match sky:
 		"rain","gale":
+			var drops = PackedVector2Array()
 			for i in 90:
 				var speed = 620+(i*37)%260
 				var y = fmod(i*83.7+t*speed,h+40)-20
 				var x = fposmod(i*157.3-t*speed*(.75 if sky=="gale" else .24),w)
 				var p = view.position+Vector2(x,y)
-				g.draw_line(p,p+(Vector2(-22,14) if sky=="gale" else Vector2(-5,20)),Color(.72,.82,.95,.30),1)
+				drops.append(p)
+				drops.append(p+(Vector2(-22,14) if sky=="gale" else Vector2(-5,20)))
+			g.draw_multiline(drops,Color(.72,.82,.95,.34),1)
 			g.draw_rect(view,Color(.10,.16,.26,.13))
 		"snow","frost":
 			for i in 80:
