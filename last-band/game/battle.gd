@@ -5,7 +5,7 @@ const STRIDE = preload("res://stride.png")
 const BAND = preload("res://band.png")
 const BOARD = Vector2i(17,11)
 const PITCH = Vector2(66,42)
-const ORIGIN = Vector2(49,163)
+const ORIGIN = Vector2(95,163)
 const FRAME = Vector2(160,120)
 const FOOT = Vector2(80,114)
 const PORTRAITS = preload("res://portraits.png")
@@ -30,7 +30,6 @@ const SHOWCASE = [
 ]
 const MOUNTED = 8
 const COMMANDERS = [7,MOUNTED,0]
-const COMMANDER_BUTTON = Rect2(12,98,231,55)
 const DEPLOY = Rect2(56,32,220,64)
 const FORMATION = [
 	[0,6,5],[4,9,4],[3,4,3],[5,14,3],[2,5,1],[1,11,5],
@@ -67,9 +66,13 @@ var page = 0
 var commander = COMMANDERS[0]
 var support_used = [false,false]
 var focus = ZERO
+var intent = -1
+var hud = preload("res://hud.gd").new()
 
 func _ready():
 	add_child(audio)
+	hud.g = self
+	add_child(hud)
 	for y in BOARD.y:
 		for x in BOARD.x:
 			cells.append(Vector2i(x,y))
@@ -124,6 +127,7 @@ func clear_selection():
 	inspect = null
 	route = []
 	focus = ZERO
+	intent = -1
 
 func next_turn():
 	for i in units.size():
@@ -242,7 +246,9 @@ func decide():
 
 func _process(delta):
 	clock += delta
+	position = hud.measure()
 	queue_redraw()
+	hud.queue_redraw()
 	if outcome or side>=0 or showcase_index>=0:
 		return
 	timer -= delta
@@ -269,7 +275,7 @@ func _process(delta):
 				var victim = current if result.counter else target
 				victim.hp = maxi(0,victim.hp-result.damage)
 				sound(preload("res://sword_flesh.wav") if result.damage else preload("res://sword_parry.wav"))
-				note(result.log)
+				note("%s\n%s"%[result.verb,"피해 %d"%result.damage if result.damage else "피해 없음"])
 		"hit":
 			if elapsed>0.61:
 				check_end()
@@ -290,34 +296,6 @@ func choose(i):
 		if roster[id].side == ["good","evil"][side] and id != SHOWCASE[commander if i==0 else 1]:
 			choices.append(id)
 
-func draw_roster():
-	draw_rect(Rect2(0,0,1280,720),Color("070a10ee"))
-	label("지원 명단   /   각 지휘관의 첫 공격에 주사위 1개와 전투력 지원",60,66,23,GOLD)
-	for i in 2:
-		panel(Rect2(60+i*300,90,284,60),GOLD if side==i else PALE)
-		label(["아군","적군"][i]+" · "+roster[team[i]].name,60+i*300,130,mini(20,int(274.0/(5+roster[team[i]].name.length()))),PALE,284)
-	label("닫기",1080,128,25,GOLD,130)
-	for k in 12:
-		if page*12+k >= choices.size():
-			break
-		var id = choices[page*12+k]
-		var u = roster[id]
-		var x = 60+(k%3)*390
-		var y = 170+int(k/3)*108
-		panel(Rect2(x,y,378,98),BLUE if team[side]==id else Color("615948"))
-		label(u.name,x+12,y+38,mini(20,int(344.0/u.name.length())),PALE,350)
-		label("전투 %d   힘 %d   방어 %d   공격 %d"%[u.f,u.s,u.d,u.a],x,y+76,18,GOLD,378)
-	label("이전",260,664,26,GOLD,160)
-	label("%d / %d"%[page+1,ceili(choices.size()/12.0)],540,664,24,PALE,200)
-	label("다음",860,664,26,GOLD,160)
-
-func portrait(u,x,y,w,lit=false):
-	var area = Rect2(x,y,w,w)
-	panel(area,GOLD if lit else Color("665b4b"),Color("491e1b") if u.evil else Color("1a3040"))
-	var side = PORTRAITS.get_width()
-	draw_texture_rect_region(PORTRAITS,area,Rect2(0,u.art*side,side,side))
-	draw_rect(Rect2(x,y+w-3,w,3),RED if u.evil else BLUE)
-
 func hex(c,tint,alpha,border,width=1.0):
 	var poly = PackedVector2Array()
 	for j in 6:
@@ -328,18 +306,21 @@ func hex(c,tint,alpha,border,width=1.0):
 	draw_polyline(poly,Color(tint,border),width,true)
 
 func paint_board():
-	draw_texture_rect(MAPS[arena],Rect2(0,0,1280,720),false,Color(.92,.93,1))
+	var wide = maxf(hud.R-hud.L,(hud.B-hud.T)*MAPS[arena].get_width()/MAPS[arena].get_height())
+	var tall = wide*MAPS[arena].get_height()/MAPS[arena].get_width()
+	draw_texture_rect(MAPS[arena],Rect2(640-wide/2,360-tall/2,wide,tall),false,Color(.92,.93,1))
 	for c in cells:
 		hex(c,PALE,0,.038)
 	if phase == "ready" and not current.evil and not auto:
 		for c in paths:
 			var tint = GREEN if paths[c].size()<=ap-3 else PALE
-			hex(c,tint,.035 if tint==GREEN else .008,.055)
+			var loud = 5 if intent==0 else 1 # the move button lights up reachable ground
+			hex(c,tint,(.035 if tint==GREEN else .008)*loud,.055*loud)
 		for c in route:
 			hex(c,GOLD,0.22,0.9,2)
 		for u in units:
 			if u.hp>0 and u.evil and RULES.distance(u.cell,current.cell)<=(5 if current.bow else 1) and ap>=3:
-				hex(u.cell,RED,.12,.62,2)
+				hex(u.cell,RED,.30 if intent==1 else .12,1 if intent==1 else .62,3 if intent==1 else 2)
 		if target:
 			hex(target.cell,RED,.2,1,3)
 	if phase!="walk":
@@ -475,9 +456,7 @@ func actor(u):
 			var ember = center+Vector2(face*(-17+j*5+sin(age*5+j)*2),-32-age*12+j*7)
 			draw_rect(Rect2(ember.round(),Vector2(2,2)),Color(TRAIL[1],1.0-age))
 	var colour = RED if u.evil else BLUE
-	draw_rect(Rect2(center.x-19,center.y+5,38,5),Color("080809"))
-	for j in int(u.hp):
-		draw_rect(Rect2(center.x-18+j*36/u.w,center.y+6,36/u.w-1,3),colour)
+	hud_bar(Rect2(center.x-20,center.y+6,40,5),u.hp,u.w,colour)
 	if u.guard:
 		var radius = 51 if u.art==MOUNTED else 39
 		var pivot = center-Vector2(0,radius-7)
@@ -488,103 +467,22 @@ func actor(u):
 		var v = center-Vector2(0,(HEIGHTS[u.art]+6)+sin(clock*4)*2)
 		draw_colored_polygon(PackedVector2Array([v+Vector2(-7,-9),v+Vector2(7,-9),v]),GOLD)
 
+func hud_bar(r,hp,most,color):
+	draw_rect(r.grow(2),Color("060504"))
+	var w = (r.size.x-(most-1)*2)/most
+	for j in int(most):
+		draw_rect(Rect2(r.position.x+j*(w+2),r.position.y,w,r.size.y),color if j<hp else Color("4a3a31"))
+
 func _draw():
 	if showcase_index>=0:
 		draw_stage()
 		return
 	paint_board()
-	var count = units.filter(func(u):return u.hp>0 and u.evil).size()
-	panel(Rect2(0,10,245,78))
-	label(["고갯길의 매복","성문 앞의 전투"][arena],18,40,21,GOLD)
-	label("적을 전멸시키세요   %d/6"%(6-count),18,71,17)
-	if can_deploy():
-		panel(COMMANDER_BUTTON,GOLD)
-		label("지휘관 선택",12,134,20,GOLD,231)
-	panel(Rect2(310,9,76,52))
-	label("%d R"%cycle,310,44,22,GOLD,76)
-	var x = 390
-	for j in units.size():
-		var u = units[(index+j)%units.size()]
-		if u.hp>0:
-			portrait(u,x,10,50,u==current)
-			x+=54
-	for k in 3:
-		var left = 1025+k*82
-		panel(Rect2(left,13,75,45),GOLD if k==2 and auto else Color("74634d"))
-		label(["지원","×%d"%speed,"자동"][k],left,43,18,PALE,75)
-	var i = 0
-	for u in units:
-		if not u.evil:
-			if u.hp>0:
-				portrait(u,1200,138+i*77,57,u==current or u==inspect)
-			i+=1
-	var shown = inspect if inspect else current
-	panel(Rect2(12,610,340,100))
-	portrait(shown,23,621,76)
-	draw_circle(Vector2(89,686),11,INK)
-	label("+",80,693,18,GOLD,18)
-	label(shown.name,112,637,19,GOLD)
-	label("생명 %d/%d    위력 %d"%[shown.hp,shown.w,shown.m],112,666,18,PALE)
-	label("전투 %d   힘 %d   방어 %d"%[shown.f,shown.s,shown.d],112,693,17,BLUE)
-	var playable = phase=="ready" and not current.evil and not auto
-	if playable:
-		panel(Rect2(435,637,410,78))
-		var projected = ap
-		if target:
-			projected -= cost_to(target)+3
-		elif focus!=ZERO:
-			projected -= route.size()
-		for j in 6:
-			var v = Vector2(578+j*25,624)
-			draw_set_transform(v,PI/4)
-			panel(Rect2(-7,-7,14,14),Color("272016"),GREEN if j<projected else (GOLD if j<ap else Color("602526")))
-			draw_set_transform(Vector2.ZERO)
-		for j in 3:
-			var icon = 3 if j==1 and current.bow else j
-			x = 442+j*99
-			draw_texture_rect_region(ICONS,Rect2(x,645,91,62),Rect2((icon%2)*627,icon/2*627,627,627))
-			draw_rect(Rect2(x,683,91,24),Color("050508cc"))
-			label(["이동 1","사격 3" if current.bow else "공격 3","방어 2"][j],x,702,17,PALE,91)
-		panel(Rect2(739,644,98,63),GOLD if boost else Color("514a44"))
-		label("위력 +1",739,681,18,GOLD if current.m else Color.GRAY,98)
-		panel(Rect2(1096,646,157,59))
-		label("차례 종료",1096,684,21,PALE,157)
-		if target:
-			var cost = cost_to(target)+3
-			var shoot = current.bow and RULES.distance(target.cell,current.cell)>1
-			var need = RULES.wound(3 if shoot else current.s,target.d+int(shoot and target.guard))
-			panel(Rect2(856,605,230,106),RED)
-			label("사거리 밖" if cost>ap else "공격 확정   ·   %d점"%cost,856,636,19,RED,230)
-			var extra = int(current.serial==0 and not support_used[0])
-			var odds = RULES.chance(current,target,boost,extra,roster[team[0]].f,shoot)
-			var preview = ("사격 명중" if shoot else "결투 승리")+"  %d%%"%roundi(100*odds)
-			label(preview if cost<=ap else "이동 후 다시 선택",856,667,18,PALE,230)
-			label("부상 %d+   피해 0~%d"%[need,current.a],856,696,17,PALE,230)
-		elif focus!=ZERO:
-			panel(Rect2(855,647,213,58),GREEN)
-			label("이동 확정  ·  %d점"%route.size(),855,683,19,GREEN,213)
-		elif timer<=0:
-			label("빈 칸이나 적 선택",854,685,18,PALE,225)
-	if playable and timer>0 and not target and focus==ZERO:
-		panel(Rect2(375,64,530,33))
-		label(message,375,87,17,PALE,530)
-	if not playable:
-		panel(Rect2(437,647,410,56))
-		label(message if timer>0 else current.name+" 행동 중",437,682,17,GOLD,410)
-	if side>=0:
-		draw_roster()
-	if outcome:
-		draw_rect(Rect2(0,0,1280,720),Color("0304049e"))
-		panel(Rect2(360,228,560,250),GOLD)
-		label(outcome,360,315,48,GOLD,560)
-		for j in 2:
-			panel(Rect2(392+260*j,366,235,71))
-			label(["다시 도전","다른 전장"][j],392+260*j,411,23,PALE,235)
 
 func confirm():
 	if target:
 		if cost_to(target)+3>ap:
-			note("행동점이 부족합니다")
+			note("행동점이\n부족해요")
 			return
 		if route.is_empty():
 			strike()
@@ -606,22 +504,12 @@ func select_unit(u):
 func _input(event):
 	if not (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT):
 		return
-	var p = event.position
+	var p = event.position-position
 	if showcase_index>=0:
 		stage_input(p)
 		return
-	if side<0 and can_deploy() and COMMANDER_BUTTON.has_point(p):
-		picking_commander = true
-		showcase_index = commander
-		showcase_start = clock
-		return
-	if not outcome and side<0 and Rect2(15,613,94,92).has_point(p):
-		picking_commander = false
-		showcase_index = (inspect if inspect else current).art
-		showcase_start = clock
-		return
 	if outcome:
-		if Rect2(392,366,495,71).has_point(p):
+		if Rect2(392,366,495,76).has_point(p):
 			if p.x>640:
 				arena = 1-arena
 			reset()
@@ -640,63 +528,7 @@ func _input(event):
 				team[side] = choices[k]
 				side = -1
 		return
-	if p.y<70 and p.x>1020:
-		if p.x<1104:
-			choose(0)
-		elif p.x<1185:
-			speed = 3 if speed==1 else 1
-		else:
-			auto = not auto
-			if phase=="ready":
-				clear_selection()
-		return
-	if phase!="ready" or current.evil or auto:
-		return
-	if p.y<70:
-		var x = 390
-		for j in units.size():
-			var u = units[(index+j)%units.size()]
-			if u.hp>0:
-				if p.x>=x and p.x<x+54:
-					select_unit(u)
-					return
-				x+=54
-		return
-	if p.x>1188 and p.y>=138 and p.y<523:
-		var ally = units[int((p.y-138)/77)*2]
-		if ally.hp>0:
-			select_unit(ally)
-		return
-	if p.y>=610:
-		if p.x>1090:
-			next_turn()
-		elif p.x>847:
-			confirm()
-		elif p.x>737:
-			if current.m>0:
-				boost = not boost
-				note("위력 사용 시 결투 또는 사격 눈 +1" if boost else "위력 취소")
-			else:
-				note("남은 위력이 없습니다")
-		elif p.x>634:
-			if ap>=2:
-				current.guard = true
-				note("방어 태세   ·   다음 차례까지 결투 주사위 2배")
-				next_turn()
-			else:
-				note("행동점이 부족합니다")
-		elif p.x>538:
-			if target:
-				confirm()
-			else:
-				clear_selection()
-				note("적을 선택하세요   ·   이동 후 공격 가능")
-		elif p.x>431:
-			if focus!=ZERO:
-				confirm()
-			else:
-				clear_selection()
-				note("이동할 칸을 선택하세요   ·   한 칸에 1점")
+	if hud.press(p) or phase!="ready" or current.evil or auto:
 		return
 	var nearest = cell_at(p)
 	var picked = occupant(nearest)
@@ -715,7 +547,7 @@ func _input(event):
 			focus = nearest
 			route = paths[nearest]
 		else:
-			note("이동 범위를 벗어났습니다")
+			note("거기까지는\n갈 수 없어요")
 
 # Normalized hex coordinates keep touch selection aligned with the sloped edges.
 func cell_at(point):
@@ -733,6 +565,11 @@ const LEADER_SLOT = 288
 var picking_commander = false
 var showcase_index = -1
 var showcase_start = 0.0
+
+func open_stage(art,picking):
+	picking_commander = picking
+	showcase_index = art
+	showcase_start = clock
 
 func stage_input(p):
 	if Rect2(1070,32,153,64).has_point(p):
@@ -752,10 +589,11 @@ func draw_stage():
 	var bow = art in [3,5]
 	var zoom = 3 if art==MOUNTED else 4
 	var loop = fmod(clock-showcase_start,4.4)
-	draw_texture_rect_region(MAPS[arena],Rect2(0,0,1280,720),Rect2(264,200,960,540),Color(.57,.63,.76))
-	draw_rect(Rect2(0,0,1280,720),Color("0b101a55"))
-	draw_rect(Rect2(0,538,1280,182),Color("0b101aee"))
-	draw_line(Vector2(0,538),Vector2(1280,538),Color("806541"),2)
+	var screen = Rect2(hud.L,hud.T,hud.R-hud.L,hud.B-hud.T)
+	draw_texture_rect_region(MAPS[arena],screen,Rect2(264,200,960,960*screen.size.y/screen.size.x),Color(.57,.63,.76))
+	draw_rect(screen,Color("0b101a55"))
+	draw_rect(Rect2(hud.L,538,screen.size.x,hud.B-538),Color("0b101aee"))
+	draw_line(Vector2(hud.L,538),Vector2(hud.R,538),Color("806541"),2)
 	label(unit.name,0,77,35,PALE,1280)
 	if can_deploy() and art in COMMANDERS:
 		panel(DEPLOY,GOLD)

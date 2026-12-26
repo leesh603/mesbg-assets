@@ -63,6 +63,7 @@ func verify():
 	game.confirm()
 	game._process(1.2)
 	assert(game.phase=="strike" and game.result.ranged)
+	verify_hud(game)
 	var results = {}
 	for battle in 24:
 		game.commander = game.COMMANDERS[battle%3]
@@ -86,3 +87,38 @@ func verify():
 	game.queue_free()
 	await create_timer(.5).timeout
 	quit()
+
+# Panels must stay on screen and clear of each other, and every button must answer a tap.
+func verify_hud(game):
+	var hud = game.hud
+	for wide in [0.0,160.0]:
+		hud.L = -wide
+		hud.R = 1280+wide
+		var boxes = [hud.mission(),hud.card(),hud.forecast(),hud.end_button()]
+		for i in 3:
+			boxes.append(hud.top_button(i))
+		for i in 4:
+			boxes.append(hud.action(i))
+		for e in hud.order():
+			boxes.append(e.rect)
+		for a in boxes.size():
+			assert(Rect2(hud.L,hud.T,hud.R-hud.L,hud.B-hud.T).encloses(boxes[a]))
+			for b in a:
+				assert(not boxes[a].intersects(boxes[b]))
+	hud.L = 0.0
+	hud.R = 1280.0
+	game.commander = 0
+	game.reset()
+	assert(hud.press(hud.leader_button().get_center()) and game.picking_commander and game.showcase_index==0)
+	game.showcase_index = -1
+	assert(hud.press(hud.top_button(1).get_center()) and game.speed==3)
+	hud.press(hud.top_button(1).get_center())
+	game.select_unit(game.units[1])
+	var o = hud.odds()
+	assert(o.kill<=o.win and o.hurt<=1-o.win+.0001)
+	assert(hud.press(hud.forecast().get_center()) and game.phase!="ready")
+	game.reset()
+	assert(hud.press(hud.action(2).get_center()) and game.units[0].guard and game.index==1)
+	game.reset()
+	assert(hud.press(hud.end_button().get_center()) and game.index==1)
+	print("PASS HUD")
