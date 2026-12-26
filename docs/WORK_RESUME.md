@@ -182,3 +182,9 @@ Work branch `last-warband-sprites`. No character art changed.
 * A retreat gives the band a bonus until the chapter boss falls (`state.grit`).
 
 Checked: test.gd (all 293 acts run and expire), check-gallery.gd, run-test.gd on two seeds (130 and 162 battles for 70 stages), web export by touch in Chromium at 915x412. No real phone. Not deployed.
+
+## Individual Warband drawings · first registration pass
+
+Continuing on `last-warband-sprites` after 29882b04. The source art in `last-band/art/individual` is keyed by roster ID and registered to the same baseline as `band.png`. Keep the original 19 rows, in particular both Glorfindel strips. The 491 additional strips are in progress. New images are being added by action. The production atlas will switch over once all actions pass inspection. Do not publish the proof build.
+
+Checked 510 distinct idle masks and 2,339 filled cells across the proof and original sheets. Empty action slots in this artwork checkpoint are deliberate pending drawings. The integrated working copy passed the headless test and 36 isolated trial simulations, plus a Chromium touch run through the gallery and two trials. The latest campaign and old save format are retained. Next finish the remaining poses, run the strict pack check and verify the resulting export.

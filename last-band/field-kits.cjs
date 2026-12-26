@@ -1,5 +1,5 @@
 // Explicit kit decisions take precedence over the legacy role (which includes
-// mounted heroes, birds, and unarmed monsters). Each entry selects all poses.
+// mounted heroes, birds, and unarmed monsters). These tags only drive sound, effects and locomotion timing.
 const kits={}
 function assign(kit,ids){
   for(const id of ids.split(' ')){
@@ -35,7 +35,7 @@ assign('dwarf','gimli thorin dwarf_guardian dwarf_axeshield dain balin durin_vi 
 assign('axe','lossarnach_axeman forlong rohan_helmingas hera frealaf helm_hammerhand')
 assign('elf','elrond arwen eol thingol feanor elrohir elladan erestor gildor cirdan luthien melian')
 assign('lady','eowyn galadriel goldberry')
-assign('king','eomer_foot erkenbrand elfhelm hama deorwine')
+assign('king','golden_king eomer_foot erkenbrand elfhelm hama deorwine')
 assign('small','pippin_citadel')
 assign('forestBow','legolas elf_bow silvan_archer galadhrim_elite_bow mirkwood_ranger beleg')
 assign('hood','ithilien_ranger faramir blackroot_archer damrod duinhir anborn arnor_ranger')

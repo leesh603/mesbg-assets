@@ -1,0 +1,70 @@
+// Art direction, in pixels at the Glorfindel 75/96 scale. Not a game stat.
+// Explicit silhouettes take precedence over equipment (e.g. a tall standard).
+const silhouettes={
+  aragorn:79,aragorn_blackgate:80,aragorn_mounted:99,boromir:76,boromir_mounted:97,
+  faramir:74,legolas:73,elrond:78,arwen:71,galadriel:80,thingol:85,maedhros:83,
+  elendil:84,isildur:79,beregond:69,mt_spear:72,mt_captain:77,ithilien_ranger:68,
+  theoden:95,eomer:103,eomer_foot:79,eowyn:68,eowyn_mounted:91,helm_hammerhand:82,
+  rohan_archer:67,rohan_royal_guard:76,rohan_spear:70,
+  gimli:58,thorin:63,dwalin:65,balin:56,dain:62,dwarf_ranger:57,kili:59,
+  frodo:47,sam:45,merry:52,pippin:50,bilbo:46,gollum:44,pippin_citadel:51,
+  gandalf:78,gandalf_white:82,radagast:70,beorn:86,beorn_bear:90,
+  witchking_foot:85,witchking_fellbeast:102,nazgul_fellbeast:94,fellbeast:88,
+  orc_spearman:67,orc_bow:61,orc_tracker:59,orc_swordshield:66,morannon_orc:72,
+  uruk_captain:81,uruk_pike:76,uruk_crossbow:72,lurtz:80,goblin_spear:57,
+  goblin_bow:54,azog:86,azog_foot:86,bolg:83,sauron:95,morgoth:105,melkor:105,
+  half_troll:77,goblin_king:83,hill_troll:94,stone_giant:109,mountain_troll:104,
+  warg:54,warg_alpha:63,war_hound:44,huan:72,carcharoth:78,
+  shelob:67,ungoliant:91,mirkwood_spider:47,spider_queen:63,crebain_swarm:48,
+  cave_drake:77,smaug:101,ancalagon:109,balrog:106,mumakil:108,
+  bat_swarm:45,gulavhar:84,thorondor:99
+}
+const riders=new Set(['rider','knight','highKing','horseBow','wargRider','marshal','blackHorse','whiteHorse','steed','scoutHorse','lancer','goat','boar','camel','cart'])
+module.exports=function stature(id,u,kit,base){
+  if(id in silhouettes)return silhouettes[id]
+  const delta=(u.slot*3)%5-2
+  if(kit==='standard'||riders.has(kit))return base+delta+(u.hero?1:-1)
+  if(u.faction==='shire'||kit==='small')return 48+delta
+  if(kit==='dwarf'||kit==='hill'||['dwarf','iron_hills','erebor'].includes(u.faction))return 58+delta+(u.hero?3:0)
+  if(kit==='goblin'||id.startsWith('goblin_'))return 55+delta+(u.hero?4:0)
+  if(['orc','orcSpear','orcBow'].includes(kit))return 65+delta+(u.hero?4:0)
+  if(kit==='wraith')return 78+delta
+  if(kit==='mace'&&u.mm<40)return 76+delta+(u.hero?3:0)
+  if(['elf','rivendell','lothlorien','mirkwood','doriath'].includes(u.faction))return 74+delta+(u.hero?2:0)
+  return Math.min(109,base+delta+(u.hero?1:-1))
+}
+
+// Height controls the painted body. Scale is applied only in the world,
+// where a beast can extend beyond one atlas cell. Bases remain rules data.
+const defaults={
+  troll:99,giant:96,mage:80,grey:77,uruk:76,brute:79,chief:78,axe:76,
+  knight:97,highKing:98,marshal:101,lancer:99,rider:96,horseBow:94,standard:100,
+  blackHorse:97,whiteHorse:97,steed:98,scoutHorse:95,wargRider:85,
+  wolf:56,eagle:78,spider:58,oak:100,dragon:88,firelord:102,mammoth:98,
+  wyvern:84,bear:78,bat:68,water:77,camel:100,goat:90,boar:88,cart:87,hare:68
+}
+const tall={
+  guthlaf:94,halbarad:98,dwarf_banner:82,mt_fountain_guard:84,citadel_guard:82,mt_spearshield:78,
+  guthlaf_mounted:109,gamling_mounted:110,halbarad_mounted:109,rohan_banner:103,
+  arnor_knight:97,khandish_chariot:83,thranduil_mounted:106,golden_king:79,
+  troll_shaman:101,werewolf:83,watcher_in_the_water:71,huorn:92,
+  draugluin:70,sauron_wolf:75,scatha:88,stone_troll:101,buhrdur:102,
+  great_beast_gorgoroth:95,mumakil:102,quickbeam:97,ent:104,leaflock:103,
+  beechbone:101,landroval:85,meneldor:80,gwaihir:88,thuringwethil:78,
+  gothmog_balrog:102,glaurung:78,ancalagon:99,smaug:100,
+  rhosgobel_rabbit:56,witchking_fellbeast:90,nazgul_fellbeast:87,fellbeast:84
+}
+const scale={
+  balrog:1.98,gothmog_balrog:1.81,mumakil:2.04,great_beast_gorgoroth:1.51,
+  smaug:1.96,ancalagon:2.21,glaurung:2.02,scatha:1.63,cave_drake:1.39,
+  stone_giant:1.94,war_troll:1.48,cave_troll:1.34,hill_troll:1.25,stone_troll:1.4,
+  goblin_king:1.32,buhrdur:1.42,mountain_troll:1.54,olog_hai:1.52,troll_shaman:1.29,
+  isengard_troll:1.4,half_troll:1.12,ent:1.71,quickbeam:1.51,leaflock:1.57,
+  beechbone:1.62,huorn:1.48,beorn_bear:1.32,shelob:1.43,ungoliant:1.68,
+  spider_queen:1.24,carcharoth:1.25,draugluin:1.21,sauron_wolf:1.26,huan:1.14,
+  witchking_fellbeast:1.62,nazgul_fellbeast:1.57,fellbeast:1.48,gulavhar:1.54,
+  great_eagle:1.34,gwaihir:1.48,landroval:1.32,meneldor:1.26,thorondor:1.66,
+  watcher_in_the_water:1.83,morgoth:1.36,melkor:1.49,sauron:1.16,khandish_chariot:1.21
+}
+module.exports.height=(id,unit,k)=>tall[id]||module.exports(id,unit,k,defaults[k]||73)
+module.exports.scale=id=>scale[id]||1
