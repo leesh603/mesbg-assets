@@ -1668,7 +1668,21 @@ func open_stage(art,picking,home=false):
 	showcase_index = art
 	showcase_start = clock
 
+func ride_box(i):
+	return Rect2(58,120+i*60,150,54)
+
 func stage_input(p):
+	if not directory and not picking_commander and SHOWCASE[showcase_index] in run.RIDES:
+		for i in run.RIDES.size():
+			if ride_box(i).has_point(p):
+				var home = gallery_home
+				var saved_pose = pose_idx
+				var paired = compare
+				open_stage(SHOWCASE.find(run.RIDES[i]),false)
+				gallery_home = home
+				pose_idx = saved_pose
+				compare = paired
+				return
 	if directory:
 		if CLOSE.has_point(p):
 			directory = false
@@ -1744,6 +1758,12 @@ func draw_stage():
 	if directory:
 		draw_directory()
 		return
+	if not picking_commander and SHOWCASE[art] in run.RIDES:
+		for i in run.RIDES.size():
+			var box = ride_box(i)
+			var color = GOLD if SHOWCASE[art]==run.RIDES[i] else PALE
+			panel(box,color)
+			label(run.RIDE_NAMES[i],58,box.position.y+35,20,color,150)
 	var name_size = hud.fit(unit.name,505,33)
 	label(unit.name,0,77,name_size,PALE,1280)
 	if can_deploy() and art in COMMANDERS:

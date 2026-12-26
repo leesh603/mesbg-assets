@@ -287,7 +287,19 @@ for(const arg of process.argv.slice(3)){
     boxes.forEach((b,i)=>{
       const pitch=Math.max((b.r-b.l+1)/148,(b.b-b.t+1)/(i?62:102))
       const tile=sample(src,tag,b,pitch,b.xsum/b.n)
-      write(__dirname+"/art/"+(i?"defeat":"signals")+"/witchking_foot_mace.png",palette(tile,base))
+      palette(tile,base)
+      // Equip the actual idle helm, pivoted at the brow. The kneeling
+      // socket tilts forward without changing the crown or visor length.
+      const [cx,cy,tilt]=i?[88,66,.48]:[86,51,0]
+      const cos=Math.cos(tilt),sin=Math.sin(tilt)
+      for(let y=cy-21;y<=cy+12;y++)for(let x=cx-14;x<=cx+14;x++){
+        const u=Math.round((x-cx)*cos+(y-cy)*sin)
+        const v=Math.round((y-cy)*cos-(x-cx)*sin)
+        if(v < -17 || v>10 || u < (v<1?-11:v<5?-6:-3) || u>7)continue
+        const ink=base.data.readUInt32BE(((45+v)*160+85+u)*4)
+        if(ink&255 || v<0)tile.data.writeUInt32BE(ink,(y*160+x)*4)
+      }
+      write(__dirname+"/art/"+(i?"defeat":"signals")+"/witchking_foot_mace.png",tile)
     })
   }
   else if(/^stand[A-Z]$/.test(f))stancePlate(f)

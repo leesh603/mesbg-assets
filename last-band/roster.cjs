@@ -83,12 +83,25 @@ async function proof(name,pose){
    .webp({lossless:true,effort:4}).toFile(path.join(target,file))
  console.log(file,out.width,out.height,out.size)
 }
+// The inspector uses full wing cells, independent of the 160px card.
+async function flightStrip(){
+ const wings=read('wings'),blade=read('blade'),layers=[]
+ for(const [i,f] of [0,1,3,2,1,0,2,2,3,1].entries()){
+   for(const [sheet,x,y,w,h,dx,dy] of [[wings,f%2*384,Math.floor(f/2)*320,384,320,0,0],[blade,0,f*48,64,48,212,92]]){
+     const tile=new PNG({width:w,height:h})
+     PNG.bitblt(sheet,tile,x,y,w,h,0,0)
+     layers.push({input:PNG.sync.write(tile),left:i*384+dx,top:dy})
+   }
+ }
+ const buf=await sharp({create:{width:3840,height:320,channels:4,background:'#00000000'}}).composite(layers).webp({lossless:true}).toBuffer()
+ return 'data:image/webp;base64,'+buf.toString('base64')
+}
 async function build(){
  if(!target)throw Error('Usage: node last-band/roster.cjs /path/to/export')
  if(new Set(ids).size!==ids.length||ids.length!==Object.keys(roster).length)throw Error('Roster order does not match field')
  fs.mkdirSync(target,{recursive:true})
  await strips()
- const manifest={width,height,cols,rows,names,units:ids.map(descriptor)}
+ const manifest={flight:await flightStrip(),width,height,cols,rows,names,units:ids.map(descriptor)}
  const html=fs.readFileSync(path.join(__dirname,'roster.html'),'utf8').replace('/*MANIFEST*/null',()=>JSON.stringify(manifest).replaceAll('<','\\u003c'))
  for(let i=0;i<names.length;i++)await proof(names[i],[0,2,slots.length][i])
  fs.writeFileSync(path.join(target,'roster.html'),html)

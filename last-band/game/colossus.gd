@@ -76,7 +76,7 @@ static func rider(on,clock,frame,still,tint):
 		var beat = .14 if frame else .195
 		f = [0,1,2,1][int(clock/beat)%4]
 	var flame = 0 if still else int(clock/.072)%8
-	var size = .49
+	var size = .5
 	var anchor = Vector2(192,209)
 	on.draw_texture_rect_region(WINGS,Rect2(-anchor*size,Vector2(384,320)*size),Rect2((f%2)*384,floori(f*.5)*320,384,320),tint)
 	on.draw_texture_rect_region(BLADE,Rect2((Vector2(212,92)-anchor)*size,Vector2(64,48)*size),Rect2(flame*64,f*48,64,48),tint)

@@ -290,6 +290,26 @@ func can_promote(member):
 	var e = data.promotions.get(member.id)
 	return e!=null and member.xp>=e.xp and member.battles>=e.battles
 
+const RIDES = ["witchking_foot","witchking_foot_mace","witchking_mounted","witchking_mounted_sheet","witchking_fellbeast"]
+const RIDE_NAMES = ["도보","투구","기마","화염 기마","펠비스트"]
+
+func remount(i,id):
+	var member = state.army[i]
+	if member.id not in RIDES or id not in RIDES or owns(id,i):
+		return
+	var preview = member.duplicate()
+	preview.id = id
+	for item in member.gear:
+		if not company.fits(item,preview):
+			alert = "먼저 전용 장비를 해제하세요"
+			return
+	if member.field and points()-g.roster[member.id].points+g.roster[id].points>limit_points():
+		alert = "포인트 초과"
+		return
+	member.id = id
+	member.x = -1
+	save()
+
 func change(i,id):
 	var member = state.army[i]
 	if owns(id,i):

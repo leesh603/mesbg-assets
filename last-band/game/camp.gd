@@ -452,7 +452,13 @@ func member():
 			button(Rect2(box.position.x+12,box.end.y-70,372,58),"해제","strip",id)
 		else:
 			button(box.grow(-12),"+  장비","gear",index)
-	button(Rect2(842,606,396,64),"상점","gear",index)
+	if u.id in r.RIDES:
+		button(Rect2(842,606,102,64),"상점","gear",index)
+		for k in r.RIDES.size():
+			var id = r.RIDES[k]
+			button(Rect2(950+k%3*98,600+int(k/3)*42,94,40),r.RIDE_NAMES[k],"ride",id,id==u.id,id!=u.id)
+	else:
+		button(Rect2(842,606,396,64),"상점","gear",index)
 
 # What an ordinary fighter can become.
 func ladder(u):
@@ -705,6 +711,7 @@ func handle(action,arg):
 		"train": r.train(s.army[index],arg)
 		"unlock": r.unlock(arg)
 		"select": r.change(0,arg)
+		"ride": r.remount(index,arg)
 		"promote": r.change(index,arg)
 		"buy":
 			r.hire(arg)

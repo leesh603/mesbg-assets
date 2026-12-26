@@ -233,3 +233,6 @@ Next art review should use the deployed warband/roster.html and the in-game comp
 
 ### Sprite palette and crown review
 Compared all 510 pose strips at thumbnail scale. Replaced witchking_foot_mace command and defeat art and aligned command sparks. Applied import-poses.cjs . harmonize on 489 individual strips and side poses. check-art passed 510 silhouettes, 5096 individual cells. Compared decoded WebP against main 6be93c2b, 490 changed units / 4403 changed visible poses, no idle changes or silhouette changes outside the two redraws. Next check full-size hands, weapons and joint transitions in motion, including mounted variants. Thumbnail review alone cannot sign off on anatomy.
+
+### Witch-king ride selection
+Member and gallery now offer five forms. Camp retains progression and checks points plus equipment compatibility. Royal importer registers the idle helm on command and defeat. Inspector uses 384x320 wing cells. Godot ride save/XP/limit tests, full build, check-web-art and Chromium gallery switch + inspector passed. Next inspect helmet continuity on the other variants and campaign touch targets on hardware.
