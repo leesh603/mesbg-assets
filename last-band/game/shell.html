@@ -8,12 +8,12 @@ html,body{margin:0;height:100%;background:#120e0b;overflow:hidden;touch-action:n
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;color:#f0e4c8;font:15px/1.5 system-ui,sans-serif;background:#120e0b;padding:24px}
 #load b{color:#ffd98a;font-size:22px;letter-spacing:.04em}#bar{width:min(240px,70vw);height:10px;border:2px solid #7d5a24;margin:auto}#bar i{display:block;height:100%;width:0;background:#d9a441}
 #msg{word-break:keep-all}
-</style>$GODOT_HEAD_INCLUDE</head><body><div id="rotate">기기를 가로로 돌려 주세요</div><canvas id="canvas"></canvas>
+</style>$GODOT_HEAD_INCLUDE</head><body><div id="rotate">가로 화면 전용</div><canvas id="canvas"></canvas>
 <div id="load"><b>LAST WAR BAND</b><div id="bar"><i></i></div><span id="msg">불러오는 중</span></div>
 <script>try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}</script>
 <script src="$GODOT_URL"></script>
 <script>
 const cfg=$GODOT_CONFIG,L=document.getElementById('load'),B=document.querySelector('#bar i'),M=document.getElementById('msg');
 const total=Object.values(cfg.fileSizes||{}).reduce((a,b)=>a+b,0)||1;
-new Engine(cfg).startGame({onProgress:(c,t)=>{B.style.width=Math.min(100,100*c/(t||total))+'%';if(c>=(t||total))M.textContent='캐릭터 준비 중'}}).then(()=>L.remove(),e=>{M.textContent='이 브라우저에서는 열리지 않아요. '+(e&&e.message||e)});
+new Engine(cfg).startGame({onProgress:(c,t)=>{B.style.width=Math.min(100,100*c/(t||total))+'%';if(c>=(t||total))M.textContent='불러오는 중'}}).then(()=>L.remove(),e=>{M.textContent='실행 불가: '+(e&&e.message||e)});
 </script><script>document.addEventListener("pointerdown",()=>{if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})},{once:true})</script></body></html>

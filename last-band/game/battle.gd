@@ -481,7 +481,7 @@ func _draw():
 func confirm():
 	if target:
 		if cost_to(target)+3>ap:
-			note("행동점이\n부족해요")
+			note("행동점 부족")
 			return
 		if route.is_empty():
 			strike()
@@ -546,7 +546,7 @@ func _input(event):
 			focus = nearest
 			route = paths[nearest]
 		else:
-			note("거기까지는\n갈 수 없어요")
+			note("이동 불가")
 
 # Normalized hex coordinates keep touch selection aligned with the sloped edges.
 func cell_at(point):

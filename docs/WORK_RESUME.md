@@ -119,4 +119,6 @@ Verified the full gait and standing leg colours, 6,321 movement paths, flight he
 
 ## last-band HUD — 2026-12-26
 
-`last-band/game/hud.gd` now owns all battle panels and their touch areas (`press()`); add or move HUD there, not in `battle.gd`. HUD rects use the real screen edges `L/R/T/B` because the stretch aspect is `expand`; board coordinates stay 1280x720 and `battle.gd` offsets itself by `hud.measure()`. Messages passed to `note()` must fit two short lines (`\n`). `test.gd` checks panel overlap, screen bounds and buttons.
+`last-band/game/hud.gd` now owns all battle panels and their touch areas (`press()`); add or move HUD there, not in `battle.gd`. HUD rects use the real screen edges `L/R/T/B` because the stretch aspect is `expand`; board coordinates stay 1280x720 and `battle.gd` offsets itself by `hud.measure()`. `test.gd` checks panel overlap, screen bounds and buttons.
+
+In-game wording (user's rule): short game terms only, e.g. `사거리 밖`, `행동점 부족`, `이동 불가`. No conversational sentences (`~해요`, `~하세요`), no instructions the board already shows.

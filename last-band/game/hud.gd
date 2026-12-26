@@ -16,8 +16,8 @@ const GREEN = Color("a9e07f")
 const EDGE = Color("77664a")
 const FILL = Color("15130fee")
 const COST = [1,3,2]
-const HINT_MOVE = "이동할 칸을\n누르세요"
-const HINT_FIGHT = "공격할 적을\n누르세요"
+const HINT_MOVE = "이동 위치 선택"
+const HINT_FIGHT = "공격 대상 선택"
 const PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}
 
 var g
@@ -213,7 +213,7 @@ func draw_card():
 	if g.can_deploy():
 		var b = leader_button()
 		plate(b,GOLD,Color("3a2a16f2"))
-		write("지휘관 바꾸기",b.position.x,b.position.y+34,21,GOLD,b.size.x)
+		write("지휘관 변경",b.position.x,b.position.y+34,21,GOLD,b.size.x)
 	plate(r)
 	face(u,Rect2(r.position+Vector2(10,10),Vector2(84,84)),GOLD if u==g.current else tint)
 	var x = r.position.x+106
@@ -286,8 +286,7 @@ func draw_forecast():
 		var ok = price<=g.ap
 		plate(r,GOLD if ok else Color("7a3a30"))
 		if not ok:
-			write("너무 멀어요",r.position.x,r.position.y+46,23,RED,r.size.x)
-			write("이동한 뒤 노리세요",r.position.x,r.position.y+78,18,DIM,r.size.x)
+			write("사거리 밖",r.position.x,r.position.y+60,22,RED,r.size.x)
 			return
 		var third = (r.size.x-16)/3
 		var tone = GREEN if o.win>=.6 else (GOLD if o.win>=.4 else RED)
@@ -295,17 +294,15 @@ func draw_forecast():
 		for k in 3:
 			write(cols[k][0],r.position.x+8+k*third,r.position.y+26,16,DIM,third)
 			write(percent(cols[k][1]),r.position.x+8+k*third,r.position.y+51,25,cols[k][2],third)
-		confirm_bar(r,"사격하기" if o.shoot else "공격하기",price)
+		confirm_bar(r,"사격" if o.shoot else "공격",price)
 		var head = g.pos(g.target.cell)-Vector2(0,g.HEIGHTS[g.target.art]+12)
 		outlined(percent(o.win),head.x-40,head.y,21,PALE,80)
 	elif g.focus!=g.ZERO:
 		plate(r,GOLD)
-		write("%d칸 이동"%g.route.size(),r.position.x,r.position.y+37,22,PALE,r.size.x)
-		confirm_bar(r,"이동하기",g.route.size())
+		write("%d칸"%g.route.size(),r.position.x,r.position.y+37,22,PALE,r.size.x)
+		confirm_bar(r,"이동",g.route.size())
 	elif g.timer>0:
 		lines(g.message,r,GOLD)
-	else:
-		lines("빈 칸이나 적을\n누르세요",r,PALE)
 
 func confirm_bar(r,text,price):
 	var b = Rect2(r.position+Vector2(8,56),Vector2(r.size.x-16,r.size.y-64))
@@ -351,15 +348,15 @@ func draw_events():
 	face(g.current,Rect2(r.position+Vector2(16,22),Vector2(84,84)),GOLD)
 	var w = r.size.x-132
 	write(g.current.name,r.position.x+116,r.position.y+60,fit(g.current.name,w,23),PALE,w,HORIZONTAL_ALIGNMENT_LEFT)
-	write("이동 중" if g.phase=="walk" else "행동을 고르는 중",r.position.x+116,r.position.y+90,19,RED if g.current.evil else BLUE)
+	write("이동 중" if g.phase=="walk" else "행동 중",r.position.x+116,r.position.y+90,19,RED if g.current.evil else BLUE)
 
 func shade():
 	draw_rect(Rect2(L,T,R-L,B-T),Color("070605e8"))
 
 func draw_support():
 	shade()
-	write("지원군 고르기",60,58,28,GOLD)
-	write("지휘관의 첫 공격에 주사위 1개를 더하고, 전투력을 빌려줍니다",60,86,18,DIM)
+	write("지원군 선택",60,58,28,GOLD)
+	write("지휘관의 첫 공격   ·   주사위 +1   ·   전투력 지원",60,86,18,DIM)
 	for i in 2:
 		var r = Rect2(60+i*300,98,284,58)
 		plate(r,GOLD if g.side==i else EDGE,Color("3a2a16") if g.side==i else FILL)
@@ -397,7 +394,7 @@ func draw_outcome():
 	plate(r,GOLD if win else Color("a34f41"),Color("17130ff5"))
 	write(g.outcome,r.position.x,r.position.y+76,52,GOLD if win else RED,r.size.x)
 	var allies = g.units.filter(func(u):return not u.evil and u.hp>0).size()
-	write("%d라운드   ·   살아남은 아군 %d명"%[g.cycle,allies],r.position.x,r.position.y+122,20,PALE,r.size.x)
+	write("%d라운드   ·   생존 %d"%[g.cycle,allies],r.position.x,r.position.y+122,20,PALE,r.size.x)
 	gold_plate(Rect2(392,366,235,76))
 	plate(Rect2(652,366,235,76))
 	write("다시 도전",392,413,24,Color("fff6df"),235)
@@ -444,7 +441,7 @@ func press(p):
 
 func act(i):
 	if i<3 and g.ap<COST[i]:
-		g.note("행동점이\n부족해요")
+		g.note("행동점 부족")
 	elif i==0:
 		if g.focus!=g.ZERO:
 			g.confirm()
@@ -465,6 +462,6 @@ func act(i):
 		g.next_turn()
 	elif g.current.m>0:
 		g.boost = not g.boost
-		g.note("위력 사용\n주사위 눈 +1" if g.boost else "위력 취소")
+		g.note("위력 사용   ·   눈 +1" if g.boost else "위력 취소")
 	else:
-		g.note("남은 위력이\n없어요")
+		g.note("위력 없음")
