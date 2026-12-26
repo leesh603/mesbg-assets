@@ -52,6 +52,7 @@ const gold='#ffda89',red='#ff8a79',teal='#80dbdc',ink='#0b1016e8'
 const atlas=new Image(),forest=new Image(),wing=new Image();wing.src="fell.png"
 atlas.src='../game/band.png'
 forest.src='../game/forest.png'
+const flames=new Image();flames.src='flames.png'
 const dx=34,dy=27,origin={x:220,y:346}
 const screen=p=>({x:origin.x+dx*(p.q+p.r/2),y:origin.y+dy*p.r})
 const cell=(x,y)=>Hex.nearest((x-origin.x)/dx-(y-origin.y)/(2*dy),(y-origin.y)/dy)
@@ -225,6 +226,8 @@ function drawPiece(u,t){
     const lift=Math.round(Math.sin(t/92)*5)+(move?15:0)
     // Keep the saddle steady as the wings change span.
     c.drawImage(wing,(f%2)*384,Math.floor(f/2)*320,384,320,-240,-257-lift,480,400)
+    // Match the wing scale and origin at the guard, even when facing left.
+    c.drawImage(flames,Math.floor(t/72)%8*64,f*48,64,48,25,-142-lift,80,60)
   }else{
     const frame=active&&move?[1,7][Math.floor(Math.max(0,t-move.time)/110)%2]:0
     const z=active?1.55:1.35
@@ -333,8 +336,8 @@ function tick(t){
   draw(t)
 }
 function loop(t){tick(t);requestAnimationFrame(loop)}
-position()
-Promise.all([atlas.decode(),wing.decode(),forest.decode(),document.fonts.load('20px band')]).then(()=>{
+position(@START@)
+Promise.all([atlas.decode(),wing.decode(),flames.decode(),forest.decode(),document.fonts.load('20px band')]).then(()=>{
   ready=true;loop(performance.now())
 })
 </script></html>

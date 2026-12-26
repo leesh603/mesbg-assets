@@ -102,3 +102,9 @@ The standalone training ground now uses complete rings of small hexes, replacing
 The training ground starts in 전장. Shadows and gold selection marks leave the terrain visible. Hover with a mouse or hold a touch to see the path, stopping area and blocking unit. 격자 shows all footprints with the fighters, and 점유 칸 isolates the numbered hexes. The three modes share the same movement logic.
 
 Compared 4,112 route and endpoint results per view in Chromium with identical results. Checked hover, view changes and the four passage/landing scenarios at 1200 × 660 with mouse and 844 × 390 with touch emulation. Recorded a 16-second demo. Next check hold-to-preview and wing visibility on a physical landscape iPhone before porting the selected display and movement rules to Godot. No production deployment.
+
+## Light chamfron and burning sword
+
+Run `node last-band/preview/build.cjs /tmp/helm.html --fell` to open the portable training ground with the mounted Witch-king selected. Omitting the flag keeps the infantry opening. The original four-pose painting remains intact. The atlas builder shades the folded membranes and ribs in muted beige, with cool grey skin and pale wing highlights. The low-profile steel brow and nose guard follow each eye. A separate 8-frame flame layer anchors at the cutting edge in all four poses and runs independently of the wing cycle.
+
+Verified 20 left/right flame samples in Chromium, plus contact and a legal 37-hex landing at 1200 × 660 and 844 × 390 touch emulation. Inspected the flying and extended-bite poses. All 6,321 geometry routes passed. Next check the readability of the narrow helmet and fire on a physical phone at landscape size. No Godot battle or production deployment changes.

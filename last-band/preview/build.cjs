@@ -10,6 +10,7 @@ const bases = Object.fromEntries(ids.map(id => {
   return [id, mm]
 }))
 let page = fs.readFileSync(path.join(__dirname, 'hex-field.html'),'utf8')
+  .replace('@START@',process.argv.includes('--fell')?'2':'0')
   .replace('@BASES@', JSON.stringify(bases))
   .replace('@GEOMETRY@', ()=>fs.readFileSync(path.join(__dirname,'hex.cjs'),'utf8'))
 for (const file of ['forest.png','band.png','Galmuri11-Bold.ttf']) {
@@ -17,4 +18,5 @@ for (const file of ['forest.png','band.png','Galmuri11-Bold.ttf']) {
   page = page.replace('../game/' + file, uri + fs.readFileSync(path.join(__dirname,'../game',file)).toString('base64'))
 }
 page=page.replace('fell.png','data:image/png;base64,'+require('./wings.cjs').toString('base64'))
+page=page.replace('flames.png','data:image/png;base64,'+require('./fell-gear.cjs').flames().toString('base64'))
 fs.writeFileSync(process.argv[2] || '/tmp/hex-field.html', page)
