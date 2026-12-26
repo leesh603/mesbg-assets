@@ -1,0 +1,121 @@
+extends RefCounted
+# Weapon effects, impact feel and body motion. Drawing only; the battle clock decides when.
+# strikes.png comes from last-band/strikes.py: 8 frames of 128px per row.
+const SHEET = preload("res://strikes.png")
+const CELL = 128.0
+enum {STEEL,GOLD,FIRE,RUST,CLEAVE,CLAW,BITE,LANCE,SPEAR,SMASH,SPARK,BLOOD,CLANG,FALL,NOVA}
+const STEP = 0.034 # seconds per frame
+const FANGS = ["claws","talons","none","various",""]
+
+# Which blow this fighter lands. Sprite units match the weapon they are drawn with.
+static func style(u):
+	match u.id:
+		"warg_rider": return CLAW
+		"rohan_rider","imrahil": return SPEAR if u.id=="rohan_rider" else STEEL
+		"witchking_foot_mace": return FIRE
+		"glorfindel_foot","glorfindel_mounted","theoden_foot": return GOLD
+		"saruman": return NOVA
+	if u.weapon=="bite" or "warg" in u.id or "wolf" in u.id or u.id=="carcharoth":
+		return BITE if u.weapon!="spear" else CLAW
+	if u.weapon in FANGS and (u.role in ["monster","beast"] or "monster" in u.traits):
+		return CLAW
+	if u.weapon in ["club","mace","hammer","mattock","bomb","drum"]:
+		return SMASH
+	if u.weapon in ["spear","spear_shield","lance","pike","pitchfork"]:
+		return LANCE if "mounted" in u.traits else SPEAR
+	if u.weapon in ["twohanded","axe","cleaver","glaive"]:
+		return CLEAVE
+	if u.weapon=="staff":
+		return NOVA if u.caster else SMASH
+	if u.evil:
+		return RUST
+	return GOLD if u.hero else STEEL
+
+static func heavy(u):
+	return u.mm>=50 or style(u) in [SMASH,CLEAVE]
+
+static func frame(g,row,index,at,turn=0.0,flip=1,size=1.0,tint=Color.WHITE):
+	if index<0 or index>7:
+		return
+	# Compose with the actor transform used by the gallery's enlarged view.
+	g.draw_set_transform_matrix(g.base*Transform2D(turn,Vector2(size,size*flip),0,at))
+	g.draw_texture_rect_region(SHEET,Rect2(-CELL/2,-CELL/2,CELL,CELL),Rect2(index*CELL,row*CELL,CELL,CELL),tint)
+	g.draw_set_transform_matrix(g.base)
+
+# The swing itself, timed so its widest frame sits on contact and is held there by hit stop.
+static func swing(g,src,dst,t,row,big):
+	var dir = src.direction_to(dst)
+	var flip = 1 if dir.x>=0 else -1
+	var size = 1.35 if big else 1.0
+	var at = src.lerp(dst,.55)
+	var start = g.CONTACT-STEP*2.4
+	match row:
+		CLAW,BITE:
+			at = dst
+			start = g.CONTACT-STEP*1.8
+			frame(g,row,int(floor((t-start)/STEP)),at,0.0 if flip>0 else PI,flip,size)
+			return
+		SMASH:
+			frame(g,row,int(floor((t-g.CONTACT+.01)/(STEP*1.25))),dst,0,1,size)
+			return
+		NOVA:
+			frame(g,row,int(floor((t-g.CONTACT+.01)/(STEP*1.3))),dst,0,1,size*.85)
+			return
+		SPEAR,LANCE:
+			at = dst-dir*(30 if row==LANCE or g.current.mm>=40 else 42)*size-Vector2(0,8 if g.current.mm>=40 else 0)
+	frame(g,row,int(floor((t-start)/STEP)),at,dir.angle(),flip,size)
+
+static func breath(u):
+	return u.shootRange>0 and u.mm>=60 and u.weapon in FANGS
+
+# Dragon fire: a widening jet of square embers.
+static func fire(g,src,dst,t):
+	var dir = src.direction_to(dst)
+	var far = src.distance_to(dst)+18
+	for i in 74:
+		var born = .16+.30*(i%37)/37.0
+		var k = (t-born)/.24
+		if k<0 or k>1:
+			continue
+		var side = (fposmod(sin(i*78.233)*43758.5,2.0)-1.0)*(5+26*k)
+		var p = src+dir*far*k+dir.orthogonal()*side-Vector2(0,14*k*k)
+		var size = int(5+11*sin(PI*minf(1,k+.15)))
+		var c = [Color("fff3b8"),Color("ffc24a"),Color("ff7a26"),Color("c23416"),Color("4a2420")][clampi(int(k*5+(i%3)*.4),0,4)]
+		g.draw_rect(Rect2((p/2).round()*2-Vector2.ONE*(size>>1),Vector2.ONE*size),Color(c,1-.55*k*k))
+
+# After contact: sparks, blood or a shield clang, plus dust when a body drops.
+static func landed(g,at,victim,from,age,res,blunt):
+	var k = int(age/STEP)
+	var flip = 1 if at.x>=from.x else -1
+	if res.missed:
+		return
+	if res.damage:
+		var size = 1.0+.25*mini(res.damage-1,2)+(.25 if victim.hp<=0 else 0.0)
+		frame(g,BLOOD,k,at,from.angle_to_point(at),flip,size)
+		if victim.hp<=0 or blunt:
+			frame(g,SPARK,k,at,.4,1,size)
+	else:
+		frame(g,CLANG if victim.guard or res.counter else SPARK,k,at,0.0 if flip>0 else PI,flip,.9)
+
+# Seconds the whole scene holds on contact, and how hard the ground jumps.
+static func stop(res,victim,big):
+	if res.missed:
+		return 0.0
+	if not res.damage:
+		return .05
+	return .085+.03*mini(res.damage-1,2)+(.055 if victim.hp<=0 else 0.0)+(.035 if big else 0.0)
+
+static func quake(res,victim,big):
+	if res.missed:
+		return 0.0
+	if not res.damage:
+		return 2.0
+	return 4.0+2.0*mini(res.damage-1,2)+(4.0 if victim.hp<=0 else 0.0)+(5.0 if big else 0.0)
+
+# Damage number: snaps in large, settles, then lifts.
+static func number(g,text,at,age,color,strong):
+	var size = int(lerpf(46 if strong else 36,30 if strong else 24,smoothstep(0,.11,age)))
+	var y = at.y-30-26*smoothstep(.12,.6,age)
+	var fade = 1-smoothstep(.45,.62,age)
+	g.draw_string_outline(g.FONT,Vector2(at.x-80,y),text,HORIZONTAL_ALIGNMENT_CENTER,160,size,8,Color(.05,.03,.02,.95*fade))
+	g.draw_string(g.FONT,Vector2(at.x-80,y),text,HORIZONTAL_ALIGNMENT_CENTER,160,size,Color(color,fade))

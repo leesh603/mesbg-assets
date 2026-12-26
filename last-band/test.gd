@@ -56,8 +56,9 @@ func verify():
 	game._process(.4)
 	assert(game.phase=="strike" and game.ap==1 and game.support_used[0])
 	game._process(.5)
-	game._process(.7)
-	assert(game.index in [1,2])
+	assert(game.phase=="hit" and (game.freeze>0 or game.result.missed) and game.freeze<.3)
+	game._process(1.0)
+	assert(game.index in [1,2] and game.freeze<=0)
 	game.index = 2
 	game.begin()
 	game.select_unit(game.units[5])
@@ -86,7 +87,6 @@ func verify():
 	print("PASS 24 skirmishes ",results)
 	verify_campaign(game)
 	verify_factions(game)
-	game.audio.stop()
 	game.queue_free()
 	await create_timer(.5).timeout
 	quit()

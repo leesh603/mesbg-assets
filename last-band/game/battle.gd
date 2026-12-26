@@ -21,6 +21,7 @@ const RED = Color("f27b64")
 const GREEN = Color("a6df83")
 const FX = preload("res://effects.gd")
 const RULES = preload("res://rules.gd")
+const STRIKES = preload("res://strikes.gd")
 const ZERO = Vector2i(-99,-99)
 # IDs in sprite and portrait atlas order, independent of deployment.
 const SHOWCASE = [
@@ -58,7 +59,17 @@ var result = {}
 var message = ""
 var timer = 0.0
 var outcome = ""
-var audio = AudioStreamPlayer.new()
+var voices = []
+var freeze = 0.0 # hit stop: the battle clock holds on contact
+var drag = 0.0 # slow motion after the deciding blow
+var shake = 0.0
+var kick = Vector2.ZERO
+var punch = 0.0
+var punch_at = Vector2.ZERO
+var swung = false
+var flash_until = 0.0
+var base = Transform2D.IDENTITY # what the effects are drawn relative to
+var flash = preload("res://flash.gd").new()
 var cells = []
 var team = ["boromir","orc_captain"]
 var side = -1
@@ -75,7 +86,12 @@ var hud = preload("res://hud.gd").new()
 
 func _ready():
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	add_child(audio)
+	for i in 5:
+		var voice = AudioStreamPlayer.new()
+		add_child(voice)
+		voices.append(voice)
+	flash.g = self
+	add_child(flash)
 	hud.g = self
 	hud.top_level = true
 	add_child(hud)
@@ -125,6 +141,8 @@ func make_unit(id,cell):
 	u.ward_used = false
 	u.kills = 0
 	u.moved = false
+	u.died = -9.0
+	u.push = Vector2.RIGHT
 	units.append(u)
 	return u
 
@@ -241,17 +259,22 @@ func strike():
 	current.facing = 1 if pos(target.cell).x>pos(current.cell).x else -1
 	phase = "strike"
 	elapsed = 0
+	swung = false
 	ap -= 3
 	if current.caster and result.ranged:
 		sound(preload("res://cast.wav"))
 	else:
-		sound(preload("res://arrow_release.wav") if result.ranged else preload("res://dice_roll.wav"))
+		sound(preload("res://cast.wav") if STRIKES.breath(current) and result.ranged else (preload("res://arrow_release.wav") if result.ranged else preload("res://dice_roll.wav")))
 
-func sound(stream):
+func sound(stream,loud=0.0):
 	if not run.state.get("sound",true):
 		return
-	audio.stream = stream
-	audio.play()
+	var voice = voices.pop_front()
+	voices.append(voice)
+	voice.stream = stream
+	voice.volume_db = loud
+	voice.pitch_scale = 1.0+.05*sin(clock*37.0) # repeated blows never sound identical
+	voice.play()
 
 func note(text):
 	message = text
@@ -313,27 +336,49 @@ func can_zoom():
 func update_view():
 	hud.measure(field.orient(get_viewport_rect().size))
 	hud.transform = field.layout
-	transform = field.layout if showcase_index>=0 else field.layout*field.camera
+	transform = field.layout if showcase_index>=0 else field.layout*jolt()*field.camera
+
+# Shake and punch move only the battlefield. The HUD and touch mapping stay put.
+func jolt():
+	var offset = (kick*cos(clock*62)+Vector2(sin(clock*91),cos(clock*77))*.45)*shake
+	var zoom = 1.0+.045*punch*punch
+	return Transform2D(0,Vector2.ONE*zoom,0,offset.round()+punch_at*(1-zoom))
+
+func settle(delta):
+	shake = 0.0 if shake<.4 else shake*exp(-delta*11)
+	punch = maxf(0,punch-delta*3.2)
 
 func _notification(what):
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and field:
 		field.cancel()
 
+const HIT = 0.56
+const PACE = 0.19
+
+func pace():
+	return .15 if "mounted" in current.traits else PACE
+
 func _process(delta):
 	clock += delta
+	settle(delta)
 	update_view()
 	queue_redraw()
+	flash.queue_redraw()
 	hud.queue_redraw()
 	if run.screen or outcome or side>=0 or showcase_index>=0:
 		return
 	timer -= delta
-	elapsed += delta*speed
+	var step = delta*speed*(.32 if drag>0 else 1.0)
+	drag -= delta
+	var held = minf(freeze,delta*speed)
+	freeze -= held
+	elapsed += step*(1.0-held/(delta*speed)) if delta>0 else 0.0
 	match phase:
 		"ready":
 			if (current.evil or auto) and elapsed>0.47:
 				decide()
 		"walk":
-			if elapsed>=0.19*(path.size()-1):
+			if elapsed>=pace()*(path.size()-1):
 				current.cell = path.back()
 				if run.active:
 					run.check()
@@ -348,28 +393,62 @@ func _process(delta):
 					clear_selection()
 					rebuild()
 		"strike":
+			if not swung and elapsed>=CONTACT-.12:
+				swung = true
+				if not result.ranged:
+					sound(preload("res://spear_thrust.wav") if STRIKES.style(current) in [STRIKES.SPEAR,STRIKES.LANCE] else preload("res://sword_swing.wav"),-3)
 			if elapsed>=CONTACT:
-				phase = "hit"
-				elapsed = 0
-				var victim = current if result.counter else target
-				victim.hp = maxi(0,victim.hp-result.damage)
-				if victim.hp==0:
-					var killer = target if result.counter else current
-					killer.kills+=1
-				if result.damage>1:
-					sound(preload("res://critical_hit.wav"))
-				elif not result.damage and not result.missed:
-					sound(preload("res://sword_parry.wav"))
-				elif result.ranged and not current.caster and not result.missed:
-					sound(preload("res://arrow_impact.wav"))
-				elif not result.ranged:
-					sound(preload("res://axe_hit.wav") if current.art in [12,13] else preload("res://sword_flesh.wav"))
-				note("%s\n%s"%[result.verb,"피해 %d"%result.damage if result.damage else "피해 없음"])
+				contact()
 		"hit":
-			if elapsed>0.61:
+			if elapsed>HIT:
 				check_end()
 				if not outcome:
 					next_turn()
+
+# One place where a blow lands: wounds, hit stop, shake, sound and the report.
+func contact():
+	phase = "hit"
+	elapsed = 0
+	var striker = target if result.counter else current
+	var victim = current if result.counter else target
+	var big = STRIKES.heavy(striker) or current.charge
+	victim.hp = maxi(0,victim.hp-result.damage)
+	victim.push = pos(striker.cell).direction_to(pos(victim.cell))
+	var dead = victim.hp==0
+	if dead:
+		striker.kills += 1
+		victim.died = clock
+		sound(preload("res://death_02.wav") if victim.evil else preload("res://death.wav"),-4)
+	freeze = STRIKES.stop(result,victim,big)
+	flash_until = clock+.065
+	if run.state.get("shake",true):
+		shake = STRIKES.quake(result,victim,big)
+		kick = victim.push
+		if dead or result.damage>1:
+			punch = 1.0
+			punch_at = field.camera*pos(victim.cell)
+			if not current.evil:
+				Input.vibrate_handheld(28)
+	if dead and not units.any(func(u):return u.hp>0 and u.evil==victim.evil and (u.leader or not victim.leader)):
+		drag = .75
+	if result.missed:
+		pass
+	elif not result.damage:
+		sound(preload("res://sword_shield.wav") if victim.guard or "shield" in victim.weapon else preload("res://sword_parry.wav"))
+	else:
+		if result.ranged and not current.caster and not STRIKES.breath(current):
+			sound(preload("res://arrow_impact.wav"))
+		elif big:
+			sound(preload("res://axe_hit.wav"))
+			sound(preload("res://push.wav"),2)
+		else:
+			sound(preload("res://sword_flesh.wav") if victim.d<6 else preload("res://sword_armor.wav"))
+		if result.damage>1:
+			sound(preload("res://critical_hit.wav"),-2)
+		elif victim.mm>=50:
+			sound(preload("res://monster_hit.wav"),-3)
+	note("%s\n%s"%[result.verb,"처치" if dead else ("피해 %d"%result.damage if result.damage else "피해 없음")])
+
 func label(text,x,y,size=24,color=PALE,width=0):
 	draw_string(FONT,Vector2(x,y),str(text),HORIZONTAL_ALIGNMENT_CENTER if width else HORIZONTAL_ALIGNMENT_LEFT,width if width else -1,size,color)
 
@@ -436,7 +515,7 @@ func paint_board():
 	var sorted = units.duplicate()
 	sorted.sort_custom(func(a,b):return a.cell.y<b.cell.y)
 	for u in sorted:
-		if u.hp>0 or (phase=="hit" and u in [target,current]):
+		if u.hp>0 or clock-u.died<FALL:
 			actor(u)
 	if phase in ["strike","hit"]:
 		combat_fx()
@@ -444,6 +523,7 @@ func paint_board():
 # A single timing track drives anticipation, contact and recovery. The damage
 # roll remains in _process so a skipped render frame never skips a hit.
 const CONTACT = 0.39
+const FALL = 0.95
 const TRAIL = [Color("b2c9e5"), Color("f89343"), Color("cfd3d9"), Color("cfbc9e"),
 	Color("cf9f78"), Color("d0ab79"), Color("d38261"), Color("f4d895"), Color("ffe3a0"),
 	Color("d39152"),Color("fe6842"),Color("cea772"),Color("ffbd81"),
@@ -459,62 +539,90 @@ func combat_fx():
 	var src = pos(current.cell)-Vector2(0,height(current)*.52)
 	var dst = pos(target.cell)-Vector2(0,height(target)*.52)
 	var t = elapsed if phase=="strike" else CONTACT+elapsed
-	if current.caster and result.ranged:
-		FX.spell(self,src,dst,t)
-	else:
-		swing_fx(src,dst,t,current.art,result.ranged)
+	var row = STRIKES.style(current)
+	var big = STRIKES.heavy(current) or current.charge
+	if result.ranged:
+		if STRIKES.breath(current):
+			STRIKES.fire(self,src,dst,t)
+		else:
+			shot(src,dst,t,current.caster,result.missed)
+	elif not result.counter:
+		STRIKES.swing(self,src,dst,t,row,big)
+	elif t<CONTACT:
+		STRIKES.swing(self,src,src.lerp(dst,.8),t,row,big)
 	if phase!="hit":
 		return
+	var victim = current if result.counter else target
+	var striker = target if result.counter else current
 	var hit = src if result.counter else dst
-	FX.impact(self,hit,current if result.counter else target)
-	var text = "-%d"%result.damage if result.damage else ("빗나감" if result.missed else "방어")
-	label(text,hit.x-54,hit.y-32-elapsed*38,24,Color.BLACK,110)
-	label(text,hit.x-55,hit.y-34-elapsed*38,24,RED if result.damage else PALE,110)
+	var from = dst if result.counter else src
+	if result.counter and result.damage:
+		STRIKES.swing(self,dst,src,CONTACT-.05+elapsed,STRIKES.style(striker),STRIKES.heavy(striker))
+	if result.ranged and current.caster and not result.missed:
+		STRIKES.frame(self,STRIKES.NOVA,int(elapsed/STRIKES.STEP),dst,0,1,.95)
+	STRIKES.landed(self,hit,victim,from,elapsed,result,big)
+	if result.damage and big:
+		FX.shock(self,pos(victim.cell),elapsed/.43)
+	var text = "-%d"%result.damage if result.damage else ("빗나감" if result.missed else "막음")
+	var strong = victim.hp<=0 or result.damage>1
+	STRIKES.number(self,text,hit,elapsed,(GOLD if victim.hp<=0 else RED) if result.damage else PALE,strong)
 
+# Arrows leave a streak, stick where they land and fly past on a miss.
+func shot(src,dst,t,magic,missed=false):
+	if magic:
+		FX.spell(self,src,dst,t)
+		return
+	var dir = src.direction_to(dst)
+	var end = dst+dir*46+Vector2(0,30) if missed else dst
+	var k = clampf((t-.20)/.19,0,1.25 if missed else 1.0)
+	if t<.20 or t>CONTACT+.42:
+		return
+	var p = src.lerp(end,minf(k,1))
+	var angle = src.direction_to(end)
+	var fade = 1-smoothstep(CONTACT+.2,CONTACT+.42,t)
+	if k<1:
+		pixel_streak(p-angle*64,p-angle*26,Color(PALE,.28),1)
+		pixel_streak(p-angle*44,p-angle*22,Color(PALE,.55),1)
+	pixel_streak(p-angle*22,p,Color(Color("3a2a1c"),fade),3)
+	pixel_streak(p-angle*21,p-angle*2,Color(Color("cfa56c"),fade),1)
+	pixel_streak(p-angle*4,p+angle*3,Color(Color("e9f3ff"),fade),3)
+	for side in [-1,1]:
+		pixel_streak(p-angle*24+angle.orthogonal()*side*4,p-angle*18,Color(PALE,fade),2)
 
 func fx_color(art):
 	return PALE if art<0 else TRAIL[art]
 
+# The gallery plays the same swing on an empty stage.
 func swing_fx(src,dst,t,art,ranged):
-	var color = fx_color(art)
-	var dir = src.direction_to(dst)
-	if art==14 and ranged:
-		FX.spell(self,src,dst,t)
-		return
+	var id = SHOWCASE[art]
 	if ranged:
-		if t>=.18 and t<CONTACT:
-			var p = src.lerp(dst,(t-.18)/.21)
-			var ortho = dir.orthogonal()
-			pixel_streak(p-dir*24,p,color)
-			pixel_streak(p-dir*4,p,PALE)
-			for side in [-1,1]:
-				pixel_streak(p-dir*25+ortho*side*3,p-dir*19,PALE)
-	elif art in [11,15] and t>=.24 and t<.56:
-		var f = clampf((t-.24)/.15,0,1)
-		var tip = src.lerp(dst,f)
-		for j in [-1,0,1]:
-			var p = tip+dir.orthogonal()*j*6
-			pixel_streak(p-dir*(28-abs(j)*9),p,Color(FX.WHITE if j==0 else color,1-smoothstep(.39,.56,t)),3)
-	elif t>=.26 and t<.56:
-		var progress = (t-.26)/.30
-		var origin = src.lerp(dst,.12)
-		var angle = dir.angle()
-		var side_sign = 1 if dir.x>=0 else -1
-		for i in 46:
-			var rate = float(i)/45
-			if rate>progress*2.0 or rate<progress*2.0-1.05:
-				continue
-			var ray = Vector2.from_angle(angle+side_sign*lerpf(-1.43,1.02,rate))
-			var width = sin(rate*PI)*3.5
-			var edge = origin+ray*48
-			pixel_streak(edge-ray*(width+3),edge,Color(color,.2))
-			pixel_streak(edge-ray*width,edge,Color(color,.68))
-			pixel_streak(edge,edge+ray,Color("fffeddcc"))
+		shot(src,dst,t,art==14)
+		return
+	var u = roster[id].duplicate()
+	u.id = id
+	u.caster = art==14
+	STRIKES.swing(self,src,dst,t,STRIKES.style(u),STRIKES.heavy(u))
 
-func pose(art, frame, center, face, tint, zoom=1):
-	draw_set_transform(center.round(),0,Vector2(face,1)*zoom)
-	draw_texture_rect_region(BAND,Rect2(-FOOT,FRAME),Rect2(Vector2(frame,art)*FRAME,FRAME),tint)
-	draw_set_transform(Vector2.ZERO)
+func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self):
+	on.draw_set_transform(center.round(),turn,Vector2(face,1)*zoom)
+	var cell = Vector2(frame,art)*FRAME
+	if breath:
+		# Shoulders sink one pixel. The painted frame itself is untouched.
+		var waist = FOOT.y-floorf(HEIGHTS[art]*.46)
+		on.draw_texture_rect_region(BAND,Rect2(-FOOT+Vector2(0,waist),Vector2(FRAME.x,FRAME.y-waist)),Rect2(cell+Vector2(0,waist),Vector2(FRAME.x,FRAME.y-waist)),tint)
+		on.draw_texture_rect_region(BAND,Rect2(-FOOT+Vector2(0,breath),Vector2(FRAME.x,waist)),Rect2(cell,Vector2(FRAME.x,waist)),tint)
+	else:
+		on.draw_texture_rect_region(BAND,Rect2(-FOOT,FRAME),Rect2(cell,FRAME),tint)
+	on.draw_set_transform(Vector2.ZERO)
+
+func body(on,u,frame,at,face,tint,turn=0.0,breath=0):
+	if not u.token:
+		pose(u.art,frame,at,face,tint,1,turn,breath,on)
+		return
+	var h = height(u)
+	on.draw_set_transform(at.round(),turn,Vector2.ONE)
+	on.draw_texture_rect_region(TOKENS,Rect2(-h/2.0,-h,h,h),token_rect(u),tint)
+	on.draw_set_transform(Vector2.ZERO)
 
 # Hold the anticipation on a heavy weapon. Contact still lands on the
 # same simulation tick for every weapon, independent of playback speed.
@@ -542,41 +650,64 @@ func actor(u):
 	var frame = 4 if u.guard else 0
 	var shadow = center
 	var tint = Color.WHITE
+	var turn = 0.0
+	var breath = 0
+	var idle = false
+	var victim = null
+	if phase=="hit":
+		victim = current if result.counter else target
+	if u.hp<=0:
+		collapse(u,center)
+		return
 	if u==current and phase=="walk":
-		var step = minf(elapsed/0.19,path.size()-1.001)
+		var step = minf(elapsed/pace(),path.size()-1.001)
 		var a = pos(path[int(step)])
 		var b = pos(path[int(step)+1])
 		shadow = a.lerp(b,fmod(step,1))
-		center = shadow-Vector2(0,2*abs(sin(step*PI)))
-		FX.walk(self,shadow,1 if b.x>a.x else -1,step,u.mm>=40)
 		face = 1 if b.x>a.x else -1
+		center = shadow-Vector2(0,(4 if u.charge else 2)*abs(sin(step*PI)))
+		FX.walk(self,shadow,face,step,u.mm>=40)
+		if u.charge:
+			for j in 5:
+				var y = -14-j*13
+				var x = -face*(44+(j*29)%23+fmod(clock*240+j*37,26))
+				pixel_streak(center+Vector2(x,y),center+Vector2(x-face*(18+j%3*7),y),Color(PALE,.34),1)
 		frame = WALK[int(step*2)%2] if u.art not in [12,13] else WALK[int(step*1.5)%2]
+		if u.token:
+			turn = .05*sin(step*PI*2)
 	elif u==current and phase in ["strike","hit"]:
 		var t = elapsed if phase=="strike" else elapsed+CONTACT
 		frame = attack_frame(u.art,t,result.ranged)
 		if not result.ranged:
 			center = center.lerp(pos(target.cell),lunge(t)*(1.65 if u.charge else 1.0))
 			shadow = center
+		else:
+			center.x -= face*4*smoothstep(.17,.22,t)*(1-smoothstep(.22,.45,t))
+		if u.token:
+			turn = face*(-.13*sin(PI*clampf(t/.28,0,1))+.24*smoothstep(.26,.38,t)*(1-smoothstep(.5,.72,t)))
+	else:
+		idle = frame==0
+		breath = int(fmod(clock*.62+u.serial*.37,1.0)<.42) if idle else 0
 	if phase=="hit" and result.counter and u==target and not u.guard and elapsed<.38:
 		face = 1 if pos(current.cell).x>center.x else -1
 		frame = 2 if elapsed<.22 else 6
+		breath = 0
 		center = center.lerp(pos(current.cell),.27*sin(PI*elapsed/.38))
-	if phase=="hit" and elapsed<.42 and u==(current if result.counter else target):
-		tint = Color(1.42,.69,.62) if result.damage else Color(1.3,1.3,1.3)
+	if u==victim and not result.missed and elapsed<.42:
+		# Thrown back at once, then pulled upright. Everything trembles while held.
+		var far = 15.0 if result.damage else 6.0
+		center += u.push*far*(1-smoothstep(.06,.42,elapsed))*(.35 if u.mm>=50 else 1.0)
+		if freeze>0:
+			center.x += 3 if int(clock*60)%2 else -3
+		breath = 0
 		frame = 3 if result.damage else 4
-		center.x -= face*7*sin(PI*elapsed/.42)
-		if not u.hp:
-			tint.a = 1-elapsed/.42
-	elif not u.hp:
-		return
-	draw_set_transform(shadow,0,Vector2(1,.32))
-	draw_circle(Vector2.ZERO,clampf(u.mm*.82,23,41),Color("00000088"))
-	draw_set_transform(Vector2.ZERO)
-	if u.token:
-		var h = height(u)
-		draw_texture_rect_region(TOKENS,Rect2(center.x-h/2.0,center.y-h,h,h),token_rect(u),tint)
-	else:
-		pose(u.art,frame,center,face,tint)
+		if result.damage:
+			tint = Color(1.5,.78,.70).lerp(Color.WHITE,smoothstep(.08,.36,elapsed))
+			if u.token:
+				turn = .16*signf(u.push.x)*(1-smoothstep(.05,.36,elapsed))
+	ellipse(shadow,clampf(u.mm*.82,23,41),.53)
+	u.seen = {frame=frame,at=center,face=face,turn=turn}
+	body(self,u,frame,center,face,tint,turn,breath)
 	if u.leader:
 		hud_bar(Rect2(center.x-18,center.y+14,36,3),1,1,GOLD)
 	if frame==0 and u.art==1:
@@ -585,16 +716,39 @@ func actor(u):
 			var ember = center+Vector2(face*(-17+j*5+sin(age*5+j)*2),-32-age*12+j*7)
 			draw_rect(Rect2(ember.round(),Vector2(2,2)),Color(TRAIL[1],1.0-age))
 	var colour = RED if u.evil else BLUE
-	hud_bar(Rect2(center.x-20,center.y+6,40,5),u.hp,u.w,colour)
+	hud_bar(Rect2(shadow.x-20,shadow.y+6,40,5),u.hp,u.w,colour)
 	if u.guard:
-		var radius = 51 if u.art==MOUNTED else 39
-		var pivot = center-Vector2(0,radius-7)
-		for r in range(3):
-			draw_circle(pivot,radius-r*3,Color(BLUE,.06))
-		draw_arc(pivot,radius,0,TAU,42,BLUE,2,true)
+		draw_texture_rect_region(hud.ACTIONS,Rect2(shadow.x+20,shadow.y-6,24,24),Rect2(48,0,24,24))
 	if u==current and phase=="ready":
 		var v = center-Vector2(0,(height(u)+6)+sin(clock*4)*2)
 		draw_colored_polygon(PackedVector2Array([v+Vector2(-7,-9),v+Vector2(7,-9),v]),GOLD)
+
+func ellipse(at,wide,alpha):
+	draw_set_transform(at,0,Vector2(1,.32))
+	draw_circle(Vector2.ZERO,wide,Color(0,0,0,alpha))
+	draw_set_transform(Vector2.ZERO)
+
+# The dead are thrown off their feet, hit the ground and blink out.
+func collapse(u,ground):
+	var age = clock-u.died
+	if freeze>0 and u in [target,current]:
+		age = 0.0
+		u.died = clock
+	var way = 1 if u.push.x>=0 else -1
+	var heavy = u.mm>=50
+	var air = clampf(age/(.42 if heavy else .30),0,1)
+	var at = ground+u.push*(10 if heavy else 34)*(1-pow(1-air,2))-Vector2(0,(4 if heavy else 20)*sin(PI*air))
+	var turn = way*(1.28 if heavy else 1.45)*air*air
+	if freeze>0 and age==0:
+		at.x += 3 if int(clock*60)%2 else -3
+	var alpha = 1.0
+	if age>.58:
+		alpha = .85 if int(age*22)%2 else .15
+	ellipse(at,26,.4*alpha)
+	u.seen = {frame=3,at=at,face=-way if not u.token else 1,turn=turn}
+	body(self,u,3,at,-way,Color(.86,.76,.74,alpha),turn)
+	if air>=1:
+		STRIKES.frame(self,STRIKES.FALL,int((age-(.42 if heavy else .30))/.05),at-Vector2(0,34),0,1,1.4 if heavy else 1.0)
 
 func hud_bar(r,hp,most,color):
 	draw_rect(r.grow(2),Color("060504"))
@@ -820,9 +974,11 @@ func draw_stage():
 	draw_set_transform(Vector2.ZERO)
 	pose(art,frame,v,1,Color.WHITE,zoom)
 	if pose_idx<0 and t>=0 and t<.56:
-		draw_set_transform(Vector2(v.x,v.y-HEIGHTS[art]*zoom*.50),0,Vector2(zoom,zoom))
+		base = Transform2D(0,Vector2(zoom,zoom),0,Vector2(v.x,v.y-HEIGHTS[art]*zoom*.50))
+		draw_set_transform_matrix(base)
 		swing_fx(Vector2.ZERO,Vector2(140 if bow else 69,0),t,art,bow)
-		draw_set_transform(Vector2.ZERO)
+		base = Transform2D.IDENTITY
+		draw_set_transform_matrix(base)
 	panel(PAIR,GOLD if compare else Color("685d4b"))
 	label("단독 보기" if compare else "나란히 보기",PAIR.position.x,500,22,GOLD,PAIR.size.x)
 	for i in 3:
