@@ -1,17 +1,18 @@
 extends Node2D
 
 const FONT = preload("res://Galmuri11-Bold.ttf")
-const ART = [preload("res://prince.png"),preload("res://king.png")]
-# Individual bounds keep the lunging blades and capes inside their frames.
-const CUTS = [
-	[[0,0,512,471],[512,0,512,471],[1024,0,512,471],[0,510,430,474],[430,515,612,466],[1042,510,494,471]],
-	[[0,0,512,453],[512,0,512,453],[1024,0,512,453],[0,480,470,477],[470,490,570,467],[1040,490,496,467]]
-]
+const BAND = preload("res://band.png")
+const BOARD = Vector2i(17,11)
+const PITCH = Vector2(66,42)
+const ORIGIN = Vector2(49,163)
+const FRAME = Vector2(64,48)
+const FOOT = Vector2(32,44)
+const IDLE = [0,1,0,0]
+const WALK = [2,0,3,1]
 const GOLD = Color("e8bf75")
 const INK = Color("090b10de")
 const PALE = Color("eee7d7")
 const BLUE = Color("8bdadf")
-const TROOPS = preload("res://troops.png")
 const MAPS = [preload("res://forest.png"),preload("res://gate.png")]
 const ICONS = preload("res://skills.png")
 const RED = Color("f27b64")
@@ -19,11 +20,11 @@ const GREEN = Color("a6df83")
 const RULES = preload("res://rules.gd")
 const ZERO = Vector2i(-99,-99)
 const FORMATION = [
-	["imrahil",4,4,0],["orc_sword",6,3,4],
-	["gondor_archer",2,2,3],["orc_archer",9,2,5],
-	["warrior_minas_tirith",3,1,2],["witchking_foot_mace",8,4,1],
-	["warrior_minas_tirith",3,6,2],["orc_sword",7,1,4],
-	["gondor_archer",1,5,3],["orc_captain",6,6,4],["orc_sword",9,5,4]
+	["imrahil",6,5,0],["orc_sword",9,4,4],
+	["gondor_archer",4,3,3],["orc_archer",14,3,5],
+	["warrior_minas_tirith",5,1,2],["witchking_foot_mace",11,5,1],
+	["warrior_minas_tirith",5,8,2],["orc_sword",10,1,4],
+	["gondor_archer",2,7,3],["orc_captain",9,8,6],["orc_sword",13,7,4]
 ]
 var roster: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://roster.json"))
 var units = []
@@ -59,8 +60,8 @@ var focus = ZERO
 
 func _ready():
 	add_child(audio)
-	for y in 8:
-		for x in 12:
+	for y in BOARD.y:
+		for x in BOARD.x:
 			cells.append(Vector2i(x,y))
 	reset()
 
@@ -111,7 +112,7 @@ func next_turn():
 			return
 
 func pos(c):
-	return Vector2(67+94*c.x+47*(c.y%2),172+57*c.y)
+	return ORIGIN + PITCH*Vector2(c.x+0.5*(c.y%2),c.y)
 
 func occupant(c):
 	for u in units:
@@ -127,7 +128,7 @@ func rebuild():
 		if paths[c].size() >= ap:
 			continue
 		for n in RULES.neighbours(c):
-			if n.x<0 or n.x>=12 or n.y<0 or n.y>=8 or n in paths or occupant(n)!=null:
+			if n.x<0 or n.x>=BOARD.x or n.y<0 or n.y>=BOARD.y or n in paths or occupant(n)!=null:
 				continue
 			paths[n] = paths[c]+[n]
 			open.append(n)
@@ -275,19 +276,17 @@ func draw_roster():
 	label("%d / %d"%[page+1,ceili(choices.size()/12.0)],540,664,24,PALE,200)
 	label("다음",860,664,26,GOLD,160)
 
-const FACES = [[171,18,186],[184,49,190],[90,20,126],[94,335,117],[93,651,141],[94,972,138]]
-
 func portrait(u,x,y,w,lit=false):
-	var f = FACES[u.art]
 	var area = Rect2(x,y,w,w)
 	panel(area,GOLD if lit else Color("665b4b"),Color("491e1b") if u.evil else Color("1a3040"))
-	draw_texture_rect_region(ART[u.art] if u.art<2 else TROOPS,area,Rect2(f[0],f[1],f[2],f[2]))
+	var top = [7,3,8,8,10,10,8][u.art]
+	draw_texture_rect_region(BAND,area,Rect2(22,u.art*FRAME.y+top,22,22))
 	draw_rect(Rect2(x,y+w-3,w,3),RED if u.evil else BLUE)
 
 func hex(c,tint,alpha,border,width=1.0):
 	var poly = PackedVector2Array()
 	for j in 6:
-		poly.append(pos(c)+Vector2(54,38)*Vector2.from_angle(PI/6+j*PI/3))
+		poly.append(pos(c)+Vector2(PITCH.x/sqrt(3.0),PITCH.y*2/3)*Vector2.from_angle(PI/6+j*PI/3))
 	if alpha:
 		draw_colored_polygon(poly,Color(tint,alpha))
 	poly.append(poly[0])
@@ -316,77 +315,61 @@ func paint_board():
 		if u.hp>0 or (phase=="hit" and u in [target,current]):
 			actor(u)
 	if phase=="strike" and result.ranged:
-		var p = pos(current.cell)-Vector2(0,60)
-		var q = pos(target.cell)-Vector2(0,60)
+		var p = pos(current.cell)-Vector2(0,37)
+		var q = pos(target.cell)-Vector2(0,37)
 		var v = p.lerp(q,clampf((elapsed-.12)/.27,0,1))
-		draw_line(v,v+v.direction_to(p)*42,GOLD,3)
+		draw_line(v,v+v.direction_to(p)*29,GOLD,2)
 	if phase=="hit":
 		var v = pos(current.cell if result.counter else target.cell)
 		var n = result.damage
-		label("-%d"%n if n else "무효",v.x-55,v.y-106-elapsed*64,29,RED if n else PALE,110)
+		label("-%d"%n if n else "무효",v.x-55,v.y-70-elapsed*38,24,RED if n else PALE,110)
 
 func actor(u):
 	var center = pos(u.cell)
 	var face = u.facing
-	var frame = 0
+	var frame = 8 if u.guard else IDLE[(int(clock*3)+u.serial)%4]
 	var tint = Color.WHITE
-	var hero = u.art<2
-	if hero:
-		frame = [0,1,2,1][int(clock*3)%4]
 	if u==current and phase=="walk":
 		var step = minf(elapsed/0.19,path.size()-1.001)
 		var a = pos(path[int(step)])
 		var b = pos(path[int(step)+1])
-		center = a.lerp(b,fmod(step,1))-Vector2(0,5*abs(sin(step*PI)))
+		center = a.lerp(b,fmod(step,1))-Vector2(0,3*abs(sin(step*PI)))
 		face = 1 if b.x>a.x else -1
-		frame = int(step*2)%2
+		frame = WALK[int(step*2)%4]
 	elif u==current and phase in ["strike","hit"]:
 		var progress = elapsed if phase=="strike" else elapsed+0.39
 		if progress<.7:
-			frame = (3 if progress<.19 else (4 if progress<.47 else 5)) if hero else (1 if progress<.14 else 2)
+			frame = 4 if progress<.19 else (5 if progress<.47 else 6)
 			if not result.ranged:
 				center = center.lerp(pos(target.cell),sin(PI*progress/.7)*.41)
 	if phase=="hit" and result.counter and u==target and not u.guard and elapsed<.38:
 		face = 1 if pos(current.cell).x>center.x else -1
-		frame = 4 if hero else 2
+		frame = 5
 		center = center.lerp(pos(current.cell),.27*sin(PI*elapsed/.38))
 	if phase=="hit" and elapsed<.42 and u==(current if result.counter else target):
 		tint = Color(1.7,.54,.49) if result.damage else Color(1.3,1.3,1.3)
-		frame = 0 if hero else 3
-		center.x -= face*12*sin(PI*elapsed/.42)
+		frame = 7
+		center.x -= face*7*sin(PI*elapsed/.42)
 		if not u.hp:
 			tint.a = 1-elapsed/.42
 	elif not u.hp:
 		return
-	var cut
-	if hero:
-		var r = CUTS[u.art][frame]
-		cut = Rect2(r[0],r[1],r[2],r[3])
-	else:
-		var col = [0,302,605,985,1254]
-		var row = [0,312,634,938,1254]
-		cut = Rect2(col[frame],row[u.art-2],col[frame+1]-col[frame],row[u.art-1]-row[u.art-2])
-	var size_factor = [.284,.344,.39,.39,.4,.4][u.art]
-	if u.serial==9:
-		size_factor = .48
-		tint *= Color(1.2,.86,.7)
-	draw_set_transform(center,0,Vector2(1,.35))
-	draw_circle(Vector2.ZERO,40,Color("00000088"))
-	draw_set_transform(center.round(),0,Vector2(face,1)*size_factor)
-	var offset = 0 if hero else 10
-	draw_texture_rect_region(ART[u.art] if hero else TROOPS,Rect2(-cut.size.x/2,-cut.size.y+offset,cut.size.x,cut.size.y),cut,tint)
+	draw_set_transform(center,0,Vector2(1,.32))
+	draw_circle(Vector2.ZERO,23,Color("00000088"))
+	draw_set_transform(center.round(),0,Vector2(face,1)*2)
+	draw_texture_rect_region(BAND,Rect2(-FOOT,FRAME),Rect2(Vector2(frame,u.art)*FRAME,FRAME),tint)
 	draw_set_transform(Vector2.ZERO)
 	var colour = RED if u.evil else BLUE
-	draw_rect(Rect2(center.x-28,center.y+8,56,6),Color("080809"))
+	draw_rect(Rect2(center.x-19,center.y+5,38,5),Color("080809"))
 	for j in int(u.hp):
-		draw_rect(Rect2(center.x-27+j*54/u.w,center.y+9,54/u.w-1,4),colour)
+		draw_rect(Rect2(center.x-18+j*36/u.w,center.y+6,36/u.w-1,3),colour)
 	if u.guard:
 		for r in range(3):
-			draw_circle(center-Vector2(0,48),57-r*4,Color(BLUE,.06))
-		draw_arc(center-Vector2(0,48),57,0,TAU,42,BLUE,2,true)
-	if u==current and phase=="ready" and u.cell.y>0:
-		var v = center-Vector2(0,(143 if hero else 121)+sin(clock*4)*3)
-		draw_colored_polygon(PackedVector2Array([v+Vector2(-9,-11),v+Vector2(9,-11),v]),GOLD)
+			draw_circle(center-Vector2(0,32),39-r*3,Color(BLUE,.06))
+		draw_arc(center-Vector2(0,32),39,0,TAU,42,BLUE,2,true)
+	if u==current and phase=="ready":
+		var v = center-Vector2(0,(86 if u.art==1 else 76)+sin(clock*4)*2)
+		draw_colored_polygon(PackedVector2Array([v+Vector2(-7,-9),v+Vector2(7,-9),v]),GOLD)
 
 func _draw():
 	paint_board()
@@ -458,8 +441,8 @@ func _draw():
 		elif timer<=0:
 			label("빈 칸이나 적 선택",854,685,18,PALE,225)
 	if playable and timer>0 and not target and focus==ZERO:
-		panel(Rect2(375,72,530,39))
-		label(message,375,99,18,PALE,530)
+		panel(Rect2(375,64,530,33))
+		label(message,375,87,17,PALE,530)
 	if not playable:
 		panel(Rect2(437,647,410,56))
 		label(message if timer>0 else current.name+" 행동 중",437,682,17,GOLD,410)
@@ -577,19 +560,13 @@ func _input(event):
 				clear_selection()
 				note("이동할 칸을 선택하세요   ·   한 칸에 1점")
 		return
-	var nearest = ZERO
-	var dist = 58.0
-	for c in cells:
-		var d = ((p-pos(c))*Vector2(1,1.55)).length()
-		if d<dist:
-			dist = d
-			nearest = c
+	var nearest = cell_at(p)
 	var picked = occupant(nearest)
-	if not picked:
+	if not picked and nearest!=focus and (nearest==ZERO or pos(nearest).distance_to(p)>13):
 		for u in units:
-			if u.hp>0 and Rect2(pos(u.cell)-Vector2(32,94),Vector2(64,96)).has_point(p):
+			if u.hp>0 and Rect2(pos(u.cell)-Vector2(18,60),Vector2(36,62)).has_point(p):
 				picked = u
-	if picked and nearest!=focus:
+	if picked:
 		select_unit(picked)
 	elif nearest==focus and focus!=ZERO:
 		confirm()
@@ -600,3 +577,11 @@ func _input(event):
 			route = paths[nearest]
 		else:
 			note("이동 범위를 벗어났습니다")
+
+# Normalized hex coordinates keep touch selection aligned with the sloped edges.
+func cell_at(point):
+	for c in cells:
+		var d = (point-pos(c)).abs()/PITCH
+		if d.x<=0.5 and d.y+d.x*2.0/3.0<=2.0/3.0:
+			return c
+	return ZERO

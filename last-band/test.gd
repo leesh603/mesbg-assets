@@ -9,9 +9,12 @@ func verify():
 	game.set_process(false)
 	seed(126)
 	assert(game.roster.size()==268 and game.units.size()==11)
+	assert(game.cells.size()==187)
 	assert(is_equal_approx(game.RULES.chance(game.current,game.current,false,0,0,false),0.5))
 	assert(is_equal_approx(game.RULES.chance(game.units[2],game.current,false,0,0,true),0.5))
 	for cell in game.cells:
+		assert(game.cell_at(game.pos(cell))==cell)
+		assert(Rect2(0,110,1188,495).has_point(game.pos(cell)))
 		for neighbour in game.RULES.neighbours(cell):
 			assert(game.RULES.distance(cell,neighbour)==1)
 	assert(game.cost_to(game.units[1])==2)
