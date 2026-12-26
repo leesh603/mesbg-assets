@@ -41,6 +41,7 @@ static func attack(a,b,boost,extra,ally_f):
 	if b.guard and not wins and not ranged:
 		verb = "방어"
 	return {ranged=ranged,counter=not wins and not ranged,damage=damage,
+		left=left,right=right,verb=verb,missed=ranged and not wins,
 		log="%s   ·   %s   ·   부상 %d+   ·   피해 %d"%[head,verb,threshold,damage]}
 
 # P(max die = k) follows from subtracting two consecutive cumulative probabilities.

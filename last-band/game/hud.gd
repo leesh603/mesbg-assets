@@ -1,0 +1,467 @@
+extends Node2D
+# Battle HUD: draws and handles everything that is not the battlefield.
+# It only reads the battle state and calls its public actions; no rules live here.
+# L/R/T/B are the real screen edges, so wide phones get the panels in the margins
+# instead of on top of the board. The board itself keeps its 1280x720 coordinates.
+
+const FONT = preload("res://Galmuri11-Bold.ttf")
+const RULES = preload("res://rules.gd")
+const ACTIONS = preload("res://actions.png") # drawn by last-band/icons.py
+const GOLD = Color("f0c776")
+const PALE = Color("f3ecdc")
+const DIM = Color("a89d88")
+const BLUE = Color("7fd3e0")
+const RED = Color("f27b64")
+const GREEN = Color("a9e07f")
+const EDGE = Color("77664a")
+const FILL = Color("15130fee")
+const COST = [1,3,2]
+const HINT_MOVE = "이동 위치 선택"
+const HINT_FIGHT = "공격 대상 선택"
+const PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}
+
+var g
+var L = 0.0
+var R = 1280.0
+var T = 0.0
+var B = 720.0
+
+func measure():
+	var size = get_viewport_rect().size
+	var off = ((size-Vector2(1280,720))/2).max(Vector2.ZERO).round()
+	L = -off.x
+	T = -off.y
+	R = size.x-off.x
+	B = size.y-off.y
+	return off
+
+# ---- places shared by drawing and touch
+func mission(): return Rect2(L+10,T+8,218,60)
+func top_button(i): return Rect2(R-10-(3-i)*80+4,T+8,76,60)
+func card(): return Rect2(L+10,B-112,344,104)
+func leader_button(): return Rect2(L+10,B-170,344,52)
+func action(i): return Rect2(428+i*106,B-94,102,86)
+func forecast(): return Rect2(862,B-112,maxf(236,minf(R-1108,300)),104)
+func end_button(): return Rect2(R-170,B-94,160,86)
+
+func order():
+	# Living units in turn order; `round` marks the first unit of the next round.
+	var out = []
+	var width = 0.0
+	for j in g.units.size():
+		var i = (g.index+j)%g.units.size()
+		var u = g.units[i]
+		if u.hp<=0:
+			continue
+		var next = j>0 and i<g.index and out.all(func(e):return not e.round)
+		var w = 60 if u==g.current else 50
+		out.append({unit=u,w=w,round=next})
+		width += w+4+(26 if next else 0)
+	var x = clampf(640-width/2,mission().end.x+12,maxf(mission().end.x+12,top_button(0).position.x-12-width))
+	for e in out:
+		if e.round:
+			x += 26
+		e.rect = Rect2(x,T+8,e.w,e.w)
+		x += e.w+4
+	return out
+
+func playable():
+	return g.phase=="ready" and not g.current.evil and not g.auto
+
+# ---- drawing kit: everything sits on a 2px grid like the sprites
+func write(text,x,y,size=20,color=PALE,width=0,align=HORIZONTAL_ALIGNMENT_CENTER):
+	draw_string(FONT,Vector2(x,y),str(text),align if width else HORIZONTAL_ALIGNMENT_LEFT,width if width else -1,size,color)
+
+func outlined(text,x,y,size,color,width=0,align=HORIZONTAL_ALIGNMENT_CENTER):
+	draw_string_outline(FONT,Vector2(x,y),str(text),align if width else HORIZONTAL_ALIGNMENT_LEFT,width if width else -1,size,8,Color("0b0906e6"))
+	write(text,x,y,size,color,width,align)
+
+func fit(text,width,size):
+	while size>14 and FONT.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>width:
+		size -= 1
+	return size
+
+func span(text,size): return FONT.get_string_size(str(text),HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
+
+func plate(r,edge=EDGE,fill=FILL):
+	# stepped corners, dark rim, metal line, soft inner bevel
+	for q in [[0,Color("060504")],[2,edge],[4,fill]]:
+		var s = r.grow(-q[0])
+		draw_rect(Rect2(s.position+Vector2(4,0),s.size-Vector2(8,0)),q[1])
+		draw_rect(Rect2(s.position+Vector2(0,4),s.size-Vector2(0,8)),q[1])
+		draw_rect(Rect2(s.position+Vector2(2,2),s.size-Vector2(4,4)),q[1])
+	draw_rect(Rect2(r.position+Vector2(8,4),Vector2(r.size.x-16,2)),Color(1,.95,.8,.10))
+	draw_rect(Rect2(r.position+Vector2(8,r.size.y-6),Vector2(r.size.x-16,2)),Color(0,0,0,.35))
+
+func gold_plate(r):
+	plate(r,Color("ffe3a0"),Color("b9822f"))
+	draw_rect(Rect2(r.position+Vector2(6,6),Vector2(r.size.x-12,r.size.y*.42)),Color(1,.86,.5,.20))
+
+func gem(c,size,color,filled=true):
+	# action point: a stepped pixel diamond
+	for k in [[size+2,Color("0b0906")],[size,color if filled else Color("3a3329")]]:
+		var n = int(k[0]/2)
+		for j in range(-n+1,n):
+			var w = (n-absi(j))*2
+			draw_rect(Rect2(c.x-w,c.y+j*2-1,w*2,2),k[1])
+	if filled:
+		draw_rect(Rect2(c.x-size/2,c.y-2,4,2),Color(1,1,1,.55))
+
+func cost(n,right,y,color):
+	for j in n:
+		gem(Vector2(right-(n-1-j)*16,y),8,color)
+
+func bar(r,hp,most,color):
+	draw_rect(r.grow(2),Color("060504"))
+	var w = (r.size.x-(most-1)*2)/most
+	for j in int(most):
+		draw_rect(Rect2(r.position.x+j*(w+2),r.position.y,w,r.size.y),color if j<hp else Color("3a3029"))
+
+func face(u,r,edge):
+	draw_rect(r,Color("060504"))
+	draw_rect(r.grow(-2),edge)
+	draw_rect(r.grow(-4),Color("4b211d") if u.evil else Color("1c3646"))
+	var s = g.PORTRAITS.get_width()
+	draw_texture_rect_region(g.PORTRAITS,r.grow(-4),Rect2(0,u.art*s,s,s))
+
+func die(r,value,win,color):
+	draw_rect(r.grow(2),Color("060504"))
+	draw_rect(r,color if win else color.darkened(.55))
+	draw_rect(Rect2(r.position,Vector2(r.size.x,3)),Color(1,1,1,.35 if win else .1))
+	var step = r.size.x/4
+	for d in PIPS[clampi(value,1,6)]:
+		draw_rect(Rect2(r.position+Vector2(step*(1+d%3)-3,step*(1+int(d/3))-3).round(),Vector2(6,6)),Color("1a1208") if win else Color("d8cbb0"))
+
+# ---- numbers for the forecast card
+func at_least(n,dice,chance_each):
+	var total = 0.0
+	for k in range(n,dice+1):
+		var ways = 1.0
+		for j in k:
+			ways = ways*(dice-j)/(j+1)
+		total += ways*pow(chance_each,k)*pow(1-chance_each,dice-k)
+	return total
+
+func odds():
+	var a = g.current
+	var b = g.target
+	var shoot = a.bow and RULES.distance(b.cell,a.cell)>1
+	var extra = int(a.serial==0 and not g.support_used[0])
+	var win = RULES.chance(a,b,g.boost,extra,g.roster[g.team[0]].f,shoot)
+	var need = RULES.wound(3 if shoot else a.s,b.d+int(shoot and b.guard))
+	var hurt = 0.0
+	if not shoot and not b.guard:
+		hurt = (1-win)*at_least(1,int(b.a),(7-RULES.wound(b.s,a.d))/6.0)
+	return {win=win,kill=win*at_least(int(b.hp),int(a.a),(7-need)/6.0),hurt=hurt,shoot=shoot}
+
+func percent(v): return "%d%%"%roundi(100*v)
+
+# ---- drawing
+func _draw():
+	if g.showcase_index>=0:
+		return
+	if g.side>=0:
+		draw_support()
+		return
+	draw_order()
+	draw_corner()
+	draw_card()
+	if playable():
+		draw_actions()
+		draw_forecast()
+	else:
+		draw_events()
+	if g.outcome:
+		draw_outcome()
+
+func draw_order():
+	for e in order():
+		var u = e.unit
+		var r = e.rect
+		if e.round:
+			var x = r.position.x-15
+			draw_rect(Rect2(x-1,r.position.y+2,2,10),GOLD)
+			draw_rect(Rect2(x-1,r.position.y+36,2,12),GOLD)
+			outlined(g.cycle+1,x-13,r.position.y+31,20,GOLD,26)
+		var active = u==g.current
+		var marked = u==g.target or u==g.inspect
+		face(u,r,GOLD if active else (PALE if marked else (Color("a34f41") if u.evil else Color("3f8494"))))
+		bar(Rect2(r.position.x+4,r.end.y+4,r.size.x-8,5),u.hp,u.w,RED if u.evil else BLUE)
+		if active:
+			for j in 4:
+				draw_rect(Rect2(r.get_center().x-8+j*2,r.end.y+12+j*2,16-j*4,2),GOLD)
+
+func draw_corner():
+	var m = mission()
+	var left = g.units.filter(func(u):return u.hp>0 and u.evil).size()
+	plate(m)
+	write(["고갯길의 매복","성문 앞의 전투"][g.arena],m.position.x+14,m.position.y+27,20,GOLD)
+	write("%d라운드"%g.cycle,m.position.x+14,m.position.y+50,18,PALE)
+	write("남은 적 %d"%left,m.position.x+14,m.position.y+50,18,RED,m.size.x-28,HORIZONTAL_ALIGNMENT_RIGHT)
+	for i in 3:
+		var r = top_button(i)
+		var lit = [not g.support_used[0],g.speed>1,g.auto][i]
+		plate(r,GOLD if lit and i else EDGE,Color("5a4120f2") if lit and i else FILL)
+		write(["지원","×%d"%g.speed,"자동"][i],r.position.x,r.position.y+(33 if i==0 else 38),20,GOLD if lit else (DIM if i==0 else PALE),r.size.x)
+		if i==0:
+			write("+1개" if lit else "사용함",r.position.x,r.position.y+51,16,PALE if lit else DIM,r.size.x)
+
+func draw_card():
+	var u = g.inspect if g.inspect else g.current
+	var r = card()
+	var tint = RED if u.evil else BLUE
+	if g.can_deploy():
+		var b = leader_button()
+		plate(b,GOLD,Color("3a2a16f2"))
+		write("지휘관 변경",b.position.x,b.position.y+34,21,GOLD,b.size.x)
+	plate(r)
+	face(u,Rect2(r.position+Vector2(10,10),Vector2(84,84)),GOLD if u==g.current else tint)
+	var x = r.position.x+106
+	var w = r.end.x-14-x
+	var side_text = "적군" if u.evil else "아군"
+	var tag = span(side_text,16)
+	var name_size = fit(u.name,w-tag-10,22)
+	write(u.name,x,r.position.y+31,name_size,PALE)
+	write(side_text,x,r.position.y+30,16,tint,w,HORIZONTAL_ALIGNMENT_RIGHT)
+	var hp_text = "%d/%d"%[u.hp,u.w]
+	var might = int(u.m)
+	var hp_w = w-52-(might*18+10 if might else 0)
+	bar(Rect2(x,r.position.y+45,hp_w,12),u.hp,u.w,tint)
+	write(hp_text,x+hp_w+10,r.position.y+58,19,PALE)
+	for j in might:
+		gem(Vector2(r.end.x-20-j*18,r.position.y+51),8,GOLD)
+	var labels = ["전투","힘","방어","공격"]
+	var values = [u.f,u.s,u.d,u.a]
+	for j in 4:
+		write(labels[j],x,r.position.y+87,18,DIM)
+		x += span(labels[j],18)+4
+		write(int(values[j]),x,r.position.y+88,21,PALE)
+		x += 24 if j==1 else 22
+
+func draw_actions():
+	var ap = g.ap
+	var after = ap
+	var near = g.target!=null and g.cost_to(g.target)+3<=ap
+	if near:
+		after -= g.cost_to(g.target)+3
+	elif g.focus!=g.ZERO:
+		after -= g.route.size()
+	var first = action(0)
+	var dock = Rect2(first.position-Vector2(8,28),Vector2(436,122))
+	plate(dock)
+	write("행동점",dock.position.x+16,dock.position.y+23,18,DIM)
+	for j in 6:
+		var spent = j>=after and j<ap
+		gem(Vector2(dock.position.x+96+j*24,dock.position.y+17),12,GOLD if spent else GREEN,j<ap and (not spent or fmod(g.clock,.8)<.5))
+	if after<ap:
+		write("%d점 남음"%maxi(after,0),dock.position.x,dock.position.y+23,18,GOLD if after>=0 else RED,dock.size.x-16,HORIZONTAL_ALIGNMENT_RIGHT)
+	for i in 4:
+		var r = action(i)
+		var on = [ap>=1,ap>=3,ap>=2,g.current.m>0][i]
+		var lit = [g.focus!=g.ZERO,near,false,g.boost][i]
+		plate(r,GOLD if lit else EDGE,Color("2a2015") if on else Color("15130f"))
+		# 24px pixel icon at 2x, name, then what it costs
+		var icon = 3 if i==1 and g.current.bow else (4 if i==3 else i)
+		draw_texture_rect_region(ACTIONS,Rect2(r.position+Vector2(27,5),Vector2(48,48)),Rect2(icon*24,0,24,24),Color.WHITE if on else Color(.42,.40,.40,.75))
+		write(["이동","사격" if g.current.bow else "공격","방어","위력"][i],r.position.x,r.position.y+68,18,(GOLD if lit else PALE) if on else Color("766d5e"),r.size.x)
+		if i<3:
+			cost(COST[i],r.get_center().x+(COST[i]-1)*8,r.position.y+76,GREEN if on else Color("6d6452"))
+		elif on:
+			cost(g.current.m,r.get_center().x+(g.current.m-1)*8,r.position.y+76,GOLD)
+	var e = end_button()
+	if ap==0 or not can_do_more():
+		gold_plate(e)
+	else:
+		plate(e)
+	write("차례",e.position.x,e.position.y+40,22,PALE,e.size.x)
+	write("종료",e.position.x,e.position.y+68,22,PALE,e.size.x)
+
+func can_do_more(): return g.ap>=2 or g.paths.size()>1
+
+func draw_forecast():
+	var r = forecast()
+	if g.target:
+		var price = g.cost_to(g.target)+3
+		var o = odds()
+		var ok = price<=g.ap
+		plate(r,GOLD if ok else Color("7a3a30"))
+		if not ok:
+			write("사거리 밖",r.position.x,r.position.y+60,22,RED,r.size.x)
+			return
+		var third = (r.size.x-16)/3
+		var tone = GREEN if o.win>=.6 else (GOLD if o.win>=.4 else RED)
+		var cols = [["명중" if o.shoot else "승률",o.win,tone],["처치",o.kill,PALE],["피격",o.hurt,RED if o.hurt>.005 else DIM]]
+		for k in 3:
+			write(cols[k][0],r.position.x+8+k*third,r.position.y+26,16,DIM,third)
+			write(percent(cols[k][1]),r.position.x+8+k*third,r.position.y+51,25,cols[k][2],third)
+		confirm_bar(r,"사격" if o.shoot else "공격",price)
+		var head = g.pos(g.target.cell)-Vector2(0,g.HEIGHTS[g.target.art]+12)
+		outlined(percent(o.win),head.x-40,head.y,21,PALE,80)
+	elif g.focus!=g.ZERO:
+		plate(r,GOLD)
+		write("%d칸"%g.route.size(),r.position.x,r.position.y+37,22,PALE,r.size.x)
+		confirm_bar(r,"이동",g.route.size())
+	elif g.timer>0:
+		lines(g.message,r,GOLD)
+
+func confirm_bar(r,text,price):
+	var b = Rect2(r.position+Vector2(8,56),Vector2(r.size.x-16,r.size.y-64))
+	gold_plate(b)
+	var w = span(text,21)+12+price*16
+	var x = b.get_center().x-w/2
+	write(text,x,b.position.y+28,21,Color("fff6df"))
+	cost(price,x+w-8,b.position.y+20,GREEN)
+
+func lines(text,r,color):
+	var rows = str(text).split("\n")
+	for i in rows.size():
+		outlined(rows[i],r.position.x,r.get_center().y+8+(i-(rows.size()-1)*.5)*27,20,color,r.size.x)
+
+func draw_events():
+	# While somebody else acts the dock turns into a readable duel report.
+	var r = Rect2(action(0).position-Vector2(8,28),Vector2(436,122))
+	plate(r)
+	if g.phase in ["strike","hit"] and g.target:
+		var a = g.current
+		var b = g.target
+		var done = g.phase=="hit"
+		var res = g.result
+		var won = not res.counter and not res.missed
+		face(a,Rect2(r.position+Vector2(12,14),Vector2(76,76)),RED if a.evil else BLUE)
+		face(b,Rect2(Vector2(r.end.x-88,r.position.y+14),Vector2(76,76)),RED if b.evil else BLUE)
+		var roll = int(g.clock*18)
+		die(Rect2(r.position+Vector2(100,28),Vector2(44,44)),res.left if done else roll%6+1,not done or won,RED if a.evil else BLUE)
+		if res.ranged:
+			write("4+",r.end.x-146,r.position.y+60,24,PALE,48)
+		else:
+			die(Rect2(Vector2(r.end.x-144,r.position.y+28),Vector2(44,44)),res.right if done else (roll+3)%6+1,not done or not won,RED if b.evil else BLUE)
+		if done:
+			var hit = int(res.damage)
+			write(res.verb,r.position.x+146,r.position.y+45,20,GOLD,144)
+			write("피해 %d"%hit if hit else "피해 없음",r.position.x+146,r.position.y+73,20,RED if hit else DIM,144)
+		else:
+			write("사격" if res.ranged else "결투",r.position.x+146,r.position.y+58,22,PALE,144)
+		var half = r.size.x/2-16
+		write(a.name,r.position.x+12,r.end.y-13,fit(a.name,half,17),DIM,half,HORIZONTAL_ALIGNMENT_LEFT)
+		write(b.name,r.get_center().x+4,r.end.y-13,fit(b.name,half,17),DIM,half,HORIZONTAL_ALIGNMENT_RIGHT)
+		return
+	face(g.current,Rect2(r.position+Vector2(16,22),Vector2(84,84)),GOLD)
+	var w = r.size.x-132
+	write(g.current.name,r.position.x+116,r.position.y+60,fit(g.current.name,w,23),PALE,w,HORIZONTAL_ALIGNMENT_LEFT)
+	write("이동 중" if g.phase=="walk" else "행동 중",r.position.x+116,r.position.y+90,19,RED if g.current.evil else BLUE)
+
+func shade():
+	draw_rect(Rect2(L,T,R-L,B-T),Color("070605e8"))
+
+func draw_support():
+	shade()
+	write("지원군 선택",60,58,28,GOLD)
+	write("지휘관의 첫 공격   ·   주사위 +1   ·   전투력 지원",60,86,18,DIM)
+	for i in 2:
+		var r = Rect2(60+i*300,98,284,58)
+		plate(r,GOLD if g.side==i else EDGE,Color("3a2a16") if g.side==i else FILL)
+		var text = ["아군","적군"][i]+"  "+g.roster[g.team[i]].name
+		write(text,r.position.x+10,r.position.y+37,fit(text,264,21),PALE if g.side==i else DIM,264)
+	plate(Rect2(1080,98,130,58))
+	write("닫기",1080,135,22,PALE,130)
+	for k in 12:
+		if g.page*12+k>=g.choices.size():
+			break
+		var id = g.choices[g.page*12+k]
+		var u = g.roster[id]
+		var r = Rect2(60+(k%3)*390,170+int(k/3)*108,378,98)
+		var on = g.team[g.side]==id
+		plate(r,GOLD if on else EDGE,Color("3a2a16") if on else FILL)
+		write(u.name,r.position.x+18,r.position.y+40,fit(u.name,340 if not on else 260,22),PALE)
+		if on:
+			write("선택됨",r.position.x,r.position.y+40,17,GOLD,r.size.x-18,HORIZONTAL_ALIGNMENT_RIGHT)
+		var x = r.position.x+18
+		for s in [["전투",u.f],["힘",u.s],["방어",u.d],["공격",u.a]]:
+			write(s[0],x,r.position.y+76,18,DIM)
+			x += span(s[0],18)+6
+			write(int(s[1]),x,r.position.y+77,21,PALE)
+			x += 36
+	var pages = ceili(g.choices.size()/12.0)
+	for q in [[260,"이전",g.page>0],[860,"다음",g.page<pages-1]]:
+		plate(Rect2(q[0],614,160,64))
+		write(q[1],q[0],654,22,PALE if q[2] else Color("5f574b"),160)
+	write("%d / %d"%[g.page+1,pages],540,654,22,DIM,200)
+
+func draw_outcome():
+	draw_rect(Rect2(L,T,R-L,B-T),Color("0403029e"))
+	var win = g.outcome=="승리"
+	var r = Rect2(360,212,560,276)
+	plate(r,GOLD if win else Color("a34f41"),Color("17130ff5"))
+	write(g.outcome,r.position.x,r.position.y+76,52,GOLD if win else RED,r.size.x)
+	var allies = g.units.filter(func(u):return not u.evil and u.hp>0).size()
+	write("%d라운드   ·   생존 %d"%[g.cycle,allies],r.position.x,r.position.y+122,20,PALE,r.size.x)
+	gold_plate(Rect2(392,366,235,76))
+	plate(Rect2(652,366,235,76))
+	write("다시 도전",392,413,24,Color("fff6df"),235)
+	write("다른 전장",652,413,24,PALE,235)
+
+# ---- touch; true when the HUD used the tap
+func hit(r,p,pad=4): return r.grow(pad).has_point(p)
+
+func press(p):
+	for i in 3:
+		if Rect2(top_button(i).position-Vector2(2,8),Vector2(80,78)).has_point(p):
+			if i==0:
+				g.choose(0)
+			elif i==1:
+				g.speed = 3 if g.speed==1 else 1
+			else:
+				g.auto = not g.auto
+				if g.phase=="ready":
+					g.clear_selection()
+			return true
+	if g.can_deploy() and hit(leader_button(),p,0):
+		g.open_stage(g.commander,true)
+		return true
+	if hit(Rect2(card().position,Vector2(100,104)),p):
+		g.open_stage((g.inspect if g.inspect else g.current).art,false)
+		return true
+	if not playable():
+		return hit(card(),p) or hit(mission(),p)
+	for e in order():
+		if hit(e.rect,p,2):
+			g.select_unit(e.unit)
+			return true
+	for i in 4:
+		if hit(action(i),p,2):
+			act(i)
+			return true
+	if hit(end_button(),p):
+		g.next_turn()
+		return true
+	if (g.target or g.focus!=g.ZERO) and hit(forecast(),p):
+		g.confirm()
+		return true
+	return hit(card(),p) or hit(mission(),p) or hit(Rect2(action(0).position-Vector2(8,28),Vector2(436,122)),p,0)
+
+func act(i):
+	if i<3 and g.ap<COST[i]:
+		g.note("행동점 부족")
+	elif i==0:
+		if g.focus!=g.ZERO:
+			g.confirm()
+		else:
+			g.clear_selection()
+			g.intent = 0
+			g.note(HINT_MOVE)
+	elif i==1:
+		if g.target:
+			g.confirm()
+		else:
+			g.clear_selection()
+			g.intent = 1
+			g.note(HINT_FIGHT)
+	elif i==2:
+		g.current.guard = true
+		g.note("방어 태세")
+		g.next_turn()
+	elif g.current.m>0:
+		g.boost = not g.boost
+		g.note("위력 사용   ·   눈 +1" if g.boost else "위력 취소")
+	else:
+		g.note("위력 없음")

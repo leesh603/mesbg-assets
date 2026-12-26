@@ -117,8 +117,14 @@ Run `node last-band/stride.cjs` after rebuilding band.png. The Godot battle, cha
 
 Verified the full gait and standing leg colours, 6,321 movement paths, flight height and landing, and mouse and touch orders at 1200 × 660 and 844 × 390 in Chromium. Godot 4.6.2 passed script checks, scene startup and 24 seeded skirmishes. Inspected a WebGL export recording of both forms and a mounted attack. Next check the cadence on a landscape phone and review the flying prototype before porting flight to the main game. No production deployment.
 
+## last-band HUD — 2026-12-26
+
+`last-band/game/hud.gd` now owns all battle panels and their touch areas (`press()`); add or move HUD there, not in `battle.gd`. HUD rects use the real screen edges `L/R/T/B` because the stretch aspect is `expand`; board coordinates stay 1280x720 and `battle.gd` offsets itself by `hud.measure()`. `test.gd` checks panel overlap, screen bounds and buttons.
+
+In-game wording (user's rule): short game terms only, e.g. `사거리 밖`, `행동점 부족`, `이동 불가`. No conversational sentences (`~해요`, `~하세요`), no instructions the board already shows.
+
 ## Original Glorfindel art restored
 
-The user chose the original side-by-side Glorfindel art from 1cba94b3. Restored the Godot project and test script to that revision and verified a clean diff against it. Removed the procedural stride atlas and its generator. The preview again uses the original painted movement poses and keeps the later Fell Beast flight, armour and fire. The experimental 32-frame cycle is not used.
+The user chose the original side-by-side Glorfindel art from 1cba94b3. Verified the original art and movement against that revision. Preserved the subsequent battle HUD changes. Removed the procedural stride atlas and its generator. The preview again uses the original painted movement poses and keeps the later Fell Beast flight, armour and fire. The experimental 32-frame cycle is not used.
 
 Godot 4.6.2 passed parse checks, scene startup and 24 skirmishes. Verified 6,321 routes, the full training demonstration and mouse/touch orders for all three forms. No deployment. Stop here. Any future Glorfindel motion changes should use individually drawn poses if requested.
