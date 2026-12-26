@@ -96,3 +96,9 @@ Verified in Chromium at 1200 × 660 and touch emulation at 844 × 390. Confirmed
 The standalone training ground now uses complete rings of small hexes, replacing the free-movement prototype. Run `node last-band/preview/build.cjs /tmp/hex-field.html`. The 25/40/60 mm profiles use 7/19/37 hexes at widths 3/5/7. The new four-frame Witch-king and Fell Beast art includes a seated rider, saddle and reins drawn together with the mount.
 
 `node last-band/preview/test.cjs` verified footprint intersections, clearance, ground vs airborne movement, contact and 6,321 paths. Chromium mouse at 1200 × 660 and touch emulation at 844 × 390 verified infantry passage, the cavalry stop at width 3 and passage at width 5, and a legal flying landing. Next soften the visible hex grid and compare the same scenarios with overlays hidden. The Godot game and production site are unchanged.
+
+## Forest view with optional tactical overlays
+
+The training ground starts in 전장. Shadows and gold selection marks leave the terrain visible. Hover with a mouse or hold a touch to see the path, stopping area and blocking unit. 격자 shows all footprints with the fighters, and 점유 칸 isolates the numbered hexes. The three modes share the same movement logic.
+
+Compared 4,112 route and endpoint results per view in Chromium with identical results. Checked hover, view changes and the four passage/landing scenarios at 1200 × 660 with mouse and 844 × 390 with touch emulation. Recorded a 16-second demo. Next check hold-to-preview and wing visibility on a physical landscape iPhone before porting the selected display and movement rules to Godot. No production deployment.
