@@ -1,5 +1,5 @@
 from sculpt import *
-def human(name,hip=.80,tl=1.,shw=.225,hipw=.095,arm=(.27,.27),b=1.,hs=1.,scale=1.,base=.42,foot=1.,**meta):
+def human(name,hip=.95,tl=1.04,shw=.232,hipw=.095,arm=(.295,.29),b=.98,hs=1.,scale=1.,base=.42,foot=.95,hk=.74,**meta):
     F_=Figure(name); J={}
     J.update(hip=hip,knee=.53*hip,ank=.085*foot,spine=hip+.13*tl,chest=hip+.30*tl,sh=hip+.535*tl,neck=hip+.60*tl,head=hip+.655*tl,shw=shw,hipw=hipw,b=b,hs=hs,tl=tl,foot=foot)
     B=F_.bone; B('root',None,(0,0,0)); B('hips','root',(0,hip,0)); B('spine','hips',(0,J['spine'],0)); B('chest','spine',(0,J['chest'],0)); B('neck','chest',(0,J['neck'],0)); B('head','neck',(0,J['head'],.005))
@@ -11,12 +11,12 @@ def human(name,hip=.80,tl=1.,shw=.225,hipw=.095,arm=(.27,.27),b=1.,hs=1.,scale=1
         J['T'+n]=V(s*hipw,hip,0); J['K'+n]=V(s*(hipw+.012),J['knee'],.005); J['A'+n]=V(s*(hipw+.018),J['ank'],-.01)
         B('thigh'+n,'hips',J['T'+n]); B('shin'+n,'thigh'+n,J['K'+n]); B('foot'+n,'shin'+n,J['A'+n])
     B('cape1','chest',(0,J['sh'],-.13)); B('cape2','cape1',(0,J['sh']-.36*tl,-.17)); B('cape3','cape2',(0,J['sh']-.70*tl,-.20))
-    F_.J=J; F_.meta=dict(scale=scale,base=base,kind='human',arm=arm,**meta); return F_
+    F_.J=J; F_.meta=dict(scale=scale,base=base,kind='human',hk=hk,arm=arm,**meta); return F_
 def legs(F_,pants,boots,sole=None,cuff=None,g=1.,boot_h=.62,mat=0.3,plate=None):
     J=F_.J; sole=boots*.6 if sole is None else sole; ft=J['foot']
     for s,n in ((1,'L'),(-1,'R')):
         T,K,A=J['T'+n],J['K'+n],J['A'+n]; G=F_.group(.018)
-        G.add(cone(T,K,.092*g,.064*g),'thigh'+n,pants); G.add(cone(K,A+V(0,.05,0),.062*g,.046*g),'shin'+n,pants,0,.03)
+        G.add(cone(T,K,.088*g,.060*g),'thigh'+n,pants); G.add(cone(K,A+V(0,.05,0),.062*g,.046*g),'shin'+n,pants,0,.03)
         top=A+(K-A)*boot_h; B=F_.group(.0165)
         B.add(cone(top,A+V(0,.02,0),.071*g,.054*g),'shin'+n,boots,mat); B.add(ell(A+(K-A)*(boot_h*.72)+V(0,0,-.018),(.066*g,.10,.062*g)),'shin'+n,boots,mat,.03)
         c=lambda p,sole=sole,boots=boots:np.where((p[:,1]<.024*ft)[:,None],sole,boots)
@@ -41,6 +41,7 @@ def arms(F_,sleeve,fore,glove,g=1.,mat=(0,.4,.4),cuff=None):
 def align(d):
     d=d/L(d); u=np.cross(d,V(0,0,1)); u/=L(u); return np.stack([u,d,np.cross(u,d)],1).astype(F)
 def hand(F_,n,H,c,m,g=1.):
+    g=g*.90
     s=1 if n=='L' else -1; G=F_.group(.0135)
     G.add(box(H+V(0,0,-.004),V(.040,.050,.044)*g,.026*g),'hand'+n,c,m)
     for i in range(4): G.add(cone(H+V(-s*.028,.036-.024*i,.030)*g,H+V(s*.018,.036-.024*i,.044)*g,.0165*g,.0155*g),'hand'+n,c,m,.012)
@@ -57,7 +58,16 @@ def belt(F_,col,buckle=None,y=None,g=1.,h=.026):
     J=F_.J; b=J['b']; y=J['hip']+.115 if y is None else y; G=F_.group(.0145).add(ring((0,y,.004),.150*b*g,.124*b*g,h,.013),{'x':0} and (lambda p:{'hips':.6*np.ones(len(p)),'spine':.4*np.ones(len(p))}),col,.5)
     if buckle is not None: G.add(box((0,y,.136*b*g),(.030,.030,.010),.006),'hips',buckle,1.)
     return G
-def cape(F_,col,y1=.22,w=.30,lin=None,top=None,trim=None,out=.10,folds=.013,mat=0.):
+def tear(pr,y1,depth,n=9.,seed=0.,holes=.0,x0=0.,z0=0.):
+    f,lo,hi=pr
+    def g(p):
+        a=np.arctan2(p[:,0]-x0,p[:,2]-z0)*n+seed; h=y1+depth*(.5+.5*np.sin(a))*(.55+.45*np.sin(a*.37+1.3*seed))+depth*.30*np.abs(np.sin(a*2.7+seed))
+        d=np.maximum(f(p),(h-p[:,1])*.45)
+        if holes>0:
+            q=noise(np.stack([a*1.1,p[:,1]*7.+seed,0*a],-1),1.); low=1-sm(y1+depth*.6,y1+depth*2.6,p[:,1]); d=np.maximum(d,(q-(1.02-holes*low))*.09)
+        return d
+    return g,lo,hi
+def cape(F_,col,y1=.22,w=.30,lin=None,top=None,trim=None,out=.10,folds=.013,mat=0.,rag=0.,holes=0.,seed=1.):
     J=F_.J; y0=J['sh']+.055*J['tl'] if top is None else top; sw=J['shw']; b=J['b']; c1,c2,c3=[F_.pos('cape%d'%i)[1] for i in (1,2,3)]
     def bone(p):
         y=p[:,1]; a=sm(c1,c1-.16,y) if False else np.clip((c1+.02-y)/.18,0,1); d=np.clip((c2+.07-y)/.16,0,1); e=np.clip((c3+.07-y)/.16,0,1)
@@ -67,7 +77,8 @@ def cape(F_,col,y1=.22,w=.30,lin=None,top=None,trim=None,out=.10,folds=.013,mat=
         if trim is not None: o[p[:,1]<y1+.045]=trim
         return o
     pr=sheet(y0,y1,lambda s:(sw*.62+(w-sw*.62+.02)*np.minimum(1,s*2.4)**.7),lambda s:(.115+.05*np.minimum(1,s*3)+out*s)*b**.5,.0145,zc=lambda s:.05-.10*np.minimum(1,s*3),folds=folds,nf=11)
-    return F_.group(.019).add(pr,bone,cc,mat)
+    if rag>0: pr=tear(pr,y1,rag,8.,seed,holes)
+    return F_.group(.0175).add(pr,bone,cc,mat)
 def face(F_,skin,eye=rgb('#2b1d16'),brow=rgb('#3a2417'),nose=1.,jaw=1.,ears=0.,white=rgb('#efe6d6'),angry=0.,lip=None,yy=0.):
     """five-heads head: chin at head bone height, crown .34 above"""
     J=F_.J; h=J['hs']; c=F_.pos('head')+V(0,.165*h,0); G=F_.group(.0115,.02); lip=skin*V(.72,.55,.52) if lip is None else lip
@@ -82,7 +93,7 @@ def face(F_,skin,eye=rgb('#2b1d16'),brow=rgb('#3a2417'),nose=1.,jaw=1.,ears=0.,w
     for s in (1,-1):
         if ears: G.add(cone(c+V(s*.126,-.012,-.005)*h,c+V(s*(.15+.05*ears),.035+.05*ears,-.05)*h,.026*h,.007*h),'head',skin*.96,.5,.015*h)
         else: G.add(ell(c+V(s*.133,-.015,-.005)*h,V(.017,.034,.026)*h),'head',skin*.95,.5,.01)
-    F_.group(.0165,.04).add(cone((0,J['neck']-.05,-.005),c+V(0,-.08*h,-.02),.066*J['b']**.5,.062*h),lambda p:{'neck':np.ones(len(p))*.6,'head':np.ones(len(p))*.4},skin*.92,.5)
+    F_.group(.0165,.04).add(cone((0,J['neck']-.05,-.005),c+V(0,-.08*h,-.02),.060*J['b']**.5,.050*h),lambda p:{'neck':np.ones(len(p))*.6,'head':np.ones(len(p))*.4},skin*.92,.5)
     return c,h
 def mail(a,b,s=46.):
     def f(p):

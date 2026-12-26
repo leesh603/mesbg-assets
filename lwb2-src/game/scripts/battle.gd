@@ -1,9 +1,9 @@
 class_name Battle extends Node3D
 ## One skirmish round: priority, move, shoot, fight. Distances are in inches on the card, INCH metres in the world.
 const INCH := .8
-const NAMES := {soldier="창방패병",archer="숲 궁수",dwarf="드워프 도끼병",captain="대장",rider="기병",orc="오크 칼잡이",orcbow="오크 궁수",wolfrider="늑대 기수",troll="동굴 트롤"}
+const NAMES := {soldier="창방패병",archer="숲 궁수",dwarf="드워프 도끼병",captain="대장",rider="기병",orc="오크 칼잡이",orcbow="오크 궁수",wolfrider="늑대 기수",troll="동굴 트롤",revenant="묘지 기사"}
 # fight, shoot-on, strength, defence, attacks, wounds, move, might
-const ST := {soldier=[3,0,3,6,1,1,6,0],archer=[5,3,3,4,1,1,6,0],dwarf=[4,0,4,6,1,1,5,0],captain=[5,0,4,6,2,2,6,2],rider=[4,0,4,5,1,1,10,0],orc=[3,0,4,5,1,1,6,0],orcbow=[3,5,3,4,1,1,6,0],wolfrider=[3,0,4,4,1,1,10,0],troll=[5,0,5,6,3,3,6,0]}
+const ST := {soldier=[3,0,3,6,1,1,6,0],archer=[5,3,3,4,1,1,6,0],dwarf=[4,0,4,6,1,1,5,0],captain=[5,0,4,6,2,2,6,2],rider=[4,0,4,5,1,1,10,0],orc=[3,0,4,5,1,1,6,0],orcbow=[3,5,3,4,1,1,6,0],wolfrider=[3,0,4,4,1,1,10,0],troll=[4,0,5,6,2,3,6,0],revenant=[5,0,4,6,2,2,6,1]}
 const PROPS := [["arch",-3.3,1.3,18.0,1.0],["wall",3.6,-.6,-24.0,.9],["low",.9,1.9,8.0,.9],["pillar",-3.6,-2.2,10.0,.95],["rock1",4.0,3.1,30.0,.85],["rock2",-1.5,-.6,60.0,1.0],["tree",-4.9,-5.2,0.0,1.05],["tree",5.3,-4.4,120.0,.9],["tree",5.6,5.9,40.0,1.0],["tree",-5.4,5.6,200.0,.95],["bush",4.7,-2.3,0.0,1.0],["bush",-4.6,3.4,80.0,1.1],["bush",-2.3,1.5,0.0,.8],["rock2",2.7,5.9,10.0,1.1],["rock1",-5.6,-.6,100.0,.9],["low",-2.9,-7.9,-12.0,1.0],["flag_g",-2.7,-6.6,14.0,.9],["flag_e",3.9,7.0,14.0,.9]]
 # blocking circles: x, z, radius, stops arrows
 const BLOCK := [[-4.15,1.6,.42,1],[-2.45,1.0,.42,1],[2.5,-.1,.42,1],[3.1,-.35,.42,1],[3.7,-.6,.42,1],[4.3,-.9,.42,1],[.3,2.0,.3,0],[.9,1.9,.3,0],[1.5,1.8,.3,0],[-3.6,-2.2,.5,1],[4.0,3.1,.8,1],[-1.5,-.6,.42,0],[-4.9,-5.2,.4,1],[5.3,-4.4,.4,1],[-5.4,5.6,.4,1],[2.7,5.9,.45,0],[-5.6,-.6,.8,1]]
@@ -19,8 +19,8 @@ var grid := AStarGrid2D.new(); var ring_sel: MeshInstance3D; var ring_mv: MeshIn
 func begin() -> void:
 	m=get_tree().root.get_node("Main"); grid.region=Rect2i(-24,-34,49,70); grid.cell_size=Vector2(.25,.25); grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES; grid.update()
 	ring_sel=ring(Color("ffd36b"),.5,.0,0.0,.045); ring_mv=ring(Color("9fd0ff"),1.0,.10,0.0,.03)
-	for q in [["captain",0,-4.1],["soldier",-1.25,-3.9],["dwarf",1.25,-3.9],["archer",-1.0,-5.6],["archer",1.0,-5.6],["rider",2.75,-4.3]]: add(q[0],0,Vector3(q[1],0,q[2]))
-	for q in [["troll",.2,5.0],["orc",-1.5,4.4],["orc",-2.6,4.9],["orc",1.7,4.3],["orcbow",-.9,6.3],["orcbow",1.6,6.2],["wolfrider",-3.6,6.2]]: add(q[0],1,Vector3(q[1],0,q[2]))
+	for q in [["captain",0,-4.1],["soldier",-1.25,-3.9],["dwarf",1.25,-3.9],["archer",-1.0,-5.6],["archer",1.0,-5.6],["rider",2.75,-4.3],["soldier",-2.5,-4.0]]: add(q[0],0,Vector3(q[1],0,q[2]))
+	for q in [["troll",.2,5.0],["revenant",-1.6,4.4],["orc",1.9,4.3],["orcbow",-.9,6.3],["orcbow",1.6,6.2],["wolfrider",-3.6,6.2]]: add(q[0],1,Vector3(q[1],0,q[2]))
 	m.tap=on_tap; m.drag_start=on_drag_start; m.drag_move=on_drag; m.ov.pips=draw_pips; select(us[0]); hint("병사를 끌어 놓거나, 골라서 놓을 자리를 누르세요"); m.sfx("war_horn")
 	var z = ring(Color("9fd0ff"),1.0,0.0,0.0,.03); z.visible=false
 func ring(c: Color, r: float, fill: float, dash: float, w: float) -> MeshInstance3D:
@@ -36,7 +36,7 @@ func flat(a: Vector3, b: Vector3) -> float: return Vector2(a.x-b.x,a.z-b.z).leng
 func touch(a: U, b: U) -> bool: return flat(a.pos,b.pos) < a.r+b.r+.16
 func engaged(u: U) -> Array: return us.filter(func(e): return e.alive and e.side!=u.side and touch(u,e))
 func draw_pips(o: Overlay) -> void:
-	for u in us: if u.alive and u.st[5]>1:
+	for u in us: if u.alive and u.st[5]>1 and u.n.visible:
 		var c: Vector2=m.to_screen(u.pos+Vector3(0,-.05,0))+Vector2(0,u.r*m.ppu*.62+4); var n: int=u.st[5]
 		for i in n: var r = Rect2(c+Vector2((i-n*.5)*11+1,0),Vector2(9,6)); o.draw_rect(r.grow(1.5),Color("120e0b")); o.draw_rect(r,(Color("8fd06a") if u.side==0 else Color("e0604a")) if i<u.w else Color("3a3029"))
 # ---- choosing and placing
@@ -185,6 +185,7 @@ func run() -> void:
 			phase="ai"; select(null); m.bt.next.disabled=true; m.bt.next.text="진행 중"; if over: return
 		title("%d라운드 · 사격"%round_); hint(""); for s in [prio,1-prio]: await shooting(s); if over: return
 		title("%d라운드 · 결투"%round_); await fights(); if over: return
+		go_home()
 		if finish(): return
 func finish() -> bool:
 	var g = live(0).size(); var e = live(1).size(); if g and e and round_<12: return false
@@ -222,7 +223,7 @@ func fights() -> void:
 		done[u]=1; for e in es: done[e]=1
 		await duel([u],es); await wait(.2)
 func duel(A: Array, B: Array) -> void:
-	var mid: Vector3=A[0].pos.lerp(B[0].pos,.5); var tw = create_tween(); tw.tween_property(m,"focus",mid*.6+m.focus*.4,.3)
+	var mid: Vector3=A[0].pos.lerp(B[0].pos,.5); frame_duel(A[0].pos,B[0].pos,mid,A+B)
 	for a in A: turn_to(a,B[0].pos,.15)
 	for b in B: turn_to(b,A[0].pos,.15)
 	var ra = roll(A); var rb = roll(B); var ba: int=ra.max(); var bb: int=rb.max(); m.sfx("dice_roll"); var note = ""
@@ -247,12 +248,32 @@ func duel(A: Array, B: Array) -> void:
 		await wait(.42)
 	for e in Lo: if e.alive: push(e,W[0])
 	await wait(.3)
+# swing the camera so the two fighters stand side on, the short way round
+func frame_duel(a: Vector3, b: Vector3, mid: Vector3, who: Array) -> void:
+	if home.is_empty(): home=[m.yaw,m.pitch,m.focus,m.ppu]
+	if speed>=4: m.cam_to(home[0],home[1],mid*.6,home[3],.3); return
+	var d = b-a; var y = rad_to_deg(atan2(-d.z,d.x)); y=home[0]+wrapf(y-home[0],-90,90); y=home[0]+clampf(y-home[0],-62,62)
+	# whatever stands between the camera and the fight steps out of the shot
+	unhide(); var back = Vector3(sin(deg_to_rad(y)),0,cos(deg_to_rad(y))); var side_ = Vector3(back.z,0,-back.x)
+	for p in m.props: hide_if(p,p.position-mid,back,side_,.35)
+	for u in us: if u.alive and not who.has(u): hide_if(u.n,u.pos-mid,back,side_,.5)
+	m.cam_to(y,-15.0,mid+Vector3(0,.9,0),minf(m.view.size.x/4.6,110.0),.45)
+var hidden := []
+func hide_if(n: Node3D, d: Vector3, back: Vector3, side_: Vector3, near: float) -> void:
+	if d.dot(back)>near and absf(d.dot(side_))<3.4: n.visible=false; hidden.append(n)
+func unhide() -> void:
+	for n in hidden: if is_instance_valid(n): n.visible=true
+	hidden.clear()
+var home := []
+func go_home() -> void:
+	unhide()
+	if home.size(): m.cam_to(home[0],home[1],home[2],home[3],.5); home=[]
 func roll(A: Array) -> Array:
 	var o = []
 	for u in A:
 		for i in u.st[4]+(1 if u.charged else 0): o.append(randi_range(1,6))
 	return o
-func top_of(u: U) -> float: return 3.3 if u.k=="troll" else 3.0 if u.f.mount else 1.7 if u.k=="dwarf" else 2.05
+func top_of(u: U) -> float: return 2.95 if u.k=="revenant" else 3.3 if u.k=="troll" else 3.0 if u.f.mount else 1.7 if u.k=="dwarf" else 2.2
 func side_c(s: int) -> Color: return Color("3f77bf") if s==0 else Color("b5402f")
 func push(e: U, w: U) -> void:
 	var d = e.pos-w.pos; d.y=0; d=d.normalized()

@@ -12,9 +12,9 @@ static func put(p: PackedFloat32Array, d: Dictionary) -> PackedFloat32Array:
 static func blank() -> PackedFloat32Array:
 	var p := PackedFloat32Array(); p.resize(Figure.N); p[FF.g2] = -9.0
 	return put(p,{hr=[-.22,-.86,.12],hl=[.22,-.86,.12],pr=[-.55,-.35,-.75],pl=[.55,-.35,-.75],fr=[-.05,0,-.10,0,-28],fl=[.03,0,.13,0,12]})
-static func group(k: String) -> String: return {soldier="spear",archer="bow",orcbow="bow",dwarf="axe",captain="sword",rider="lance",wolfrider="lance",orc="blade",troll="club"}[k]
+static func group(k: String) -> String: return {soldier="spear",archer="bow",orcbow="bow",dwarf="axe",captain="sword",rider="lance",wolfrider="lance",orc="blade",troll="club",revenant="glaive"}[k]
 static func stride(k: String) -> float: return {troll=.34,dwarf=.36,orc=.33}.get(k,.30)
-const HUNCH := {orc=[14,10,-22],orcbow=[12,8,-18],wolfrider=[12,8,-18],troll=[14,14,-24],dwarf=[3,2,-4]}
+const HUNCH := {orc=[14,10,-22],orcbow=[12,8,-18],wolfrider=[12,8,-18],troll=[14,14,-24],dwarf=[3,2,-4],revenant=[6,6,-8]}
 static func stance(k: String) -> PackedFloat32Array:
 	if st.has(k): return st[k]
 	var p := blank(); var h: Array = HUNCH.get(k,[2,0,0])
@@ -26,6 +26,7 @@ static func stance(k: String) -> PackedFloat32Array:
 		"sword": put(p,{hr=[-.30,-.58,.48],wr=[34,-8,8],hl=[.34,-.66,.10],wl=[0,0,0],fr=[-.06,0,-.16,0,-34],fl=[.04,0,.17,0,8]})
 		"lance": put(p,{hr=[-.34,-.62,.30],wr=[10,0,8],hl=[.16,-.52,.48],wl=[-4,22,0],hipr=[0,0,0]})
 		"blade": put(p,{hip=[0,-.09,0],hr=[-.46,-.46,.42],wr=[16,-20,24],hl=[.16,-.48,.56],wl=[-6,22,0],fr=[-.10,0,-.16,0,-36],fl=[.08,0,.18,0,18]})
+		"glaive": put(p,{hip=[0,-.07,0],hr=[-.26,-.44,.36],wr=[-10,0,40],g2=-.50,pl=[.8,-.5,-.3],fr=[-.10,0,-.20,0,-38],fl=[.07,0,.22,0,14]})
 		"club": put(p,{hip=[0,-.09,0],hr=[-.30,-.80,.28],wr=[128,14,0],hl=[.32,-.86,.24],wl=[0,0,0],fr=[-.08,0,-.12,0,-30],fl=[.07,0,.15,0,22]})
 	st[k] = p; return p
 # clip: [time, ease, pose]; events: [time,name]
@@ -59,6 +60,11 @@ static func clip(k: String, a: String) -> Dictionary:
 					[.60,"in",{hr=[.10,-.20,.88],wr=[84,8,0],hipr=[10,12,0],spine=[26,0,0],chest=[24,16,0],hip=[0,-.18,.18],hl=[.60,-.60,-.20],fl=[.07,0,.40,0,14],head=[-44,-16,0]}],
 					[.68,"out",{hr=[.16,-.72,.62],wr=[116,8,0],hipr=[14,14,0],spine=[34,0,0],chest=[28,18,0],hip=[0,-.24,.20],hl=[.62,-.60,-.26],fl=[.07,0,.40,0,14],head=[-52,-18,0]}],
 					[.92,"out",{hr=[.16,-.73,.61],wr=[118,8,0],hipr=[14,14,0],spine=[34,0,0],chest=[28,18,0],hip=[0,-.24,.20],hl=[.62,-.60,-.26],fl=[.07,0,.40,0,14],head=[-52,-18,0]}],[1.45,"io",{}]]; E=[[.62,"hit"]]
+				"glaive":
+					K=[[.36,"io",{hr=[-.50,.10,-.20],wr=[24,-60,56],hipr=[0,-44,0],spine=[-2,-8,0],chest=[-4,-28,0],hip=[0,-.05,-.10],head=[0,62,0],g2=-.50}],
+					[.50,"in",{hr=[.10,-.24,.80],wr=[88,6,60],hipr=[4,10,0],spine=[12,4,0],chest=[14,16,0],hip=[0,-.15,.20],fl=[.05,0,.42,0,4],head=[-16,-20,0],g2=-.50}],
+					[.62,"out",{hr=[.50,-.44,.46],wr=[96,64,80],hipr=[8,32,0],spine=[16,8,0],chest=[18,30,0],hip=[0,-.18,.22],fl=[.05,0,.42,0,4],head=[-20,-50,0],g2=-.50}],
+					[.84,"out",{hr=[.52,-.46,.44],wr=[98,68,82],hipr=[8,33,0],spine=[16,8,0],chest=[18,31,0],hip=[0,-.18,.22],fl=[.05,0,.42,0,4],head=[-20,-52,0],g2=-.50}],[1.3,"io",{}]]; E=[[.50,"hit"]]
 				"lance":
 					K=[[.24,"io",{hr=[-.44,-.06,-.36],wr=[92,4,0],chest=[y-4,-30,0],spine=[x-4,-10,0],head=[h[2],38,0]}],[.36,"in",{hr=[-.06,-.24,.90],wr=[102,0,0],chest=[y+12,20,0],spine=[x+10,8,0],head=[h[2]-14,-26,0]}],[.50,"out",{hr=[-.06,-.26,.90],wr=[104,0,0],chest=[y+13,20,0],spine=[x+10,8,0],head=[h[2]-14,-26,0]}],[.85,"io",{}]]; E=[[.36,"hit"]]
 				"bow":
@@ -76,6 +82,7 @@ static func clip(k: String, a: String) -> Dictionary:
 			match g:
 				"spear","blade","lance": b.merge({hl=[.02,-.12,.66],wl=[-10,8,0]})
 				"sword": b.merge({hr=[.10,.02,.62],wr=[10,20,70],hl=[.30,-.30,.40]})
+				"glaive": b.merge({hr=[-.10,-.02,.64],wr=[0,0,66],g2=-.56})
 				"axe": b.merge({hr=[.34,.02,.66],wr=[0,0,72],g2=.46})
 				"club": b.merge({hr=[.06,.10,.62],wr=[10,0,76],hl=[.30,.0,.60]})
 				"bow": b.merge({hl=[.0,-.05,.62],wl=[0,0,64],hr=[-.10,-.10,.50]})
@@ -90,7 +97,7 @@ static func clip(k: String, a: String) -> Dictionary:
 			[.86,"io",{root=[-90,0,0],rooty=.12,hip=[0,-.10,.02],hipr=[0,0,0],spine=[-2,0,0],chest=[-4,0,0],head=[4,24,0],hl=[.88,.28,-.06],hr=[-.84,.08,-.06],wr=[4,0,60],wl=[-10,0,-50],fl=[.10,.10,.12,30,24],fr=[-.12,.02,.0,34,-26],g2=-9.0}]]
 		"cheer":
 			var u := {hr=[-.20,.84,.16],wr=[-6,0,-6],hip=[0,.0,0],spine=[-6,0,0],chest=[-6,0,0],head=[-14,0,0]}; var d := u.duplicate(); d.hr=[-.24,.56,.24]
-			if g=="axe": u.hr=[.10,.80,.20]; d.hr=[.16,.55,.35]; u.wr=[0,0,66]; d.wr=[0,0,66]; u.g2=.40; d.g2=.40
+			if g in ["axe","glaive"]: u.hr=[.10,.80,.20]; d.hr=[.16,.55,.35]; u.wr=[0,0,66]; d.wr=[0,0,66]; u.g2=.40; d.g2=.40
 			if g=="bow": u.erase("hr"); d.erase("hr"); u.hl=[.20,.84,.16]; d.hl=[.24,.56,.24]; u.wl=[0,0,0]; d.wl=[0,0,0]; u.erase("wr"); d.erase("wr")
 			K=[[.22,"out",u],[.42,"io",d],[.62,"out",u],[.82,"io",d],[1.02,"out",u],[1.5,"io",{}]]
 	if a=="die" and g=="lance": K=[[.12,"out",{spine=[-10,0,0],chest=[-14,0,0],head=[-20,0,0]}],[.6,"in",{spine=[30,0,20],chest=[20,0,20],head=[20,0,20],hr=[-.4,-.8,.2],hl=[.4,-.8,.2]}]]

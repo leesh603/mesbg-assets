@@ -3,7 +3,7 @@ extends Node
 func _ready() -> void:
 	var main = load("res://main.tscn").instantiate(); main.name="Main"; get_tree().root.add_child.call_deferred(main); await get_tree().create_timer(.3).timeout
 	var wins := [0,0]; var rounds := 0
-	for i in 6:
+	for i in 12:
 		seed(i); await main.start_battle(); var b = main.battle; if i%2: b.alt()
 		await get_tree().create_timer(.4).timeout; b.auto=true; b.next(); b.speed=8; Engine.time_scale=8; var t := Time.get_ticks_msec()
 		while b.phase!="end": 

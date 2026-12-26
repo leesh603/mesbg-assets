@@ -39,14 +39,14 @@ def shield_kite(F_,n,w,h,face,rim,back):
 def soldier():
     F_=human('soldier',label='창방패병'); J=F_.J; BL=rgb('#2f5f9e'); BLD=rgb('#234a80'); ML=mail(rgb('#8b939c'),rgb('#5f6770'))
     legs(F_,rgb('#6d5c48'),rgb('#7a4f30'),cuff=rgb('#7b5233')); torso(F_,ML,.7,chestc=BL)
-    skirt(F_,.50,ML,.085,.008,mat=.7); skirt(F_,.44,BL,.095,.016,8,slit=True,trim=GOLD,trimh=.03); belt(F_,LEA,GOLD)
+    skirt(F_,.62,ML,.085,.008,mat=.7); skirt(F_,.54,BL,.095,.016,8,slit=True,trim=GOLD,trimh=.03); belt(F_,LEA,GOLD)
     arms(F_,ML,LEA,LEAD,mat=(.7,.4,.4),cuff=LEAD)
     c,h=face(F_,SK); G=F_.group(.0145)
     # beard + kettle helm
     G.add(cut(shell(ell(c+V(0,-.080,.022),(.106,.098,.115)),.016),((0,1,-.25),float(c[1]-.052-.25*c[2]))),'head',rgb('#7a4a26'),.1); G.add(box(c+V(0,-.072,.128),(.050,.012,.012),.009),'head',rgb('#7a4a26'),.1,.01)
     K=F_.group(.0135); K.add(cut(ell(c+V(0,.058,-.010),(.153,.145,.164)),((0,-1,0),-float(c[1]+.066))),'head',STEEL,1.)
     K.add(cut(ell(c+V(0,.080,-.012),(.196,.042,.205)),((0,-1,0),-float(c[1]+.060))),'head',STEEL*.95,1.,.02); K.add(ring(c+V(0,.088,-.006),.158,.170,.012,.010),'head',GOLD,1.); K.add(cone(c+V(0,.10,.155),c+V(0,.205,.0),.012,.012),'head',STEELD,1.,.01); K.add(ell(c+V(0,.205,-.008),(.020,.022,.020)),'head',GOLD,1.)
-    M=F_.group(.017,.05); M.add(sheet(J['neck']+.045,J['sh']-.05,lambda s:.128+.06*s,lambda s:.128+.02*s,.013),lambda p:{'chest':np.clip((J['neck']+.05-p[:,1])/.08,0,1),'head':np.clip((p[:,1]-J['neck']+.03)/.08,0,1)},ML,.7)
+    M=F_.group(.017,.05); M.add(sheet(J['neck']+.055,J['sh']-.05,lambda s:.092+.09*s,lambda s:.092+.05*s,.013),lambda p:{'chest':np.clip((J['neck']+.05-p[:,1])/.08,0,1),'head':np.clip((p[:,1]-J['neck']+.03)/.08,0,1)},ML,.7)
     for s,n in ((1,'L'),(-1,'R')):
         P=F_.group(.0165); S=J['S'+n]; P.add(cut(shell(ell(S+V(s*.004,.018,0),(.108,.098,.108)),.010),((0,-1,0),-float(S[1]-.012))),lambda p,n=n:{'arm'+n:np.ones(len(p))*.55,'chest':np.ones(len(p))*.45},STEEL,1.)
     H=shaft(F_,'R',-.78,.98,.0165,WOOD); T=F_.group(.0115); T.add(poly([(0,1.24),(.045,1.08),(.018,.97),(-.018,.97),(-.045,1.08)],H,.012,.003,rot(0,-90,0)),'handR',STEEL,1.); T.add(cone(H+V(0,.92,0),H+V(0,1.0,0),.024,.019),'handR',GOLD,1.); T.add(cone(H+V(0,-.80,0),H+V(0,-.72,0),.012,.021),'handR',IRON,1.)
@@ -54,8 +54,8 @@ def soldier():
         o=np.repeat(BL[None],len(q),0); o[np.abs(q[:,0])<.11]=rgb('#e9dfc4'); o[np.abs(q[:,1]-.10)<.055]=rgb('#e9dfc4'); return o
     shield_kite(F_,'L',.215,.62,fc,GOLD,WOODD); return F_
 def archer():
-    F_=human('archer',hip=.84,tl=.97,shw=.205,b=.90,arm=(.275,.28),label='숲 궁수'); J=F_.J; GR=rgb('#5b8a56'); GRD=rgb('#456b48'); OC=rgb('#b98a4a')
-    legs(F_,rgb('#8a7a5c'),rgb('#86603a'),cuff=OC*.8,boot_h=.78,g=.92); torso(F_,OC*.92,.2,chestc=rgb('#7d5a34')); skirt(F_,.52,GRD,.085,.016,10,slit=True,trim=OC); belt(F_,LEAD,GOLD)
+    F_=human('archer',hip=1.0,tl=1.0,shw=.210,b=.88,hk=.72,arm=(.30,.30),label='숲 궁수'); J=F_.J; GR=rgb('#5b8a56'); GRD=rgb('#456b48'); OC=rgb('#b98a4a')
+    legs(F_,rgb('#8a7a5c'),rgb('#86603a'),cuff=OC*.8,boot_h=.78,g=.92); torso(F_,OC*.92,.2,chestc=rgb('#7d5a34')); skirt(F_,.64,GRD,.085,.016,10,slit=True,trim=OC); belt(F_,LEAD,GOLD)
     arms(F_,rgb('#d8cfb2'),rgb('#6d4a2a'),SK2,g=.90,mat=(0,.4,.5),cuff=OC)
     c,h=face(F_,SK2,eye=rgb('#2d5a48'),brow=rgb('#8c4a25'),nose=.8,jaw=.90,ears=1.)
     HR=rgb('#b5602c'); G=F_.group(.0145); G.add(cut(ell(c+V(0,.040,-.018),(.146,.156,.158)),ell(c+V(0,-.055,.13),(.108,.142,.12))[:1]+(0,)*0 if False else (ell(c+V(0,-.055,.135),(.106,.140,.125))[0],)),'head',HR,.2)
@@ -63,9 +63,9 @@ def archer():
     HD=F_.group(.0165); hood=shell(ell(c+V(0,.040,-.030),(.176,.190,.192)),.012)
     HD.add(cut(hood,(ell(c+V(0,-.02,.17),(.122,.165,.16))[0],),((0,-1,0),-float(c[1]-.15))),'head',GR,0.); HD.add(cone(c+V(0,.15,-.12),c+V(0,.12,-.24),.075,.02),'head',GR,0.,.05)
     MT=F_.group(.0175,.05); MT.add(sheet(J['neck']+.075,J['sh']-.14,lambda s:.115+.155*np.minimum(1,s*1.6)**.8,lambda s:.118+.055*s,.013,folds=.008,nf=8),lambda p:{'chest':np.ones(len(p))},GR,0.)
-    cape(F_,GR,.30,.255,trim=OC,out=.07); quiver(F_,LEA,rgb('#e7dcc0')); bow(F_,'L',.62,WOOD,OC); return F_
+    cape(F_,GR,.34,.27,out=.10,rag=.16,seed=2.); quiver(F_,LEA,rgb('#e7dcc0')); bow(F_,'L',.62,WOOD,OC); return F_
 def dwarf():
-    F_=human('dwarf',hip=.47,tl=.88,shw=.245,hipw=.115,arm=(.215,.225),b=1.28,hs=1.06,foot=1.12,label='드워프 도끼병'); J=F_.J; RD=rgb('#9c3b2a'); ML=mail(rgb('#9aa0a6'),rgb('#6a7078'))
+    F_=human('dwarf',hip=.54,tl=.94,shw=.245,hipw=.115,arm=(.215,.225),b=1.28,hs=1.06,foot=1.10,hk=.90,label='드워프 도끼병'); J=F_.J; RD=rgb('#9c3b2a'); ML=mail(rgb('#9aa0a6'),rgb('#6a7078'))
     legs(F_,rgb('#4f4538'),rgb('#74492c'),cuff=IRON,g=1.22,boot_h=.8); torso(F_,ML,.7,belly=1.10,chestc=RD); skirt(F_,.25,ML,.075,.006,mat=.7); skirt(F_,.31,RD,.085,.014,8,slit=True,trim=GOLD,trimh=.028); belt(F_,LEAD,GOLD,g=1.10,h=.034)
     arms(F_,RD*.9,ML,LEA,g=1.20,mat=(0,.7,.4),cuff=GOLD)
     c,h=face(F_,rgb('#d9946c'),brow=rgb('#b4541f'),nose=1.45,jaw=1.1); BR=rgb('#c8641f'); G=F_.group(.0145,.05)
@@ -81,8 +81,8 @@ def dwarf():
     for s in (1,-1): A.add(poly([(s*x,y) for x,y in ax],H,.013,.003,rot(0,-90,0)),'handR',lambda p:np.where((np.abs(p[:,2]-H[2])>.165)[:,None],STEEL*1.2,STEELD),1.)
     A.add(box(H+V(0,.49,0),(.028,.066,.032),.008),'handR',GOLD,1.); A.add(cone(H+V(0,.60,0),H+V(0,.67,0),.020,.006),'handR',STEEL,1.); return F_
 def captain():
-    F_=human('captain',hip=.82,tl=1.03,shw=.235,b=1.03,hero=True,label='대장'); J=F_.J; CR=rgb('#a3262b'); PL=rgb('#98a1ad'); ML=mail(rgb('#8b939c'),rgb('#5f6770'))
-    legs(F_,rgb('#565b64'),rgb('#6b4630'),plate=PL,cuff=GOLD); G=torso(F_,PL,1.,k=.035); y=J['hip']; skirt(F_,.50,ML,.085,.008,mat=.7); skirt(F_,.40,CR,.095,.018,8,slit=True,trim=GOLD); belt(F_,LEAD,GOLD)
+    F_=human('captain',hip=.98,tl=1.08,shw=.245,b=1.02,hero=True,label='대장'); J=F_.J; CR=rgb('#a3262b'); PL=rgb('#98a1ad'); ML=mail(rgb('#8b939c'),rgb('#5f6770'))
+    legs(F_,rgb('#565b64'),rgb('#6b4630'),plate=PL,cuff=GOLD); G=torso(F_,PL,1.,k=.035); y=J['hip']; skirt(F_,.62,ML,.085,.008,mat=.7); skirt(F_,.50,CR,.095,.018,8,slit=True,trim=GOLD); belt(F_,LEAD,GOLD)
     D=F_.group(.0135); D.add(cone((0,y+.50,.135),(0,y+.22,.128),.010,.010),'chest',GOLD,1.); 
     for s in (1,-1): D.add(cone((0,y+.36,.145),(s*.13,y+.47,.098),.010,.008),'chest',GOLD,1.)
     arms(F_,ML,PL,LEAD,g=1.04,mat=(.7,1.,.4),cuff=GOLD)
@@ -95,12 +95,12 @@ def captain():
         P=F_.group(.0155); S=J['S'+n]; bn=lambda p,n=n:{'arm'+n:np.ones(len(p))*.55,'chest':np.ones(len(p))*.45}
         for i,(q,yy) in enumerate(((.122,.024),(.114,-.022),(.104,-.062))): P.add(cut(shell(ell(S+V(s*(.004+.016*i),yy,0),(q,q*.86,q)),.010),((0,-1,0),-float(S[1]+yy-.026))),bn,PL*(1-.06*i),1.)
         P.add(ring(S+V(s*.004,-.002,0),.124,.124,.009,.008),bn,GOLD,1.)
-    cape(F_,CR,.16,.33,trim=GOLD,out=.12); CL=F_.group(.0165); CL.add(ring((0,J['sh']+.050,-.012),.140,.120,.026,.020,rot(8)),'chest',rgb('#cfc4ae'),0.); 
+    cape(F_,CR,.14,.36,out=.17,rag=.20,holes=.12,seed=3.); CL=F_.group(.0165); CL.add(ring((0,J['sh']+.050,-.012),.140,.120,.026,.020,rot(8)),'chest',rgb('#cfc4ae'),0.); 
     F_.g[-1].p[0]=(bump(CL.p[0][0],lambda p:noise(p,45),.02),)+CL.p[0][1:]
     blade(F_,'R',.10,.92,.030,STEEL*1.05,tip=.11,edge=STEEL*1.25); H=J['HR']; W=F_.group(.0115); W.add(cone(H+V(0,-.15,0),H+V(0,.075,0),.0165,.0165),'handR',LEAD,.3); W.add(box(H+V(0,.085,0),(.016,.014,.115),.008),'handR',GOLD,1.); W.add(ell(H+V(0,-.165,0),(.027,.027,.027)),'handR',GOLD,1.); return F_
 def rider():
-    F_=human('rider',hip=.78,tl=1.0,label='기병'); J=F_.J; GN=rgb('#3d7a4b'); ML=mail(rgb('#949b9f'),rgb('#666d72'))
-    legs(F_,rgb('#7b6649'),rgb('#7a4f30'),cuff=LEA); torso(F_,ML,.7,chestc=GN); skirt(F_,.50,GN*.9,.10,.014,8,slit=True,trim=GOLD); belt(F_,LEA,GOLD); arms(F_,ML,LEA,LEAD,mat=(.7,.4,.4),cuff=GOLD)
+    F_=human('rider',hip=.90,tl=1.03,label='기병'); J=F_.J; GN=rgb('#3d7a4b'); ML=mail(rgb('#949b9f'),rgb('#666d72'))
+    legs(F_,rgb('#7b6649'),rgb('#7a4f30'),cuff=LEA); torso(F_,ML,.7,chestc=GN); skirt(F_,.60,GN*.9,.10,.014,8,slit=True,trim=GOLD); belt(F_,LEA,GOLD); arms(F_,ML,LEA,LEAD,mat=(.7,.4,.4),cuff=GOLD)
     c,h=face(F_,SK2,brow=rgb('#a9803f')); HR=rgb('#cfa552'); G=F_.group(.0145)
     for s in (1,-1): G.add(cone(c+V(s*.120,.0,.03),c+V(s*.130,-.24,.03),.034,.016),'head',HR,.2,.02)
     G.add(ell(c+V(0,-.11,-.09),(.125,.14,.062)),'head',HR*.92,.2,.03)
@@ -108,7 +108,7 @@ def rider():
     for s in (1,-1): K.add(cut(shell(ell(c+V(s*.012,-.02,-.005),(.140,.13,.150)),.010),((0,1,0),float(c[1]+.045)),((0,0,1),float(c[2]+.075)),((0,0,-1),-float(c[2]-.06)),((0,-1,0),-float(c[1]-.085))),'head',STEEL*.95,1.)
     PL=F_.group(.0145); 
     for i in range(7): a=i/6; PL.add(cone(c+V(0,.27-.02*a,-.03-.05*a),c+V(0,.27-.34*a+.05,-.12-.17*a**.6),.024,.012),'head',rgb('#efe6cf') if i%2 else rgb('#dccfae'),0.,.02)
-    cape(F_,GN*.85,.50,.28,trim=GOLD,out=.12)
+    cape(F_,GN*.85,.52,.30,out=.16,rag=.16,seed=5.)
     H=shaft(F_,'R',-.70,1.12,.0175,WOOD); T=F_.group(.0115); T.add(poly([(0,1.40),(.038,1.22),(.016,1.10),(-.016,1.10),(-.038,1.22)],H,.012,.003,rot(0,-90,0)),'handR',STEEL,1.); T.add(cone(H+V(0,1.05,0),H+V(0,1.13,0),.024,.019),'handR',GOLD,1.)
     F_.group(.0145).add(cut(poly([(.0,1.0),(.0,.80),(.30,.87),(.22,.90),(.30,.96)],H,.008,.003,rot(0,90,0))),'handR',GN,0.)
     def fc(q): r=np.sqrt(q[:,0]**2+q[:,1]**2); a=np.arctan2(q[:,1],q[:,0]); o=np.where((np.sin(a*4)>0)[:,None],GN,rgb('#e9dfc4')); o[r<.36]=GOLD; return o
@@ -119,10 +119,10 @@ def orcface(F_,sk,eye=rgb('#f2c33a')):
     for s in (1,-1): G.add(cone(c+V(s*.042,-.095,.122),c+V(s*.047,-.045,.140),.013,.005),'head',BONE,.4)
     return c,h
 def orc(name='orc',bowman=False,mounted=False):
-    F_=human(name,hip=.68 if not mounted else .70,tl=.98,shw=.235,hipw=.105,arm=(.29,.30),b=1.08,hs=.98,foot=1.05,label={'orc':'오크 칼잡이','orcbow':'오크 궁수','wolfrider':'늑대 기수'}[name]); J=F_.J
+    F_=human(name,hip=.82,tl=1.02,shw=.245,hipw=.105,arm=(.33,.33),b=1.06,hs=.98,foot=1.05,hk=.82,label={'orc':'오크 칼잡이','orcbow':'오크 궁수','wolfrider':'늑대 기수'}[name]); J=F_.J
     sk={'orc':rgb('#7d8f4e'),'orcbow':rgb('#8c8a52'),'wolfrider':rgb('#6f8658')}[name]; CL=rgb('#4b3a30'); RG=rgb('#7a3a26'); legs(F_,rgb('#4a4038'),rgb('#5c4431'),cuff=rgb('#75604a'),g=1.02)
-    torso(F_,CL if not bowman else rgb('#5b4a34'),.3,chestc=IRON if not bowman else LEA); G=skirt(F_,.40,RG if not bowman else rgb('#5d5233'),.085,.020,7,slit=True); 
-    f,b,cc,m,k=G.p[0]; G.p[0]=(cut(f,(lambda p:-(.0)+ (p[:,1]-(.40+.055+.05*np.sin(np.arctan2(p[:,0],p[:,2])*11))),)) ,b,cc,m,k) if False else (((lambda p,f0=f[0]:np.maximum(f0(p),(.40+.045+.045*np.sin(np.arctan2(p[:,0],p[:,2])*11))-p[:,1])),f[1],f[2]),b,cc,m,k)
+    torso(F_,CL if not bowman else rgb('#5b4a34'),.3,chestc=IRON if not bowman else LEA); G=skirt(F_,.50,RG if not bowman else rgb('#5d5233'),.085,.020,7,slit=True); 
+    f,b,cc,m,k=G.p[0]; G.p[0]=(cut(f,(lambda p:-(.0)+ (p[:,1]-(.40+.055+.05*np.sin(np.arctan2(p[:,0],p[:,2])*11))),)) ,b,cc,m,k) if False else (((lambda p,f0=f[0]:np.maximum(f0(p),(.50+.06+.07*np.sin(np.arctan2(p[:,0],p[:,2])*11))-p[:,1])),f[1],f[2]),b,cc,m,k)
     belt(F_,LEAD,IRON); arms(F_,sk,rgb('#5a3f2a'),sk*.92,g=1.06,mat=(.5,.3,.5),cuff=IRON); c,h=orcface(F_,sk); R=rgb('#7d6a58')
     if bowman:
         HD=F_.group(.0165); HD.add(cut(shell(ell(c+V(0,.030,-.030),(.172,.180,.188)),.012),(ell(c+V(0,-.03,.165),(.135,.150,.15))[0],),((0,-1,0),-float(c[1]-.15))),'head',rgb('#5d4a33'),0.); HD.add(sheet(J['neck']+.07,J['sh']-.10,lambda s:.125+.15*np.minimum(1,s*1.6)**.8,lambda s:.12+.05*s,.013,folds=.01,nf=7),'chest',rgb('#5d4a33'),0.)
@@ -133,7 +133,7 @@ def orc(name='orc',bowman=False,mounted=False):
         S=J['SR']; P=F_.group(.0155); bn=lambda p:{'armR':np.ones(len(p))*.55,'chest':np.ones(len(p))*.45}; P.add(cut(shell(ell(S+V(-.006,.022,0),(.128,.112,.128)),.012),((0,-1,0),-float(S[1]-.012))),bn,IRON,1.)
         for a in (-35,5,45): d=V(-np.sin(np.radians(35)),np.cos(np.radians(35)),np.sin(np.radians(a))*.8); d/=L(d); P.add(cone(S+V(0,.02,0)+d*.10,S+V(0,.02,0)+d*.20,.022,.003),bn,BONE,.4)
         if mounted:
-            H=shaft(F_,'R',-.62,.95,.0175,WOODD); T=F_.group(.0115); T.add(poly([(0,1.22),(.05,1.05),(.085,.93),(.02,.98),(-.02,.94),(-.055,1.02),(-.035,1.10)],H,.012,.003,rot(0,-90,0)),'handR',STEELD,.9); T.add(cone(H+V(0,.88,0),H+V(0,.96,0),.026,.022),'handR',R,.4)
+            H=shaft(F_,'R',-.62,.95,.0175,WOODD); T=F_.group(.0115); T.add(poly([(0,1.22),(.05,1.05),(.085,.93),(.02,.98),(-.02,.94),(-.055,1.02),(-.035,1.10)],H,.012,.003,rot(0,-90,0)),'handR',STEELD,1.); T.add(cone(H+V(0,.88,0),H+V(0,.96,0),.026,.022),'handR',R,.4)
         else:
             blade(F_,'R',.09,.78,.044,STEELD,tip=.16,curve=.12,edge=STEEL,notch=.012); H=J['HR']; W=F_.group(.0115); W.add(cone(H+V(0,-.11,0),H+V(0,.08,0),.0175,.0175),'handR',LEAD,.3); W.add(box(H+V(0,.085,.01),(.017,.013,.070),.007),'handR',R,.8)
         def fc(q): 
@@ -141,7 +141,7 @@ def orc(name='orc',bowman=False,mounted=False):
         shield_round(F_,'L',.25 if not mounted else .215,fc,IRON*.9,R)
     return F_
 def troll():
-    F_=human('troll',hip=.98,tl=1.62,shw=.46,hipw=.24,arm=(.56,.56),b=2.25,hs=1.25,foot=2.0,scale=1.7,base=.78,label='동굴 트롤'); J=F_.J; sk=rgb('#7f8b82'); sd=rgb('#5f6a66'); y=J['hip']; t=J['tl']
+    F_=human('troll',hip=.98,tl=1.62,shw=.46,hipw=.24,arm=(.56,.56),b=2.25,hs=1.25,foot=2.0,scale=1.7,base=.78,hk=.86,label='동굴 트롤'); J=F_.J; sk=rgb('#7f8b82'); sd=rgb('#5f6a66'); y=J['hip']; t=J['tl']
     tone=lambda p:np.clip(sk[None]*(.86+.28*noise(p,9.))[:,None],0,1)
     for s,n in ((1,'L'),(-1,'R')):
         T,K,A=J['T'+n],J['K'+n],J['A'+n]; G=F_.group(.026,.05); G.add(cone(T+V(0,.0,0),K,.225,.150),'thigh'+n,tone,.5); G.add(cone(K,A,.150,.118),'shin'+n,tone,.5,.07); G.add(ell(K+V(0,-.16,-.03),(.145,.20,.150)),'shin'+n,tone,.5,.06)
@@ -219,7 +219,39 @@ def wolf():
     C=F_.group(.0155); D=V(0,.12,.3); C.add(ring((0,1.0,.60),.205,.200,.026,.016,align(D)),'neck',LEAD,.5)
     for i in range(9): a=-2.2+i*.55; R=align(D); o=V(0,1.0,.60)+R@V(np.sin(a)*.215,0,np.cos(a)*.21); d=R@V(np.sin(a),0,np.cos(a)); C.add(cone(o,o+d*.07,.018,.003),'neck',IRON,1.)
     return F_
-FIGS=dict(soldier=soldier,archer=archer,dwarf=dwarf,captain=captain,rider=rider,orc=orc,orcbow=lambda:orc('orcbow',True),wolfrider=lambda:orc('wolfrider',mounted=True),troll=troll,horse=horse,wolf=wolf)
+def revenant():
+    """original boss: an antlered grave knight in rusted plate and burial rags, with a cold-lit glaive"""
+    F_=human('revenant',hip=1.08,tl=1.14,shw=.285,b=1.12,hipw=.11,arm=(.34,.34),foot=1.12,hk=.80,scale=1.15,base=.58,hero=True,wind=1.,label='묘지 기사'); J=F_.J; y=J['hip']
+    RU=rgb('#94714f'); PL=rgb('#8b8f96'); PD=rgb('#6c7078'); CL=rgb('#566358'); CD=rgb('#454f50'); BN=rgb('#b9ab8c'); GL=rgb('#8ff2dc')
+    rust=lambda c:(lambda p:np.where((noise(p,17.)*.65+noise(p,41.)*.35>.60)[:,None],RU,c))
+    legs(F_,CD,PD,cuff=RU,plate=rust(PL),g=1.06,boot_h=.9,mat=1.); torso(F_,rust(PL),1.,k=.035); belt(F_,rgb('#4b3a2c'),RU,h=.036)
+    for i,(yy,q) in enumerate(((.30,.150),(.20,.146))): F_.group(.0155).add(ring((0,y+yy,.004),q*1.13*1.05,q*.93*1.05,.030,.014),'spine',rust(PL),1.)
+    for sd,n,h,fl in ((1.,8.,.36,.13),(2.6,7.,.22,.17)):
+        g=skirt(F_,h,CL if fl<.15 else CD,fl,.022,9); f,b_,c,m,k=g.p[0]; g.p[0]=(tear(f,h,.34,n,sd,.10),b_,c,m,k)
+    arms(F_,CD,rust(PL),PD,g=1.10,mat=(0,1.,1.),cuff=RU)
+    c=F_.pos('head')+V(0,.165,0); K=F_.group(.0135)
+    K.add(ell(c+V(0,.03,-.01),(.150,.175,.165)),'head',rust(PL),1.); K.add(cone(c+V(0,-.02,.02),c+V(0,-.16,.055),.140,.085),'head',rust(PL),1.,.03)
+    f,lo,hi=K.p[0][0]
+    slit=(box(c+V(0,.018,.18),(.105,.013,.09),.003)[0],); vs=(box(c+V(0,-.07,.18),(.011,.085,.09),.003)[0],)
+    for i in range(2): pr,b_,cc,m,k=K.p[i]; K.p[i]=(cut(pr,slit,vs),b_,cc,m,k)
+    K.add(ell(c+V(0,-.01,.02),(.118,.135,.118)),'head',rgb('#0b0d0d'),0.)
+    for s in (1,-1): K.add(ell(c+V(s*.050,.018,.128),(.020,.011,.014)),'head',GL,.9)
+    K.add(cone(c+V(0,.20,-.01),c+V(0,-.10,.160),.012,.010),'head',RU,1.)
+    A=F_.group(.0145)
+    for s in (1,-1):
+        P=[V(s*.115,.13,-.02),V(s*.24,.24,-.05),V(s*.30,.40,-.04),V(s*.26,.56,.01)]
+        for i in range(3): A.add(cone(c+P[i],c+P[i+1],.026-.005*i,.021-.006*i),'head',BN,.4,.01)
+        for a,b_ in ((P[1],V(s*.38,.27,.02)),(P[1]*.5+P[2]*.5,V(s*.19,.40,.05)),(P[2],V(s*.42,.47,-.02))): A.add(cone(c+a,c+b_,.016,.004),'head',BN,.4,.01)
+    HD=F_.group(.0165); HD.add(sheet(J['neck']+.10,J['sh']-.16,lambda s:.105+.21*np.minimum(1,s*1.6)**.8,lambda s:.115+.075*s,.015,folds=.014,nf=8),'chest',CL,0.); f,b_,cc,m,k=HD.p[0]; HD.p[0]=(tear(f,J['sh']-.16,.09,7.,1.),b_,cc,m,k)
+    for s,n in ((1,'L'),(-1,'R')):
+        P=F_.group(.0165); S=J['S'+n]; bn=lambda p,n=n:{'arm'+n:np.ones(len(p))*.55,'chest':np.ones(len(p))*.45}
+        for i,(q,yy) in enumerate(((.158,.045),(.146,-.022),(.130,-.085))): P.add(cut(shell(ell(S+V(s*(.012+.02*i),yy,0),(q,q*.84,q)),.011),((0,-1,0),-float(S[1]+yy-.03))),bn,rust(PL*(1-.08*i)),1.)
+        P.add(cone(S+V(s*.06,.14,0),S+V(s*.13,.26,-.02),.026,.004),bn,BN,.4)
+    cape(F_,CL,.06,.44,out=.26,folds=.022,rag=.42,holes=.20,seed=4.); cape(F_,CD,.24,.40,out=.16,folds=.018,rag=.40,holes=.16,seed=7.3,top=J['sh']+.02)
+    H=shaft(F_,'R',-.62,.88,.019,rgb('#3a2f28')); G=F_.group(.0125)
+    G.add(poly([(-.02,.84),(.055,.88),(.115,1.02),(.135,1.22),(.095,1.42),(.02,1.60),(-.015,1.42),(-.035,1.20),(-.085,1.12),(-.035,1.04)],H,.014,.003,rot(0,-90,0)),'handR',lambda p:np.where((p[:,2]-H[2]>.045+.05*np.clip(1-np.abs(p[:,1]-H[1]-1.2)*2.6,0,1))[:,None],GL,PL),lambda p:np.where(p[:,2]-H[2]>.045+.05*np.clip(1-np.abs(p[:,1]-H[1]-1.2)*2.6,0,1),.9,1.))
+    G.add(cone(H+V(0,.80,0),H+V(0,.90,0),.030,.024),'handR',RU,1.); G.add(cone(H+V(0,-.72,0),H+V(0,-.60,0),.005,.024),'handR',RU,1.); return F_
+FIGS=dict(revenant=revenant,soldier=soldier,archer=archer,dwarf=dwarf,captain=captain,rider=rider,orc=orc,orcbow=lambda:orc('orcbow',True),wolfrider=lambda:orc('wolfrider',mounted=True),troll=troll,horse=horse,wolf=wolf)
 if __name__=='__main__':
     for n,f in FIGS.items():
         if not ONLY or n in ONLY: f().build(OUT)

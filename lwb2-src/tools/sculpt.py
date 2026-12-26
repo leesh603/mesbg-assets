@@ -122,7 +122,19 @@ class Figure:
     def bone(s,n,parent,pos): s.idx[n]=len(s.bones); s.bones.append((n,s.idx.get(parent,-1),[float(x) for x in pos]))
     def group(s,vox=.017,sig=.028): g=Group(vox,sig); s.g.append(g); return g
     def pos(s,n): return V(*s.bones[s.idx[n]][2])
+    def shrink_heads(s):
+        k=s.meta.pop('hk',1.)
+        if k==1.: return
+        o=s.pos('head')
+        def fs(f): return lambda p:f((p-o)/k+o)*k
+        def fc(c): return (lambda p:c((p-o)/k+o)) if callable(c) else c
+        for g in s.g:
+            hit=0
+            for i,((f,lo,hi),b,c,m,q) in enumerate(g.p):
+                if b=='head': g.p[i]=((fs(f),(lo-o)*k+o,(hi-o)*k+o),b,fc(c),fc(m),q*k); hit+=1
+            if hit==len(g.p): g.vox*=.5+.5*k
     def build(s,out,ao=True):
+        s.shrink_heads()
         VR=[];VV=[];NN=[];CC=[];BB=[];WW=[];II=[];base=0
         for g in s.g:
             lo=np.min([p[0][1] for p in g.p],0)-g.vox*3; hi=np.max([p[0][2] for p in g.p],0)+g.vox*3
@@ -149,7 +161,7 @@ class Figure:
             occ=np.zeros(len(v),F); S=s.meta.get('scale',1)
             for h,wt in ((.03,.45),(.08,.35),(.17,.2)): occ+=wt*np.clip(all_d(v+n*h*S)/(h*S),0,1)
             inn=np.clip(-all_d(v-n*.03*S)/(.03*S),0,1)
-            sh=.60+.40*sm(.08,.90,occ); hl=1+.16*(1-sm(.35,.95,inn))*sm(.6,1,occ)
+            sh=.42+.58*sm(.06,.90,occ); hl=1+.16*(1-sm(.35,.95,inn))*sm(.6,1,occ)
             tint=V(.80,.86,1.0); k=(sh*hl)[:,None]; c[:,:3]=np.clip(c[:,:3]*(k+(1-np.minimum(k,1))*.22*tint),0,1)
         # drop triangles buried inside other parts, then simplify while keeping painted detail
         deep=np.zeros(len(v),bool); o=0

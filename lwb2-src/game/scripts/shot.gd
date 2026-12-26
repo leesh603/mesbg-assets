@@ -9,7 +9,7 @@ func _ready() -> void:
 		var q := it.split(":"); var c := SubViewportContainer.new(); c.stretch=true; c.stretch_shrink=sh; c.custom_minimum_size=Vector2(cw,chh); c.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST; root.add_child(c)
 		var v := SubViewport.new(); v.own_world_3d=true; v.render_target_update_mode=SubViewport.UPDATE_ALWAYS; if sh==1: v.msaa_3d=Viewport.MSAA_4X
 		c.add_child(v); Stage.light(v); var cam := Camera3D.new(); cam.projection=Camera3D.PROJECTION_ORTHOGONAL; cam.size=H; v.add_child(cam)
-		cam.rotation_degrees=Vector3(-34,0,0); cam.position=Vector3(0,H*.36,0)+cam.basis.z*12.0; RenderingServer.global_shader_parameter_set("px_world",H/(chh/float(sh)))
+		cam.rotation_degrees=Vector3(float(A[5]) if A.size()>5 else -24.0,0,0); cam.position=Vector3(0,H*.36,0)+cam.basis.z*12.0; RenderingServer.global_shader_parameter_set("px_world",H/(chh/float(sh)))
 		var hold := Node3D.new(); v.add_child(hold); hold.rotation_degrees.y=float(q[3]); var f := Stage.unit(hold,q[0]); 
 		var fs: Array = [f]; if f.mount: fs=[f.mount,f]
 		for g in fs: g.set_process(false); g.speed=2.0; g.play(q[1],0.0)

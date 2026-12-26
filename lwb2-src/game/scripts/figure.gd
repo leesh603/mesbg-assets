@@ -26,6 +26,9 @@ static func load_data(k: String) -> Dictionary:
 	for i in nv*4: bo[i] = b[ob+i]; we[i] = b[ow+i]/255.0
 	for i in ni: ix[i] = b.decode_u16(oi+i*2)
 	a[Mesh.ARRAY_VERTEX]=v; a[Mesh.ARRAY_NORMAL]=n; a[Mesh.ARRAY_COLOR]=c; a[Mesh.ARRAY_INDEX]=ix
+	var u1 := PackedVector2Array(); var u2 := PackedVector2Array(); u1.resize(nv); u2.resize(nv)
+	for i in nv: u1[i]=Vector2(v[i].x,v[i].y); u2[i]=Vector2(v[i].z,0)
+	a[Mesh.ARRAY_TEX_UV]=u1; a[Mesh.ARRAY_TEX_UV2]=u2 # rest position, so wear marks stick to the body
 	if hd.meta.kind != "prop": a[Mesh.ARRAY_BONES]=bo; a[Mesh.ARRAY_WEIGHTS]=we
 	var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
 	am.custom_aabb = AABB(Vector3(-2.5,-1,-2.5),Vector3(5,5,5))
@@ -92,8 +95,8 @@ func apply(p: PackedFloat32Array) -> void:
 		if rider_of: # boots stay in the stirrups whatever the horse does
 			var st = rider_of.data.meta.stirrup; var sg := -1.0 if s==0 else 1.0; tg = global_transform.affine_inverse()*(rider_of.seat_xf()*Vector3(st[0]*sg,st[1]-rider_of.data.meta.seat[1],st[2])); kn = Vector3(0.55*sg,0.2,1.0).normalized(); fb = Basis.from_euler(Vector3(-0.12,0.25*sg,0),EULER_ORDER_YXZ)
 		limb("thigh"+n,"shin"+n,"foot"+n,hp*(bp("thigh"+n)-bp("hips")),tg,l1,l2,kn,Vector3(0,0,1),fb)
-	var ca := cape_a+p[F.cape]; var lean := -ph.get_euler(EULER_ORDER_YXZ).x*0.75
-	child("cape1",Basis(Vector3.RIGHT,ca*0.45+lean*0.2+0.02)); child("cape2",Basis(Vector3.RIGHT,ca*0.42+lean*0.6+sin(t*2.1+seed_)*0.03)); child("cape3",Basis(Vector3.RIGHT,ca*0.38+lean*0.35+sin(t*2.1+seed_-0.8)*0.05))
+	var wd: float = data.meta.get("wind",.45); var ca := cape_a+p[F.cape]+wd*(.20+.10*sin(t*1.3+seed_)+.05*sin(t*3.1+seed_*2.0)); var lean := -ph.get_euler(EULER_ORDER_YXZ).x*0.75
+	child("cape1",Basis(Vector3.RIGHT,ca*0.45+lean*0.2+0.02)); child("cape2",Basis(Vector3.RIGHT,ca*0.42+lean*0.6+sin(t*2.6+seed_)*(0.03+.07*wd))); child("cape3",Basis(Vector3.RIGHT,ca*0.38+lean*0.35+sin(t*2.6+seed_-0.9)*(0.05+.12*wd)))
 	if strg: string_pose(HR,HL,wl,p[F.draw])
 # ---- bow string and nocked arrow
 var strg: Array[MeshInstance3D] = []; var arrow: Node3D

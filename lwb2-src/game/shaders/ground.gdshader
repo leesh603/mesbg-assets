@@ -11,6 +11,6 @@ void fragment(){
 	float v=big*0.62+mid*0.25+fine*0.22; vec3 col=v<0.42?a:(v<0.60?b:c);
 	float road=abs(w.x*0.86+sin(w.z*0.42+0.6)*1.3-0.2)+n(q*2.2)*0.75; if(road<1.15){ col=mix(col,dirt*(0.82+0.3*mid),road<0.92?1.0:0.55); if(fine>0.975) col*=1.2; }
 	if(fine>0.993&&road>1.3) col=vec3(0.52,0.50,0.28);
-	float far=smoothstep(8.5,15.0,max(abs(w.x)*1.15,abs(w.z))); ALBEDO=mix(col,vec3(0.035,0.04,0.03),far); ROUGHNESS=1.0; SPECULAR=0.0;
+	float far=smoothstep(9.0,19.0,max(abs(w.x)*1.15,abs(w.z))); col=mix(vec3(dot(col,vec3(0.3,0.59,0.11))),col,0.55)*vec3(0.80,0.76,0.80); ALBEDO=col*(1.0-far); EMISSION=vec3(0.0212,0.0144,0.0194)*far; ROUGHNESS=1.0; SPECULAR=0.0;
 }
 void light(){ float l=mix(0.42,1.0,ATTENUATION); DIFFUSE_LIGHT+=mix(vec3(0.30,0.33,0.50),vec3(1.05,1.0,0.88),l)*LIGHT_COLOR*0.36; }
