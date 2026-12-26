@@ -27,14 +27,12 @@ var R = 1280.0
 var T = 0.0
 var B = 720.0
 
-func measure():
-	var size = get_viewport_rect().size
+func measure(size):
 	var off = ((size-Vector2(1280,720))/2).max(Vector2.ZERO).round()
 	L = -off.x
 	T = -off.y
 	R = size.x-off.x
 	B = size.y-off.y
-	return off
 
 # ---- places shared by drawing and touch
 func mission(): return Rect2(L+10,T+8,218,60)
@@ -185,12 +183,16 @@ func percent(v): return "%d%%"%roundi(100*v)
 func _draw():
 	if g.run.screen:
 		menu.draw(self)
+		if g.can_zoom():
+			draw_zoom()
 		return
 	if g.showcase_index>=0:
 		return
 	if g.side>=0:
 		draw_support()
 		return
+	if g.can_zoom():
+		draw_zoom()
 	draw_order()
 	draw_corner()
 	draw_card()
@@ -201,6 +203,18 @@ func _draw():
 		draw_events()
 	if g.outcome:
 		draw_outcome()
+
+func draw_zoom():
+	for i in 3:
+		var r = g.field.control(i,R)
+		plate(r,EDGE,Color("100e09c7"))
+		if i==1:
+			write("%d%%"%roundi(g.field.magnification*100),r.position.x,r.position.y+41,21,GOLD,r.size.x)
+		else:
+			var c = r.get_center()
+			draw_rect(Rect2(c-Vector2(13,2),Vector2(26,4)),PALE)
+			if i==0:
+				draw_rect(Rect2(c-Vector2(2,13),Vector2(4,26)),PALE)
 
 func draw_order():
 	for e in order():
@@ -339,7 +353,7 @@ func draw_forecast():
 			write(cols[k][0],r.position.x+8+k*third,r.position.y+26,16,DIM,third)
 			write(percent(cols[k][1]),r.position.x+8+k*third,r.position.y+51,25,cols[k][2],third)
 		confirm_bar(r,("마법" if g.current.caster else "사격") if o.shoot else ("돌진" if o.charge else "공격"),price)
-		var head = g.pos(g.target.cell)-Vector2(0,g.height(g.target)+12)
+		var head = g.field.camera*(g.pos(g.target.cell)-Vector2(0,g.height(g.target)+12))
 		outlined(percent(o.win),head.x-40,head.y,21,PALE,80)
 	elif g.focus!=g.ZERO:
 		plate(r,GOLD)

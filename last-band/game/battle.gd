@@ -70,18 +70,21 @@ var focus = ZERO
 var intent = -1
 var run = preload("res://expedition.gd").new()
 const TOKENS = preload("res://expedition/units.webp")
+var field = preload("res://field_view.gd").new()
 var hud = preload("res://hud.gd").new()
 
 func _ready():
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(audio)
 	hud.g = self
+	hud.top_level = true
 	add_child(hud)
 	for y in BOARD.y:
 		for x in BOARD.x:
 			cells.append(Vector2i(x,y))
 	reset()
 	run.setup(self)
+	update_view()
 
 func can_deploy():
 	return not gallery_home and not run.active and run.faction<0 and cycle==1 and index==0 and phase=="ready" and ap==6 and not auto and not outcome
@@ -137,6 +140,7 @@ func reset():
 	prepare()
 
 func prepare():
+	field.reset()
 	side = -1
 	showcase_index = -1
 	support_used = [false,false]
@@ -303,9 +307,21 @@ func decide():
 		current.guard = ap>=2
 		next_turn()
 
+func can_zoom():
+	return run.screen in ["","deploy"] and not outcome and side<0 and showcase_index<0
+
+func update_view():
+	hud.measure(field.orient(get_viewport_rect().size))
+	hud.transform = field.layout
+	transform = field.layout if showcase_index>=0 else field.layout*field.camera
+
+func _notification(what):
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and field:
+		field.cancel()
+
 func _process(delta):
 	clock += delta
-	position = hud.measure()
+	update_view()
 	queue_redraw()
 	hud.queue_redraw()
 	if run.screen or outcome or side>=0 or showcase_index>=0:
@@ -381,6 +397,7 @@ func hex(c,tint,alpha,border,width=1.0):
 func paint_board():
 	var ground = run.map if run.active or run.faction>=0 else MAPS[arena]
 	var wide = maxf(hud.R-hud.L,(hud.B-hud.T)*ground.get_width()/ground.get_height())
+	wide /= minf(field.magnification,1.0)
 	var tall = wide*ground.get_height()/ground.get_width()
 	draw_texture_rect(ground,Rect2(640-wide/2,360-tall/2,wide,tall),false,Color(.54,.55,.60) if run.active or run.faction>=0 else Color(.92,.93,1))
 	for c in cells:
@@ -616,9 +633,11 @@ func select_unit(u):
 		cost_to(u)
 
 func _input(event):
-	if not (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT):
+	field.input(event,self,can_zoom())
+
+func tap(p):
+	if can_zoom() and field.button(p,hud.R):
 		return
-	var p = event.position-position
 	if run.screen:
 		hud.menu.press(p)
 		return
@@ -659,6 +678,7 @@ func _input(event):
 		return
 	if hud.press(p) or phase!="ready" or current.evil or auto:
 		return
+	p = field.board_point(p)
 	var nearest = cell_at(p)
 	var picked = occupant(nearest)
 	if not picked and nearest!=focus and (nearest==ZERO or pos(nearest).distance_to(p)>13):

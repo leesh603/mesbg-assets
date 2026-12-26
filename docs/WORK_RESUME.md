@@ -142,3 +142,7 @@ Checks passed on Godot 4.6.2 including scripts, scene startup, HUD, 24 standard 
 ## Warband web release · 2026-12-26
 
 Published the 5efe901b Godot export at https://leesh603.github.io/mesbg-assets/warband/ via main 52aaa13534a1377fcf08eaf6c673b24b7a77da19. Only the six files under warband/ changed. Root and lwb2 are intact. Matched all six remote file hashes and tested the release under the same path over local HTTP in Chromium at 844×390 with touch, recruitment, restored saves, deployment, combat and pause. GitHub Pages build 1507064482 completed and deployment 8863729411 succeeded. Direct public URL checks are blocked by the Cloud network. Next release should replace just the warband/ export on the latest main when requested. Keep source on last-warband-sprites.
+
+## Landscape and field controls
+
+Use Godot 4.6.2 for this branch. Warband now handles portrait through a rotated landscape transform and inverse touch coordinates. Fullscreen is requested on first gesture when automatic permission is unavailable. For iOS home screen launches the manifest uses fullscreen and landscape. Zoom from 80 to 300 percent during placement and combat with pinch, wheel or the field buttons. Drag to pan and tap the percentage to reset. The HUD stays fixed. Headless parse, startup and test.gd passed. Chromium at 390x844 and 844x390 passed orientation, first tap fullscreen, deploy and battle, pinch to 205 percent, drag, reset, wheel and rotated buttons. Real iPhone not tested. Deploy just warband/ on main. Continue with the roster and gallery.

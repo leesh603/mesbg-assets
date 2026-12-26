@@ -1,14 +1,26 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><title>MESBG · Last War Band</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=contain">
+<meta name="theme-color" content="#120e0b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="icon" href="data:,"><style>
-#rotate{display:none}@media(orientation:portrait){#rotate{display:grid;position:fixed;inset:0;background:#101622;color:#efd698;place-items:center;font:bold 18px system-ui;z-index:3}}
+#full{position:fixed;top:50%;left:4px;transform:translateY(-50%);width:38px;height:38px;border:1px solid #806541;border-radius:4px;background:#120e0bd9;color:#f4c77a;z-index:2}
+@media(orientation:portrait){
+  #full{top:4px;left:50%;transform:translateX(-50%)}
+  #load{transform:rotate(90deg)}
+}
 html,body{margin:0;height:100%;background:#120e0b;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 #canvas{display:block;outline:none;image-rendering:pixelated}
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;color:#f0e4c8;font:15px/1.5 system-ui,sans-serif;background:#120e0b;padding:24px}
 #load b{color:#ffd98a;font-size:22px;letter-spacing:.04em}#bar{width:min(240px,70vw);height:10px;border:2px solid #7d5a24;margin:auto}#bar i{display:block;height:100%;width:0;background:#d9a441}
 #msg{word-break:keep-all}
-</style>$GODOT_HEAD_INCLUDE</head><body><div id="rotate">가로 화면 전용</div><canvas id="canvas"></canvas>
+</style>$GODOT_HEAD_INCLUDE</head><body><button hidden id="full" aria-label="전체화면" title="전체화면">
+<svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg>
+</button><canvas id="canvas"></canvas>
 <div id="load"><b>LAST WAR BAND</b><div id="bar"><i></i></div><span id="msg">불러오는 중</span></div>
 <script>try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}</script>
 <script src="$GODOT_URL"></script>
@@ -16,4 +28,53 @@ html,body{margin:0;height:100%;background:#120e0b;overflow:hidden;touch-action:n
 const cfg=$GODOT_CONFIG,L=document.getElementById('load'),B=document.querySelector('#bar i'),M=document.getElementById('msg');
 const total=Object.values(cfg.fileSizes||{}).reduce((a,b)=>a+b,0)||1;
 new Engine(cfg).startGame({onProgress:(c,t)=>{B.style.width=Math.min(100,100*c/(t||total))+'%';if(c>=(t||total))M.textContent='불러오는 중'}}).then(()=>L.remove(),e=>{M.textContent='실행 불가: '+(e&&e.message||e)});
-</script><script>document.addEventListener("pointerdown",()=>{if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})},{once:true})</script></body></html>
+</script>
+<script>
+const root = document.documentElement;
+const full = document.getElementById('full');
+const request = root.requestFullscreen || root.webkitRequestFullscreen;
+const active = () => document.fullscreenElement || document.webkitFullscreenElement;
+const installed = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
+let pending = false, entered = false;
+async function landscape() {
+  try { await screen.orientation?.lock?.('landscape'); } catch {}
+  // On devices without orientation lock, the game rotates its own canvas contents.
+}
+function syncFull() {
+  full.hidden = !request || !!active() || installed();
+  if (active()) {
+    entered = true;
+    landscape();
+  }
+}
+async function enter() {
+  if (pending || active() || installed() || !request) return;
+  pending = true;
+  try {
+    await request.call(root, {navigationUI:'hide'});
+  } catch {
+    // Browsers may require a fresh user gesture or disallow fullscreen entirely.
+  } finally {
+    pending = false;
+    syncFull();
+  }
+}
+for (const name of ['fullscreenchange','webkitfullscreenchange'])
+  document.addEventListener(name,syncFull);
+full.addEventListener('click',enter);
+function firstGesture(e) {
+  if (e.target.closest?.('#full') || entered || e.isTrusted===false) return;
+  document.removeEventListener('pointerup',firstGesture,true);
+  document.removeEventListener('keydown',firstGesture,true);
+  enter();
+}
+if (installed()) {
+  landscape();
+} else if (request) {
+  document.addEventListener('pointerup',firstGesture,true);
+  document.addEventListener('keydown',firstGesture,true);
+  if (navigator.userActivation?.isActive) enter();
+  else navigator.permissions?.query({name:'fullscreen',allowWithoutGesture:true})
+    .then(p=>{if(p.state==='granted' && !entered) enter();}).catch(()=>{});
+}
+</script></body></html>

@@ -347,7 +347,7 @@ func press(p):
 			handle(b[1],b[2])
 			return
 	if r.screen=="deploy":
-		r.place(g.cell_at(p))
+		r.place(g.cell_at(g.field.board_point(p)))
 
 func handle(action,arg):
 	match action:
