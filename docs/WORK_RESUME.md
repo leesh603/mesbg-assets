@@ -72,3 +72,9 @@ Godot 4.6.2 checks passed for atlas dimensions, all seven stage mappings, resump
 On last-warband-sprites all 56 combat poses now follow the equipment and heraldry of the seven matching assets/mesbg/tokens designs. The figures have adult proportions and subdued weapon effects. Run `node last-band/draw-sprites.cjs` to produce both band.png and the separate 72 px portraits.png strip from the four paintings. The 17 × 11 board and combat rules are unchanged.
 
 Godot 4.6.2 passed the atlas and portrait checks, seven viewer mappings and 24 seeded skirmishes. Chromium WebGL at 1280 × 720 recorded all seven characters and combat. At 844 × 390 touch emulation opened the viewer, selected the Witch-king, returned and completed a melee turn. Next check the new silhouettes and portrait legibility on a physical iPhone in landscape. No production deployment.
+
+## Five-head pixel sprites
+
+The approved character direction is five heads tall in the standing pose. Keep the source equipment, dark outlines and flat pixel clusters. Use 13 to 15 dots from skull to chin and 65 to 75 dots from skull to sole. Reserve separate space for spikes, raised weapons and flags. The atlas builder checks these proportions and uses the same limited palette for all eight poses of each character and its HUD portrait. Run `node last-band/draw-sprites.cjs` to rebuild both sprite textures.
+
+Checked 56 cells for opaque dots, clean margins and a single connected silhouette in each. Godot 4.6.2 passed the seven viewer mappings and 24 seeded battles. The Chromium WebGL recording at 1280 × 720 covers the seven character previews and battle. At 844 × 390 touch emulation opened and closed the preview and completed a melee turn. Next check the five-head sprites on an actual iPhone in landscape. No production deployment.

@@ -8,35 +8,82 @@ function source(name){
   if(!art.has(name)) art.set(name,PNG.sync.read(fs.readFileSync(__dirname+'/art/'+name+'.png')))
   return art.get(name)
 }
-// Each entry gives the visible bounds, ground pivot and display height.
-// These are independent of sheet spacing and cape/weapon extension.
+// Bounds on the sheet, foot pivot, standing/posed height excluding
+// accessories, skull top, chin and horizontal source pixels per dot.
+// Positions are independent of crown spikes, banners and raised weapons.
+const heads = [15,15,14,14,13,13,14]
 const poses = [
   ['company',[
-    [28,11,226,294,152,76],[315,29,555,287,454,70],[620,38,994,288,768,68],[1003,29,1219,292,1122,71]]],
+    [11,11,242,295,144,75,12,81,4.25],[313,25,574,295,442,70,27,101,4.3],
+    [590,60,966,293,720,61,62,126,4.3],[982,25,1204,292,1100,70,27,87,4.2]]],
   ['company',[
-    [20,916,242,1233,151,84],[288,945,569,1229,438,76],[598,943,995,1231,752,76],[1003,945,1226,1234,1118,78]]],
+    [10,898,250,1218,131,75,937,1009,4.1],[282,903,551,1212,442,69,945,1017,4.2],
+    [567,914,997,1218,718,66,961,1030,4.2],[976,910,1246,1218,1120,69,949,1009,4.2]]],
   ['company',[
-    [55,313,221,598,140,73],[336,326,539,594,444,68],[610,336,995,592,746,65],[1030,334,1215,595,1127,67]]],
+    [35,318,230,599,130,70,320,390,4.3],[317,335,539,598,434,65,337,407,4.25],
+    [585,359,962,597,697,59,361,427,4.3],[985,337,1191,597,1094,66,339,396,4.3]]],
   ['company',[
-    [20,620,237,908,150,73],[324,638,577,907,447,68],[620,605,899,908,754,77],[1005,642,1229,906,1113,67]]],
+    [15,619,221,889,132,70,621,683,4.0],[300,630,541,886,429,65,632,694,4.0],
+    [593,617,906,889,744,62,644,698,4.0],[972,634,1212,888,1100,66,636,689,4.0]]],
   ['raiders',[
-    [58,16,264,313,153,65],[392,24,654,308,520,62],[727,48,1158,312,861,58],[1195,24,1389,309,1291,63]]],
+    [46,37,253,327,150,65,39,134,5.6],[376,42,638,324,507,62,44,138,5.6],
+    [683,62,1125,324,815,56,64,151,5.6],[1148,41,1407,324,1287,63,43,109,5.6]]],
   ['raiders',[
-    [60,342,252,657,140,66],[417,347,654,657,528,64],[737,333,1045,655,864,67],[1152,363,1395,656,1300,62]]],
+    [46,368,271,665,147,65,378,471,5.4],[385,369,646,665,513,63,382,472,5.4],
+    [701,381,1045,665,844,60,403,484,5.4],[1130,382,1407,666,1288,62,384,453,5.4]]],
   ['raiders',[
-    [24,670,263,1057,162,83],[361,673,630,1048,522,80],[714,676,1125,1054,855,79],[1133,677,1401,1051,1303,80]]]
+    [15,682,258,1047,153,70,760,825,4.65],[352,696,629,1045,509,66,780,843,4.65],
+    [649,700,1125,1045,805,61,792,854,4.8],[1110,706,1420,1044,1302,66,744,806,4.65]]]
 ]
-function pack(sheet, row, column, [l,t,r,b,pivot,h], target=atlas){
+// Shared ramps keep the dots in moving cloth, steel and skin consistent.
+// Quantize after coverage sampling, with no dithering or translucent edges.
+const ramps = {
+  iron: '100f1e 201e31 323246 4b4e64 69728a 939eb1 bcc8d7 e1e9ee fff9e9',
+  hide: '2e1c25 4f302d 754536 a26745 cf9360 f1c58a ffe1ae',
+  blue: '101a3a 172f68 234895 3267c1 528fe2 8cc7ff',
+  ash:  '211c33 38304b 514567 78658b',
+  fire: '8f2f24 d54d1d fa8126 ffc141 fff8ae',
+  skin: '292725 494532 686441 8e8951 b6ae71 dad99b',
+  flag: '480f20 76182a ac2632 d74434 fc7750'
+}
+const palettes = ['blue','ash fire','','','skin','skin','skin flag'].map(extra=>
+  ('iron hide '+extra).trim().split(' ').flatMap(key=>ramps[key].split(' ')).map(
+    hex=>[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16))))
+function ink(row,r,g,b){
+  let best, score=Infinity
+  for(const color of palettes[row]){
+    const distance=2*(color[0]-r)**2+3*(color[1]-g)**2+2*(color[2]-b)**2
+    if(distance<score){score=distance; best=color}
+  }
+  return best
+}
+// Adjacent weapons can extend into the same bounding box. In each
+// overlap, the horizontal seam divides the left pose from the right.
+function overlaps(row,column,x,y){
+  if(row===1 && x>=976 && x<=997)return column===2 && y>1060 || column===3 && y<=1060
+  if(row===6 && x>=1108 && x<=1126)return column===2 && y<852 || column===3 && y>=852
+  if(row===6 && x>=1064 && x<=1072)return column===6 && y<1000 || column===7 && y>=1000
+  return false
+}
+function pack(sheet, row, column, [l,t,r,b,pivot,body,top,chin,pitch], target=atlas){
   const portrait = target !== atlas
   const width = portrait ? 72 : 144
   const height = portrait ? 72 : 96
   const baseline = portrait ? 72 : 90
   const src = source(sheet)
-  const pitch = (b+1-t)/h
-  // Match the two paintings' exposure. Keep steel and heraldry legible
-  // after reduction to 65–84 pixels against the shaded terrain.
-  const exposure = column < 4 ? 1.27 : 1.13
-  const saturation = row === 0 ? 1.85 : 1.26
+  const head = heads[row]
+  if(!portrait && !column && body!==head*5)throw Error('Expected five heads')
+  // Fixed head size across all eight poses. Reserve separate space for
+  // accessories, even when a character ducks or kneels.
+  const above = portrait ? 0 : Math.round((top-t)/pitch)
+  const h = body + above
+  function sourceY(y){
+    if(portrait)return t+y*(b+1-t)/h
+    if(y<above)return t+y*(top-t)/above
+    const v=y-above
+    if(v<head)return top+v*(chin-top)/head
+    return chin+(v-head)*(b+1-chin)/(body-head)
+  }
   const written = []
   let minX = width, maxX = 0
   for(let y=0;y<h;y++)for(let dx=-width/2;dx<width/2;dx++){
@@ -45,7 +92,8 @@ function pack(sheet, row, column, [l,t,r,b,pivot,h], target=atlas){
     for(let sy=0;sy<4;sy++)for(let sx=0;sx<4;sx++){
       const px=Math.floor(pivot+(dx+(sx+.5)/4)*pitch)
       if(px<l||px>r)continue
-      const py=Math.floor(t+(y+(sy+.5)/4)*pitch)
+      const py=Math.floor(sourceY(y+(sy+.5)/4))
+      if(overlaps(row,column,px,py))continue
       const at=4*(py*src.width+px), a=src.data[at+3]/255
       if(a<.45)continue
       weight+=a
@@ -58,42 +106,44 @@ function pack(sheet, row, column, [l,t,r,b,pivot,h], target=atlas){
     minX=Math.min(minX,x)
     maxX=Math.max(maxX,x)
     const dst=4*((row*height+baseline-h+y)*target.width+column*width+x)
-    const grey=(red*.3+green*.6+blue*.1)/weight
-    for(const [i,v] of [red,green,blue].entries()){
-      const pigment=grey+(v/weight-grey)*saturation
-      const level=Math.round((pigment*exposure-7)/12)*12
-      target.data[dst+i]=Math.max(12,Math.min(252,level))
-    }
+    const color=ink(row,red/weight,green/weight,blue/weight)
+    target.data.set(color,dst)
     target.data[dst+3]=255
     written.push(dst)
   }
   if(portrait)return
   if(minX<2||maxX>=width-2||h>=89||written.length<350)throw Error('Invalid cell '+row+','+column)
   for(const i of written)for(const j of [i+4,i-4,i-4*target.width,i+4*target.width]){
-    if(!target.data[j+3])target.data.writeUInt32BE(0x110f20ff,j)
+    if(!target.data[j+3])target.data.writeUInt32BE(0x100f1eff,j)
   }
 }
 poses.forEach(([id,frames],row)=>frames.forEach((box,col)=>pack(id,row,col,box)))
 const motion = [
-  [[9,107,256,302,151,51],[329,4,589,301,470,79],[626,91,925,301,751,55],[948,46,1246,289,1100,64]],
-  [[10,994,290,1239,160,65],[317,933,589,1239,463,81],[611,991,922,1241,749,65],[939,954,1249,1225,1113,71]],
-  [[22,404,256,618,158,55],[335,317,582,618,458,77],[626,399,926,615,740,55],[954,348,1249,611,1100,67]],
-  [[7,702,262,925,154,56],[310,628,566,921,438,74],[619,664,907,921,744,65],[947,650,1250,915,1105,66]],
-  [[44,96,290,327,157,49],[382,9,654,327,510,68],[735,88,1080,327,853,51],[1114,39,1428,294,1270,55]],
-  [[51,433,263,691,176,53],[373,338,638,687,495,72],[748,384,1044,690,870,62],[1107,374,1437,678,1274,62]],
-  [[14,752,317,1078,163,69],[348,701,644,1077,501,80],[674,742,1080,1074,821,70],[1082,728,1443,1040,1270,66]]
+  [[8,111,251,327,145,55,113,177,4.15],[303,9,548,327,443,72,60,119,4.15],
+   [593,100,915,327,731,58,105,178,4.15],[942,40,1241,271,1095,60,42,106,4.15]],
+  [[9,992,260,1242,134,56,1036,1099,4],[292,943,546,1243,427,73,988,1054,4],
+   [569,1015,894,1243,702,52,1051,1118,4],[929,942,1249,1200,1101,60,973,1038,4]],
+  [[25,419,242,640,140,53,421,487,4.1],[315,330,532,641,428,66,380,439,4.1],
+   [581,424,883,640,708,53,426,491,4.1],[952,357,1244,588,1101,57,359,424,4.1]],
+  [[14,714,235,936,126,51,732,796,4],[291,645,544,934,412,66,682,739,4],
+   [580,678,839,936,704,52,731,792,4],[955,648,1230,900,1092,59,674,735,4]],
+  [[40,116,306,330,150,47,118,197,5],[396,12,636,331,521,60,66,144,5],
+   [716,103,1078,331,870,46,125,201,5],[1109,54,1420,275,1266,49,56,129,5]],
+  [[30,453,283,682,153,46,473,555,5],[383,366,663,682,493,62,409,480,5],
+   [712,433,999,682,842,46,473,550,5],[1096,380,1408,621,1259,52,391,466,5]],
+  [[20,764,264,1067,147,51,860,926,4.55],[348,715,615,1067,505,64,808,872,4.55],
+   [671,762,1072,1067,823,51,859,922,4.55],[1064,703,1428,997,1260,55,780,839,4.55]]
 ]
 motion.forEach((frames,row)=>frames.forEach((box,col)=>pack(poses[row][0]+'-motion',row,col+4,box)))
 fs.writeFileSync(__dirname+'/game/band.png',PNG.sync.write(atlas))
 
-// Cut portraits from the original paintings, before reducing the figures
-// for the battlefield. Each square includes the helmet and both shoulders.
-const heads = [
-  [101,5,97], [88,909,123], [95,305,98], [99,611,99],
-  [132,8,117], [102,332,115], [111,696,138]
+// Separate face crops in source pixels retain the heraldry in the HUD.
+const crops = [
+  [76,6,125],[71,894,153],[79,311,122],[75,613,116],
+  [106,29,151],[100,355,154],[104,724,141]
 ]
-const portraits = new PNG({width:72,height:72*heads.length})
-heads.forEach(([x,y,size],row)=>{
-  pack(poses[row][0],row,0,[x,y,x+size-1,y+size-1,x+size/2,72],portraits)
+const portraits = new PNG({width:72,height:72*crops.length})
+crops.forEach(([x,y,size],row)=>{
+  pack(poses[row][0],row,0,[x,y,x+size-1,y+size-1,x+size/2,72,y,y,size/72],portraits)
 })
 fs.writeFileSync(__dirname+'/game/portraits.png',PNG.sync.write(portraits))

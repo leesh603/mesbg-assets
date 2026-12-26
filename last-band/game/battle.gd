@@ -8,7 +8,7 @@ const ORIGIN = Vector2(49,163)
 const FRAME = Vector2(144,96)
 const FOOT = Vector2(72,90)
 const PORTRAITS = preload("res://portraits.png")
-const HEIGHTS = [76,84,73,73,65,66,83]
+const HEIGHTS = [75,85,70,70,65,67,87]
 const WALK = [1,7]
 const SWING = [0,4,5,5,5,5,2,2,2,6,6,6,6,4,0,0]
 const SHOOT = [5,5,2,2,6,6,6,6,6,6,6,4,4,0,0,0]
@@ -427,7 +427,7 @@ func actor(u):
 	if frame==0 and u.art==1:
 		for j in 4:
 			var age = fmod(clock*1.6+j*.25,1.0)
-			var ember = center+Vector2(face*(-8+j*5+sin(age*5+j)*2),-30-age*12+j*5)
+			var ember = center+Vector2(face*(-17+j*5+sin(age*5+j)*2),-32-age*12+j*7)
 			draw_rect(Rect2(ember.round(),Vector2(2,2)),Color(TRAIL[1],1.0-age))
 	var colour = RED if u.evil else BLUE
 	draw_rect(Rect2(center.x-19,center.y+5,38,5),Color("080809"))
