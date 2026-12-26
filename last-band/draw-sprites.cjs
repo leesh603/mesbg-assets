@@ -2,7 +2,7 @@
 // Run with node last-band/draw-sprites.cjs from the repository root.
 const fs = require('node:fs')
 const {PNG} = require('pngjs')
-const atlas = new PNG({width:144*8,height:96*7})
+const cell = {width:160, height:120, baseline:114}
 const art = new Map()
 function source(name){
   if(!art.has(name)) art.set(name,PNG.sync.read(fs.readFileSync(__dirname+'/art/'+name+'.png')))
@@ -11,7 +11,7 @@ function source(name){
 // Bounds on the sheet, foot pivot, standing/posed height excluding
 // accessories, skull top, chin and horizontal source pixels per dot.
 // Positions are independent of crown spikes, banners and raised weapons.
-const heads = [15,15,14,14,13,13,14]
+const heads = [15,15,14,14,13,13,14,15,15]
 const poses = [
   ['company',[
     [11,11,242,295,144,75,12,81,4.25],[313,25,574,295,442,70,27,101,4.3],
@@ -33,8 +33,19 @@ const poses = [
     [701,381,1045,665,844,60,403,484,5.4],[1130,382,1407,666,1288,62,384,453,5.4]]],
   ['raiders',[
     [15,682,258,1047,153,70,760,825,4.65],[352,696,629,1045,509,66,780,843,4.65],
-    [649,700,1125,1045,805,61,792,854,4.8],[1110,706,1420,1044,1302,66,744,806,4.65]]]
+    [649,700,1125,1045,805,61,792,854,4.8],[1110,706,1420,1044,1302,66,744,806,4.65]]],
+  ['glorfindel_foot',[
+    [33,28,326,388,215,75,30,102,4.95],[459,63,766,388,618,68,65,138,4.95],
+    [872,99,1375,385,1032,60,101,171,4.95],[1398,44,1721,388,1584,72,46,107,4.95],
+    [19,555,409,853,205,62,557,630,4.95],[448,449,782,853,632,74,502,573,4.95],
+    [849,544,1302,853,1027,61,565,640,4.95],[1333,506,1754,764,1554,54,508,579,4.95]]],
+  ['glorfindel_mounted',[
+    [27,47,381,406,201,96,49,109,4.1],[443,51,822,397,649,91,53,112,4.1],
+    [866,67,1333,392,1097,86,69,131,4.1],[1377,34,1734,404,1521,99,36,90,4.1],
+    [14,499,364,855,184,91,516,575,4.1],[418,450,774,856,572,94,503,561,4.1],
+    [815,526,1235,853,1040,85,534,599,4.1],[1282,526,1759,825,1533,79,531,592,4.1]]]
 ]
+const atlas = new PNG({width:cell.width*8,height:cell.height*poses.length})
 // Shared ramps keep the dots in moving cloth, steel and skin consistent.
 // Quantize after coverage sampling, with no dithering or translucent edges.
 const ramps = {
@@ -44,9 +55,10 @@ const ramps = {
   ash:  '211c33 38304b 514567 78658b',
   fire: '8f2f24 d54d1d fa8126 ffc141 fff8ae',
   skin: '292725 494532 686441 8e8951 b6ae71 dad99b',
+  gold: '734217 a4621d d69430 f6be53 ffdf84 fff5c9',
   flag: '480f20 76182a ac2632 d74434 fc7750'
 }
-const palettes = ['blue','ash fire','','','skin','skin','skin flag'].map(extra=>
+const palettes = ['blue','ash fire','','','skin','skin','skin flag','blue gold','blue gold'].map(extra=>
   ('iron hide '+extra).trim().split(' ').flatMap(key=>ramps[key].split(' ')).map(
     hex=>[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16))))
 function ink(row,r,g,b){
@@ -67,12 +79,13 @@ function overlaps(row,column,x,y){
 }
 function pack(sheet, row, column, [l,t,r,b,pivot,body,top,chin,pitch], target=atlas){
   const portrait = target !== atlas
-  const width = portrait ? 72 : 144
-  const height = portrait ? 72 : 96
-  const baseline = portrait ? 72 : 90
+  const width = portrait ? 72 : cell.width
+  const height = portrait ? 72 : cell.height
+  const baseline = portrait ? 72 : cell.baseline
   const src = source(sheet)
   const head = heads[row]
-  if(!portrait && !column && body!==head*5)throw Error('Expected five heads')
+  // Mounted height runs to the hooves, so only test standing figures.
+  if(!portrait && !column && sheet!=='glorfindel_mounted' && body!==head*5)throw Error('Expected five heads')
   // Fixed head size across all eight poses. Reserve separate space for
   // accessories, even when a character ducks or kneels.
   const above = portrait ? 0 : Math.round((top-t)/pitch)
@@ -112,7 +125,7 @@ function pack(sheet, row, column, [l,t,r,b,pivot,body,top,chin,pitch], target=at
     written.push(dst)
   }
   if(portrait)return
-  if(minX<2||maxX>=width-2||h>=89||written.length<350)throw Error('Invalid cell '+row+','+column)
+  if(minX<2||maxX>=width-2||h>=baseline-1||written.length<350)throw Error('Invalid cell '+row+','+column)
   for(const i of written)for(const j of [i+4,i-4,i-4*target.width,i+4*target.width]){
     if(!target.data[j+3])target.data.writeUInt32BE(0x100f1eff,j)
   }
@@ -140,7 +153,8 @@ fs.writeFileSync(__dirname+'/game/band.png',PNG.sync.write(atlas))
 // Separate face crops in source pixels retain the heraldry in the HUD.
 const crops = [
   [76,6,125],[71,894,153],[79,311,122],[75,613,116],
-  [106,29,151],[100,355,154],[104,724,141]
+  [106,29,151],[100,355,154],[104,724,141],
+  [138,17,150],[82,40,194]
 ]
 const portraits = new PNG({width:72,height:72*crops.length})
 crops.forEach(([x,y,size],row)=>{

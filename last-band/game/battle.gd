@@ -5,10 +5,10 @@ const BAND = preload("res://band.png")
 const BOARD = Vector2i(17,11)
 const PITCH = Vector2(66,42)
 const ORIGIN = Vector2(49,163)
-const FRAME = Vector2(144,96)
-const FOOT = Vector2(72,90)
+const FRAME = Vector2(160,120)
+const FOOT = Vector2(80,114)
 const PORTRAITS = preload("res://portraits.png")
-const HEIGHTS = [75,85,70,70,65,67,87]
+const HEIGHTS = [75,85,70,70,65,67,87,75,96]
 const WALK = [1,7]
 const SWING = [0,4,5,5,5,5,2,2,2,6,6,6,6,4,0,0]
 const SHOOT = [5,5,2,2,6,6,6,6,6,6,6,4,4,0,0,0]
@@ -22,12 +22,18 @@ const RED = Color("f27b64")
 const GREEN = Color("a6df83")
 const RULES = preload("res://rules.gd")
 const ZERO = Vector2i(-99,-99)
+# IDs in sprite and portrait atlas order, independent of deployment.
+const SHOWCASE = [
+	"imrahil","witchking_foot_mace","warrior_minas_tirith","gondor_archer",
+	"orc_sword","orc_archer","orc_captain","glorfindel_foot","glorfindel_mounted"
+]
+const MOUNTED = 8
+const COMMANDERS = [7,MOUNTED,0]
+const COMMANDER_BUTTON = Rect2(12,98,231,55)
+const DEPLOY = Rect2(56,32,220,64)
 const FORMATION = [
-	["imrahil",6,5,0],["orc_sword",9,4,4],
-	["gondor_archer",4,3,3],["orc_archer",14,3,5],
-	["warrior_minas_tirith",5,1,2],["witchking_foot_mace",11,5,1],
-	["warrior_minas_tirith",5,8,2],["orc_sword",10,1,4],
-	["gondor_archer",2,7,3],["orc_captain",9,8,6],["orc_sword",13,7,4]
+	[0,6,5],[4,9,4],[3,4,3],[5,14,3],[2,5,1],[1,11,5],
+	[2,5,8],[4,10,1],[3,2,7],[6,9,8],[4,13,7]
 ]
 var roster: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://roster.json"))
 var units = []
@@ -57,7 +63,7 @@ var team = ["boromir","orc_captain"]
 var side = -1
 var choices = []
 var page = 0
-var fighters = [roster.imrahil,roster.witchking_foot_mace]
+var commander = COMMANDERS[0]
 var support_used = [false,false]
 var focus = ZERO
 
@@ -68,12 +74,25 @@ func _ready():
 			cells.append(Vector2i(x,y))
 	reset()
 
+func can_deploy():
+	return cycle==1 and index==0 and phase=="ready" and ap==6 and not auto and not outcome
+
+func deploy(art):
+	if art not in COMMANDERS or not can_deploy():
+		return
+	commander = art
+	if team[0]==SHOWCASE[art]:
+		team[0] = "boromir"
+	reset()
+	showcase_index = -1
+
 func reset():
 	units.clear()
 	for entry in FORMATION:
-		var u = roster[entry[0]].duplicate()
+		var art = commander if units.is_empty() else entry[0]
+		var u = roster[SHOWCASE[art]].duplicate()
 		u.cell = Vector2i(entry[1],entry[2])
-		u.art = entry[3]
+		u.art = art
 		u.hp = int(u.w)
 		u.evil = u.side == "evil"
 		u.bow = u.art in [3,5]
@@ -156,7 +175,7 @@ func strike():
 	var faction = int(current.evil)
 	if boost:
 		current.m -= 1
-	if current.art<2 and not support_used[faction]:
+	if (current.serial==0 or current.art==1) and not support_used[faction]:
 		support_used[faction] = true
 		extra = 1
 	result = RULES.attack(current,target,boost,extra,roster[team[faction]].f)
@@ -255,7 +274,7 @@ func choose(i):
 	page = 0
 	choices.clear()
 	for id in roster:
-		if roster[id].side == ["good","evil"][side] and roster[id] != fighters[i]:
+		if roster[id].side == ["good","evil"][side] and id != SHOWCASE[commander if i==0 else 1]:
 			choices.append(id)
 
 func draw_roster():
@@ -324,7 +343,7 @@ func paint_board():
 # roll remains in _process so a skipped render frame never skips a hit.
 const CONTACT = 0.39
 const TRAIL = [Color("b2c9e5"), Color("f89343"), Color("cfd3d9"), Color("cfbc9e"),
-	Color("cf9f78"), Color("d0ab79"), Color("d38261")]
+	Color("cf9f78"), Color("d0ab79"), Color("d38261"), Color("f4d895"), Color("ffe3a0")]
 
 func pixel_streak(a:Vector2, b:Vector2, color:Color, width=2):
 	var steps = maxi(1,ceili(a.distance_to(b)*.5))
@@ -333,8 +352,8 @@ func pixel_streak(a:Vector2, b:Vector2, color:Color, width=2):
 		draw_rect(Rect2((p*.5).round()*2,Vector2.ONE*width),color)
 
 func combat_fx():
-	var src = pos(current.cell)-Vector2(0,37)
-	var dst = pos(target.cell)-Vector2(0,37)
+	var src = pos(current.cell)-Vector2(0,56 if current.art==MOUNTED else 37)
+	var dst = pos(target.cell)-Vector2(0,49 if target.art==MOUNTED else 37)
 	var t = elapsed if phase=="strike" else CONTACT+elapsed
 	swing_fx(src,dst,t,current.art,result.ranged)
 	if phase!="hit":
@@ -421,7 +440,7 @@ func actor(u):
 	elif not u.hp:
 		return
 	draw_set_transform(shadow,0,Vector2(1,.32))
-	draw_circle(Vector2.ZERO,25,Color("00000088"))
+	draw_circle(Vector2.ZERO,34 if u.art==MOUNTED else 25,Color("00000088"))
 	draw_set_transform(Vector2.ZERO)
 	pose(u.art,frame,center,face,tint)
 	if frame==0 and u.art==1:
@@ -434,9 +453,11 @@ func actor(u):
 	for j in int(u.hp):
 		draw_rect(Rect2(center.x-18+j*36/u.w,center.y+6,36/u.w-1,3),colour)
 	if u.guard:
+		var radius = 51 if u.art==MOUNTED else 39
+		var pivot = center-Vector2(0,radius-7)
 		for r in range(3):
-			draw_circle(center-Vector2(0,32),39-r*3,Color(BLUE,.06))
-		draw_arc(center-Vector2(0,32),39,0,TAU,42,BLUE,2,true)
+			draw_circle(pivot,radius-r*3,Color(BLUE,.06))
+		draw_arc(pivot,radius,0,TAU,42,BLUE,2,true)
 	if u==current and phase=="ready":
 		var v = center-Vector2(0,(HEIGHTS[u.art]+6)+sin(clock*4)*2)
 		draw_colored_polygon(PackedVector2Array([v+Vector2(-7,-9),v+Vector2(7,-9),v]),GOLD)
@@ -450,6 +471,9 @@ func _draw():
 	panel(Rect2(0,10,245,78))
 	label(["고갯길의 매복","성문 앞의 전투"][arena],18,40,21,GOLD)
 	label("적을 전멸시키세요   %d/6"%(6-count),18,71,17)
+	if can_deploy():
+		panel(COMMANDER_BUTTON,GOLD)
+		label("지휘관 선택",12,134,20,GOLD,231)
 	panel(Rect2(310,9,76,52))
 	label("%d R"%cycle,310,44,22,GOLD,76)
 	var x = 390
@@ -505,7 +529,7 @@ func _draw():
 			var need = RULES.wound(3 if shoot else current.s,target.d+int(shoot and target.guard))
 			panel(Rect2(856,605,230,106),RED)
 			label("사거리 밖" if cost>ap else "공격 확정   ·   %d점"%cost,856,636,19,RED,230)
-			var extra = int(current.art==0 and not support_used[0])
+			var extra = int(current.serial==0 and not support_used[0])
 			var odds = RULES.chance(current,target,boost,extra,roster[team[0]].f,shoot)
 			var preview = ("사격 명중" if shoot else "결투 승리")+"  %d%%"%roundi(100*odds)
 			label(preview if cost<=ap else "이동 후 다시 선택",856,667,18,PALE,230)
@@ -560,7 +584,13 @@ func _input(event):
 	if showcase_index>=0:
 		stage_input(p)
 		return
+	if side<0 and can_deploy() and COMMANDER_BUTTON.has_point(p):
+		picking_commander = true
+		showcase_index = commander
+		showcase_start = clock
+		return
 	if not outcome and side<0 and Rect2(15,613,94,92).has_point(p):
+		picking_commander = false
 		showcase_index = (inspect if inspect else current).art
 		showcase_start = clock
 		return
@@ -646,7 +676,8 @@ func _input(event):
 	var picked = occupant(nearest)
 	if not picked and nearest!=focus and (nearest==ZERO or pos(nearest).distance_to(p)>13):
 		for u in units:
-			if u.hp>0 and Rect2(pos(u.cell)-Vector2(18,60),Vector2(36,62)).has_point(p):
+			var extent = Vector2(32,86) if u.art==MOUNTED else Vector2(18,60)
+			if u.hp>0 and Rect2(pos(u.cell)-extent,Vector2(extent.x*2,extent.y+2)).has_point(p):
 				picked = u
 	if picked:
 		select_unit(picked)
@@ -669,25 +700,40 @@ func cell_at(point):
 	return ZERO
 
 # The inspection stage uses the same atlas, attack timeline and effects as combat.
-const SHOWCASE = [0,5,4,2,1,3,9]
+const STRIP = Rect2(64,548,1152,140)
+const SLOT = 128
+const LEADERS = Rect2(208,548,864,156)
+const LEADER_SLOT = 288
+var picking_commander = false
 var showcase_index = -1
 var showcase_start = 0.0
 
 func stage_input(p):
 	if Rect2(1070,32,153,64).has_point(p):
 		showcase_index = -1
-	elif Rect2(164,548,952,140).has_point(p):
-		showcase_index = int((p.x-164)/136)
+	elif DEPLOY.has_point(p):
+		deploy(showcase_index)
+	elif picking_commander:
+		if LEADERS.has_point(p):
+			showcase_index = COMMANDERS[int((p.x-LEADERS.position.x)/LEADER_SLOT)]
+	elif STRIP.has_point(p):
+		showcase_index = int((p.x-STRIP.position.x)/SLOT)
 	showcase_start = clock
 
 func draw_stage():
-	var unit = units[SHOWCASE[showcase_index]]
+	var art = showcase_index
+	var unit = roster[SHOWCASE[art]]
+	var bow = art in [3,5]
+	var zoom = 3 if art==MOUNTED else 4
 	var loop = fmod(clock-showcase_start,4.4)
 	draw_texture_rect_region(MAPS[arena],Rect2(0,0,1280,720),Rect2(264,200,960,540),Color(.57,.63,.76))
 	draw_rect(Rect2(0,0,1280,720),Color("0b101a55"))
 	draw_rect(Rect2(0,538,1280,182),Color("0b101aee"))
 	draw_line(Vector2(0,538),Vector2(1280,538),Color("806541"),2)
 	label(unit.name,0,77,35,PALE,1280)
+	if can_deploy() and art in COMMANDERS:
+		panel(DEPLOY,GOLD)
+		label("출전 중" if art==commander else "지휘관으로 출전",56,74,22,GOLD,220)
 	panel(Rect2(1070,32,153,64))
 	label("닫기",1070,74,24,GOLD,153)
 	var t = loop-1.75
@@ -701,9 +747,9 @@ func draw_stage():
 		v.y -= 19*abs(sin(PI*stride))
 		v.x += 32*stride
 	elif t>=0 and t<.80:
-		state = "사격" if unit.bow else "공격"
-		frame = (SHOOT if unit.bow else SWING)[int(t*20)]
-		v.x += 160 if unit.bow else 160+lunge(t)*360
+		state = "사격" if bow else "공격"
+		frame = (SHOOT if bow else SWING)[int(t*20)]
+		v.x += 160 if bow else 160+lunge(t)*360
 	elif loop>=2.55 and loop<3.23:
 		state = "방어"
 		frame = 4
@@ -717,18 +763,28 @@ func draw_stage():
 		frame = 1 if loop<4.12 else 0
 	v.x -= 124
 	draw_set_transform(Vector2(v.x,455),0,Vector2(1,.18))
-	draw_circle(Vector2.ZERO,102,Color("000000ad"))
+	draw_circle(Vector2.ZERO,111 if art==MOUNTED else 102,Color("000000ad"))
 	draw_set_transform(Vector2.ZERO)
-	pose(unit.art,frame,v,1,Color.WHITE,4)
+	pose(art,frame,v,1,Color.WHITE,zoom)
 	if t>=0 and t<.56:
-		draw_set_transform(Vector2(641,307),0,Vector2(4,4))
-		swing_fx(Vector2.ZERO,Vector2(140 if unit.bow else 69,0),t,unit.art,unit.bow)
+		draw_set_transform(Vector2(641,290 if art==MOUNTED else 307),0,Vector2(zoom,zoom))
+		swing_fx(Vector2.ZERO,Vector2(140 if bow else 69,0),t,art,bow)
 		draw_set_transform(Vector2.ZERO)
 	label(state,0,510,22,GOLD,1280)
+	if picking_commander:
+		for k in COMMANDERS.size():
+			var id = COMMANDERS[k]
+			var u = roster[SHOWCASE[id]]
+			var x = LEADERS.position.x+(k+0.5)*LEADER_SLOT
+			var selected = id==art
+			panel(Rect2(x-138,554,276,142),GOLD if selected else Color("665b4b"),Color("382e24") if selected else INK)
+			pose(id,0,Vector2(x,655),1,Color.WHITE)
+			label(u.name,x-138,685,19,GOLD if selected else PALE,276)
+		return
 	for j in SHOWCASE.size():
-		var u = units[SHOWCASE[j]]
-		var x = 232+j*136
+		var u = roster[SHOWCASE[j]]
+		var x = STRIP.position.x+(j+0.5)*SLOT
 		if j==showcase_index:
 			panel(Rect2(x-62,554,124,133),GOLD,Color("382e24"))
-		pose(u.art,0,Vector2(x,652),1,Color.WHITE)
-		draw_line(Vector2(x-23,668),Vector2(x+23,668),RED if u.evil else BLUE,3)
+		pose(j,0,Vector2(x,652),1,Color.WHITE)
+		draw_line(Vector2(x-23,668),Vector2(x+23,668),RED if u.side=="evil" else BLUE,3)

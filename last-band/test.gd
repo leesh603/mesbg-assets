@@ -10,16 +10,29 @@ func verify():
 	seed(126)
 	assert(game.roster.size()==268 and game.units.size()==11)
 	assert(game.cells.size()==187)
-	assert(game.BAND.get_size()==game.FRAME*Vector2(8,7))
+	assert(game.BAND.get_size()==game.FRAME*Vector2(8,game.SHOWCASE.size()))
 	assert(game.PORTRAITS.get_height()==game.PORTRAITS.get_width()*game.SHOWCASE.size())
 	for j in game.SHOWCASE.size():
-		game.stage_input(Vector2(232+j*136,602))
+		game.stage_input(Vector2(game.STRIP.position.x+(j+0.5)*game.SLOT,602))
 		assert(game.showcase_index==j)
-		assert(game.units[game.SHOWCASE[j]].art==j)
+		assert(game.roster.has(game.SHOWCASE[j]))
 		game._process(.8)
 		assert(game.elapsed==0 and game.index==0 and game.ap==6)
 	game.stage_input(Vector2(1120,64))
 	assert(game.showcase_index==-1)
+	assert(game.current.name==game.roster.glorfindel_foot.name)
+	game.picking_commander = true
+	game.stage_input(game.LEADERS.get_center())
+	game.stage_input(game.DEPLOY.get_center())
+	assert(game.showcase_index==-1 and game.current.art==game.MOUNTED)
+	assert(game.current.hp==game.roster.glorfindel_mounted.w)
+	game.choose(0)
+	assert("glorfindel_mounted" not in game.choices)
+	game.side = -1
+	game.deploy(0)
+	assert(game.current.name==game.roster.imrahil.name)
+	game.deploy(7)
+	assert(game.current.hp==game.roster.glorfindel_foot.w)
 	assert(is_equal_approx(game.RULES.chance(game.current,game.current,false,0,0,false),0.5))
 	assert(is_equal_approx(game.RULES.chance(game.units[2],game.current,false,0,0,true),0.5))
 	for cell in game.cells:
@@ -32,8 +45,10 @@ func verify():
 	game.select_unit(game.units[1])
 	game.confirm()
 	assert(game.phase=="walk" and game.ap==4)
+	game.deploy(game.MOUNTED)
+	assert(game.current.art==7 and game.phase=="walk")
 	game._process(.4)
-	assert(game.phase=="strike" and game.ap==1)
+	assert(game.phase=="strike" and game.ap==1 and game.support_used[0])
 	game._process(.5)
 	game._process(.7)
 	assert(game.index in [1,2])
@@ -45,6 +60,7 @@ func verify():
 	assert(game.phase=="strike" and game.result.ranged)
 	var results = {}
 	for battle in 24:
+		game.commander = game.COMMANDERS[battle%3]
 		game.reset()
 		game.auto = true
 		for tick in 6000:
