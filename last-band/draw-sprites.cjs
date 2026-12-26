@@ -2,8 +2,7 @@
 // Run with node last-band/draw-sprites.cjs from the repository root.
 const fs = require('node:fs')
 const {PNG} = require('pngjs')
-const width = 144, height = 96
-const atlas = new PNG({width:width*8,height:height*7})
+const atlas = new PNG({width:144*8,height:96*7})
 const art = new Map()
 function source(name){
   if(!art.has(name)) art.set(name,PNG.sync.read(fs.readFileSync(__dirname+'/art/'+name+'.png')))
@@ -13,23 +12,31 @@ function source(name){
 // These are independent of sheet spacing and cape/weapon extension.
 const poses = [
   ['company',[
-    [30,67,291,279,165,71],[337,70,592,279,459,68],[627,92,937,279,760,60],[968,75,1217,279,1092,66]]],
+    [28,11,226,294,152,76],[315,29,555,287,454,70],[620,38,994,288,768,68],[1003,29,1219,292,1122,71]]],
   ['company',[
-    [17,954,292,1193,157,80],[318,970,582,1183,455,74],[613,985,951,1185,751,68],[978,967,1225,1193,1093,74]]],
+    [20,916,242,1233,151,84],[288,945,569,1229,438,76],[598,943,995,1231,752,76],[1003,945,1226,1234,1118,78]]],
   ['company',[
-    [47,352,284,581,171,68],[339,355,593,581,479,66],[630,379,945,581,764,60],[964,365,1210,581,1098,65]]],
+    [55,313,221,598,140,73],[336,326,539,594,444,68],[610,336,995,592,746,65],[1030,334,1215,595,1127,67]]],
   ['company',[
-    [17,668,252,888,156,67],[333,675,562,894,459,66],[615,685,903,888,745,61],[957,670,1210,888,1090,66]]],
+    [20,620,237,908,150,73],[324,638,577,907,447,68],[620,605,899,908,754,77],[1005,642,1229,906,1113,67]]],
   ['raiders',[
-    [41,76,321,316,166,61],[408,81,683,318,539,60],[747,108,1090,316,881,54],[1139,77,1420,316,1281,60]]],
+    [58,16,264,313,153,65],[392,24,654,308,520,62],[727,48,1158,312,861,58],[1195,24,1389,309,1291,63]]],
   ['raiders',[
-    [43,430,293,676,170,61],[387,436,665,672,519,59],[747,433,1065,676,891,60],[1134,437,1389,677,1267,59]]],
+    [60,342,252,657,140,66],[417,347,654,657,528,64],[737,333,1045,655,864,67],[1152,363,1395,656,1300,62]]],
   ['raiders',[
-    [13,768,336,1037,165,75],[375,772,702,1037,535,73],[723,796,1098,1037,887,66],[1114,779,1435,1037,1260,71]]]
+    [24,670,263,1057,162,83],[361,673,630,1048,522,80],[714,676,1125,1054,855,79],[1133,677,1401,1051,1303,80]]]
 ]
-function pack(sheet, row, column, [l,t,r,b,pivot,h]){
+function pack(sheet, row, column, [l,t,r,b,pivot,h], target=atlas){
+  const portrait = target !== atlas
+  const width = portrait ? 72 : 144
+  const height = portrait ? 72 : 96
+  const baseline = portrait ? 72 : 90
   const src = source(sheet)
   const pitch = (b+1-t)/h
+  // Match the two paintings' exposure. Keep steel and heraldry legible
+  // after reduction to 65–84 pixels against the shaded terrain.
+  const exposure = column < 4 ? 1.27 : 1.13
+  const saturation = row === 0 ? 1.85 : 1.26
   const written = []
   let minX = width, maxX = 0
   for(let y=0;y<h;y++)for(let dx=-width/2;dx<width/2;dx++){
@@ -50,25 +57,43 @@ function pack(sheet, row, column, [l,t,r,b,pivot,h]){
     const x=width/2+dx
     minX=Math.min(minX,x)
     maxX=Math.max(maxX,x)
-    const dst=4*((row*height+90-h+y)*atlas.width+column*width+x)
-    ;[red,green,blue].forEach((v,i)=>atlas.data[dst+i]=Math.min(255,Math.round(v/weight/8)*8))
-    atlas.data[dst+3]=255
+    const dst=4*((row*height+baseline-h+y)*target.width+column*width+x)
+    const grey=(red*.3+green*.6+blue*.1)/weight
+    for(const [i,v] of [red,green,blue].entries()){
+      const pigment=grey+(v/weight-grey)*saturation
+      const level=Math.round((pigment*exposure-7)/12)*12
+      target.data[dst+i]=Math.max(12,Math.min(252,level))
+    }
+    target.data[dst+3]=255
     written.push(dst)
   }
+  if(portrait)return
   if(minX<2||maxX>=width-2||h>=89||written.length<350)throw Error('Invalid cell '+row+','+column)
-  for(const i of written)for(const j of [i+4,i-4,i-4*atlas.width,i+4*atlas.width]){
-    if(!atlas.data[j+3])atlas.data.writeUInt32BE(0x110f20ff,j)
+  for(const i of written)for(const j of [i+4,i-4,i-4*target.width,i+4*target.width]){
+    if(!target.data[j+3])target.data.writeUInt32BE(0x110f20ff,j)
   }
 }
 poses.forEach(([id,frames],row)=>frames.forEach((box,col)=>pack(id,row,col,box)))
 const motion = [
-  [[39,83,262,277,159,63],[341,28,562,277,468,82],[660,93,903,277,767,60],[981,54,1211,257,1100,65]],
-  [[26,995,244,1194,151,72],[329,934,551,1194,461,88],[631,1005,903,1194,754,67],[964,960,1218,1172,1100,72]],
-  [[36,367,262,584,162,64],[348,332,561,584,465,78],[654,378,903,584,761,61],[966,346,1223,554,1103,63]],
-  [[33,688,240,888,141,58],[332,643,565,888,455,70],[642,677,867,888,750,61],[970,663,1199,855,1094,60]],
-  [[48,125,325,318,172,50],[410,46,648,317,544,70],[759,135,1047,329,868,51],[1128,76,1412,300,1263,56]],
-  [[40,459,278,668,161,52],[390,385,646,668,526,68],[748,446,1009,668,862,54],[1118,431,1375,639,1266,54]],
-  [[22,811,308,1040,162,63],[384,718,655,1040,547,88],[726,811,1052,1053,850,65],[1103,763,1422,999,1260,66]]
+  [[9,107,256,302,151,51],[329,4,589,301,470,79],[626,91,925,301,751,55],[948,46,1246,289,1100,64]],
+  [[10,994,290,1239,160,65],[317,933,589,1239,463,81],[611,991,922,1241,749,65],[939,954,1249,1225,1113,71]],
+  [[22,404,256,618,158,55],[335,317,582,618,458,77],[626,399,926,615,740,55],[954,348,1249,611,1100,67]],
+  [[7,702,262,925,154,56],[310,628,566,921,438,74],[619,664,907,921,744,65],[947,650,1250,915,1105,66]],
+  [[44,96,290,327,157,49],[382,9,654,327,510,68],[735,88,1080,327,853,51],[1114,39,1428,294,1270,55]],
+  [[51,433,263,691,176,53],[373,338,638,687,495,72],[748,384,1044,690,870,62],[1107,374,1437,678,1274,62]],
+  [[14,752,317,1078,163,69],[348,701,644,1077,501,80],[674,742,1080,1074,821,70],[1082,728,1443,1040,1270,66]]
 ]
 motion.forEach((frames,row)=>frames.forEach((box,col)=>pack(poses[row][0]+'-motion',row,col+4,box)))
 fs.writeFileSync(__dirname+'/game/band.png',PNG.sync.write(atlas))
+
+// Cut portraits from the original paintings, before reducing the figures
+// for the battlefield. Each square includes the helmet and both shoulders.
+const heads = [
+  [101,5,97], [88,909,123], [95,305,98], [99,611,99],
+  [132,8,117], [102,332,115], [111,696,138]
+]
+const portraits = new PNG({width:72,height:72*heads.length})
+heads.forEach(([x,y,size],row)=>{
+  pack(poses[row][0],row,0,[x,y,x+size-1,y+size-1,x+size/2,72],portraits)
+})
+fs.writeFileSync(__dirname+'/game/portraits.png',PNG.sync.write(portraits))

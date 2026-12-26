@@ -11,6 +11,7 @@ func verify():
 	assert(game.roster.size()==268 and game.units.size()==11)
 	assert(game.cells.size()==187)
 	assert(game.BAND.get_size()==game.FRAME*Vector2(8,7))
+	assert(game.PORTRAITS.get_height()==game.PORTRAITS.get_width()*game.SHOWCASE.size())
 	for j in game.SHOWCASE.size():
 		game.stage_input(Vector2(232+j*136,602))
 		assert(game.showcase_index==j)

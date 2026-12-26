@@ -66,3 +66,9 @@ Verified the 187 center coordinates, neighbor distances, attack paths and 24 see
 On last-warband-sprites the 17 × 11 skirmish now uses seven new eight-pose characters. Run `node last-band/draw-sprites.cjs` to register the four sheets in last-band/art/ onto the 144 × 96 cells of game/band.png. Atlas order is idle, stride, extension, hit, guard, preparation, recovery, leap. The 16 timing steps reuse these poses. Open the lower left portrait to inspect all seven at 4× magnification. The stage pauses combat and reuses its attack and effects code.
 
 Godot 4.6.2 checks passed for atlas dimensions, all seven stage mappings, resumption and 24 seeded battles. Chromium WebGL at 1280 × 720 recorded the stage and combat. Touch emulation at 844 × 390 opened and closed the viewer and resolved a melee turn. Next QA is on physical iOS hardware. No production deployment.
+
+## Miniature proportions and portraits
+
+On last-warband-sprites all 56 combat poses now follow the equipment and heraldry of the seven matching assets/mesbg/tokens designs. The figures have adult proportions and subdued weapon effects. Run `node last-band/draw-sprites.cjs` to produce both band.png and the separate 72 px portraits.png strip from the four paintings. The 17 × 11 board and combat rules are unchanged.
+
+Godot 4.6.2 passed the atlas and portrait checks, seven viewer mappings and 24 seeded skirmishes. Chromium WebGL at 1280 × 720 recorded all seven characters and combat. At 844 × 390 touch emulation opened the viewer, selected the Witch-king, returned and completed a melee turn. Next check the new silhouettes and portrait legibility on a physical iPhone in landscape. No production deployment.

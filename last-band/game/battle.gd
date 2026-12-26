@@ -7,9 +7,8 @@ const PITCH = Vector2(66,42)
 const ORIGIN = Vector2(49,163)
 const FRAME = Vector2(144,96)
 const FOOT = Vector2(72,90)
-# Left, top, side of the portrait within the idle cell.
-const PORTRAITS = [[46,16,48],[52,6,51],[49,19,48],[48,22,45],[48,25,48],[49,25,47],[50,13,53]]
-const HEIGHTS = [71,80,68,67,61,61,75]
+const PORTRAITS = preload("res://portraits.png")
+const HEIGHTS = [76,84,73,73,65,66,83]
 const WALK = [1,7]
 const SWING = [0,4,5,5,5,5,2,2,2,6,6,6,6,4,0,0]
 const SHOOT = [5,5,2,2,6,6,6,6,6,6,6,4,4,0,0,0]
@@ -283,8 +282,8 @@ func draw_roster():
 func portrait(u,x,y,w,lit=false):
 	var area = Rect2(x,y,w,w)
 	panel(area,GOLD if lit else Color("665b4b"),Color("491e1b") if u.evil else Color("1a3040"))
-	var cut = PORTRAITS[u.art]
-	draw_texture_rect_region(BAND,area,Rect2(cut[0],u.art*FRAME.y+cut[1],cut[2],cut[2]))
+	var side = PORTRAITS.get_width()
+	draw_texture_rect_region(PORTRAITS,area,Rect2(0,u.art*side,side,side))
 	draw_rect(Rect2(x,y+w-3,w,3),RED if u.evil else BLUE)
 
 func hex(c,tint,alpha,border,width=1.0):
@@ -324,8 +323,8 @@ func paint_board():
 # A single timing track drives anticipation, contact and recovery. The damage
 # roll remains in _process so a skipped render frame never skips a hit.
 const CONTACT = 0.39
-const TRAIL = [Color("83e8ff"), Color("ff8325"), Color("c5e3ff"), Color("52d9ff"),
-	Color("ffad69"), Color("ffce67"), Color("ff5044")]
+const TRAIL = [Color("b2c9e5"), Color("f89343"), Color("cfd3d9"), Color("cfbc9e"),
+	Color("cf9f78"), Color("d0ab79"), Color("d38261")]
 
 func pixel_streak(a:Vector2, b:Vector2, color:Color, width=2):
 	var steps = maxi(1,ceili(a.distance_to(b)*.5))
@@ -344,13 +343,10 @@ func combat_fx():
 	var burst = minf(elapsed/.33,1.0)
 	var spark = TRAIL[current.art] if result.damage>0 else GOLD
 	if burst<1:
-		for j in 10:
+		for j in 7:
 			var ray = Vector2.from_angle(j*2.4)
-			var point = hit+ray*(6+burst*(19+(j*17)%25))
-			pixel_streak(point,point+ray*(1-burst)*11,Color(spark,1-burst),3)
-		if burst<.42:
-			for axis in [Vector2.RIGHT, Vector2.DOWN]:
-				pixel_streak(hit-axis*12,hit+axis*12,Color.WHITE,3)
+			var point = hit+ray*(6+burst*(12+(j*17)%18))
+			pixel_streak(point,point+ray*(1-burst)*8,Color(spark,1-burst),2)
 	var text = "-%d"%result.damage if result.damage else ("빗나감" if result.ranged else "방어")
 	label(text,hit.x-54,hit.y-32-elapsed*38,24,Color.BLACK,110)
 	label(text,hit.x-55,hit.y-34-elapsed*38,24,RED if result.damage else PALE,110)
@@ -360,20 +356,13 @@ func swing_fx(src,dst,t,art,ranged):
 	var color = TRAIL[art]
 	var dir = src.direction_to(dst)
 	if ranged:
-		if t<CONTACT:
-			var p = src.lerp(dst,clampf((t-.18)/.21,0,1))
+		if t>=.18 and t<CONTACT:
+			var p = src.lerp(dst,(t-.18)/.21)
 			var ortho = dir.orthogonal()
-			if t<.18:
-				for k in 4:
-					var axis = Vector2.from_angle(t*8+k*PI/2)
-					var point = src+dir*27+axis*(1-t/.18)*28
-					pixel_streak(point,point+axis*6,color)
-			else:
-				for j in 4:
-					pixel_streak(p-dir*(14+j*10),p-dir*(24+j*10),Color(color,.65-.16*j),4)
-				pixel_streak(p-dir*26,p,Color.WHITE)
-				for signum in [-1,1]:
-					pixel_streak(p-dir*8+ortho*signum*6,p, color,3)
+			pixel_streak(p-dir*24,p,color)
+			pixel_streak(p-dir*4,p,PALE)
+			for side in [-1,1]:
+				pixel_streak(p-dir*25+ortho*side*3,p-dir*19,PALE)
 	elif t>=.26 and t<.56:
 		var progress = (t-.26)/.30
 		var origin = src.lerp(dst,.12)
@@ -384,11 +373,11 @@ func swing_fx(src,dst,t,art,ranged):
 			if rate>progress*2.0 or rate<progress*2.0-1.05:
 				continue
 			var ray = Vector2.from_angle(angle+side_sign*lerpf(-1.43,1.02,rate))
-			var width = sin(rate*PI)*8.0
+			var width = sin(rate*PI)*3.5
 			var edge = origin+ray*48
-			pixel_streak(edge-ray*(width+5),edge,Color(color,.46))
-			pixel_streak(edge-ray*width,edge,color)
-			pixel_streak(edge,edge+ray*2,Color("fffedd"))
+			pixel_streak(edge-ray*(width+3),edge,Color(color,.2))
+			pixel_streak(edge-ray*width,edge,Color(color,.68))
+			pixel_streak(edge,edge+ray,Color("fffeddcc"))
 
 func pose(art, frame, center, face, tint, zoom=1):
 	draw_set_transform(center.round(),0,Vector2(face,1)*zoom)
@@ -417,11 +406,6 @@ func actor(u):
 		var tick = clampi(int(t*20),0,15)
 		frame = SHOOT[tick] if result.ranged else SWING[tick]
 		if not result.ranged:
-			if t>.28 and t<.52:
-				for j in [2,1]:
-					var old = t-.054*j
-					var trail_center = center.lerp(pos(target.cell),lunge(old))
-					pose(u.art,SWING[int(old*20)],trail_center,face,Color(TRAIL[u.art],.19 if j==2 else .33))
 			center = center.lerp(pos(target.cell),lunge(t))
 			shadow = center
 	if phase=="hit" and result.counter and u==target and not u.guard and elapsed<.38:
@@ -429,7 +413,7 @@ func actor(u):
 		frame = 2 if elapsed<.22 else 6
 		center = center.lerp(pos(current.cell),.27*sin(PI*elapsed/.38))
 	if phase=="hit" and elapsed<.42 and u==(current if result.counter else target):
-		tint = Color(1.7,.54,.49) if result.damage else Color(1.3,1.3,1.3)
+		tint = Color(1.42,.69,.62) if result.damage else Color(1.3,1.3,1.3)
 		frame = 3 if result.damage else 4
 		center.x -= face*7*sin(PI*elapsed/.42)
 		if not u.hp:
@@ -443,7 +427,7 @@ func actor(u):
 	if frame==0 and u.art==1:
 		for j in 4:
 			var age = fmod(clock*1.6+j*.25,1.0)
-			var ember = center+Vector2(face*(26+j*4+sin(age*5+j)*2),-19-age*17+j*2)
+			var ember = center+Vector2(face*(-8+j*5+sin(age*5+j)*2),-30-age*12+j*5)
 			draw_rect(Rect2(ember.round(),Vector2(2,2)),Color(TRAIL[1],1.0-age))
 	var colour = RED if u.evil else BLUE
 	draw_rect(Rect2(center.x-19,center.y+5,38,5),Color("080809"))
@@ -735,11 +719,6 @@ func draw_stage():
 	draw_set_transform(Vector2(v.x,455),0,Vector2(1,.18))
 	draw_circle(Vector2.ZERO,102,Color("000000ad"))
 	draw_set_transform(Vector2.ZERO)
-	if not unit.bow and t>.28 and t<.52:
-		for j in [2,1]:
-			var prev = t-.056*j
-			var at = Vector2(641+lunge(prev)*360,455)
-			pose(unit.art,SWING[int(prev*20)],at,1,Color(TRAIL[unit.art],.25),4)
 	pose(unit.art,frame,v,1,Color.WHITE,4)
 	if t>=0 and t<.56:
 		draw_set_transform(Vector2(641,307),0,Vector2(4,4))
