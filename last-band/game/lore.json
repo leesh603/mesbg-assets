@@ -1,0 +1,3668 @@
+{
+ "acts": {
+  "glorfindel": {
+   "name": "곤돌린의 발로그 사냥꾼",
+   "select": "contact:any",
+   "actions": [
+    "self.mark.reroll",
+    "self.protect"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "eowyn": {
+   "name": "나는 남자가 아니다",
+   "select": "contact:terror|id=witchking",
+   "actions": [
+    "self.mark.woundBonus.1",
+    "self.guard"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "frodo": {
+   "name": "반지 운반자의 결의",
+   "select": "ally:other&f=shire&engaged",
+   "actions": [
+    "target.guard",
+    "self.hold"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "samwise": {
+   "name": "프로도 씨를 위하여",
+   "select": "contact:any",
+   "actions": [
+    "self.combat",
+    "self.mark.reroll"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "near:id=frodo",
+   "sort": "",
+   "cost": 1
+  },
+  "merry": {
+   "name": "마술사왕의 뒤꿈치",
+   "select": "contact:engaged",
+   "actions": [
+    "target.buff.fight.-1",
+    "self.reroll"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "pippin": {
+   "name": "성채에 맺은 맹세",
+   "select": "ally:other&f=gondor&engaged",
+   "actions": [
+    "target.reroll",
+    "self.guard"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "bilbo": {
+   "name": "뜻밖의 용기",
+   "select": "contact:alone",
+   "actions": [
+    "target.buff.attacks.-1",
+    "self.mark.reroll"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "mt_captain": {
+   "name": "백탑의 방패벽",
+   "select": "ally:f=gondor&shield",
+   "actions": [
+    "target.hold",
+    "target.reroll"
+   ],
+   "limit": 3,
+   "resource": "might",
+   "when": "threat",
+   "sort": "",
+   "cost": 1
+  },
+  "elendil": {
+   "name": "나르실의 선봉",
+   "select": "contact:hero|terror",
+   "actions": [
+    "self.mark.cap.4",
+    "self.combat"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "isildur": {
+   "name": "부러진 칼의 일격",
+   "select": "contact:wounded",
+   "actions": [
+    "self.mark.woundBonus.1",
+    "self.mark.killMight"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "halbarad": {
+   "name": "왕의 군기를 따르라",
+   "select": "ally:f=arnor|id=aragorn",
+   "actions": [
+    "target.rally",
+    "target.hold"
+   ],
+   "limit": 3,
+   "resource": "might",
+   "when": "threat",
+   "sort": "",
+   "cost": 1
+  },
+  "beregond": {
+   "name": "성채의 맹세",
+   "select": "ally:other&f=gondor&shoot&ready",
+   "actions": [
+    "target.aim",
+    "target.veil"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "denethor": {
+   "name": "백색 탑의 명령",
+   "select": "ally:f=gondor&foot",
+   "actions": [
+    "target.guard",
+    "self.buff.attacks.-1"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "threat",
+   "sort": "",
+   "cost": 1
+  },
+  "forlong": {
+   "name": "로사르나크의 도끼",
+   "select": "contact:armoured",
+   "actions": [
+    "self.mark.woundBonus.1",
+    "target.buff.defence.-1"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "damrod": {
+   "name": "수풀 속 동료",
+   "select": "ally:other&tag=ranger&ready",
+   "actions": [
+    "target.veil",
+    "target.aim"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "mablung": {
+   "name": "이실리엔의 매복",
+   "select": "foe:mounted|monster",
+   "actions": [
+    "target.slow.90",
+    "self.veil"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "duinhir": {
+   "name": "검은뿌리의 사냥",
+   "select": "shot:monster",
+   "actions": [
+    "self.mark.shotBonus.1",
+    "self.aim"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "anborn": {
+   "name": "금지된 웅덩이의 감시",
+   "select": "shot:alone",
+   "actions": [
+    "self.mark.shotReroll",
+    "self.aim"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "hirluin": {
+   "name": "피나스 겔린의 대열",
+   "select": "ally:f=gondor&spear",
+   "actions": [
+    "target.reroll",
+    "target.hold"
+   ],
+   "limit": 3,
+   "resource": "might",
+   "when": "threat",
+   "sort": "",
+   "cost": 1
+  },
+  "madril": {
+   "name": "숲길의 안내자",
+   "select": "ally:other&tag=ranger&ready&free",
+   "actions": [
+    "target.buff.move.90",
+    "target.protect"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "irolas": {
+   "name": "성문의 마지막 경비",
+   "select": "self:any",
+   "actions": [
+    "self.guard",
+    "self.riposte.4"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "engaged",
+   "sort": "",
+   "cost": 1
+  },
+  "hurin": {
+   "name": "열쇠를 지키는 자",
+   "select": "contact:any",
+   "actions": [
+    "self.combat",
+    "self.mark.woundBonus.1"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "near:f=gondor&hero",
+   "sort": "",
+   "cost": 1
+  },
+  "cirion": {
+   "name": "오스길리아스의 용기",
+   "select": "ally:f=gondor&fear",
+   "actions": [
+    "target.rally",
+    "target.reroll"
+   ],
+   "limit": 3,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "arvedui": {
+   "name": "북왕국의 마지막 왕",
+   "select": "ally:f=arnor&wounded",
+   "actions": [
+    "target.guard",
+    "target.rally"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "malbeth": {
+   "name": "예언자의 경고",
+   "select": "ally:other&hurt",
+   "actions": [
+    "target.guard",
+    "target.restore.fate.1"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "wounds",
+   "cost": 1
+  },
+  "arathorn": {
+   "name": "두네다인의 추적",
+   "select": "contact:hero&wounded",
+   "actions": [
+    "self.mark.reroll",
+    "self.combat"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "angbor": {
+   "name": "죽음을 두려워하지 않는 자",
+   "select": "contact:terror",
+   "actions": [
+    "self.reroll",
+    "self.protect",
+    "target.buff.attacks.-1"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "dervorin": {
+   "name": "링글로의 창벽",
+   "select": "ally:f=gondor&foot&engaged",
+   "actions": [
+    "target.guard",
+    "target.hold"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "duilin": {
+   "name": "형제의 조준",
+   "select": "shot:any",
+   "actions": [
+    "self.mark.shotReroll",
+    "self.volley.2"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "near:id=derufin",
+   "sort": "",
+   "cost": 1
+  },
+  "derufin": {
+   "name": "대형 짐승의 발을 묶어라",
+   "select": "contact:monster",
+   "actions": [
+    "self.mark.woundBonus.1",
+    "self.hold"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "hirgon": {
+   "name": "붉은 화살의 전령",
+   "select": "ally:other&mounted&ready&free",
+   "actions": [
+    "target.buff.move.90",
+    "target.rally"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "earnur": {
+   "name": "곤도르 왕의 도전",
+   "select": "contact:elite",
+   "actions": [
+    "self.mark.reroll",
+    "self.buff.defence.-1",
+    "self.buff.attacks.1"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "ingold": {
+   "name": "물러서지 않는 문지기",
+   "select": "ally:f=gondor&shield&engaged",
+   "actions": [
+    "target.hold",
+    "target.buff.defence.1",
+    "self.riposte.4"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "numenorean_captain": {
+   "name": "최후 동맹의 방패",
+   "select": "ally:f=numenor|f=arnor",
+   "actions": [
+    "target.reroll",
+    "target.protect"
+   ],
+   "limit": 3,
+   "resource": "might",
+   "when": "threat",
+   "sort": "",
+   "cost": 1
+  },
+  "elfhelm": {
+   "name": "서부 기수의 투창",
+   "select": "foe:foot",
+   "actions": [
+    "target.hit.4",
+    "self.veil"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "ready&free",
+   "sort": "",
+   "cost": 1
+  },
+  "erkenbrand": {
+   "name": "웨스트폴드의 붉은 방패",
+   "select": "ally:f=rohan&foot",
+   "actions": [
+    "target.rally",
+    "target.hold"
+   ],
+   "limit": 4,
+   "resource": "might",
+   "when": "threat",
+   "sort": "",
+   "cost": 1
+  },
+  "theodred": {
+   "name": "이센 여울의 돌파",
+   "select": "contact:any",
+   "actions": [
+    "self.combat",
+    "self.mark.reroll",
+    "self.buff.defence.-1"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "moved",
+   "sort": "",
+   "cost": 1
+  },
+  "hama": {
+   "name": "왕의 문지기",
+   "select": "ally:id=theoden|id=eowyn",
+   "actions": [
+    "target.guard",
+    "self.reroll"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "deorwine": {
+   "name": "세오덴을 위하여",
+   "select": "contact:any",
+   "actions": [
+    "self.combat",
+    "self.protect"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "near:id=theoden&engaged",
+   "sort": "",
+   "cost": 1
+  },
+  "grimbold": {
+   "name": "헬밍가스의 도끼",
+   "select": "ally:f=rohan&foot&engaged",
+   "actions": [
+    "target.buff.strength.1",
+    "target.reroll"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "harding": {
+   "name": "왕실 근위의 버팀",
+   "select": "ally:other&f=rohan&mounted&engaged",
+   "actions": [
+    "target.guard",
+    "self.hold"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "dunhere": {
+   "name": "해로우데일의 사냥",
+   "select": "contact:alone",
+   "actions": [
+    "self.mark.woundBonus.1",
+    "self.hold"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "haleth": {
+   "name": "헬름 협곡의 어린 용기",
+   "select": "ally:f=rohan&foot&engaged",
+   "actions": [
+    "target.protect",
+    "target.buff.fight.1"
+   ],
+   "limit": 3,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "eorl_the_young": {
+   "name": "펠라로프의 선봉",
+   "select": "contact:any",
+   "actions": [
+    "self.combat",
+    "self.mark.push.90"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "charged",
+   "sort": "",
+   "cost": 1
+  },
+  "helm_hammerhand": {
+   "name": "해머핸드의 주먹",
+   "select": "contact:armoured",
+   "actions": [
+    "self.mark.cap.4",
+    "self.riposte.5"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "eomund": {
+   "name": "로한의 기마대장",
+   "select": "ally:other&f=rohan&mounted&fear",
+   "actions": [
+    "target.rally",
+    "target.buff.move.90"
+   ],
+   "limit": 3,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "guthlaf": {
+   "name": "쓰러지지 않는 왕기",
+   "select": "ally:other&f=rohan&engaged",
+   "actions": [
+    "target.reroll",
+    "self.guard"
+   ],
+   "limit": 3,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "hera": {
+   "name": "포위망을 가르는 길",
+   "select": "ally:other&crowded",
+   "actions": [
+    "target.rally",
+    "target.guard"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "frealaf": {
+   "name": "뿔나팔과 역습",
+   "select": "contact:charged",
+   "actions": [
+    "self.mark.reroll",
+    "target.buff.attacks.-1",
+    "self.combat"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "paladin_took": {
+   "name": "툭 집안의 저항",
+   "select": "ally:f=shire&troop",
+   "actions": [
+    "target.rally",
+    "target.reroll"
+   ],
+   "limit": 4,
+   "resource": "might",
+   "when": "threat",
+   "sort": "",
+   "cost": 1
+  },
+  "farmer_maggot": {
+   "name": "내 밭에서 나가라",
+   "select": "contact:light",
+   "actions": [
+    "target.push.60",
+    "self.hold"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "fredegar": {
+   "name": "크릭할로의 경보",
+   "select": "ally:other&f=shire&ready&free",
+   "actions": [
+    "target.buff.move.90",
+    "target.protect"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "bandobras": {
+   "name": "그린필즈의 돌격",
+   "select": "contact:hero",
+   "actions": [
+    "self.mark.woundBonus.1",
+    "self.combat"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "lobelia": {
+   "name": "우산을 들어라",
+   "select": "contact:any",
+   "actions": [
+    "target.buff.attacks.-1",
+    "self.hold"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "will_whitfoot": {
+   "name": "큰굴의 회복",
+   "select": "ally:other&f=shire&wounded",
+   "actions": [
+    "target.heal.1",
+    "target.rally"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "wounds",
+   "cost": 1
+  },
+  "galadriel": {
+   "name": "네냐의 피난처",
+   "select": "ally:other&hero&wounded",
+   "actions": [
+    "target.guard",
+    "target.veil"
+   ],
+   "limit": 2,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "thranduil": {
+   "name": "머크우드의 검무",
+   "select": "contact:any",
+   "actions": [
+    "self.mark.reroll",
+    "self.riposte.4"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "crowded",
+   "sort": "",
+   "cost": 1
+  },
+  "celeborn": {
+   "name": "카라스 갈라돈의 전열",
+   "select": "ally:f=lothlorien&foot&engaged",
+   "actions": [
+    "target.guard",
+    "target.reroll"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "cirdan": {
+   "name": "항구의 안개",
+   "select": "ally:other&free",
+   "actions": [
+    "target.veil",
+    "target.protect"
+   ],
+   "limit": 3,
+   "resource": "will",
+   "when": "threat",
+   "sort": "",
+   "cost": 1
+  },
+  "arwen": {
+   "name": "브루이넨의 물결",
+   "select": "foe:mounted",
+   "actions": [
+    "target.push.90",
+    "target.slow.90"
+   ],
+   "limit": 2,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "lindir": {
+   "name": "리븐델의 화음",
+   "select": "ally:other&f=rivendell&missingWill",
+   "actions": [
+    "target.restore.will.1",
+    "target.protect"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "erestor": {
+   "name": "숨겨진 단검",
+   "select": "contact:light",
+   "actions": [
+    "self.mark.reroll",
+    "self.mark.killMight"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "rumil": {
+   "name": "흐르는 물의 수비",
+   "select": "contact:elite",
+   "actions": [
+    "target.buff.fight.-1",
+    "self.guard"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "orophin": {
+   "name": "숲 경계의 칼날",
+   "select": "contact:troop",
+   "actions": [
+    "self.mark.reroll",
+    "self.buff.attacks.1"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "elladan": {
+   "name": "형을 따르는 검",
+   "select": "contact:any",
+   "actions": [
+    "self.mark.reroll",
+    "self.combat"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "near:id=elrohir",
+   "sort": "",
+   "cost": 1
+  },
+  "elrohir": {
+   "name": "형제를 지키는 검",
+   "select": "ally:id=elladan",
+   "actions": [
+    "target.guard",
+    "self.riposte.4"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "gildor": {
+   "name": "길 위의 엘프",
+   "select": "ally:other&shoot&free&ready",
+   "actions": [
+    "target.buff.move.90",
+    "target.veil"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "tauriel": {
+   "name": "숲의 쌍검",
+   "select": "contact:shoot",
+   "actions": [
+    "self.combat",
+    "self.mark.reroll"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "mirkwood_captain": {
+   "name": "머크우드의 창술",
+   "select": "ally:spear&foot",
+   "actions": [
+    "target.reroll",
+    "target.protect"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "threat",
+   "sort": "",
+   "cost": 1
+  },
+  "gil_galad": {
+   "name": "아에글로스의 꿰뚫기",
+   "select": "contact:elite",
+   "actions": [
+    "self.mark.woundBonus.1",
+    "self.mark.reroll"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "thorin": {
+   "name": "오큰실드를 들어라",
+   "select": "self:any",
+   "actions": [
+    "self.guard",
+    "self.combat"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "engaged",
+   "sort": "",
+   "cost": 1
+  },
+  "dain": {
+   "name": "두린의 백성을 위하여",
+   "select": "ally:tag=dwarf",
+   "actions": [
+    "target.rally",
+    "target.reroll"
+   ],
+   "limit": 4,
+   "resource": "might",
+   "when": "threat",
+   "sort": "",
+   "cost": 1
+  },
+  "balin": {
+   "name": "노련한 모리아 원정대장",
+   "select": "ally:other&tag=dwarf&hero&engaged",
+   "actions": [
+    "target.reroll",
+    "target.restore.might.1"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "dwalin": {
+   "name": "그룸과 그랄",
+   "select": "contact:armoured",
+   "actions": [
+    "self.mark.cap.4",
+    "self.mark.reroll"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "gloin": {
+   "name": "끝나지 않은 원한",
+   "select": "contact:f=mordor|f=moria|f=gundabad",
+   "actions": [
+    "self.mark.reroll",
+    "self.mark.killMight"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "fili": {
+   "name": "동생의 앞을 막는 검",
+   "select": "ally:id=kili",
+   "actions": [
+    "target.guard",
+    "self.combat"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "kili": {
+   "name": "형의 빈틈을 메우는 화살",
+   "select": "shot:any",
+   "actions": [
+    "self.mark.shotBonus.1",
+    "self.aim"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "near:id=fili",
+   "sort": "",
+   "cost": 1
+  },
+  "oin": {
+   "name": "전장의 치료사",
+   "select": "ally:tag=dwarf&wounded",
+   "actions": [
+    "target.heal.1",
+    "target.hold"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "wounds",
+   "cost": 1
+  },
+  "nori": {
+   "name": "빈틈을 훔치는 도끼",
+   "select": "contact:hasMight",
+   "actions": [
+    "target.drain.might.1",
+    "self.mark.reroll"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "ori": {
+   "name": "전투를 기록하는 자",
+   "select": "ally:other&tag=dwarf&missingMight",
+   "actions": [
+    "target.restore.might.1",
+    "self.veil"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "dori": {
+   "name": "어깨를 내어주는 동료",
+   "select": "ally:other&hurt",
+   "actions": [
+    "target.guard",
+    "self.hold"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "wounds",
+   "cost": 1
+  },
+  "bifur": {
+   "name": "박힌 도끼의 분노",
+   "select": "contact:any",
+   "actions": [
+    "self.mark.reroll",
+    "self.combat"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "wounded",
+   "sort": "",
+   "cost": 1
+  },
+  "bofur": {
+   "name": "꺾이지 않는 노래",
+   "select": "ally:other&fear|other&prone",
+   "actions": [
+    "target.rally",
+    "target.restore.will.1"
+   ],
+   "limit": 2,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "bombur": {
+   "name": "한숨 돌리는 식사",
+   "select": "ally:other&tag=dwarf&missingWill",
+   "actions": [
+    "target.restore.will.1",
+    "target.heal.1"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "durin_vi": {
+   "name": "크하잣둠의 수비",
+   "select": "ally:tag=dwarf&foot&engaged",
+   "actions": [
+    "target.hold",
+    "target.guard"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "iron_hills_captain": {
+   "name": "철산의 방패 대형",
+   "select": "ally:tag=dwarf&shield&ready&free",
+   "actions": [
+    "target.buff.move.45",
+    "target.hold"
+   ],
+   "limit": 3,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "thrain": {
+   "name": "빼앗긴 왕국의 분노",
+   "select": "ally:tag=dwarf&wounded&engaged",
+   "actions": [
+    "target.reroll",
+    "target.buff.strength.1"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "thror": {
+   "name": "산 아래 왕의 위엄",
+   "select": "ally:other&tag=dwarf&shield",
+   "actions": [
+    "target.guard",
+    "self.reroll"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "threat",
+   "sort": "",
+   "cost": 1
+  },
+  "azaghal": {
+   "name": "용 아래에서",
+   "select": "contact:monster",
+   "actions": [
+    "self.mark.woundBonus.1",
+    "self.riposte.5"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "nain": {
+   "name": "아자눌비자르의 맹세",
+   "select": "contact:f=moria|f=gundabad",
+   "actions": [
+    "self.combat",
+    "self.mark.cap.4"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "mim": {
+   "name": "작은 난쟁이의 은신",
+   "select": "self:any",
+   "actions": [
+    "self.veil",
+    "self.guard"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "alone;threat",
+   "sort": "",
+   "cost": 1
+  },
+  "beorn": {
+   "name": "가죽을 바꾸는 분노",
+   "select": "contact:any",
+   "actions": [
+    "self.mark.push.90",
+    "self.buff.strength.2"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "crowded",
+   "sort": "",
+   "cost": 1
+  },
+  "beorning": {
+   "name": "거친 땅의 수호자",
+   "select": "contact:foot",
+   "actions": [
+    "self.mark.reroll",
+    "self.hold"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "grimbeorn": {
+   "name": "아버지의 뒤를 이어",
+   "select": "contact:any",
+   "actions": [
+    "self.mark.leech",
+    "self.buff.attacks.1"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "wounded",
+   "sort": "",
+   "cost": 1
+  },
+  "bard": {
+   "name": "검은 화살의 조준",
+   "select": "shot:monster",
+   "actions": [
+    "self.mark.shotCap.3",
+    "self.aim"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "radagast": {
+   "name": "숲의 치유",
+   "select": "ally:monster&wounded|tag=flying&wounded",
+   "actions": [
+    "target.heal.1",
+    "target.rally"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "wounds",
+   "cost": 1
+  },
+  "gwaihir": {
+   "name": "바람왕의 강타",
+   "select": "contact:monster",
+   "actions": [
+    "self.mark.push.135",
+    "self.mark.reroll"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "landroval": {
+   "name": "형제를 지키는 날개",
+   "select": "ally:other&f=eagle&wounded",
+   "actions": [
+    "target.guard",
+    "target.rally"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "meneldor": {
+   "name": "젊은 날개의 급강하",
+   "select": "contact:shoot",
+   "actions": [
+    "self.mark.push.90",
+    "self.combat"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "thorondor": {
+   "name": "독수리 왕의 발톱",
+   "select": "contact:monster|id=morgoth",
+   "actions": [
+    "self.mark.woundBonus.1",
+    "self.mark.push.135"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "witchking": {
+   "name": "마술사왕의 검은 왕관",
+   "select": "contact:hero&hasWill",
+   "actions": [
+    "target.drain.will.1",
+    "self.mark.woundBonus.1"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "sauron": {
+   "name": "지배의 철퇴",
+   "select": "contact:any",
+   "actions": [
+    "self.mark.cap.4",
+    "target.fear"
+   ],
+   "limit": 3,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "gothmog": {
+   "name": "오크의 시대",
+   "select": "ally:f=mordor&troop&engaged",
+   "actions": [
+    "target.reroll",
+    "target.protect"
+   ],
+   "limit": 4,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "morgoth": {
+   "name": "그론드의 압도",
+   "select": "contact:any",
+   "actions": [
+    "self.mark.push.135",
+    "target.buff.fight.-1"
+   ],
+   "limit": 3,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "nazgul": {
+   "name": "검은 숨결",
+   "select": "foe:hasWill",
+   "actions": [
+    "target.drain.will.1",
+    "target.fear"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "barrow_wight": {
+   "name": "고분의 속박",
+   "select": "foe:hero",
+   "actions": [
+    "target.slow.135",
+    "target.buff.attacks.-1"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "dwimmerlaik": {
+   "name": "말라붙는 용기",
+   "select": "contact:hasMight",
+   "actions": [
+    "target.drain.might.1",
+    "target.drain.will.1"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "dark_marshal": {
+   "name": "망령의 전쟁기",
+   "select": "ally:other&troop&foot",
+   "actions": [
+    "target.reroll",
+    "target.buff.courage.1"
+   ],
+   "limit": 4,
+   "resource": "will",
+   "when": "threat",
+   "sort": "",
+   "cost": 1
+  },
+  "shadow_lord": {
+   "name": "꿰뚫을 수 없는 어둠",
+   "select": "ally:other&engaged|other&mounted",
+   "actions": [
+    "target.veil",
+    "target.hold"
+   ],
+   "limit": 3,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "betrayer": {
+   "name": "독 묻은 맹세",
+   "select": "ally:f=harad&engaged",
+   "actions": [
+    "target.buff.strength.1",
+    "target.reroll"
+   ],
+   "limit": 2,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "tainted": {
+   "name": "부패의 장막",
+   "select": "foe:troop&alone",
+   "actions": [
+    "target.fear",
+    "target.slow.90"
+   ],
+   "limit": 2,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "undying": {
+   "name": "꺼지지 않는 원념",
+   "select": "contact:hasWill",
+   "actions": [
+    "target.drain.will.1",
+    "self.restore.will.2"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "khamul": {
+   "name": "동방의 흡혈 그림자",
+   "select": "contact:any",
+   "actions": [
+    "self.mark.leechWill",
+    "self.mark.reroll"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "knight_of_umbar": {
+   "name": "전장의 모방자",
+   "select": "contact:stronger",
+   "actions": [
+    "self.mark.cap.4",
+    "target.buff.attacks.-1"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "forsaken": {
+   "name": "버려진 자의 집착",
+   "select": "foe:hero&alone",
+   "actions": [
+    "target.drain.will.1",
+    "target.slow.90"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "muzgur": {
+   "name": "모르굴의 생기 약탈",
+   "select": "contact:wounded",
+   "actions": [
+    "self.mark.leech",
+    "self.mark.cap.4"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "mouth_of_sauron": {
+   "name": "절망을 전하는 사자",
+   "select": "foe:hero&hasMight",
+   "actions": [
+    "target.drain.might.1",
+    "target.buff.courage.-2"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "orc_captain": {
+   "name": "모르도르의 진군",
+   "select": "ally:f=mordor&troop&ready&free",
+   "actions": [
+    "target.buff.move.45",
+    "target.protect"
+   ],
+   "limit": 3,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "orc_taskmaster": {
+   "name": "채찍의 재촉",
+   "select": "ally:other&troop&fear",
+   "actions": [
+    "target.rally",
+    "target.buff.move.90"
+   ],
+   "limit": 3,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "shagrat": {
+   "name": "시리스 웅골의 방패",
+   "select": "contact:foot",
+   "actions": [
+    "self.mark.push.90",
+    "self.reroll"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "gorbag": {
+   "name": "수적 우세의 칼날",
+   "select": "contact:any",
+   "actions": [
+    "self.mark.reroll",
+    "self.buff.attacks.1"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "near:f=mordor&troop",
+   "sort": "",
+   "cost": 1
+  },
+  "grishnakh": {
+   "name": "전리품을 향한 손",
+   "select": "foe:f=shire|wounded",
+   "actions": [
+    "target.slow.90",
+    "self.buff.move.45"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "guritz": {
+   "name": "전열의 틈을 메워라",
+   "select": "ally:f=mordor&spear",
+   "actions": [
+    "target.hold",
+    "target.protect",
+    "target.reroll"
+   ],
+   "limit": 3,
+   "resource": "might",
+   "when": "threat",
+   "sort": "",
+   "cost": 1
+  },
+  "kardush": {
+   "name": "심장을 태우는 불",
+   "select": "foe:troop",
+   "actions": [
+    "target.hit.5"
+   ],
+   "limit": 2,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "numenorean_marshal": {
+   "name": "검은 누메노르의 공포",
+   "select": "contact:fear",
+   "actions": [
+    "self.mark.reroll",
+    "self.combat"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "ufthak": {
+   "name": "난장판의 생존자",
+   "select": "self:any",
+   "actions": [
+    "self.guard",
+    "self.riposte.5"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "wounded&engaged",
+   "sort": "",
+   "cost": 1
+  },
+  "orc_sergeant": {
+   "name": "창끝을 모아라",
+   "select": "ally:other&spear&troop",
+   "actions": [
+    "target.buff.strength.1",
+    "target.hold"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "threat",
+   "sort": "",
+   "cost": 1
+  },
+  "lurtz": {
+   "name": "아몬 헨의 사냥",
+   "select": "contact:hero&wounded",
+   "actions": [
+    "self.mark.cap.4",
+    "self.combat"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "sharku": {
+   "name": "물어뜯는 와르그",
+   "select": "self:any",
+   "actions": [
+    "self.riposte.5",
+    "self.reroll"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "engaged",
+   "sort": "",
+   "cost": 1
+  },
+  "grima": {
+   "name": "웜텅의 속삭임",
+   "select": "foe:hero&hasMight",
+   "actions": [
+    "target.drain.might.1",
+    "self.veil"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "uruk_captain": {
+   "name": "흔들리지 않는 우루크",
+   "select": "ally:f=isengard&spear",
+   "actions": [
+    "target.reroll",
+    "target.buff.defence.1"
+   ],
+   "limit": 3,
+   "resource": "might",
+   "when": "threat",
+   "sort": "",
+   "cost": 1
+  },
+  "ugluk": {
+   "name": "공포를 모르는 선봉",
+   "select": "ally:f=isengard&fear",
+   "actions": [
+    "target.rally",
+    "target.buff.fight.1"
+   ],
+   "limit": 4,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "mauhur": {
+   "name": "약탈자의 추격",
+   "select": "ally:f=isengard&foot&ready&free",
+   "actions": [
+    "target.buff.move.90",
+    "target.reroll"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "vrasku": {
+   "name": "멈춰 쏴라",
+   "select": "shot:any",
+   "actions": [
+    "self.volley.2",
+    "self.aim"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "still",
+   "sort": "",
+   "cost": 1
+  },
+  "warg_chieftain": {
+   "name": "무리의 포위",
+   "select": "contact:foot",
+   "actions": [
+    "self.mark.reroll",
+    "self.mark.push.60"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "near:mounted",
+   "sort": "",
+   "cost": 1
+  },
+  "snaga": {
+   "name": "약한 자를 노리는 칼",
+   "select": "contact:troop&wounded",
+   "actions": [
+    "self.mark.woundBonus.1",
+    "self.veil"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "targsh": {
+   "name": "방패를 깨뜨려라",
+   "select": "contact:shield",
+   "actions": [
+    "target.buff.defence.-1",
+    "self.reroll"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "thrydan": {
+   "name": "두 손 도끼의 원한",
+   "select": "contact:mounted",
+   "actions": [
+    "self.mark.woundBonus.1",
+    "self.mark.reroll"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "gorulf": {
+   "name": "철가죽의 도전",
+   "select": "contact:hero",
+   "actions": [
+    "self.guard",
+    "self.riposte.4"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "wulf": {
+   "name": "빼앗긴 왕좌의 복수",
+   "select": "contact:f=rohan&hero",
+   "actions": [
+    "self.mark.reroll",
+    "self.combat",
+    "self.protect"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "azog": {
+   "name": "내가 지배자다",
+   "select": "contact:hero",
+   "actions": [
+    "self.mark.cap.3"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "bolg": {
+   "name": "학살자의 기세",
+   "select": "contact:troop",
+   "actions": [
+    "self.mark.killMight",
+    "self.combat"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "fimbul": {
+   "name": "사냥길의 와르그",
+   "select": "ally:f=gundabad&mounted&ready&free",
+   "actions": [
+    "target.buff.move.90",
+    "target.veil"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "narzug": {
+   "name": "고통을 고르는 화살",
+   "select": "shot:wounded",
+   "actions": [
+    "self.mark.shotBonus.1",
+    "self.mark.shotReroll"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "yazneg": {
+   "name": "흰 와르그의 명령",
+   "select": "ally:f=gundabad&mounted&engaged",
+   "actions": [
+    "target.reroll",
+    "target.protect"
+   ],
+   "limit": 3,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "necromancer": {
+   "name": "돌 굴두르의 영혼 포획",
+   "select": "foe:hero",
+   "actions": [
+    "target.drain.will.1",
+    "target.hit.4"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "castellan": {
+   "name": "성주의 마검",
+   "select": "contact:hero",
+   "actions": [
+    "self.mark.woundBonus.1",
+    "target.drain.will.1",
+    "self.hold"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "dungeon_keeper": {
+   "name": "감옥지기의 사슬",
+   "select": "contact:hero&light",
+   "actions": [
+    "target.buff.attacks.-1",
+    "self.mark.push.60"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "ashrak": {
+   "name": "거미의 독니",
+   "select": "ally:other&monster&engaged",
+   "actions": [
+    "target.reroll",
+    "target.buff.strength.1"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "goblin_king": {
+   "name": "고블린 왕의 포효",
+   "select": "ally:f=moria&troop",
+   "actions": [
+    "target.rally",
+    "target.hold"
+   ],
+   "limit": 4,
+   "resource": "might",
+   "when": "threat",
+   "sort": "",
+   "cost": 1
+  },
+  "durburz": {
+   "name": "어둠 속 전열",
+   "select": "ally:f=moria&troop&engaged",
+   "actions": [
+    "target.reroll",
+    "target.buff.courage.1"
+   ],
+   "limit": 4,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "zagdush": {
+   "name": "무모한 쌍칼",
+   "select": "self:any",
+   "actions": [
+    "self.buff.attacks.1",
+    "self.buff.strength.1",
+    "self.buff.defence.-1",
+    "self.reroll"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "crowded",
+   "sort": "",
+   "cost": 1
+  },
+  "golfimbul": {
+   "name": "그램산의 돌진",
+   "select": "contact:troop&light",
+   "actions": [
+    "self.mark.push.90",
+    "self.combat"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "suladan": {
+   "name": "뱀 군주의 깃발",
+   "select": "ally:f=harad&mounted",
+   "actions": [
+    "target.reroll",
+    "target.protect"
+   ],
+   "limit": 3,
+   "resource": "might",
+   "when": "threat",
+   "sort": "",
+   "cost": 1
+  },
+  "harad_chieftain": {
+   "name": "남쪽 사냥대의 신호",
+   "select": "ally:f=harad&shoot&ready",
+   "actions": [
+    "target.aim",
+    "target.protect"
+   ],
+   "limit": 3,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "hasharin": {
+   "name": "급소를 노리는 칼",
+   "select": "contact:hero&alone",
+   "actions": [
+    "self.mark.woundBonus.1",
+    "self.mark.reroll",
+    "self.veil"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "golden_king": {
+   "name": "황금의 유혹",
+   "select": "foe:hero",
+   "actions": [
+    "target.buff.courage.-2",
+    "target.fear"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "mahud_beastmaster": {
+   "name": "야수의 고삐",
+   "select": "ally:monster&ready&free",
+   "actions": [
+    "target.rally",
+    "target.buff.move.45"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "mahud_chieftain": {
+   "name": "부족의 전쟁 경적",
+   "select": "ally:f=harad&foot&engaged",
+   "actions": [
+    "target.reroll",
+    "target.buff.attacks.1"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "far_harad_chieftain": {
+   "name": "황야의 사냥",
+   "select": "contact:stronger",
+   "actions": [
+    "self.mark.woundBonus.1",
+    "self.protect"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "amdur": {
+   "name": "검의 군주",
+   "select": "contact:elite",
+   "actions": [
+    "self.reroll",
+    "target.buff.fight.-1",
+    "self.mark.killMight"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "easterling_warlord": {
+   "name": "검은 용의 대열",
+   "select": "ally:f=easterling&spear",
+   "actions": [
+    "target.hold",
+    "target.reroll",
+    "target.protect"
+   ],
+   "limit": 3,
+   "resource": "might",
+   "when": "threat",
+   "sort": "",
+   "cost": 1
+  },
+  "khandish_chieftain": {
+   "name": "바리아그의 진격",
+   "select": "ally:mounted&ready&free",
+   "actions": [
+    "target.buff.move.45",
+    "target.reroll"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "dalamyr": {
+   "name": "연막 속 단검",
+   "select": "contact:alone",
+   "actions": [
+    "target.buff.fight.-1",
+    "self.veil",
+    "self.mark.reroll"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "sangarunya": {
+   "name": "검은 항구의 약탈",
+   "select": "contact:hero&wounded",
+   "actions": [
+    "target.drain.might.1",
+    "self.mark.woundBonus.1"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "corsair_captain": {
+   "name": "뱃전을 넘어라",
+   "select": "ally:f=umbar&foot&ready&free",
+   "actions": [
+    "target.buff.move.90",
+    "target.hold"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "fingolfin": {
+   "name": "모르고스를 향한 도전",
+   "select": "contact:monster|id=morgoth",
+   "actions": [
+    "self.mark.reroll",
+    "self.guard",
+    "self.buff.defence.-1"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "turgon": {
+   "name": "곤돌린의 숨은 왕",
+   "select": "ally:f=elf&foot&engaged",
+   "actions": [
+    "target.guard",
+    "target.hold"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "fingon": {
+   "name": "동료를 되찾는 노래",
+   "select": "ally:other&hero&crowded",
+   "actions": [
+    "target.rally",
+    "target.guard",
+    "self.combat"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "ecthelion": {
+   "name": "샘물의 마지막 결투",
+   "select": "contact:monster&terror",
+   "actions": [
+    "self.mark.cap.3",
+    "self.riposte.5"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "maedhros": {
+   "name": "외팔의 맹세",
+   "select": "contact:elite",
+   "actions": [
+    "self.mark.reroll",
+    "self.buff.attacks.1",
+    "self.protect"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "wounded",
+   "sort": "",
+   "cost": 1
+  },
+  "finrod_felagund": {
+   "name": "왕과 마법사의 노래",
+   "select": "foe:hasWill",
+   "actions": [
+    "target.drain.will.1",
+    "self.restore.will.1",
+    "target.buff.fight.-1"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "celegorm": {
+   "name": "숲의 사냥 나팔",
+   "select": "shot:monster|alone",
+   "actions": [
+    "self.mark.shotReroll",
+    "self.veil"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "tuor": {
+   "name": "울모의 방패",
+   "select": "self:any",
+   "actions": [
+    "self.guard",
+    "self.riposte.4",
+    "self.protect"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "alone&engaged",
+   "sort": "",
+   "cost": 1
+  },
+  "hurin_thalion": {
+   "name": "아우레 엔툴루바",
+   "select": "contact:troop",
+   "actions": [
+    "self.mark.reroll",
+    "self.mark.killMight",
+    "self.buff.attacks.1"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "crowded",
+   "sort": "",
+   "cost": 1
+  },
+  "thingol": {
+   "name": "도리아스의 왕명",
+   "select": "ally:other&f=doriath&hero",
+   "actions": [
+    "target.guard",
+    "target.reroll"
+   ],
+   "limit": 2,
+   "resource": "might",
+   "when": "threat",
+   "sort": "",
+   "cost": 1
+  },
+  "tom_bombadil": {
+   "name": "깨어나라 즐거운 친구여",
+   "select": "ally:other&fear|other&prone",
+   "actions": [
+    "target.rally",
+    "target.heal.1"
+   ],
+   "limit": 3,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "goldberry": {
+   "name": "강의 딸의 노래",
+   "select": "ally:other&wounded",
+   "actions": [
+    "target.heal.1",
+    "target.veil"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "wounds",
+   "cost": 1
+  },
+  "feanor": {
+   "name": "불타는 맹세",
+   "select": "contact:any",
+   "actions": [
+    "self.combat",
+    "self.mark.killMight",
+    "self.buff.defence.-2"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "luthien": {
+   "name": "티누비엘의 자장가",
+   "select": "foe:monster",
+   "actions": [
+    "target.slow.135",
+    "target.buff.attacks.-1",
+    "target.fear"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "beren": {
+   "name": "한 손의 용기",
+   "select": "contact:hero|monster",
+   "actions": [
+    "self.mark.reroll",
+    "self.combat"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "near:id=luthien",
+   "sort": "",
+   "cost": 1
+  },
+  "turin": {
+   "name": "구르탕의 갈증",
+   "select": "contact:armoured",
+   "actions": [
+    "self.mark.cap.3",
+    "self.buff.defence.-1"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "beleg": {
+   "name": "쿠살리온의 화살",
+   "select": "shot:hero",
+   "actions": [
+    "self.mark.shotReroll",
+    "self.aim"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "huan": {
+   "name": "발리노르의 사냥개",
+   "select": "contact:terror",
+   "actions": [
+    "self.mark.cap.4",
+    "self.mark.reroll",
+    "self.protect"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "carcharoth": {
+   "name": "붉은 아귀의 광기",
+   "select": "contact:troop",
+   "actions": [
+    "self.mark.leech",
+    "self.mark.woundBonus.1"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "boldog": {
+   "name": "북방의 전장군",
+   "select": "contact:hero",
+   "actions": [
+    "self.mark.push.90",
+    "self.reroll"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "mablung_sindar": {
+   "name": "도리아스의 무거운 손",
+   "select": "contact:stronger",
+   "actions": [
+    "target.buff.strength.-1",
+    "self.guard"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "melian": {
+   "name": "멜리안의 장막",
+   "select": "ally:f=doriath",
+   "actions": [
+    "target.veil",
+    "target.guard"
+   ],
+   "limit": 3,
+   "resource": "will",
+   "when": "threat",
+   "sort": "",
+   "cost": 1
+  },
+  "pallando": {
+   "name": "동방의 저항",
+   "select": "foe:mounted&hero",
+   "actions": [
+    "target.drain.might.1",
+    "target.slow.90"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "alatar": {
+   "name": "푸른 사냥꾼",
+   "select": "foe:monster",
+   "actions": [
+    "target.hit.5",
+    "target.slow.90"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "maglor": {
+   "name": "고통을 달래는 노래",
+   "select": "ally:f=elf&fear|f=elf&prone",
+   "actions": [
+    "target.rally",
+    "target.restore.will.1"
+   ],
+   "limit": 3,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "gwindor": {
+   "name": "나르고스론드의 돌격",
+   "select": "contact:troop",
+   "actions": [
+    "self.combat",
+    "self.mark.woundBonus.1",
+    "self.buff.defence.-1"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "celebrimbor": {
+   "name": "명장의 방어술",
+   "select": "ally:other&hero&armoured",
+   "actions": [
+    "target.guard",
+    "target.restore.fate.1"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "threat",
+   "sort": "",
+   "cost": 1
+  },
+  "daeron": {
+   "name": "숨겨진 숲의 가락",
+   "select": "ally:other&f=doriath&shoot&ready",
+   "actions": [
+    "target.veil",
+    "target.aim"
+   ],
+   "limit": 2,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "huor": {
+   "name": "물러나지 않는 후위",
+   "select": "ally:other&wounded&engaged",
+   "actions": [
+    "target.guard",
+    "target.hold",
+    "self.protect"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "barahir": {
+   "name": "바라히르의 맹세",
+   "select": "ally:other&f=men&hero&wounded",
+   "actions": [
+    "target.heal.1",
+    "target.rally"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "elendur": {
+   "name": "아버지의 후위",
+   "select": "ally:id=elendil|id=isildur",
+   "actions": [
+    "target.guard",
+    "self.hold",
+    "self.reroll"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "arpharazon": {
+   "name": "황금왕의 위세",
+   "select": "contact:hero",
+   "actions": [
+    "target.buff.courage.-2",
+    "target.fear",
+    "self.reroll"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "anarion": {
+   "name": "미나스 아노르의 수비",
+   "select": "ally:f=numenor&foot|f=arnor&foot",
+   "actions": [
+    "target.guard",
+    "target.protect"
+   ],
+   "limit": 3,
+   "resource": "might",
+   "when": "threat",
+   "sort": "",
+   "cost": 1
+  },
+  "earendil": {
+   "name": "실마릴의 항로",
+   "select": "foe:terror",
+   "actions": [
+    "target.fear",
+    "target.buff.fight.-1",
+    "self.protect"
+   ],
+   "limit": 3,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "maeglin": {
+   "name": "앙귀렐의 틈새",
+   "select": "contact:hero&armoured",
+   "actions": [
+    "self.mark.woundBonus.1",
+    "target.drain.might.1"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "eol": {
+   "name": "밤을 벼린 칼",
+   "select": "contact:armoured&alone",
+   "actions": [
+    "self.mark.cap.3",
+    "self.veil"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "galdor": {
+   "name": "회색 항구의 길잡이",
+   "select": "ally:other&foot&ready&free",
+   "actions": [
+    "target.rally",
+    "target.buff.move.45"
+   ],
+   "limit": 3,
+   "resource": "will",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "king_of_the_dead": {
+   "name": "산 자의 용기를 베다",
+   "select": "contact:any",
+   "actions": [
+    "self.mark.spectral"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "aragorn": {
+   "name": "서녘의 지휘",
+   "select": "self:missingMight",
+   "actions": [
+    "self.restore.might.1"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 0
+  },
+  "boromir": {
+   "name": "곤도르의 뿔",
+   "select": "contact:any",
+   "actions": [
+    "target.buff.attacks.-1",
+    "self.reroll"
+   ],
+   "limit": 6,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "theoden": {
+   "name": "리더마크의 진군",
+   "select": "ally:other&f=rohan&mounted",
+   "actions": [
+    "target.buff.move.90",
+    "target.protect"
+   ],
+   "limit": 4,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "imrahil": {
+   "name": "돌 암로스의 전열",
+   "select": "ally:other&f=gondor|other&f=dol_amroth",
+   "actions": [
+    "target.reroll",
+    "target.buff.strength.1"
+   ],
+   "limit": 3,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "eomer": {
+   "name": "리더마크의 선봉",
+   "select": "contact:any",
+   "actions": [
+    "self.combat",
+    "self.mark.woundBonus.1"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "gamling": {
+   "name": "왕의 깃발",
+   "select": "ally:other&f=rohan&hero&missingMight",
+   "actions": [
+    "target.restore.might.1"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "faramir": {
+   "name": "이실리엔의 엄호",
+   "select": "ally:shoot",
+   "actions": [
+    "target.aim"
+   ],
+   "limit": 4,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "haldir": {
+   "name": "로리엔의 연사",
+   "select": "shot:any",
+   "actions": [
+    "self.volley.2"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "legolas": {
+   "name": "죽음의 명중",
+   "select": "shot:any",
+   "actions": [
+    "self.volley.3",
+    "self.aim"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "gimli": {
+   "name": "난쟁이의 결투",
+   "select": "contact:any",
+   "actions": [
+    "self.buff.attacks.2"
+   ],
+   "limit": 1,
+   "resource": "might",
+   "when": "",
+   "sort": "",
+   "cost": 1
+  },
+  "elrond": {
+   "name": "엘론드의 치유",
+   "select": "ally:wounded",
+   "actions": [
+    "target.heal.1"
+   ],
+   "limit": 2,
+   "resource": "will",
+   "when": "",
+   "sort": "wounds",
+   "cost": 1
+  },
+  "gandalf": {
+   "name": "눈부신 빛",
+   "select": "ally:any",
+   "actions": [
+    "target.buff.defence.2",
+    "target.protect"
+   ],
+   "limit": 12,
+   "resource": "will",
+   "when": "threat",
+   "sort": "",
+   "cost": 1
+  },
+  "saruman": {
+   "name": "명령하는 목소리",
+   "select": "foe:any",
+   "actions": [
+    "target.buff.attacks.-1",
+    "target.slow.90"
+   ],
+   "limit": 1,
+   "resource": "will",
+   "when": "",
+   "sort": "attacks",
+   "cost": 1
+  }
+ },
+ "heroes": {
+  "glorfindel_mounted": "glorfindel",
+  "glorfindel_foot": "glorfindel",
+  "aragorn": "aragorn",
+  "boromir": "boromir",
+  "gothmog": "gothmog",
+  "witchking_fellbeast": "witchking",
+  "orc_captain": "orc_captain",
+  "legolas": "legolas",
+  "gimli": "gimli",
+  "gandalf": "gandalf",
+  "theoden": "theoden",
+  "elrond": "elrond",
+  "sauron": "sauron",
+  "saruman": "saruman",
+  "morgoth": "morgoth",
+  "khandish_chieftain": "khandish_chieftain",
+  "fingolfin_mounted": "fingolfin",
+  "turgon": "turgon",
+  "fingon": "fingon",
+  "ecthelion": "ecthelion",
+  "maedhros": "maedhros",
+  "finrod_felagund": "finrod_felagund",
+  "celegorm": "celegorm",
+  "tuor": "tuor",
+  "hurin_thalion": "hurin_thalion",
+  "thingol": "thingol",
+  "tom_bombadil": "tom_bombadil",
+  "goldberry": "goldberry",
+  "witchking_foot": "witchking",
+  "witchking_mounted": "witchking",
+  "witchking_mounted_sheet": "witchking",
+  "witchking_foot_mace": "witchking",
+  "nazgul_sword": "nazgul",
+  "eowyn": "eowyn",
+  "frodo": "frodo",
+  "barrow_wight": "barrow_wight",
+  "nazgul_sword_2": "nazgul",
+  "nazgul_mace": "nazgul",
+  "nazgul_mounted": "nazgul",
+  "dwimmerlaik": "dwimmerlaik",
+  "mt_captain": "mt_captain",
+  "eomer": "eomer",
+  "orc_taskmaster": "orc_taskmaster",
+  "goblin_king": "goblin_king",
+  "beorning": "beorning",
+  "faramir": "faramir",
+  "haldir": "haldir",
+  "galadriel": "galadriel",
+  "gamling": "gamling",
+  "samwise": "samwise",
+  "mouth_of_sauron": "mouth_of_sauron",
+  "lurtz": "lurtz",
+  "sharku": "sharku",
+  "grima": "grima",
+  "khamul": "khamul",
+  "fingolfin": "fingolfin",
+  "imrahil": "imrahil",
+  "merry": "merry",
+  "pippin": "pippin",
+  "beorn": "beorn",
+  "elendil": "elendil",
+  "bolg": "bolg",
+  "easterling_warlord": "easterling_warlord",
+  "radagast": "radagast",
+  "thranduil": "thranduil",
+  "celeborn": "celeborn",
+  "bilbo": "bilbo",
+  "king_of_the_dead": "king_of_the_dead",
+  "harad_chieftain": "harad_chieftain",
+  "uruk_captain": "uruk_captain",
+  "feanor": "feanor",
+  "luthien": "luthien",
+  "beren": "beren",
+  "turin": "turin",
+  "beleg": "beleg",
+  "huan": "huan",
+  "carcharoth": "carcharoth",
+  "boldog": "boldog",
+  "thorin": "thorin",
+  "tauriel": "tauriel",
+  "bard": "bard",
+  "dain": "dain",
+  "fili": "fili",
+  "kili": "kili",
+  "azog": "azog",
+  "azog_warg_rider": "azog",
+  "necromancer": "necromancer",
+  "halbarad": "halbarad",
+  "beregond": "beregond",
+  "elladan": "elladan",
+  "elrohir": "elrohir",
+  "grimbeorn": "grimbeorn",
+  "suladan": "suladan",
+  "shagrat": "shagrat",
+  "gorbag": "gorbag",
+  "balin": "balin",
+  "dwalin": "dwalin",
+  "gloin": "gloin",
+  "oin": "oin",
+  "nori": "nori",
+  "ori": "ori",
+  "dori": "dori",
+  "bifur": "bifur",
+  "bofur": "bofur",
+  "bombur": "bombur",
+  "gil_galad": "gil_galad",
+  "cirdan": "cirdan",
+  "arwen": "arwen",
+  "lindir": "lindir",
+  "erestor": "erestor",
+  "rumil": "rumil",
+  "orophin": "orophin",
+  "imrahil_mounted": "imrahil",
+  "gandalf_mounted": "gandalf",
+  "thranduil_mounted": "thranduil",
+  "aragorn_mounted": "aragorn",
+  "muzgur": "muzgur",
+  "mahud_chieftain": "mahud_chieftain",
+  "eowyn_mounted": "eowyn",
+  "forlong": "forlong",
+  "erkenbrand": "erkenbrand",
+  "damrod": "damrod",
+  "mablung": "mablung",
+  "duinhir": "duinhir",
+  "ugluk": "ugluk",
+  "mauhur": "mauhur",
+  "vrasku": "vrasku",
+  "dark_marshal": "dark_marshal",
+  "shadow_lord": "shadow_lord",
+  "betrayer": "betrayer",
+  "tainted": "tainted",
+  "undying": "undying",
+  "knight_of_umbar": "knight_of_umbar",
+  "isildur": "isildur",
+  "gandalf_white": "gandalf",
+  "denethor": "denethor",
+  "boromir_mounted": "boromir",
+  "elrond_mounted": "elrond",
+  "gandalf_white_mounted": "gandalf",
+  "theoden_foot": "theoden",
+  "dain_boar": "dain",
+  "faramir_mounted": "faramir",
+  "eomer_foot": "eomer",
+  "elfhelm": "elfhelm",
+  "elfhelm_mounted": "elfhelm",
+  "warg_chieftain": "warg_chieftain",
+  "aragorn_blackgate": "aragorn",
+  "aragorn_blackgate_mounted": "aragorn",
+  "azog_foot": "azog",
+  "anborn": "anborn",
+  "hirluin": "hirluin",
+  "madril": "madril",
+  "irolas": "irolas",
+  "hurin": "hurin",
+  "cirion": "cirion",
+  "theodred": "theodred",
+  "hama": "hama",
+  "deorwine": "deorwine",
+  "grimbold": "grimbold",
+  "harding": "harding",
+  "arvedui": "arvedui",
+  "malbeth": "malbeth",
+  "numenorean_captain": "numenorean_captain",
+  "hasharin": "hasharin",
+  "golden_king": "golden_king",
+  "mahud_beastmaster": "mahud_beastmaster",
+  "amdur": "amdur",
+  "forsaken": "forsaken",
+  "castellan": "castellan",
+  "dungeon_keeper": "dungeon_keeper",
+  "kardush": "kardush",
+  "numenorean_marshal": "numenorean_marshal",
+  "thrydan": "thrydan",
+  "gorulf": "gorulf",
+  "paladin_took": "paladin_took",
+  "farmer_maggot": "farmer_maggot",
+  "fredegar": "fredegar",
+  "durin_vi": "durin_vi",
+  "arathorn": "arathorn",
+  "angbor": "angbor",
+  "dunhere": "dunhere",
+  "haleth": "haleth",
+  "bandobras": "bandobras",
+  "gildor": "gildor",
+  "grishnakh": "grishnakh",
+  "snaga": "snaga",
+  "zagdush": "zagdush",
+  "dalamyr": "dalamyr",
+  "yazneg": "yazneg",
+  "eorl_the_young": "eorl_the_young",
+  "helm_hammerhand": "helm_hammerhand",
+  "dervorin": "dervorin",
+  "guritz": "guritz",
+  "targsh": "targsh",
+  "durburz": "durburz",
+  "fimbul": "fimbul",
+  "narzug": "narzug",
+  "mablung_sindar": "mablung_sindar",
+  "melian": "melian",
+  "mim": "mim",
+  "mirkwood_captain": "mirkwood_captain",
+  "ufthak": "ufthak",
+  "orc_sergeant": "orc_sergeant",
+  "ashrak": "ashrak",
+  "wulf": "wulf",
+  "hera": "hera",
+  "frealaf": "frealaf",
+  "far_harad_chieftain": "far_harad_chieftain",
+  "duilin": "duilin",
+  "derufin": "derufin",
+  "hirgon": "hirgon",
+  "pippin_citadel": "pippin",
+  "beorn_bear": "beorn",
+  "gwaihir": "gwaihir",
+  "lobelia": "lobelia",
+  "will_whitfoot": "will_whitfoot",
+  "iron_hills_captain": "iron_hills_captain",
+  "pallando": "pallando",
+  "alatar": "alatar",
+  "sauron_wolf": "sauron",
+  "landroval": "landroval",
+  "meneldor": "meneldor",
+  "azaghal": "azaghal",
+  "nain": "nain",
+  "maglor": "maglor",
+  "gwindor": "gwindor",
+  "celebrimbor": "celebrimbor",
+  "daeron": "daeron",
+  "earnur": "earnur",
+  "sangarunya": "sangarunya",
+  "huor": "huor",
+  "barahir": "barahir",
+  "elendur": "elendur",
+  "arpharazon": "arpharazon",
+  "thorondor": "thorondor",
+  "anarion": "anarion",
+  "earendil": "earendil",
+  "maeglin": "maeglin",
+  "eol": "eol",
+  "galdor": "galdor",
+  "thrain": "thrain",
+  "thror": "thror",
+  "golfimbul": "golfimbul",
+  "eomund": "eomund",
+  "guthlaf": "guthlaf",
+  "corsair_captain": "corsair_captain",
+  "ingold": "ingold",
+  "deorwine_mounted": "deorwine",
+  "grimbold_mounted": "grimbold",
+  "harding_mounted": "harding",
+  "dunhere_mounted": "dunhere",
+  "guthlaf_mounted": "guthlaf",
+  "fingon_mounted": "fingon",
+  "ecthelion_mounted": "ecthelion",
+  "finrod_felagund_mounted": "finrod_felagund",
+  "maedhros_mounted": "maedhros",
+  "celegorm_mounted": "celegorm",
+  "thingol_mounted": "thingol",
+  "turgon_mounted": "turgon",
+  "cirdan_mounted": "cirdan",
+  "gil_galad_mounted": "gil_galad",
+  "gamling_mounted": "gamling",
+  "erkenbrand_mounted": "erkenbrand",
+  "eorl_the_young_mounted": "eorl_the_young",
+  "frealaf_mounted": "frealaf",
+  "thrydan_mounted": "thrydan",
+  "hera_mounted": "hera",
+  "elendil_mounted": "elendil",
+  "isildur_mounted": "isildur",
+  "anarion_mounted": "anarion",
+  "cirion_mounted": "cirion",
+  "earnur_mounted": "earnur",
+  "arvedui_mounted": "arvedui",
+  "arathorn_mounted": "arathorn",
+  "halbarad_mounted": "halbarad",
+  "khamul_mounted": "khamul",
+  "dark_marshal_mounted": "dark_marshal",
+  "dwimmerlaik_mounted": "dwimmerlaik",
+  "shadow_lord_mounted": "shadow_lord",
+  "forsaken_mounted": "forsaken",
+  "tainted_mounted": "tainted",
+  "undying_mounted": "undying",
+  "betrayer_mounted": "betrayer",
+  "bolg_mounted": "bolg",
+  "guritz_mounted": "guritz",
+  "feanor_mounted": "feanor",
+  "turin_mounted": "turin",
+  "tuor_mounted": "tuor",
+  "beleg_mounted": "beleg",
+  "hurin_thalion_mounted": "hurin_thalion",
+  "maeglin_mounted": "maeglin"
+ },
+ "bonds": [
+  [
+   "legolas",
+   "gimli",
+   "숲과 동굴의 우정",
+   "f"
+  ],
+  [
+   "frodo",
+   "samwise",
+   "주인과 정원사",
+   "courage"
+  ],
+  [
+   "merry",
+   "pippin",
+   "툭과 브랜디벅",
+   "f"
+  ],
+  [
+   "aragorn",
+   "boromir",
+   "곤도르의 두 칼",
+   "f"
+  ],
+  [
+   "boromir",
+   "faramir",
+   "데네소르의 아들들",
+   "f"
+  ],
+  [
+   "aragorn",
+   "arwen",
+   "저녁별과 왕",
+   "courage"
+  ],
+  [
+   "elrond",
+   "arwen",
+   "깊은골의 부녀",
+   "courage"
+  ],
+  [
+   "theoden",
+   "eomer",
+   "왕과 조카",
+   "f"
+  ],
+  [
+   "eomer",
+   "eowyn",
+   "로한의 남매",
+   "f"
+  ],
+  [
+   "elladan",
+   "elrohir",
+   "엘론드의 쌍둥이",
+   "f"
+  ],
+  [
+   "galadriel",
+   "celeborn",
+   "로리엔의 군주",
+   "courage"
+  ],
+  [
+   "beren",
+   "luthien",
+   "베렌과 루시엔",
+   "f"
+  ],
+  [
+   "fili",
+   "kili",
+   "소린의 조카들",
+   "f"
+  ],
+  [
+   "balin",
+   "dwalin",
+   "푼딘의 아들들",
+   "f"
+  ],
+  [
+   "gloin",
+   "gimli",
+   "글로인 부자",
+   "f"
+  ],
+  [
+   "thorin",
+   "balin",
+   "왕과 충신",
+   "f"
+  ],
+  [
+   "thranduil",
+   "legolas",
+   "머크우드 부자",
+   "f"
+  ],
+  [
+   "gandalf",
+   "frodo",
+   "회색 순례자",
+   "courage"
+  ],
+  [
+   "huor",
+   "hurin",
+   "하도르 가의 형제",
+   "f"
+  ],
+  [
+   "turin",
+   "beleg",
+   "투린과 벨레그",
+   "f"
+  ],
+  [
+   "elendil",
+   "isildur",
+   "엘렌딜 부자",
+   "f"
+  ],
+  [
+   "isildur",
+   "anarion",
+   "두 왕자",
+   "f"
+  ]
+ ],
+ "costs": {
+  "whetstone": [
+   "전투검",
+   35,
+   0
+  ],
+  "plate": [
+   "판금갑옷",
+   40,
+   0
+  ],
+  "hunting_bow": [
+   "사냥활",
+   30,
+   0
+  ],
+  "war_banner_eq": [
+   "전투 기",
+   45,
+   0
+  ],
+  "salve": [
+   "치유 연고",
+   20,
+   0
+  ],
+  "tower_shield": [
+   "탑방패",
+   45,
+   0
+  ],
+  "mithril_helm": [
+   "미스릴 투구",
+   70,
+   0
+  ],
+  "pike": [
+   "날카로운 창",
+   40,
+   0
+  ],
+  "ranger_boots": [
+   "순찰자 장화",
+   35,
+   0
+  ],
+  "war_horn": [
+   "전쟁 뿔피리",
+   30,
+   0
+  ],
+  "bandage": [
+   "전장 붕대",
+   30,
+   0
+  ],
+  "gondor_shield": [
+   "곤도르 방패",
+   55,
+   0
+  ],
+  "war_gauntlets": [
+   "전투 건틀릿",
+   85,
+   0
+  ],
+  "anduril": [
+   "안두릴",
+   600,
+   2
+  ],
+  "barrow_blade": [
+   "무덤의 칼",
+   160,
+   2
+  ],
+  "rohan_lance": [
+   "로한 기수 투창",
+   60,
+   0
+  ],
+  "galadhrim_quiver": [
+   "갈라드림 화살통",
+   50,
+   0
+  ],
+  "elven_cloak_eq": [
+   "갈라드림 수호망토",
+   55,
+   0
+  ],
+  "mithril_shirt_eq": [
+   "미스릴 쇠사슬",
+   440,
+   2
+  ],
+  "galadriel_phial": [
+   "갈라드리엘의 병",
+   110,
+   0
+  ],
+  "king_standard": [
+   "왕의 문장",
+   260,
+   2
+  ],
+  "glamdring": [
+   "글람드링",
+   390,
+   2
+  ],
+  "lembas": [
+   "렘바스 빵 조각",
+   60,
+   0
+  ],
+  "star_flower": [
+   "별의 꽃",
+   35,
+   0
+  ],
+  "dunedain_star": [
+   "두네다인의 별",
+   65,
+   0
+  ],
+  "wizard_powder": [
+   "술사의 가루",
+   55,
+   0
+  ],
+  "guardian_feather": [
+   "수호 깃털",
+   70,
+   0
+  ],
+  "lorien_arrow": [
+   "로스로리엔 화살",
+   55,
+   0
+  ],
+  "arrowhead": [
+   "연마 화살촉",
+   60,
+   0
+  ],
+  "erebor_plate": [
+   "에레보르 도금 갑주",
+   290,
+   2
+  ],
+  "north_map": [
+   "북부 지도",
+   40,
+   0
+  ],
+  "durin_axe": [
+   "두린의 룬도끼",
+   290,
+   2
+  ],
+  "twin_knives": [
+   "엘프 쌍날검",
+   330,
+   2
+  ],
+  "athelas_leaf": [
+   "아쓸라스 잎",
+   55,
+   0
+  ],
+  "rohan_saddle": [
+   "로한 안장",
+   60,
+   0
+  ],
+  "dark_berry": [
+   "검은숲 열매",
+   40,
+   0
+  ],
+  "king_oath": [
+   "왕의 서약인장",
+   50,
+   0
+  ],
+  "war_pennant": [
+   "울부짖는 전쟁깃",
+   60,
+   0
+  ],
+  "oath_stone": [
+   "난쟁이 서약돌",
+   350,
+   2
+  ],
+  "sting": [
+   "쏘는 검 스팅",
+   290,
+   2
+  ],
+  "miruvor": [
+   "미루보르",
+   65,
+   0
+  ],
+  "palantir": [
+   "팔란티르 구체",
+   350,
+   2
+  ],
+  "elfstone": [
+   "엘레사르의 녹보석",
+   80,
+   0
+  ],
+  "horn_gondor": [
+   "보로미르의 뿔피리",
+   300,
+   2
+  ],
+  "shadowfax": [
+   "섀도팩스",
+   420,
+   2
+  ],
+  "asfaloth": [
+   "아스팔로스",
+   330,
+   2
+  ],
+  "brego": [
+   "브레고",
+   260,
+   2
+  ],
+  "firefoot": [
+   "파이어풋",
+   300,
+   2
+  ],
+  "hasufel": [
+   "하스펠",
+   220,
+   2
+  ],
+  "orcrist": [
+   "오르크리스트",
+   290,
+   2
+  ],
+  "lorien_bow": [
+   "갈라드림 장궁",
+   300,
+   2
+  ],
+  "shire_pony": [
+   "샤이어 조랑말",
+   45,
+   0
+  ],
+  "ringil": [
+   "링길",
+   900,
+   3
+  ],
+  "arkenstone": [
+   "아르켄스톤",
+   800,
+   3
+  ],
+  "guthwine": [
+   "구스위네",
+   350,
+   2
+  ],
+  "herugrim": [
+   "헤르구림",
+   350,
+   2
+  ],
+  "aeglos": [
+   "아이글로스",
+   700,
+   3
+  ],
+  "grond_eq": [
+   "그론드",
+   1000,
+   3
+  ],
+  "belthronding": [
+   "벨그론드",
+   500,
+   3
+  ],
+  "dragon_helm": [
+   "용투구",
+   700,
+   3
+  ],
+  "gurthang": [
+   "구르상",
+   700,
+   2
+  ],
+  "black_arrow": [
+   "흑화살",
+   400,
+   2
+  ],
+  "red_arrow": [
+   "붉은 화살",
+   310,
+   2
+  ],
+  "angrist": [
+   "앵그리스트",
+   340,
+   2
+  ],
+  "elendilmir": [
+   "엘렌디미르",
+   320,
+   2
+  ]
+ },
+ "intro": {
+  "cave_troll": [
+   "모리아의 괴수",
+   "동굴에서 무언가가 기어나온다 — 트롤이다."
+  ],
+  "war_troll": [
+   "모르도르의 전쟁괴수",
+   "철갑을 두른 전쟁 트롤이 전장을 짓밟는다."
+  ],
+  "saruman": [
+   "아이센가드의 주인",
+   "오르상크의 백색 마법사가 배신을 완성한다."
+  ],
+  "goblin_king": [
+   "고블린 도시의 왕",
+   "삼베 군주가 옥좌에서 일어난다 — 동굴 전체가 적이다."
+  ],
+  "azog": [
+   "창백한 오크",
+   "아조그가 등장한다 — 드워프들의 오랜 원한."
+  ],
+  "smaug": [
+   "외로운 산의 용",
+   "금의 산 아래에서 눈이 뜬다 — 스마우그가 깨어났다."
+  ],
+  "gothmog": [
+   "모굴의 집행자",
+   "모르도르의 부관이 전선을 밟고 선다."
+  ],
+  "mouth_of_sauron": [
+   "사우론의 입",
+   "검은문이 열리고 그의 혀가 조롱한다 — 남은 것은 싸움뿐."
+  ],
+  "glaurung": [
+   "용의 아버지",
+   "불꽃의 전투에서 첫 번째 용이 기어나온다 — 글라우룽."
+  ],
+  "carcharoth": [
+   "붉은 아귀",
+   "앙그반드의 문지기 늑대 — 실마릴을 삼킨 자."
+  ],
+  "gothmog_balrog": [
+   "발록의 왕",
+   "곤돌린의 화염 속에서 고스모그가 걸어 나온다."
+  ],
+  "ancalagon": [
+   "검은 앙칼라곤",
+   "분노의 전쟁 — 하늘을 뒤덮는 가장 거대한 용."
+  ],
+  "witchking_fellbeast": [
+   "앙마르의 마술사왕",
+   "펠비스트의 울음이 하늘을 가른다 — 무덤의 왕이 내려온다."
+  ],
+  "balrog": [
+   "두린의 파멸",
+   "깊은 곳의 불길이 깨어났다 — 채찍과 화염의 그림자."
+  ],
+  "ungoliant": [
+   "빛을 삼키는 자",
+   "어둠이 스스로 기어온다 — 웅골리안트가 배고프다."
+  ],
+  "sauron": [
+   "어둠의 군주",
+   "눈이 너를 보고 있다 — 사우론이 직접 전장에 섰다."
+  ],
+  "morgoth": [
+   "세계의 첫 어둠",
+   "발라조차 두려워한 이름 — 모르고스, 암흑의 적."
+  ]
+ }
+}

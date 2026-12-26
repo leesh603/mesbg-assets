@@ -127,6 +127,7 @@ func verify():
 	print("PASS 24 skirmishes ",results)
 	verify_campaign(game)
 	verify_journey(game)
+	verify_company(game)
 	verify_factions(game)
 	game.queue_free()
 	await create_timer(.5).timeout
@@ -189,6 +190,7 @@ func verify_campaign(g):
 	r.camp()
 	r.start()
 	r.fight()
+	r.job.goal = ""
 	for u in g.units:
 		if u.evil:
 			u.hp=0
@@ -291,7 +293,7 @@ func verify_journey(g):
 		assert(r.state.road.trail.size()==int(r.state.road.col) and r.job.n==n+1 and j.open())
 	r.state.cleared = 70
 	r.refresh()
-	for i in j.EVENTS.size():
+	for i in j.TALES.LIST.size():
 		for k in 2:
 			r.state.stop = {kind="event",event=i,done=[],text=""}
 			r.state.gold = 100
@@ -315,10 +317,92 @@ func verify_journey(g):
 	g.land.woods = {Vector2i(7,6):9}
 	g.rebuild()
 	assert(g.spent[Vector2i(7,6)]==2 and Vector2i(7,5) not in g.spent)
-	g.use_feat()
-	assert(g.current.again and not g.feat_ready(g.current))
+	verify_valor(g)
 	g.reset()
 	print("PASS journey: ",seen.keys()," ",step," steps, events, retreat, terrain, hero acts")
+
+# Every hero's act must run from its written form and leave no trace once it expires.
+func verify_valor(g):
+	var ran = {}
+	for id in g.roster:
+		if not g.roster[id].hero:
+			continue
+		g.reset()
+		g.units.clear()
+		var hero = g.make_unit(id,Vector2i(7,5))
+		var evil = hero.evil
+		for k in 7:
+			var who = [["cave_troll","uruk_berserker","warg_rider","orc_captain","witchking_foot_mace","orc_archer","orc_sword"],
+				["aragorn","rohan_rider","mt_spear","gondor_archer","theoden_foot","legolas","warrior_minas_tirith"]][int(evil)][k]
+			g.make_unit(who,[Vector2i(6,5),Vector2i(8,5),Vector2i(7,4),Vector2i(9,7),Vector2i(5,3),Vector2i(10,5),Vector2i(8,7)][k])
+		var pal = g.make_unit(["mt_spear","orc_sword"][int(evil)],Vector2i(6,7))
+		pal.hp = 1
+		g.prepare()
+		g.current = hero
+		var before = g.units.map(func(u):return [u.f,u.s,u.d,u.a,u.budget,u.courage,u.reroll,u.hold,u.calm,u.veil,u.aimed,u.chain])
+		assert(g.valor.describe(hero.act))
+		if not g.valor.can_act(hero):
+			continue
+		var list = g.valor.subjects(hero)
+		if list:
+			g.valor.perform(hero)
+			ran[hero.act.name] = true
+			assert(not hero.feat and g.units.all(func(u):return u.hp>=0 and g.cells.has(u.cell)))
+			g.valor.undo(hero)
+			var after = g.units.map(func(u):return [u.f,u.s,u.d,u.a,u.budget,u.courage,u.reroll,u.hold,u.calm,u.veil,u.aimed,u.chain])
+			if before!=after:
+				print("LEAK ",id," ",hero.act.actions," ",before," ",after)
+			assert(before==after)
+	# a loser with no way back is caught; otherwise he gives ground
+	g.reset()
+	g.units.clear()
+	var a = g.make_unit("aragorn",Vector2i(7,5))
+	var b = g.make_unit("orc_sword",Vector2i(8,5))
+	g.size_up(a,b,a.cell)
+	assert(not b.caught and g.shove(b,a) and g.RULES.distance(a.cell,b.cell)==2)
+	b.cell = Vector2i(8,5)
+	g.land.blocks = {}
+	for c in g.exits(b.cell,a.cell):
+		g.land.blocks[c] = 0
+	g.size_up(a,b,a.cell)
+	assert(b.caught and not g.shove(b,a) and g.RULES.blows(a,b,false)==2*int(a.a))
+	assert(ran.size()>90)
+	print("PASS hero acts ",ran.size()," run and expire, give ground, surround")
+
+func verify_company(g):
+	var r = g.run
+	var c = r.company
+	r.fresh()
+	r.state.sound = false
+	r.camp()
+	for id in c.GEAR:
+		if not (c.effect(id) and c.label(id) and c.price(id)>0 and ResourceLoader.exists("res://gear/%s.png"%id) and c.bearer(id)):
+			print("GEAR ",id,"|",c.effect(id),"|",c.label(id),"|",c.price(id),"|",c.bearer(id))
+		assert(c.effect(id) and c.label(id) and c.price(id)>0 and ResourceLoader.exists("res://gear/%s.png"%id) and c.bearer(id))
+	r.state.gold = 5000
+	assert(r.state.market.ids.size()==4)
+	r.state.stash = ["plate","war_gauntlets","whetstone"]
+	c.equip(r.state.army[0],"plate")
+	c.equip(r.state.army[0],"war_gauntlets")
+	c.equip(r.state.army[0],"whetstone")
+	assert(r.state.army[0].gear.size()==2 and r.state.stash==["whetstone"])
+	c.equip(r.state.army[1],"whetstone")
+	assert(r.state.army[1].gear.is_empty())
+	r.start()
+	print(g.units[0].d," ",g.units[0].f," ",g.roster[r.state.army[0].id].d," ",r.state.army[0])
+	assert(g.units[0].d==g.roster[r.state.army[0].id].d+1 and g.units[0].f>=g.roster[r.state.army[0].id].f+1)
+	r.fight()
+	# a rival escapes, returns on the map with a title and pays when beaten
+	r.state.rivals = [{id="orc_captain",level=2,foe="x"}]
+	r.camp()
+	r.journey.generate()
+	r.refresh()
+	var found = 0
+	for col in r.state.road.cols:
+		for n in col:
+			found += int(n.get("rival")!=null)
+	assert(found==1 and r.state.rivals.is_empty())
+	print("PASS gear, equipment limits, rivals")
 
 func verify_factions(g):
 	var r = g.run

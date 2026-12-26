@@ -97,10 +97,15 @@ func draw(hud):
 		h.plate(Rect2(373,140,534,416),GOLD,INK)
 		text("일시 정지",373,211,31,GOLD,534)
 		if r.active:
-			text(r.GOALS[r.job.mission],373,256,22,TEAL,534)
+			text(r.GOALS[r.job.mission],373,246,21,TEAL,534)
+			if r.job.get("goal"):
+				var side = r.company.GOALS[r.job.goal]
+				text("추가 목표  %s  +%d"%[side[0],side[1]],373,273,18,GOLD,534)
 		button(Rect2(418,282,444,68),"계속","continue",null,true)
 		button(Rect2(418,365,444,68),"효과음   "+("켜짐" if s.sound else "꺼짐"),"sound")
 		button(Rect2(418,448,444,68),"전투 포기","camp" if r.active else "title")
+	elif drawn=="log":
+		log_book()
 	elif drawn in road.SCREENS:
 		road.draw(self)
 	else:
@@ -111,6 +116,7 @@ func draw(hud):
 			"relics": relics()
 			"leader","hire": shop()
 			"member": member()
+			"gear": gear()
 			"new","settings": settings()
 	if r.alert:
 		if toast==0:
@@ -136,21 +142,29 @@ func card(box,id,sub,price,action,arg,lit=false):
 func camp():
 	text("부대 편성",34,139,27,GOLD)
 	text("출전  %d / %d"%[r.field_count(),r.MAX_ARMY],202,138,20,TEAL)
-	button(Rect2(384,99,174,54),"유물  %d/%d"%[s.relics.size(),r.data.relics.size()],"relics")
+	button(Rect2(350,99,132,54),"유물  %d"%s.relics.size(),"relics")
+	button(Rect2(488,99,118,54),"장비","gear",0)
 	if s.cleared==0:
-		button(Rect2(568,99,193,54),"지휘관 변경","leader")
+		button(Rect2(612,99,150,54),"지휘관 변경","leader")
 	elif r.journey.injured():
-		button(Rect2(568,99,193,54),"전원 치료  %d금"%r.heal_cost(),"heal")
+		button(Rect2(612,99,150,54),"치료  %d금"%r.heal_cost(),"heal")
+	var bound = r.company.ties(s.army.filter(func(u):return u.field)).map(func(f):
+		var t = r.company.TIES.get(f,r.company.TIE)
+		return "%s 결속   %s   %s"%[g.companies.FACTIONS.get(f,""),t[0],t[1]])
+	if bound:
+		text("     ".join(bound),34,601,h.fit("     ".join(bound),724,18),TEAL)
 	var pages = ceili(s.army.size()/8.0)
 	page = clampi(page,0,pages-1)
 	for k in 8:
-		var box = Rect2(30+k%2*370,166+int(k/2)*105,362,98)
+		var box = Rect2(30+k%2*370,164+int(k/2)*104,362,97)
 		var i = k+page*8
 		if i<s.army.size():
 			var u = s.army[i]
 			var sub = "부상" if u.get("hurt",false) else ("출전" if u.field else "대기")
 			if r.can_promote(u):
 				sub+="  ·  진급 가능"
+			elif u.mark:
+				sub+="  ·  "+r.company.MARKS[u.mark][0]
 			elif r.rank_of(u)>0:
 				sub+="  ·  "+r.data.veterancy[r.rank_of(u)-1].name
 			elif i==s.army.find_custom(func(m):return m.field):
@@ -164,11 +178,11 @@ func camp():
 			h.draw_rect(box.grow(-3),Color("080d1180"))
 			h.draw_rect(box.grow(-3),Color("78694966"),false,2)
 			h.gem(box.get_center(),10,LINE,false)
-	button(Rect2(30,611,180,72),"병력 영입","hire")
-	button(Rect2(220,611,246,72),"+50 pt   /   %d금"%(45+25*s.bought),"expand")
-	button(Rect2(495,611,80,72),"<","page",-1,false,page>0)
+	button(Rect2(30,615,180,70),"병력 영입","hire")
+	button(Rect2(220,615,246,70),"+50 pt   /   %d금"%(45+25*s.bought),"expand")
+	button(Rect2(495,615,80,70),"<","page",-1,false,page>0)
 	text("%d / %d"%[page+1,pages],574,655,20,GRAY,108)
-	button(Rect2(682,611,80,72),">","page",1,false,page+1<pages)
+	button(Rect2(682,615,80,70),">","page",1,false,page+1<pages)
 	var job = r.job
 	var field = s.army.filter(func(u):return u.field)
 	h.plate(Rect2(790,103,460,583),LINE,INK)
@@ -266,7 +280,7 @@ func list_options():
 				filters.append(name)
 	for id in g.roster:
 		var u = g.roster[id]
-		if u.side!="good" or (faction_filter!=0 and u.faction!=filters[faction_filter]):
+		if (u.side!="good" and not ("darkpact" in s.relics and u.hero and u.mm<60)) or (faction_filter!=0 and u.faction!=filters[faction_filter]):
 			continue
 		if [true,u.hero,not u.hero and not u.shootRange and u.mm<=32,u.shootRange>0,
 			"mounted" in u.traits or u.role=="cavalry","monster" in u.traits or u.mm>40,
@@ -292,7 +306,7 @@ func shop():
 		var id = options[i]
 		var u = g.roster[id]
 		var box = Rect2(30+(k%3)*409,178+int(k/3)*105,402,98)
-		var sub = "%d pt  ·  전투 %d  방어 %d"%[u.points,u.f,u.d]
+		var sub = "%d pt  ·  결투 %d  방어 %d"%[u.points,u.f,u.d]
 		var price = "선택" if leader else ("보유 중" if r.owns(id) else "%d 금"%u.price)
 		card(box,id,sub,price,"select" if leader else "buy",id,s.army[0].id==id if leader else (not r.owns(id) and s.gold>=u.price))
 	if not options:
@@ -306,40 +320,227 @@ func shop():
 	text("%d  /  %d"%[page+1,pages],536,656,21,TEXT,208)
 	button(Rect2(746,612,179,72),"다음","page",1,false,page+1<pages)
 
+const TONES = [TEXT,Color("8fd0f0"),GOLD,Color("ff9d5c")]
+
+func fold(v,x,y,width,size,color,rows=2):
+	var line = ""
+	for word in str(v).split("  ·  "):
+		var next = word if not line else line+"  ·  "+word
+		if line and h.span(next,size)>width:
+			text(line,x,y,size,color)
+			y += size+7
+			rows -= 1
+			if rows==0:
+				return
+			line = word
+		else:
+			line = next
+	text(line,x,y,h.fit(line,width,size),color)
+
+func gear_icon(id,box):
+	h.draw_rect(box,Color("0a0e10"))
+	h.draw_texture_rect(texture("res://gear/%s.png"%id),box.grow(-3),false)
+
 func member():
+	var c = r.company
 	var u = s.army[index]
-	var stats = g.roster[u.id].duplicate()
+	var base = g.roster[u.id]
+	var stats = base.duplicate()
 	for key in u.drills:
 		stats[key]+=1
-	h.plate(Rect2(138,146,1004,446),LINE,INK)
-	h.draw_texture_rect_region(r.map,Rect2(147,155,351,428),Rect2(345,0,590,720),Color(.44,.44,.46))
-	portrait(u.id,Vector2(322,370),262,360)
-	text(stats.name,537,208,29,GOLD)
-	text("%d pt   /   %d mm   /   %d전   /   %d XP"%[stats.points,stats.mm,u.battles,u.xp],537,253,21,TEAL)
+	# The same code that dresses the fighter for battle feeds this sheet.
+	stats.budget = clampi(roundi(stats.move/45.0),5,9)
+	stats.bow = stats.shootRange>0
+	stats.reach = clampi(roundi(stats.shootRange/160.0),3,8) if stats.bow else 1
+	for key in ["veil","calm","edge","tough","reroll","chain","aimed"]:
+		stats[key] = 0
+	stats.pull = 3
+	stats.bane = {}
+	c.outfit(stats,u)
 	var rank = r.rank_of(u)
-	for i in 6:
-		text(["전투","힘","방어","공격","상처","위력"][i],536+i*92,307,18,GRAY,76)
-		text(int([stats.f+int(rank>=2),stats.s,stats.d+int(rank>=2),stats.a+int(rank>=3 and not stats.shootRange),stats.w+int(rank>=3),stats.m][i]),536+i*92,344,26,TEXT,76)
-	if not u.id in r.data.promotions:
-		text("이동 %d   ·   의지 %d   ·   운명 %d"%[clampi(roundi(stats.move/45.0),5,9),stats.will,stats.t],537,409,21,TEAL)
-		if stats.shootRange:
-			text("사격 %d+   ·   사거리 %d"%[stats.shootValue,clampi(roundi(stats.shootRange/160.0),3,8)],537,453,20,GRAY)
-	if u.id in r.data.promotions:
-		var e = r.data.promotions[u.id]
-		text("진급   %d전  ·  %d XP"%[e.battles,e.xp],537,390,19,GOLD)
-		var w = 562.0/e.targets.size()
-		for j in e.targets.size():
-			var id = e.targets[j]
-			button(Rect2(537+j*w,408,w-8,62),g.roster[id].name,"promote",id,false,r.can_promote(u))
+	stats.f += int(rank>=2)-int(u.hurt)
+	stats.d += int(rank>=2)
+	stats.w += int(rank>=3)
+	stats.a += int(rank>=3 and not stats.bow)
+	h.plate(Rect2(24,100,300,590),LINE,INK)
+	h.draw_texture_rect_region(r.map,Rect2(31,107,286,576),Rect2(345,0,357,720),Color(.44,.44,.46))
+	portrait(u.id,Vector2(174,376),236,276)
+	if u.hurt:
+		road.mark("heal",Vector2(66,142),2)
+	button(Rect2(44,606,260,64),"예비대로" if u.field else "출전 편성","toggle",index,not u.field)
+	h.plate(Rect2(334,100,480,590),LINE,INK)
+	text(stats.name,356,144,h.fit(stats.name,430,27),GOLD)
+	text("%d pt  ·  %d전  ·  %d XP"%[stats.points,u.battles,u.xp],356,174,18,TEAL)
+	var cells = [["결투","f"],["힘","s"],["방어","d"],["공격","a"],["상처","w"],["이동","budget"],["용기","courage"],["위력","m"],["의지","will"],["운명","t"],["명중","shootValue"],["사거리","reach"]]
+	for i in 12:
+		var x = 350+(i%6)*76
+		var y = 206+int(i/6)*62
+		var key = cells[i][1]
+		var show = stats.bow or i<10
+		var plain = clampi(roundi(base.move/45.0),5,9) if key=="budget" else base.get(key,stats[key])
+		var better = stats[key]<plain if key=="shootValue" else stats[key]>plain
+		var worse = stats[key]>plain if key=="shootValue" else stats[key]<plain
+		text(cells[i][0],x,y,16,GRAY,76)
+		text(("%d+" if key=="shootValue" else "%d")%stats[key] if show else "-",x,y+29,23,(TEAL if better else (RED if worse else TEXT)) if show and base.shootRange>0 or i<10 else TEXT,76)
+	h.draw_line(Vector2(354,308),Vector2(794,308),LINE,1)
+	var y = 338
+	if base.hero:
+		var act = g.valor.lore.acts[g.valor.lore.heroes[u.id]] if u.id in g.valor.lore.heroes else g.valor.PLAIN
+		text("영웅 행동",356,y,17,GRAY)
+		var price = "무료" if act.cost==0 else ("위력" if act.resource=="might" else "의지")+" %d"%act.cost
+		text(price,560,y,17,GOLD,234,HORIZONTAL_ALIGNMENT_RIGHT)
+		text(act.name,356,y+30,h.fit(act.name,438,22),GOLD)
+		fold(g.valor.describe(act),356,y+57,438,17,TEAL)
+		var pals = g.valor.lore.bonds.filter(func(b):return kin(u.id,b[0]) or kin(u.id,b[1]))
+		if pals:
+			text("유대   "+", ".join(pals.map(func(b):return b[2])),356,y+110,h.fit("유대   "+", ".join(pals.map(func(b):return b[2])),438,17),TEXT)
+	else:
+		var q = c.QUIRKS[u.quirk]
+		text("특성",356,y,17,GRAY)
+		text(q[0],420,y,20,GOLD)
+		text(q[1],534,y,h.fit(q[1],260,17),TEAL)
+		text("흔적",356,y+34,17,GRAY)
+		if u.mark:
+			var mk = c.MARKS[u.mark]
+			text(mk[0],420,y+34,20,GOLD if mk[3] else RED)
+			text(mk[1]+("" if mk[3] else "  ·  %d전"%u.left),534,y+34,17,TEAL if mk[3] else RED)
+		else:
+			text("없음",420,y+34,18,GRAY)
+		text("숙련",356,y+68,17,GRAY)
+		text(r.data.veterancy[rank-1].name if rank else "신병",420,y+68,20,GOLD if rank else GRAY)
+		if rank:
+			fold("결투 주사위 +1"+("  ·  결투 · 방어 +1" if rank>1 else "")+("  ·  상처 +1" if rank>2 else ""),534,y+68,260,16,TEAL)
+	h.draw_line(Vector2(354,500),Vector2(794,500),LINE,1)
+	text("자동 전투",356,526,17,GRAY)
+	for k in 5:
+		button(Rect2(352+k*89,536,85,52),c.TACTICS[k][1],"tactic",c.TACTICS[k][0],u.tactic==c.TACTICS[k][0])
 	var cost = r.drill_cost(u)
-	h.plate(Rect2(138,602,1004,89),LINE,INK)
-	text("훈련  %d금"%cost,165,655,22,GOLD)
+	text("훈련  %d금"%cost,356,614,17,GRAY)
 	for k in 5:
 		var key = r.DRILLS.keys()[k]
 		var trained = key in u.drills
-		var label = ["전투","힘","방어","공격","상처"][k]+(" 완료" if trained else " +1")
-		button(Rect2(342+k*157,614,149,65),label,"train",key,false,not trained and s.gold>=cost and s.cleared>0)
-	button(Rect2(537,495,550,66),"예비대로" if u.field else "출전 편성","toggle",index,not u.field)
+		button(Rect2(352+k*89,624,85,54),["결투","힘","방어","공격","상처"][k]+" +1","train",key,false,not trained and s.gold>=cost and s.cleared>0)
+	h.plate(Rect2(824,100,432,590),LINE,INK)
+	if not base.hero:
+		ladder(u)
+		return
+	text("장비",846,140,24,GOLD)
+	for k in 2:
+		var box = Rect2(842,160+k*218,396,206)
+		h.plate(box,LINE,Color("171b1c"))
+		if k<u.gear.size():
+			var id = u.gear[k]
+			gear_icon(id,Rect2(box.position+Vector2(12,12),Vector2(104,104)))
+			text(c.label(id),box.position.x+130,box.position.y+44,h.fit(c.label(id),252,22),TONES[c.rarity(id)])
+			fold(c.effect(id),box.position.x+130,box.position.y+74,254,17,TEAL)
+			button(Rect2(box.position.x+12,box.end.y-70,372,58),"해제","strip",id)
+		else:
+			button(box.grow(-12),"+  장비","gear",index)
+	button(Rect2(842,606,396,64),"장비 상점","gear",index)
+
+# What an ordinary fighter can become.
+func ladder(u):
+	text("진급",846,140,24,GOLD)
+	var e = r.data.promotions.get(u.id)
+	if not e:
+		text("최종 단계",824,380,22,GRAY,432)
+		return
+	var ready = r.can_promote(u)
+	text("%d / %d전   %d / %d XP"%[mini(u.battles,e.battles),e.battles,mini(u.xp,e.xp),e.xp],920,140,18,TEAL if ready else GRAY,316,HORIZONTAL_ALIGNMENT_RIGHT)
+	var n = mini(e.targets.size(),3)
+	for k in n:
+		var id = e.targets[k]
+		var t = g.roster[id]
+		var now = g.roster[u.id]
+		var box = Rect2(842,160+k*174,396,166)
+		h.plate(box,GOLD if ready else LINE,Color("171b1c"))
+		portrait(id,box.position+Vector2(66,82),130,112)
+		text(t.name,box.position.x+134,box.position.y+34,h.fit(t.name,250,20),GOLD)
+		var gains = []
+		for key in ["f","s","d","a","w","courage"]:
+			if t[key]!=now[key]:
+				gains.append("%s %+d"%[r.company.WORDS[key],t[key]-now[key]])
+		if t.shootRange and not now.shootRange:
+			gains.append("사격")
+		if "mounted" in t.traits and not "mounted" in now.traits:
+			gains.append("기마")
+		gains.append("%d pt"%t.points)
+		fold("  ·  ".join(gains),box.position.x+134,box.position.y+60,250,16,TEAL)
+		button(Rect2(box.position.x+134,box.end.y-62,250,52),"진급","promote",id,true,ready)
+
+func kin(id,name):
+	return id==name or id.begins_with(name+"_") or g.roster[id].unique==name
+
+# ---- gear: who carries it, what is in store, what is for sale
+func gear():
+	var c = r.company
+	var heroes = range(s.army.size()).filter(func(i):return g.roster[s.army[i].id].hero)
+	if index not in heroes:
+		index = heroes[0] if heroes else 0
+	var at = maxi(0,heroes.find(index))
+	var first = clampi(at-3,0,maxi(0,heroes.size()-6))
+	for k in mini(6,heroes.size()):
+		var i = heroes[first+k]
+		var box = Rect2(30+k*88,100,82,82)
+		h.plate(box,GOLD if i==index else LINE,Color("33260f") if i==index else INK)
+		portrait(s.army[i].id,box.get_center(),66,74)
+		buttons.append([box,"wearer",i])
+	var u = s.army[index]
+	for k in 2:
+		var box = Rect2(572+k*344,100,336,82)
+		h.plate(box,LINE,INK)
+		if k<u.gear.size():
+			var id = u.gear[k]
+			gear_icon(id,Rect2(box.position+Vector2(6,6),Vector2(70,70)))
+			text(c.label(id),box.position.x+86,box.position.y+29,h.fit(c.label(id),240,19),TONES[c.rarity(id)])
+			fold(c.effect(id),box.position.x+86,box.position.y+54,244,15,TEAL)
+			buttons.append([box,"strip",id])
+		else:
+			text("빈 칸",box.position.x,box.position.y+49,19,GRAY,box.size.x)
+	text("보관함",32,222,23,GOLD)
+	text("상점",658,222,23,GOLD)
+	var pages = maxi(1,ceili(s.stash.size()/4.0))
+	page = clampi(page,0,pages-1)
+	for k in 4:
+		var i = page*4+k
+		if i<s.stash.size():
+			ware(Rect2(30,236+k*95,596,89),s.stash[i],u,true)
+	if not s.stash:
+		text("비어 있음",30,420,21,GRAY,596)
+	for k in s.market.ids.size():
+		ware(Rect2(656,236+k*95,596,89),s.market.ids[k],u,false)
+	if not s.market.ids:
+		text("품절",656,420,21,GRAY,596)
+	button(Rect2(30,626,100,62),"<","page",-1,false,page>0)
+	text("%d / %d"%[page+1,pages],130,664,20,GRAY,140)
+	button(Rect2(270,626,100,62),">","page",1,false,page+1<pages)
+	text("전투마다 새 물건",656,664,19,GRAY,596,HORIZONTAL_ALIGNMENT_RIGHT)
+
+func ware(box,id,u,mine):
+	var c = r.company
+	var fit = c.fits(id,u)
+	h.plate(box,TONES[c.rarity(id)] if c.rarity(id)>1 else LINE,INK)
+	gear_icon(id,Rect2(box.position+Vector2(7,7),Vector2(75,75)))
+	var x = box.position.x+94
+	var w = 300 if mine else 360
+	text(c.label(id),x,box.position.y+29,h.fit(c.label(id),w-110,20),TONES[c.rarity(id)])
+	text(c.bearer(id),x,box.position.y+29,15,GRAY if fit else RED,w,HORIZONTAL_ALIGNMENT_RIGHT)
+	fold(c.effect(id),x,box.position.y+54,w,16,TEAL)
+	if mine:
+		button(Rect2(box.end.x-190,box.position.y+13,94,63),"장착","equip",id,true,fit and u.gear.size()<2)
+		button(Rect2(box.end.x-90,box.position.y+13,82,63),"판매 %d"%(c.price(id)/2),"sell",id)
+	else:
+		button(Rect2(box.end.x-126,box.position.y+13,116,63),"%d 금"%c.price(id),"purchase",id,true,s.gold>=c.price(id))
+
+func log_book():
+	h.shade()
+	h.plate(Rect2(150,60,980,600),GOLD,INK)
+	text("전투 기록",180,112,27,GOLD)
+	for i in g.history.size():
+		text(g.history[i],180,160+i*46,h.fit(g.history[i],920,19),TEXT if i else GOLD)
+	if not g.history:
+		text("기록 없음",150,360,22,GRAY,980)
+	button(Rect2(490,584,300,60),"닫기","continue",null,true)
 
 func settings():
 	h.plate(Rect2(248,145,784,430),LINE,INK)
@@ -353,7 +554,8 @@ func settings():
 		button(Rect2(289+i*178,234,166,69),r.TITLES[i],"level",i,r.LEVELS[i]==s.difficulty)
 	button(Rect2(289,340,342,70),"효과음   "+("켜짐" if s.sound else "꺼짐"),"sound")
 	button(Rect2(645,340,342,70),"전투 속도   ×%d"%g.speed,"speed")
-	button(Rect2(289,440,698,70),"화면 흔들림 · 진동   "+("켜짐" if s.shake else "꺼짐"),"shake")
+	button(Rect2(289,440,342,70),"흔들림 · 진동   "+("켜짐" if s.shake else "꺼짐"),"shake")
+	button(Rect2(645,440,342,70),"음악   "+("켜짐" if s.music else "꺼짐"),"music")
 
 func press(p):
 	if drawn!=r.screen:
@@ -396,6 +598,21 @@ func handle(action,arg):
 		"heal": r.heal_all()
 		"shake":
 			s.shake = not s.shake
+			r.save()
+		"music":
+			s.music = not s.music
+			r.save()
+		"gear":
+			index = arg
+			page = 0
+			r.screen = "gear"
+		"wearer": index = arg
+		"equip": r.company.equip(s.army[index],arg)
+		"strip": r.company.strip(s.army[index],arg)
+		"sell": r.company.sell(arg)
+		"purchase": r.company.buy(arg)
+		"tactic":
+			s.army[index].tactic = arg
 			r.save()
 		"continue": r.screen = ""
 		"level":

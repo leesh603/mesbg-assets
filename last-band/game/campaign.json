@@ -11955,6 +11955,51 @@
       "name": "미스릴 셔츠",
       "rarity": 3,
       "unlock": 10
+    },
+    "second_breakfast": {
+      "name": "두 번째 아침상",
+      "rarity": 0,
+      "unlock": 0
+    },
+    "crown_west": {
+      "name": "웨스터네스의 왕관",
+      "rarity": 1,
+      "unlock": 0
+    },
+    "palantir": {
+      "name": "팔란티르 파편",
+      "rarity": 1,
+      "unlock": 0
+    },
+    "warbanner": {
+      "name": "로한의 전쟁깃발",
+      "rarity": 2,
+      "unlock": 4
+    },
+    "durin_axe": {
+      "name": "두린의 도끼",
+      "rarity": 2,
+      "unlock": 4
+    },
+    "cart": {
+      "name": "라다가스트의 동물마차",
+      "rarity": 2,
+      "unlock": 4
+    },
+    "vilya": {
+      "name": "빌랴",
+      "rarity": 3,
+      "unlock": 10
+    },
+    "silmaril": {
+      "name": "실마릴",
+      "rarity": 3,
+      "unlock": 15
+    },
+    "darkpact": {
+      "name": "위력의 반지",
+      "rarity": 3,
+      "unlock": 15
     }
   },
   "caps": {

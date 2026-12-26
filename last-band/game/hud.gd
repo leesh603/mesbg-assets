@@ -13,6 +13,7 @@ const DIM = Color("a89d88")
 const BLUE = Color("7fd3e0")
 const RED = Color("f27b64")
 const GREEN = Color("a9e07f")
+const WILL = Color("c39bf0")
 const EDGE = Color("77664a")
 const FILL = Color("15130fee")
 const COST = [1,3,2]
@@ -130,7 +131,9 @@ func face(u,r,edge):
 		var head = g.region(u.art,0).position+g.FOOT-Vector2(0,g.height(u))
 		var size = 56 if g.heavy(u.art) else 37
 		if g.mounted(u.art):
-			head.x-=5
+			# Lances reach above the rider, so frame horse and rider instead of the top pixels.
+			size = 72
+			head = g.region(u.art,0).position+g.FOOT-Vector2(0,82)
 		draw_texture_rect_region(g.sheet(u.art),r.grow(-4),Rect2(head-Vector2(size/2.0,1),Vector2.ONE*size))
 		return
 	var s = g.PORTRAITS.get_width()
@@ -173,17 +176,20 @@ func odds():
 	var a = g.current
 	var b = g.target
 	var shoot = a.bow and RULES.distance(b.cell,a.cell)>1
-	var extra = int(a.serial==0 and not g.support_used[0])
+	var extra = int(not g.run.active and a.serial==0 and not g.support_used[0])
+	g.size_up(a,b,g.route.back() if g.route else a.cell)
 	var charge = not shoot and (a.charge or ("mounted" in a.traits and g.route.size()>=3)) and b.mm<=32 and not b.guard
 	var win = RULES.chance(a,b,g.boost,extra,g.roster[g.team[0]].f,shoot,charge)
 	var need = RULES.threshold_for(a,b,shoot,charge)
 	var hurt = 0.0
 	if not shoot and not b.guard:
-		hurt = (1-win)*wound_odds(1,int(b.a),(7-RULES.threshold_for(b,a,false,false))/6.0,a.t,RULES.ward(a))
+		hurt = (1-win)*wound_odds(1,RULES.blows(b,a,false),(7-RULES.threshold_for(b,a,false,false))/6.0,a.t,RULES.ward(a))
 	var hit = (7-need)/6.0
 	if shoot and a.rank>=3 and not a.moved and not g.route:
 		hit = 1.0-pow(1.0-hit,2)
-	return {win=win,kill=win*wound_odds(int(b.hp),int(a.a)+int(charge),hit,b.t,RULES.ward(b)),hurt=hurt,shoot=shoot,charge=charge}
+	elif RULES.keen(a,b,shoot):
+		hit = 1.0-pow(1.0-hit,2)
+	return {win=win,kill=win*wound_odds(int(b.hp),int(a.a) if shoot else RULES.blows(a,b,charge),hit,b.t,RULES.ward(b)),hurt=hurt,shoot=shoot,charge=charge}
 
 func percent(v): return "%d%%"%roundi(100*v)
 
@@ -210,8 +216,45 @@ func _draw():
 	else:
 		draw_events()
 	draw_cutin()
+	draw_curtain()
 	if g.outcome:
 		draw_outcome()
+
+# Opening: the task in one band, or the boss across the whole field.
+func draw_curtain():
+	if not g.run.active or g.outcome:
+		return
+	var age = g.clock-g.run.curtain
+	var boss = g.run.boss
+	var span_time = 2.6 if boss else 1.5
+	if age>span_time or age<0:
+		return
+	var open = smoothstep(0,.22,age)*(1-smoothstep(span_time-.25,span_time,age))
+	var c = 330.0
+	var tall = (270.0 if boss else 120.0)*open
+	draw_rect(Rect2(L,T,R-L,B-T),Color(0,0,0,.45*open if boss else .15*open))
+	draw_rect(Rect2(L,c-tall/2,R-L,tall),Color("0d0908f2"))
+	for y in [c-tall/2,c+tall/2-3]:
+		draw_rect(Rect2(L,y,R-L,3),RED if boss else GOLD)
+	if open<.8:
+		return
+	if not boss:
+		write(g.run.TASKS[g.run.job.mission],L,c+2,38,GOLD,R-L)
+		var side = g.run.company.GOALS.get(g.run.job.get("goal",""))
+		write(g.run.GOALS[g.run.job.mission]+("     추가 목표  %s  +%d"%[side[0],side[1]] if side else ""),L,c+38,20,PALE,R-L)
+		return
+	var intro = g.valor.lore.intro.get(boss.id,["적장",""])
+	var x = 250+(1-smoothstep(0,.5,age))*-160
+	for i in 26:
+		var up = fmod(age*70+i*37,260)
+		draw_rect(Rect2(Vector2(L+fmod(i*97.0,R-L),c+130-up),Vector2(3,3)),Color(1,.45,.2,.5*(1-up/260)))
+	menu.h = self
+	menu.g = g
+	menu.portrait(boss.id,Vector2(x,c+4),236,300)
+	write(intro[0],470,c-54,22,RED)
+	write(boss.name,470,c,fit(boss.name,740,48),GOLD)
+	write(intro[1],470,c+44,fit(intro[1],760,20),PALE)
+	write("%s   %s"%["예고 공격",g.run.power()],470,c+86,19,DIM)
 
 # Small banner over the unit card: portrait, name, act.
 func draw_cutin():
@@ -230,7 +273,7 @@ func draw_cutin():
 		var x = fmod(age*520+i*71,250)
 		draw_rect(Rect2(r.position+Vector2(94+x*.9,18+i*14),Vector2(34,2)),Color(1,.9,.6,.13))
 	write(u.name,r.position.x+104,r.position.y+35,fit(u.name,226,19),PALE)
-	write(g.cutin.text,r.position.x+104,r.position.y+74,33,RED if u.evil else GOLD)
+	write(g.cutin.text,r.position.x+104,r.position.y+74,fit(g.cutin.text,228,31),RED if u.evil else GOLD)
 
 func draw_zoom():
 	for i in 3:
@@ -285,9 +328,9 @@ func draw_corner():
 		var r = top_button(i)
 		var lit = [not g.support_used[0],g.speed>1,g.auto][i]
 		plate(r,GOLD if lit and i else EDGE,Color("5a4120f2") if lit and i else FILL)
-		write(["지원","×%d"%g.speed,"자동"][i],r.position.x,r.position.y+(33 if i==0 else 38),20,GOLD if lit else (DIM if i==0 else PALE),r.size.x)
+		write(["기록" if g.run.active else "지원","×%d"%g.speed,"자동"][i],r.position.x,r.position.y+(33 if i==0 and not g.run.active else 38),20,GOLD if lit else (DIM if i==0 and not g.run.active else PALE),r.size.x)
 		if i==0:
-			write("+1개" if lit else "사용함",r.position.x,r.position.y+51,16,PALE if lit else DIM,r.size.x)
+			write("" if g.run.active else ("+1개" if lit else "사용함"),r.position.x,r.position.y+51,16,PALE if lit else DIM,r.size.x)
 
 func draw_card():
 	var u = g.inspect if g.inspect else g.current
@@ -314,8 +357,11 @@ func draw_card():
 	for j in might:
 		gem(Vector2(r.end.x-20-j*18,r.position.y+51),8,GOLD)
 	for j in mini(u.t,6):
-		gem(Vector2(r.end.x-20-j*18,r.position.y+63),5,BLUE)
-	var labels = ["전투","힘","방어","공격"]
+		gem(Vector2(r.end.x-20-j*14,r.position.y+63),5,BLUE)
+	if u.hero:
+		for j in mini(u.will,6):
+			gem(Vector2(r.end.x-20-(mini(u.t,6)+j)*14-4,r.position.y+63),5,WILL)
+	var labels = ["결투","힘","방어","공격"]
 	var values = [u.f,u.s,u.d,u.a]
 	for j in 4:
 		write(labels[j],x,r.position.y+87,18,DIM)
@@ -339,10 +385,11 @@ func draw_actions():
 		gem(Vector2(dock.position.x+92+j*22,dock.position.y+17),12,GOLD if spent else GREEN,j<ap and (not spent or fmod(g.clock,.8)<.5))
 	if after<ap:
 		write("%d점 남음"%maxi(after,0),dock.position.x,dock.position.y+23,18,GOLD if after>=0 else RED,dock.size.x-16,HORIZONTAL_ALIGNMENT_RIGHT)
+	var ready = g.feat_ready(g.current)
 	for i in 5:
 		var r = action(i)
-		var on = [ap>=1,ap>=3,ap>=2,g.current.m>0,g.feat_ready(g.current)][i]
-		var lit = [g.focus!=g.ZERO,near,false,g.boost,g.current.again][i]
+		var on = [ap>=1,ap>=3,ap>=2,g.current.m>0,ready][i]
+		var lit = [g.focus!=g.ZERO,near,false,g.boost,g.intent==4][i]
 		plate(r,GOLD if lit else EDGE,Color("2a2015") if on else Color("15130f"))
 		# 24px pixel icon at 2x, name, then what it costs
 		var icon = 3 if i==1 and g.current.bow else (i+1 if i>=3 else i)
@@ -353,12 +400,12 @@ func draw_actions():
 			gem(center,6,PALE)
 		else:
 			draw_texture_rect_region(ACTIONS,Rect2(r.position+Vector2(18,5),Vector2(48,48)),Rect2(icon*24,0,24,24),Color.WHITE if on else Color(.42,.40,.40,.75))
-		write(["이동",("마법" if g.current.caster else "사격") if g.current.bow else "공격","방어","위력",g.feat(g.current) if g.current.hero else "영웅"][i],r.position.x,r.position.y+68,18,(GOLD if lit else PALE) if on else Color("766d5e"),r.size.x)
+		write(["이동",("마법" if g.current.caster else "사격") if g.current.bow else "공격","방어","위력","영웅"][i],r.position.x,r.position.y+68,18,(GOLD if lit else PALE) if on else Color("766d5e"),r.size.x)
 		if i<3:
 			cost(COST[i],r.get_center().x+(COST[i]-1)*8,r.position.y+76,GREEN if on else Color("6d6452"))
 		elif i==4:
-			if on:
-				cost(1,r.get_center().x,r.position.y+76,GOLD)
+			if g.current.hero and g.current.feat and g.current.act.cost:
+				cost(1,r.get_center().x,r.position.y+76,(GOLD if g.current.act.resource=="might" else WILL) if on else Color("6d6452"))
 		elif on:
 			cost(g.current.m,r.get_center().x+(g.current.m-1)*8,r.position.y+76,GOLD)
 	var e = end_button()
@@ -373,6 +420,9 @@ func can_do_more(): return g.ap>=2 or g.paths.size()>1
 
 func draw_forecast():
 	var r = forecast()
+	if g.intent==4 and g.current.hero:
+		draw_act(r)
+		return
 	if g.target:
 		var price = g.cost_to(g.target)+3
 		var o = odds()
@@ -388,6 +438,11 @@ func draw_forecast():
 			write(cols[k][0],r.position.x+8+k*third,r.position.y+26,16,DIM,third)
 			write(percent(cols[k][1]),r.position.x+8+k*third,r.position.y+51,25,cols[k][2],third)
 		confirm_bar(r,("마법" if g.current.caster else "사격") if o.shoot else ("돌진" if o.charge else "공격"),price)
+		var tags = factors(o)
+		if tags:
+			var strip = Rect2(r.position.x,r.position.y-32,r.size.x,28)
+			plate(strip,EDGE)
+			write("  ·  ".join(tags),strip.position.x,strip.position.y+20,fit("  ·  ".join(tags),strip.size.x-16,16),GOLD,strip.size.x)
 		var head = g.field.camera*(g.pos(g.target.cell)-Vector2(0,g.height(g.target)+12))
 		outlined(percent(o.win),head.x-40,head.y,21,PALE,80)
 	elif g.focus!=g.ZERO:
@@ -396,6 +451,48 @@ func draw_forecast():
 		confirm_bar(r,"이동",g.spent[g.focus])
 	elif g.timer>0:
 		lines(g.message,r,GOLD)
+
+# Position and nerve that change this duel.
+func factors(o):
+	var a = g.current
+	var b = g.target
+	var out = []
+	if not o.shoot:
+		if b.caught: out.append("포위")
+		if a.caught: out.append("역포위")
+		if a.backed: out.append("창 지원")
+		if b.backed: out.append("적 창 지원")
+		if a.tie: out.append("유대")
+		if RULES.scared(a,b): out.append("공포")
+	elif b.cover or b.veil>0:
+		out.append("엄폐")
+	return out
+
+func draw_act(r):
+	var act = g.current.act
+	var on = g.feat_ready(g.current)
+	r = Rect2(r.position-Vector2(0,58),r.size+Vector2(0,58))
+	plate(r,GOLD if on else EDGE,Color("2a2015f5"))
+	write(act.name,r.position.x+12,r.position.y+30,fit(act.name,r.size.x-24,21),GOLD)
+	var y = r.position.y+55
+	var line = ""
+	for word in g.valor.describe(act).split("  ·  "):
+		var next = word if not line else line+"  ·  "+word
+		if line and span(next,16)>r.size.x-24:
+			write(line,r.position.x+12,y,16,PALE)
+			y += 21
+			line = word
+		else:
+			line = next
+	write(line,r.position.x+12,y,fit(line,r.size.x-24,16),PALE)
+	var b = Rect2(Vector2(r.position.x+8,r.end.y-52),Vector2(r.size.x-16,44))
+	if on:
+		gold_plate(b)
+		write("발동",b.position.x,b.position.y+30,21,Color("fff6df"),b.size.x)
+	else:
+		var why = "사용 완료" if not g.current.feat else (("위력 부족" if act.resource=="might" else "의지 부족") if not g.valor.can_act(g.current) else "대상 없음")
+		plate(b)
+		write(why,b.position.x,b.position.y+29,19,DIM,b.size.x)
 
 func confirm_bar(r,text,price):
 	var b = Rect2(r.position+Vector2(8,56),Vector2(r.size.x-16,r.size.y-64))
@@ -469,7 +566,7 @@ func draw_support():
 		if on:
 			write("선택됨",r.position.x,r.position.y+40,17,GOLD,r.size.x-18,HORIZONTAL_ALIGNMENT_RIGHT)
 		var x = r.position.x+18
-		for s in [["전투",u.f],["힘",u.s],["방어",u.d],["공격",u.a]]:
+		for s in [["결투",u.f],["힘",u.s],["방어",u.d],["공격",u.a]]:
 			write(s[0],x,r.position.y+76,18,DIM)
 			x += span(s[0],18)+6
 			write(int(s[1]),x,r.position.y+77,21,PALE)
@@ -498,6 +595,17 @@ func draw_outcome():
 	elif g.run.active:
 		detail+="   ·   "+("퇴각" if g.run.retreat else "군기 %d / 3"%int(g.run.state.morale))
 	write(detail,r.position.x,r.position.y+116,20,PALE,r.size.x)
+	if g.run.active and win:
+		var rows = []
+		if g.run.job.get("goal"):
+			var side = g.run.company.GOALS[g.run.job.goal]
+			rows.append([("추가 목표  %s  +%d"%[side[0],side[1]]) if g.run.goal_met else "추가 목표 실패  %s"%side[0],GOLD if g.run.goal_met else DIM])
+		for e in g.run.company.fled:
+			rows.append(["%s  도주  ·  숙적"%g.roster[e.id].name,RED])
+		for n in g.run.notes:
+			rows.append([n[0],GOLD if n[1] else RED])
+		for k in mini(rows.size(),4):
+			outlined(rows[k][0],r.position.x,r.end.y+34+k*28,19,rows[k][1],r.size.x)
 	var w = 42.0
 	for i in mini(mine.size(),12):
 		var box = Rect2(640-mini(mine.size(),12)*w/2+i*w,r.position.y+134,w-4,w-4)
@@ -521,7 +629,9 @@ func press(p):
 		return true
 	for i in 3:
 		if Rect2(top_button(i).position-Vector2(2,8),Vector2(80,78)).has_point(p):
-			if i==0:
+			if i==0 and g.run.active:
+				g.run.screen = "log"
+			elif i==0:
 				g.choose(0)
 			elif i==1:
 				g.speed = 3 if g.speed==1 else 1
@@ -552,6 +662,10 @@ func press(p):
 	if hit(end_button(),p):
 		g.next_turn()
 		return true
+	if g.intent==4 and hit(Rect2(forecast().position-Vector2(0,58),forecast().size+Vector2(0,58)),p):
+		if g.feat_ready(g.current):
+			act(4)
+		return true
 	if (g.target or g.focus!=g.ZERO) and hit(forecast(),p):
 		g.confirm()
 		return true
@@ -581,12 +695,11 @@ func act(i):
 	elif i==4:
 		if not g.current.hero:
 			g.note("영웅 전용")
-		elif not g.current.feat:
-			g.note("사용 완료")
-		elif g.current.m<1:
-			g.note("위력 없음")
-		else:
+		elif g.intent==4 and g.feat_ready(g.current):
+			g.intent = -1
 			g.use_feat()
+		else:
+			g.intent = -1 if g.intent==4 else 4
 	elif g.current.m>0:
 		g.boost = not g.boost
 		g.note("위력 사용   ·   눈 +1" if g.boost else "위력 취소")

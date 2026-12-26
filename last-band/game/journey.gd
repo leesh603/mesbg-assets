@@ -4,30 +4,18 @@ extends RefCounted
 const BATTLES = [0,1,3,4,6]
 const STOPS = ["rest","trade","event"]
 const NAMES = {"battle":"전투","elite":"정예","boss":"결전","rest":"야영","trade":"상인","event":"사건"}
-const MARKS = {"battle":0,"elite":1,"boss":2,"rest":3,"trade":4,"event":5,"gold":6,"heal":7,"morale":8,"drill":9,"xp":9}
+const MARKS = {"battle":0,"elite":1,"boss":2,"rest":3,"trade":4,"event":5,"gold":6,"heal":7,"morale":8,"drill":9,"xp":9,"gear":9}
 const MORALE = 3
 const SKIES = ["clear","clear","clear","rain","gale","fog","snow","mud","dark"]
-const STATS = {f="전투",s="힘",d="방어",a="공격",w="상처"}
-# title, then [choice, detail, chance, good, bad]; an effect is [kind, amount]
-const EVENTS = [
-	["버려진 수레",["수색","60%  금화 +45  /  실패 부상",.6,["gold",45],["hurt",1]],["지나침","변화 없음",1,["none",0],[]]],
-	["옛 무덤",["도굴","50%  유물  /  실패 군기 -1",.5,["relic",0],["morale",-1]],["참배","군기 +1",1,["morale",1],[]]],
-	["패잔병",["합류","병사 1명",1,["troop",0],[]],["보급 차출","금화 +25",1,["gold",25],[]]],
-	["험한 지름길",["강행","금화 +50  ·  부상 1명",1,["risk",50],[]],["우회","변화 없음",1,["none",0],[]]],
-	["떠돌이 치료사",["치료","금화 -10  ·  전원 회복",1,["cure",-10],[]],["거절","변화 없음",1,["none",0],[]]],
-	["병사들의 노름판",["판돈 20금","50%  금화 +60  /  실패 손실",.5,["gold",60],["none",0]],["해산","전원 XP +2",1,["xp",2],[]]],
-	["꺼진 봉화대",["점화","군기 +1",1,["morale",1],[]],["물자 회수","금화 +30",1,["gold",30],[]]],
-	["숲속 대장간",["무기 손질","금화 -25  ·  1명 전투 +1",1,["forge",-25],[]],["고철 판매","금화 +20",1,["gold",20],[]]],
-	["오크 정찰대",["추격","70%  XP +6  /  실패 부상",.7,["xp",6],["hurt",1]],["은신","변화 없음",1,["none",0],[]]],
-	["무너진 병기고",["발굴","40%  유물  /  실패 없음",.4,["relic",0],["none",0]],["야간 훈련","전원 XP +4",1,["xp",4],[]]]
-]
+const STATS = {f="결투",s="힘",d="방어",a="공격",w="상처",courage="용기",m="위력",will="의지",t="운명"}
+const TALES = preload("res://tales.gd")
 var r
 var s
 
 func setup(run):
 	r = run
 	s = run.state
-	for key in [["morale",MORALE],["loot",[]],["stop",{}],["shake",true],["retreats",0]]:
+	for key in [["morale",MORALE],["loot",[]],["stop",{}],["shake",true],["music",true],["retreats",0],["grit",0]]:
 		if not s.has(key[0]):
 			s[key[0]] = key[1]
 	sync()
@@ -77,7 +65,29 @@ func generate():
 				lanes.append({kind="elite" if strong else "battle",mission=table.mission if i==own else tasks[i],
 					sky=table.modifier if i==own else SKIES.pick_random(),links=links})
 		road.cols.append(lanes)
+	# Rivals still waiting on an abandoned road return to the pool first.
+	var old = s.get("road")
+	if old is Dictionary:
+		for c in range(int(old.col),old.cols.size()):
+			for n in old.cols[c]:
+				if n.get("rival"):
+					s.rivals.append(n.rival)
 	s.road = road
+	post_rivals()
+
+func post_rivals():
+	var road = s.road
+	for e in s.rivals.duplicate():
+		var spots = []
+		for c in range(int(road.col),6):
+			if c not in [2,5]:
+				for n in road.cols[c]:
+					if n.kind=="battle" and not n.get("rival"):
+						spots.append(n)
+		if not spots or road.cols.any(func(col):return col.any(func(n):return n.get("rival"))):
+			return
+		spots.pick_random().rival = e
+		s.rivals.erase(e)
 
 func node(lane=-1):
 	var road = s.road
@@ -115,11 +125,15 @@ func job():
 	out.modifier = here.sky
 	out.twist = "%d/%d"%[int(way.seed),way.cols[int(way.col)].find(here)]
 	out.elite = here.kind=="elite"
+	out.rival = here.get("rival")
 	if out.elite:
 		var more = out.ids.duplicate()
 		more.shuffle()
 		out.ids = out.ids+more.slice(0,maxi(2,roundi(out.ids.size()*.25)))
 		out.reward = roundi(out.reward*1.5)
+	if not here.has("goal"):
+		here.goal = r.company.goals(out).pick_random()
+	out.goal = here.goal
 	return out
 
 func advance():
@@ -137,6 +151,7 @@ func won():
 	settle_injuries()
 	if last.boss:
 		s.morale = mini(MORALE,int(s.morale)+1)
+		s.grit = 0
 		for m in s.army:
 			m.hurt = false
 	elif "lembas" in s.relics:
@@ -148,6 +163,8 @@ func won():
 	advance()
 	if int(s.road.col)>6:
 		generate()
+	else:
+		post_rivals()
 
 func lost():
 	settle_injuries()
@@ -156,6 +173,7 @@ func lost():
 		s.cleared = chapter()*5
 		s.morale = MORALE
 		s.retreats += 1
+		s.grit = mini(3,int(s.grit)+1) # lasts until the chapter boss falls
 		s.loot = []
 		s.stop = {}
 		for m in s.army:
@@ -169,7 +187,7 @@ func settle_injuries():
 		if not m.field:
 			m.hurt = false
 	for u in r.g.units:
-		if not u.evil and u.hp<=0:
+		if not u.evil and u.hp<=0 and not u.get("guest",false):
 			u.member.hurt = true
 
 func injured():
@@ -185,7 +203,11 @@ func spoils(rich):
 	var find = relic()
 	if rich and find:
 		bag.append({kind="relic",id=find})
-	var others = ["gold","troop","drill"]
+	var others = ["gold","troop","drill","gear"]
+	if rich and s.cleared>=5:
+		var prize = r.company.find(true)
+		if prize:
+			bag.append({kind="gear",id=prize})
 	if injured():
 		others.append("heal")
 	if s.morale<MORALE:
@@ -212,6 +234,9 @@ func offer(kind,find=""):
 			var open_stats = r.DRILLS.keys().filter(func(k):return k not in s.army[member].drills)
 			return {kind=kind,who=member,stat=open_stats.pick_random()} if open_stats else {kind="xp",n=4}
 		"relic": return {kind=kind,id=find} if find else null
+		"gear":
+			var id = r.company.find(false)
+			return {kind=kind,id=id} if id else null
 	return {kind=kind,n=1}
 
 func relic():
@@ -230,6 +255,7 @@ func describe(item):
 		"relic": return [r.data.relics[item.id].name,r.EFFECTS[item.id]]
 		"troop": return [r.g.roster[item.id].name,"합류  ·  %d pt"%r.g.roster[item.id].points]
 		"drill": return [r.g.roster[s.army[int(item.who)].id].name,STATS[item.stat]+" +1"]
+		"gear": return [r.company.label(item.id),r.company.effect(item.id)]
 		"heal": return ["치료","부상 전원 회복"]
 		"morale": return ["군기 회복","군기 +1"]
 		"xp": return ["야간 훈련","출전 병력 XP +%d"%int(item.n)]
@@ -243,6 +269,7 @@ func grant(item):
 			if item.id not in s.relics:
 				s.relics.append(item.id)
 		"troop": r.enlist(item.id)
+		"gear": s.stash.append(item.id)
 		"drill": s.army[int(item.who)].drills.append(item.stat)
 		"heal": cure(99)
 		"morale": s.morale = clampi(int(s.morale)+int(item.n),1,MORALE)
@@ -272,11 +299,23 @@ func enter():
 			var lesson = offer("drill")
 			lesson.cost = 25
 			stop.offers.append(lesson)
+			var ware = r.company.find(s.cleared>=10 and randf()<.4)
+			if ware:
+				stop.offers[1] = {kind="gear",id=ware,cost=int(r.company.price(ware)*.7)} if stop.offers.size()>2 else stop.offers[1]
 			stop.offers.append({kind="room",cost=int((45+25*s.bought)*.7)})
-		"event": stop.event = randi()%EVENTS.size()
+		"event": stop.event = draw_tale()
 	s.stop = stop
 	advance()
 	r.save()
+
+# Events do not repeat until every one has been seen.
+func draw_tale():
+	if s.log.size()>=TALES.LIST.size():
+		s.log = []
+	var seen = s.log.map(func(v):return int(v))
+	var pick = range(TALES.LIST.size()).filter(func(i):return i not in seen).pick_random()
+	s.log.append(pick)
+	return pick
 
 func buy(i):
 	var stop = s.stop
@@ -302,56 +341,72 @@ func choose(i):
 	var stop = s.stop
 	if not stop.done.is_empty():
 		return
-	var act = EVENTS[int(stop.event)][1+i]
-	var good = randf()<act[2]
-	var effect = act[3] if good else act[4]
-	var n = effect[1]
-	var stake = 20 if "판돈" in act[0] else (-n if effect[0] in ["cure","forge"] else 0)
-	if s.gold<stake:
+	var act = TALES.LIST[int(stop.event)][2+i]
+	if s.gold<act[1]:
 		r.alert = "금화 부족"
 		return
 	stop.done.append(i)
-	s.gold -= stake
-	match effect[0]:
-		"none": stop.text = "변화 없음" if good else "빈손"
+	s.gold -= act[1]
+	var notes = []
+	var good = randf()<act[3]
+	for e in act[2] if good else act[4]:
+		var note = happen(e)
+		if note:
+			notes.append(note)
+	stop.text = "\n".join(notes) if notes else ("변화 없음" if good else "빈손")
+	r.save()
+
+func happen(e):
+	match e[0]:
 		"gold":
-			s.gold += n
-			stop.text = "금화 +%d"%n
-		"morale":
-			grant({kind="morale",n=n})
-			stop.text = "군기 %+d"%n
-		"hurt","risk":
-			if effect[0]=="risk":
-				s.gold += n
-			stop.text = wound()+("  ·  금화 +%d"%n if effect[0]=="risk" else "")
+			s.gold = maxi(0,s.gold+e[1])
+			return "금화 %+d"%e[1]
+		"hurt":
+			var names = []
+			for k in e[1]:
+				names.append(wound())
+			return "  ·  ".join(names)
 		"cure":
-			cure(99)
-			stop.text = "부상 회복"
+			var n = mini(injured().size(),e[1])
+			cure(e[1])
+			return "부상 %d명 회복"%n if n else "부상자 없음"
 		"xp":
-			grant({kind="xp",n=n})
-			stop.text = "XP +%d"%n
+			grant({kind="xp",n=e[1]})
+			return "전원 XP +%d"%e[1]
+		"morale":
+			grant({kind="morale",n=e[1]})
+			return "군기 %+d"%e[1]
+		"relic":
+			var id = relic()
+			if not id:
+				s.gold += 40
+				return "금화 +40"
+			grant({kind="relic",id=id})
+			return r.data.relics[id].name+" 획득"
+		"gear":
+			var id = r.company.find(bool(e[1]))
+			if not id:
+				id = r.company.find(not e[1])
+			if not id:
+				s.gold += 40
+				return "금화 +40"
+			s.stash.append(id)
+			return r.company.label(id)+" 획득"
 		"troop":
 			var id = recruit()
 			r.enlist(id)
-			stop.text = r.g.roster[id].name+" 합류"
-		"relic":
-			var id = relic()
-			if id:
-				grant({kind="relic",id=id})
-				stop.text = r.data.relics[id].name+" 획득"
-			else:
-				s.gold += 40
-				stop.text = "금화 +40"
-		"forge":
-			var fit = s.army.filter(func(m):return "f" not in m.drills)
-			if fit:
-				var m = fit.pick_random()
-				m.drills.append("f")
-				stop.text = r.g.roster[m.id].name+"  ·  전투 +1"
-			else:
-				s.gold += stake
-				stop.text = "대상 없음"
-	r.save()
+			return r.g.roster[id].name+" 합류"
+		"stat":
+			var pool = s.army.filter(func(m):return e[1]!="hero" or r.g.roster[m.id].hero)
+			if not pool:
+				return "대상 없음"
+			var m = pool.pick_random()
+			m.drills.append(e[2])
+			return "%s  ·  %s %+d"%[r.g.roster[m.id].name,TALES.NAMES[e[2]],e[3]]
+		"next":
+			s.next.append({side=e[1],stat=e[2],n=e[3]})
+			return TALES.word(e)
+	return ""
 
 func wound():
 	var fit = s.army.filter(func(m):return m.field and not m.get("hurt",false) and m!=s.army[0])

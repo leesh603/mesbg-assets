@@ -22,9 +22,9 @@ The 510 enabled profiles include 296 good and 214 evil entries. All 38 factions 
 
 The build runs `node last-band/pack-field.cjs` (sharp and pngjs) to assemble 62 pages from the indexed source sheets in art/field and original poses. Edit field-poses.cjs for pose registration and field-kits.cjs for assignments. Keep the original Glorfindel rows intact and compare new poses beside them before release.
 
-The 18 maps are backgrounds. Bosses, missions and the 16 relics use simplified tactical rules. The full browser inventory, network modes, old saves and account state have not been ported.
+The 18 maps are backgrounds. Bosses, missions and the 25 relics use simplified tactical rules. The original's one-use items, network modes, old saves and account state have not been ported.
 
-`python3 last-band/strikes.py`, `terrain.py` and `icons.py` redraw the effects, obstacles and icons.
+`node last-band/import-legacy.cjs` refreshes hero acts, bonds and gear prices from the original game. `python3 last-band/strikes.py`, `terrain.py` and `icons.py` redraw the effects, obstacles and icons.
 
 ## Verification
 

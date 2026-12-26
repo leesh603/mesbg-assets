@@ -39,8 +39,11 @@ const EFFECTS = {
 	"elven_feather":"궁수 명중 +1","numenor_map":"승전 금화 +10",
 	"narya":"라운드마다 1명 회복","nenya":"라운드 첫 피해 방어 5+",
 	"lembas":"승전 후 부상 1명 회복","quiver":"궁수 사거리 +1","cloak":"궁수 상시 엄폐",
-	"banner":"곤도르 병사 방어 +1","eagle_feather":"전원 이동 +1","horn":"영웅 행동 위력 무료",
-	"phial":"어둠 · 안개 · 일식 무효","mithril":"영웅 상처 +1"
+	"banner":"곤도르 병사 방어 +1","eagle_feather":"전원 이동 +1","horn":"첫 라운드 영웅 행동 무료",
+	"phial":"어둠 · 안개 · 일식 무효","mithril":"영웅 상처 +1",
+	"second_breakfast":"출전 운명 +1","crown_west":"전원 용기 +1","warbanner":"영웅 부상 1회 재굴림","durin_axe":"포위 부상 +1",
+	"vilya":"라운드마다 의지 1 회복","silmaril":"영웅 위력 · 의지 · 운명 +1","palantir":"승전 금화 +10  ·  적 명중 -1",
+	"cart":"3전마다 큰 독수리 지원","darkpact":"악의 영웅 영입"
 }
 const ALLY = [Vector2i(5,5),Vector2i(4,2),Vector2i(3,7),Vector2i(5,8),Vector2i(3,4),Vector2i(1,6),
 	Vector2i(2,1),Vector2i(1,9),Vector2i(4,10),Vector2i(1,3),Vector2i(5,0),Vector2i(0,5)]
@@ -53,6 +56,12 @@ var active = false
 var screen = "camp"
 var alert = ""
 var journey = preload("res://journey.gd").new()
+var company = preload("res://company.gd").new()
+var goal_met = false
+var notes = []
+var strength = [0,0]
+var rage = 0
+var curtain = -9.0 # opening banner
 var retreat = false
 var ended = -1.0
 var g
@@ -94,6 +103,7 @@ func fresh():
 		enlist(id)
 
 func refresh():
+	company.setup(self)
 	journey.setup(self)
 	job = journey.job()
 	map = load("res://expedition/%s.jpg"%job.map)
@@ -103,7 +113,7 @@ func open_map():
 	screen = "title" if state.cleared>=70 else ("reward" if state.loot else ("stop" if state.stop else "map"))
 
 func pay():
-	return int(job.reward)+10*int("numenor_map" in state.relics)
+	return int(job.reward)+10*int("numenor_map" in state.relics)+10*int("palantir" in state.relics)
 
 # Buttons under the result: left goes on, right returns to camp.
 func after_battle(onward):
@@ -188,10 +198,12 @@ func enlist(id):
 		if state.cleared>=r.cleared:
 			drill = int(r.rank)
 	state.army.append({id=id,field=field,xp=0,battles=0,drills=[],drill=drill,hurt=false,x=-1,y=-1})
+	company.r = self
+	company.dress(state.army.back())
 
 func hire(id):
 	var u = g.roster[id]
-	if u.side!="good" or owns(id) or state.gold<u.price:
+	if (u.side!="good" and not ("darkpact" in state.relics and u.hero)) or owns(id) or state.gold<u.price:
 		alert = "보유 중" if owns(id) else "금화 부족"
 		return
 	state.gold -= u.price
@@ -294,6 +306,10 @@ func start():
 	warning = []
 	blast = {}
 	boss = null
+	rage = 0
+	goal_met = false
+	notes = []
+	company.open()
 	match job.mission:
 		"defense": marked = [Vector2i(2,5)]
 		"hold": marked = [Vector2i(8,5)]
@@ -335,15 +351,37 @@ func start():
 	for id in leaders:
 		pending.erase(id)
 	pending = leaders+pending
+	var rival = job.get("rival")
+	if rival:
+		pending.insert(mini(1+leaders.size(),pending.size()),"rival")
+	strength = [allies.size(),pending.size()]
 	g.units.clear()
 	for i in maxi(allies.size(),mini(FRONT.size(),pending.size())):
 		if i<allies.size():
 			var u = g.make_unit(allies[i].id,cells[i])
 			u.member = allies[i]
+			u.evil = false
+			u.facing = 1
 			u.rank = rank_of(u.member)
 			for stat in u.member.drills:
 				u[stat]+=1
 			u.relics = state.relics
+			company.outfit(u,u.member)
+			company.bind(u,allies)
+			company.add(u,{f=int(state.grit),courage=int(state.grit),d=int(state.grit>1)})
+			if "crown_west" in state.relics:
+				u.courage += 1
+			if "second_breakfast" in state.relics:
+				u.t += 1
+			if "warbanner" in state.relics and u.hero:
+				u.edge += 1
+			if "silmaril" in state.relics and u.hero:
+				u.m += 1
+				u.will += 1
+				u.t += 1
+			for b in state.next:
+				if b.side=="good":
+					company.add(u,{b.stat:int(b.n)})
 			if u.member.hurt:
 				u.f = maxi(1,u.f-1)
 			if "banner" in state.relics and "gondor" in u.faction and not u.hero:
@@ -366,16 +404,66 @@ func start():
 				u.w+=1
 				u.hp+=1
 				u.a+=int(not u.bow)
+			g.valor.caps(u)
 		if i<FRONT.size() and pending:
-			var enemy = g.make_unit(pending.pop_front(),FRONT[i])
+			var enemy = muster(FRONT[i])
 			enemy.leader = i<leaders.size()
 			if i==0 and job.boss:
 				boss = enemy
 				# Eighteen wounds outlast any squad of twelve on this small board.
 				boss.w = mini(int(boss.w),12)
 				boss.hp = boss.w
+	if "cart" in state.relics and int(state.cleared)%3==2:
+		for c in ALLY:
+			if not g.occupant(c) and c not in g.land.blocks:
+				var eagle = g.make_unit("great_eagle" if "great_eagle" in g.roster else "gwaihir",c)
+				eagle.evil = false
+				eagle.guest = true
+				eagle.member = {tactic="free"}
+				break
 	g.prepare()
 	save()
+
+# The next enemy in line, or a returning rival.
+func muster(c):
+	var id = pending.pop_front()
+	var e = job.get("rival") if id=="rival" else null
+	var u = g.make_unit(e.id if e else id,c)
+	u.evil = true
+	u.facing = -1
+	# Veterans fill the ranks as the road goes on.
+	var tier = int(state.cleared)/15
+	if not u.hero and u.mm<60:
+		u.f += int(tier>=1)+int(tier>=3)
+		u.courage += int(tier>=2)
+		u.d += int(tier>=2)
+		u.s += int(tier>=4)
+	elif u.hero:
+		u.m += int(tier>=2)
+		g.valor.caps(u)
+	if e:
+		company.toughen(u,e)
+	if "palantir" in state.relics:
+		u.foul += int(u.bow)
+	for b in state.next:
+		if b.side=="evil":
+			company.add(u,{b.stat:int(b.n)})
+	return u
+
+func order(u):
+	return u.member.get("tactic","free") if u.has("member") else "free"
+
+func broken(evil):
+	var left = alive(evil).size()+(pending.size() if evil else 0)
+	return left*(3 if evil else 2)<=strength[int(evil)]
+
+func felled(killer,victim,res):
+	company.felled(killer,victim,res)
+	if victim.evil and victim.hero and not killer.evil and company.escape(victim,killer):
+		victim.fled = true
+		g.say(victim,"도주",g.GOLD)
+	elif victim.has("rival") and victim.evil:
+		notes.append(["숙적 처치  +%d 금화"%(25*int(victim.rival.level)),true])
 
 func place(c):
 	if c not in g.cells or c.x>5 or c==cart or c in g.land.blocks:
@@ -393,6 +481,7 @@ func fight():
 			u.member.y = u.cell.y
 	g.index = 0
 	g.begin()
+	curtain = g.clock
 	screen = ""
 	save()
 
@@ -405,12 +494,22 @@ func finish(win):
 	if win:
 		var xp = data.experience
 		for u in g.units:
-			if u.evil:
+			if u.evil or u.get("guest",false):
 				continue
 			u.member.battles+=1
 			u.member.xp+=xp.participation+(xp.survival if u.hp>0 else 0)+mini(u.kills*xp.kill,xp.killCapPerBattle)
 		last_reward = pay()
+		goal_met = job.get("goal","") and company.met(job.goal)
+		if goal_met:
+			last_reward += company.GOALS[job.goal][1]
 		state.gold+=last_reward
+		for n in company.reflect():
+			notes.append(["%s  %s"%[n[0].name,n[1]],n[2]])
+		state.next = []
+		for u in g.units:
+			if u.evil and u.hp>0 and u.has("rival"):
+				company.fled.append(u.rival)
+		state.rivals.append_array(company.fled)
 		journey.won()
 	else:
 		retreat = journey.lost()
@@ -448,6 +547,14 @@ func check():
 			marked.erase(u.cell)
 		if not marked:
 			finish(true)
+	elif boss and boss.hp>0 and boss.w>=3 and rage<2 and boss.hp*3<=boss.w*(2-rage):
+		rage += 1
+		boss.a += 1
+		boss.shaken = false
+		for i in 2:
+			pending.append(job.ids.filter(func(id):return id!=boss.id and not g.roster[id].hero).pick_random())
+		g.show_cutin(boss,"격노  ·  증원")
+		g.say(boss,"공격 +1",g.RED)
 	elif job.mission=="breakthrough" and good.filter(func(u):return u.cell.x>=16).size()>=mini(2,good.size()):
 		finish(true)
 
@@ -487,6 +594,10 @@ func round_end():
 		u.ward_used = false
 		if u.w-u.hp>patient.w-patient.hp:
 			patient=u
+	if "vilya" in state.relics:
+		for u in good:
+			if u.hero and u.will<u.will0:
+				u.will += 1
 	if "narya" in state.relics and patient.hp<patient.w:
 		patient.hp+=1
 	if boss and boss.hp>0:
@@ -503,7 +614,7 @@ func round_end():
 			break
 		var c = Vector2i(16,y)
 		if not g.occupant(c):
-			g.make_unit(pending.pop_front(),c)
+			muster(c)
 
 # ---- boss attacks: marked one round ahead, released at the end of the next
 const POWERS = {
@@ -558,10 +669,17 @@ func release():
 	blast = {cells=warning.duplicate(),at=g.clock,kind=power()}
 	for u in g.units:
 		if u.hp>0 and not u.evil and u.cell in warning:
-			u.hp = maxi(0,u.hp-1)
-			u.push = g.pos(boss.cell).direction_to(g.pos(u.cell))
-			if u.hp==0:
-				u.died = g.clock
+			g.hurt(u,boss,1)
+			if u.hp>0:
+				match power():
+					"독무":
+						u.rally = -2
+						g.say(u,"이동 -2",g.RED)
+					"낙뢰":
+						if not u.calm and randi_range(1,6)+randi_range(1,6)+u.courage<10:
+							u.shaken = true
+					"화염": pass
+					_: g.shove(u,boss)
 	warning = []
 	# The attack leaves the boss exposed until it prepares the next one.
 	if not boss.get("open",false):

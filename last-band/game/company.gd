@@ -1,0 +1,317 @@
+extends RefCounted
+# What the band carries between battles: traits, marks, gear, faction ties, rivals and side goals.
+const QUIRKS = {
+	"brave":["용감함","용기 +1",{courage=1},"영웅적"],"sturdy":["튼튼함","방어 +1  ·  용기 -1",{d=1,courage=-1}],
+	"swift":["날랜 발","이동 +1  ·  방어 -1",{budget=1,d=-1}],"strong":["억센 팔","힘 +1  ·  용기 -1",{s=1,courage=-1}],
+	"duelist":["검술가","결투 +1  ·  방어 -1",{f=1,d=-1}],"keen":["매서운 눈","명중 +1  ·  용기 -1",{shootValue=-1,courage=-1}],
+	"skittish":["겁 많음","이동 +1  ·  용기 -1",{budget=1,courage=-1}],"hardy":["질긴 목숨","운명 +1  ·  이동 -1",{t=1,budget=-1}]
+}
+const MARKS = {
+	"steadfast":["불굴","용기 +1",{courage=1},true],"fierce":["맹렬","결투 +1",{f=1},true],
+	"dread":["전쟁 공포","용기 -1",{courage=-1},false],"weary":["탈진","이동 -1",{budget=-1},false]
+}
+const TACTICS = [["free","자유"],["hold","사수"],["guard","호위"],["weak","약한 적"],["strong","강한 적"]]
+# Four or more of one people on the field
+const TIES = {
+	"gondor":["방벽","방어 +1",{d=1}],"dwarf":["강철 전열","방어 +1",{d=1}],"iron_hills":["강철 전열","방어 +1",{d=1}],
+	"rohan":["기마대","기병 결투 +1",{f=1},"mounted"],"elf":["매의 눈","궁수 명중 +1",{shootValue=-1},"bow"],
+	"lothlorien":["매의 눈","궁수 명중 +1",{shootValue=-1},"bow"],"rivendell":["엘베레스의 축복","용기 +1  ·  힘 +1",{courage=1,s=1}],
+	"shire":["작은 발걸음","용기 +1  ·  이동 +1",{courage=1,budget=1}],"dead":["맹세의 군대","결투 +1  ·  용기 +2",{f=1,courage=2}],
+	"numenor":["왕족의 핏줄","결투 +1  ·  용기 +1",{f=1,courage=1}],"arnor":["북방의 유산","결투 +1",{f=1}],
+	"dale":["용살자의 후예","궁수 명중 +1",{shootValue=-1},"bow"],"fangorn":["나무의 인내","상처 +1",{w=1}],"ent":["나무의 인내","상처 +1",{w=1}]
+}
+const TIE = ["군심 결속","용기 +2",{courage=2}]
+# Mods add to a fighter's numbers. Second entry limits who may carry it. Prices come from lore.json.
+const GEAR = {
+	"whetstone":[{f=1}],"plate":[{d=1}],"tower_shield":[{d=2,budget=-1}],"mithril_helm":[{d=1,t=1}],"pike":[{s=1}],
+	"ranger_boots":[{budget=1}],"war_horn":[{courage=2}],"gondor_shield":[{d=1,courage=1}],"war_gauntlets":[{s=1,f=1}],
+	"star_flower":[{courage=1,t=1}],"dunedain_star":[{m=1}],"wizard_powder":[{will=1}],"guardian_feather":[{t=1}],
+	"elven_cloak_eq":[{veil=1}],"elfstone":[{courage=1,t=1}],"north_map":[{budget=1,courage=1}],"galadriel_phial":[{t=2,calm=1}],
+	"hunting_bow":[{bow=4},"melee"],"galadhrim_quiver":[{reach=2},"bow"],"lorien_arrow":[{shootValue=-1},"bow"],"arrowhead":[{pull=1},"bow"],
+	"rohan_lance":[{a=1},"mounted"],"rohan_saddle":[{budget=1},"mounted"],"war_pennant":[{f=1,courage=2},"mounted"],
+	"anduril":[{a=1,f=1,edge=1,hunt=1},"aragorn"],"barrow_blade":[{f=1,orc=1}],"mithril_shirt_eq":[{d=1,t=1,tough=1}],
+	"king_standard":[{courage=3,reroll=1}],"glamdring":[{a=1,f=1,orc=1},"gandalf"],"erebor_plate":[{d=2}],
+	"durin_axe":[{s=1,any=1},"dwarf"],"twin_knives":[{a=1,edge=1}],"oath_stone":[{w=1,d=1}],"sting":[{a=1,f=1,orc=1},"shire"],
+	"palantir":[{m=1,will=1,courage=1}],"horn_gondor":[{courage=3,m=1},"boromir"],"orcrist":[{a=1,f=1,orc=1},"dwarf"],
+	"lorien_bow":[{reach=1,shootValue=-1},"bow"],"shadowfax":[{budget=3,calm=1},"mounted"],"asfaloth":[{budget=2,courage=1},"mounted"],
+	"brego":[{budget=2,courage=1},"mounted"],"firefoot":[{budget=2,f=1},"mounted"],"hasufel":[{budget=2},"mounted"],
+	"ringil":[{a=1,edge=1,spree=1}],"guthwine":[{f=1,edge=1},"eomer"],"herugrim":[{f=1,courage=1,reroll=1},"theoden"],
+	"aeglos":[{any=1,s=1}],"grond_eq":[{any=2,s=1}],"belthronding":[{shootValue=-1,aimed=1},"bow"],"dragon_helm":[{d=1,tough=1,t=1,calm=1}],
+	"gurthang":[{a=1,monster=2}],"black_arrow":[{monster=2,pull=1},"bow"],"angrist":[{any=2}],"elendilmir":[{m=2}],"arkenstone":[{w=1,courage=2,t=1}]
+}
+const WORDS = {f="결투",s="힘",d="방어",a="공격",w="상처",courage="용기",m="위력",will="의지",t="운명",budget="이동",reach="사거리",pull="사격 힘"}
+const SPECIAL = {
+	veil="피사격 명중 -1",calm="공포 면역",bow="사격 4칸",edge="부상 1회 재굴림",hunt="처치 시 위력 +1",tough="피격 부상 -1",reroll="결투 주사위 +1",
+	spree="처치 시 추가 공격",aimed="명중 재굴림"
+}
+const FOES = {orc="오크",monster="괴수",any=""}
+const WHO = {bow="궁수",melee="비궁수",mounted="기병",dwarf="드워프",shire="호빗"}
+# id: [text, gold]
+const GOALS = {
+	"flawless":["무손실 승리",30],"blitz":["4라운드 내 승리",25],"headsman":["적 영웅 처치",25],"volley":["사격 처치 4",20],
+	"rout":["처치 8",20],"charge":["돌진 처치 2",20],"monster":["괴수 처치",15],"slayer":["영웅 처치 4",25],"trap":["포위 처치 2",20]
+}
+const TITLES = ["흉터 입은","복수에 불타는","불사의"]
+var r
+var s
+var tally = {}
+var fled = [] # rivals made in this battle, kept only after a victory
+
+func setup(run):
+	r = run
+	s = run.state
+	for key in [["stash",[]],["market",{at=-1,ids=[]}],["rivals",[]],["next",[]],["log",[]]]:
+		if not s.has(key[0]):
+			s[key[0]] = key[1]
+	for m in s.army:
+		dress(m)
+	if int(s.market.at)!=int(s.cleared):
+		s.market = {at=s.cleared,ids=stock(4)}
+
+func dress(m):
+	for key in [["gear",[]],["mark",""],["left",0],["tactic","free"]]:
+		if not m.has(key[0]):
+			m[key[0]] = key[1]
+	if not m.has("quirk"):
+		var u = r.g.roster[m.id]
+		m.quirk = "" if u.hero else QUIRKS.keys().filter(func(q):return q!="keen" or u.shootRange>0).pick_random()
+
+# ---- gear
+func label(id):
+	return r.g.valor.lore.costs[id][0]
+
+func price(id):
+	return int(r.g.valor.lore.costs[id][1])
+
+func rarity(id):
+	return int(r.g.valor.lore.costs[id][2])
+
+func words(mods):
+	var out = []
+	for key in mods:
+		if key in WORDS:
+			out.append("%s %+d"%[WORDS[key],mods[key]])
+		elif key=="shootValue":
+			out.append("명중 %+d"%-mods[key])
+		elif key in SPECIAL:
+			out.append(SPECIAL[key])
+		elif key in FOES:
+			out.append("%s부상 +%d"%[FOES[key]+" " if FOES[key] else "",mods[key]])
+	return "  ·  ".join(out)
+
+func effect(id):
+	return words(GEAR[id][0])
+
+func bearer(id):
+	if GEAR[id].size()<2:
+		return "영웅"
+	var who = GEAR[id][1]
+	if who in WHO:
+		return WHO[who]+" 영웅"
+	for u in r.g.roster.values():
+		if u.unique==who or u.unique==who+"_foot":
+			return u.name.split("(")[0]+" 전용"
+	return "영웅"
+
+func fits(id,m):
+	var u = r.g.roster[m.id]
+	if not u.hero:
+		return false
+	if GEAR[id].size()<2:
+		return true
+	match GEAR[id][1]:
+		"bow": return u.shootRange>0
+		"melee": return u.shootRange<=0
+		"mounted": return "mounted" in u.traits
+		"dwarf": return "dwarf" in u.traits or u.faction in ["dwarf","iron_hills"]
+		"shire": return u.faction=="shire"
+	return m.id.begins_with(GEAR[id][1])
+
+func owned(id):
+	return id in s.stash or s.army.any(func(m):return id in m.gear)
+
+func stock(n):
+	var pool = GEAR.keys().filter(func(id):
+		var top = rarity(id)
+		return not owned(id) and (top<2 or s.cleared>=(8 if top==2 else 25)))
+	pool.shuffle()
+	# Half the shelf is something the band can use now.
+	pool.sort_custom(func(a,b):return usable(a) and not usable(b))
+	var out = pool.slice(0,ceili(n/2.0))
+	var rest = pool.slice(out.size())
+	rest.shuffle()
+	return out+rest.slice(0,n-out.size())
+
+func usable(id):
+	return s.army.any(func(m):return fits(id,m))
+
+func find(rare):
+	var pool = GEAR.keys().filter(func(id):return not owned(id) and usable(id) and (rarity(id)>=2)==rare)
+	return pool.pick_random() if pool else ""
+
+func buy(id):
+	if s.gold<price(id):
+		r.alert = "금화 부족"
+		return
+	s.gold -= price(id)
+	s.market.ids.erase(id)
+	s.stash.append(id)
+	r.save()
+
+func sell(id):
+	s.stash.erase(id)
+	s.gold += price(id)/2
+	r.save()
+
+func equip(m,id):
+	if not fits(id,m):
+		r.alert = bearer(id)
+	elif m.gear.size()>=2:
+		r.alert = "장비 칸 없음"
+	else:
+		s.stash.erase(id)
+		m.gear.append(id)
+		r.save()
+
+func strip(m,id):
+	m.gear.erase(id)
+	s.stash.append(id)
+	r.save()
+
+# ---- everything applied when a fighter takes the field
+func add(u,mods):
+	for key in mods:
+		var n = mods[key]
+		match key:
+			"orc","monster","any": u.bane[key] = u.bane.get(key,0)+n
+			"shootValue":
+				if u.bow:
+					u.shootValue = maxi(2,int(u.shootValue)+n)
+			"reach":
+				if u.bow:
+					u.reach += n
+			"bow":
+				u.bow = true
+				u.reach = n
+				u.shootValue = 4
+			"hunt": u.hunt = true
+			"spree": u.chain += 1
+			"budget": u.budget = maxi(4,u.budget+n)
+			_: u[key] = maxi(1 if key in ["f","s","d","a","w","courage"] else 0,int(u[key])+n)
+
+func outfit(u,m):
+	if m.quirk:
+		add(u,QUIRKS[m.quirk][2])
+	if m.mark:
+		add(u,MARKS[m.mark][2])
+	for id in m.gear:
+		add(u,GEAR[id][0])
+
+func ties(list):
+	var count = {}
+	for m in list:
+		var f = r.g.roster[m.id].faction
+		count[f] = count.get(f,0)+1
+	return count.keys().filter(func(f):return count[f]>=4)
+
+func bind(u,list):
+	if u.faction in ties(list):
+		var tie = TIES.get(u.faction,TIE)
+		if tie.size()<4 or tie[3]=="bow" and u.bow or tie[3] in u.traits:
+			add(u,tie[2])
+
+# ---- counters for side goals and marks
+func open():
+	fled = []
+	tally = {kills=0,shot=0,charge=0,hero=0,monster=0,slayer=0,trap=0}
+
+func felled(killer,victim,res):
+	if killer.evil:
+		return
+	tally.kills += 1
+	tally.shot += int(res.get("ranged",false))
+	tally.charge += int(killer.charge)
+	tally.hero += int(victim.hero)
+	tally.monster += int("monster" in victim.traits or victim.mm>=60)
+	tally.slayer += int(killer.hero)
+	tally.trap += int(victim.get("caught",false) and not res.get("ranged",false))
+
+func goals(job):
+	var out = ["flawless","rout","volley","slayer","trap"]
+	if job.mission!="survive":
+		out.append("blitz")
+	if job.boss or job.ids.any(func(id):return r.g.roster[id].hero):
+		out.append("headsman")
+	if job.ids.any(func(id):return r.g.roster[id].mm>=60 or "monster" in r.g.roster[id].traits):
+		out.append("monster")
+	if s.army.any(func(m):return "mounted" in r.g.roster[m.id].traits):
+		out.append("charge")
+	return out
+
+func met(goal):
+	match goal:
+		"flawless": return r.g.units.all(func(u):return u.evil or u.hp>0)
+		"blitz": return r.g.cycle<=4
+		"headsman": return tally.hero>0
+		"volley": return tally.shot>=4
+		"rout": return tally.kills>=8
+		"charge": return tally.charge>=2
+		"monster": return tally.monster>0
+		"slayer": return tally.slayer>=4
+		"trap": return tally.trap>=2
+	return false
+
+# Marks from how the fight went. An affliction fades after three stages.
+func reflect():
+	var notes = []
+	var fallen = r.g.units.filter(func(u):return not u.evil and u.hp<=0).size()
+	for u in r.g.units:
+		if u.evil or u.hero or u.get("guest",false):
+			continue
+		var m = u.member
+		var gain = ""
+		if u.kills>=3 and randf()<.6:
+			gain = "fierce"
+		elif u.lost>=2 and u.hp>0 and randf()<.5:
+			gain = "dread" if fallen>=3 else "steadfast"
+		elif u.lost>=3 and randf()<.4:
+			gain = "weary"
+		if m.mark and not MARKS[m.mark][3] and not gain:
+			m.left = int(m.left)-1
+			if m.left<=0:
+				m.mark = ""
+		elif gain and gain!=m.mark:
+			m.mark = gain
+			m.left = 3
+			notes.append([u,MARKS[gain][0],MARKS[gain][3]])
+	return notes
+
+# ---- rivals: an enemy hero who gets away comes back stronger
+func escape(victim,killer):
+	if not victim.hero or victim==r.boss or victim.leader or s.cleared>=60:
+		return false
+	if victim.has("rival"):
+		var old = victim.rival
+		if int(old.level)<3 and randf()<.25:
+			old.level = int(old.level)+1
+			old.foe = killer.name
+			fled.append(old)
+			return true
+		s.gold += 25*int(old.level)
+		return false
+	if s.rivals.size()+fled.size()>=3 or randf()>.4:
+		return false
+	fled.append({id=victim.id,level=1,foe=killer.name})
+	return true
+
+func rival_name(e):
+	return TITLES[clampi(int(e.level)-1,0,2)]+" "+r.g.roster[e.id].name
+
+func toughen(u,e):
+	u.name = rival_name(e)
+	u.rival = e
+	u.f += mini(2,int(e.level))
+	u.courage += 1
+	u.w += int(e.level>=2)
+	u.a += int(e.level>=3)
+	u.hp = int(u.w)

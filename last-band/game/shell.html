@@ -23,6 +23,34 @@ html,body{margin:0;height:100%;background:#120e0b;overflow:hidden;touch-action:n
 </button><canvas id="canvas"></canvas>
 <div id="load"><b>LAST WAR BAND</b><div id="bar"><i></i></div><span id="msg">불러오는 중</span></div>
 <script>try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}</script>
+<script>
+// Music through Web Audio only, so the phone's own player keeps going. Decoded at 24 kHz to stay small.
+(()=>{
+const base='../assets/mesbg/audio/ost/',kept=new Map();let ctx,gain,node,want='';
+async function load(name){
+  if(!kept.has(name)){
+    kept.set(name,fetch(base+name+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new OfflineAudioContext(1,1,24000).decodeAudioData(b)).catch(()=>null));
+    while(kept.size>2)kept.delete(kept.keys().next().value);
+  }
+  return kept.get(name);
+}
+async function play(){
+  const name=want;
+  if(node&&node.tune===name)return;
+  if(node){const old=node;node=null;gain.gain.setTargetAtTime(0,ctx.currentTime,.25);setTimeout(()=>old.stop(),900);}
+  if(!name||!ctx||ctx.state!=='running')return;
+  const data=await load(name);
+  if(!data||want!==name||node)return;
+  gain=ctx.createGain();gain.gain.value=0;gain.connect(ctx.destination);
+  node=ctx.createBufferSource();node.buffer=data;node.loop=true;node.tune=name;node.connect(gain);node.start();
+  gain.gain.setTargetAtTime(.32,ctx.currentTime,.6);
+}
+window.bandMusic=name=>{want=name;play();};
+const wake=()=>{ctx=ctx||new (window.AudioContext||webkitAudioContext)();ctx.resume().then(play);};
+addEventListener('pointerup',wake);addEventListener('keydown',wake);
+document.addEventListener('visibilitychange',()=>{if(ctx)document.hidden?ctx.suspend():ctx.resume().then(play);});
+})();
+</script>
 <script src="$GODOT_URL"></script>
 <script>
 const cfg=$GODOT_CONFIG,L=document.getElementById('load'),B=document.querySelector('#bar i'),M=document.getElementById('msg');

@@ -169,3 +169,16 @@ Work branch `last-warband-sprites`. Character art, `companies.gd` pose sets and 
 * `expedition.gd`: attacks per boss (`POWERS`), 16 relics (`EFFECTS`). `battle.gd`: one heroic act per hero and battle (`feat`).
 
 Checked with Godot 4.6.2 test.gd, check-gallery.gd and run-test.gd plus a Chromium touch run from title to the second map node at 915x412. No real phone. Not deployed: `warband/` on main still holds the earlier release.
+
+## last-band content carried over from the original game · 2026-12-27
+
+Work branch `last-warband-sprites`. No character art changed.
+
+* `import-legacy.cjs` lifts 217 hero acts (291 of 293 heroes), companion bonds, gear prices and boss lines from `src/game.js` into `game/lore.json`. Run it again after editing hero designs in the original.
+* `valor.gd` runs those acts from their written form ("who.verb.key.amount"), once per round, for both sides. Every temporary change goes through `lend()` and is taken back by `undo()`. Terror, shaken fighters and routing also live here.
+* `rules.gd`: a duel's loser gives ground one hex; with no free hex behind him he is caught and takes double blows. Adjacent spears add a die. `battle.size_up()` must run before `RULES.attack` or the forecast.
+* `company.gd`: traits, marks, 55 pieces of gear, faction ties, tactics for automatic play, side goals, rivals. `tales.gd`: 46 road events as data. 25 relics. Bosses rage at 2/3 and 1/3 health and call reinforcements.
+* Music comes from `../assets/mesbg/audio/ost/*.mp3` through Web Audio in `shell.html`, so `warband/` must stay beside `assets/` on the published site. Without the files the game is silent.
+* A retreat gives the band a bonus until the chapter boss falls (`state.grit`).
+
+Checked: test.gd (all 293 acts run and expire), check-gallery.gd, run-test.gd on two seeds (130 and 162 battles for 70 stages), web export by touch in Chromium at 915x412. No real phone. Not deployed.
