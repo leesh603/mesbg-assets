@@ -43,7 +43,7 @@ static func frame(g,row,index,at,turn=0.0,flip=1,size=1.0,tint=Color.WHITE):
 	g.draw_set_transform_matrix(g.base)
 
 # The swing itself, timed so its widest frame sits on contact and is held there by hit stop.
-static func swing(g,src,dst,t,row,big):
+static func swing(g,src,dst,t,row,big,base_mm):
 	var dir = src.direction_to(dst)
 	var flip = 1 if dir.x>=0 else -1
 	var size = 1.35 if big else 1.0
@@ -62,7 +62,7 @@ static func swing(g,src,dst,t,row,big):
 			frame(g,row,int(floor((t-g.CONTACT+.01)/(STEP*1.3))),dst,0,1,size*.85)
 			return
 		SPEAR,LANCE:
-			at = dst-dir*(30 if row==LANCE or g.current.mm>=40 else 42)*size-Vector2(0,8 if g.current.mm>=40 else 0)
+			at = dst-dir*(30 if row==LANCE or base_mm>=40 else 42)*size-Vector2(0,8 if base_mm>=40 else 0)
 	frame(g,row,int(floor((t-start)/STEP)),at,dir.angle(),flip,size)
 
 static func breath(u):

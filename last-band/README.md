@@ -27,6 +27,7 @@ From the repository root, set GODOT to the 4.6.2 executable with web templates i
 bash last-band/build.sh /tmp/warband-web
 cd last-band/game
 "$GODOT" --headless --script ../test.gd
+"$GODOT" --headless --fixed-fps 60 --script ../check-gallery.gd
 "$GODOT" --headless --script ../run-test.gd
 ```
 

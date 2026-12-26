@@ -550,9 +550,9 @@ func combat_fx():
 		else:
 			shot(src,dst,t,current.caster,result.missed)
 	elif not result.counter:
-		STRIKES.swing(self,src,dst,t,row,big)
+		STRIKES.swing(self,src,dst,t,row,big,current.mm)
 	elif t<CONTACT:
-		STRIKES.swing(self,src,src.lerp(dst,.8),t,row,big)
+		STRIKES.swing(self,src,src.lerp(dst,.8),t,row,big,current.mm)
 	if phase!="hit":
 		return
 	var victim = current if result.counter else target
@@ -560,7 +560,7 @@ func combat_fx():
 	var hit = src if result.counter else dst
 	var from = dst if result.counter else src
 	if result.counter and result.damage:
-		STRIKES.swing(self,dst,src,CONTACT-.05+elapsed,STRIKES.style(striker),STRIKES.heavy(striker))
+		STRIKES.swing(self,dst,src,CONTACT-.05+elapsed,STRIKES.style(striker),STRIKES.heavy(striker),striker.mm)
 	if result.ranged and current.caster and not result.missed:
 		STRIKES.frame(self,STRIKES.NOVA,int(elapsed/STRIKES.STEP),dst,0,1,.95)
 	STRIKES.landed(self,hit,victim,from,elapsed,result,big)
@@ -604,7 +604,8 @@ func swing_fx(src,dst,t,art,ranged):
 	var u = roster[id].duplicate()
 	u.id = id
 	u.caster = art==14
-	STRIKES.swing(self,src,dst,t,STRIKES.style(u),STRIKES.heavy(u))
+	u.evil = u.side=="evil"
+	STRIKES.swing(self,src,dst,t,STRIKES.style(u),STRIKES.heavy(u),u.mm)
 
 func sheet(art):
 	return BAND if art<ORIGINAL.size() else companies.page(art)
