@@ -7,25 +7,48 @@ func verify():
 	var game = load("res://main.tscn").instantiate()
 	root.add_child(game)
 	game.set_process(false)
-	assert(game.roster.size() == 268)
-	assert(game.winner(6,5,1,8) == 0)
-	assert(game.winner(6,6,5,8) == 1)
-	seed(123)
-	for n in 50:
+	seed(126)
+	assert(game.roster.size()==268 and game.units.size()==11)
+	assert(is_equal_approx(game.RULES.chance(game.current,game.current,false,0,0,false),0.5))
+	assert(is_equal_approx(game.RULES.chance(game.units[2],game.current,false,0,0,true),0.5))
+	for cell in game.cells:
+		for neighbour in game.RULES.neighbours(cell):
+			assert(game.RULES.distance(cell,neighbour)==1)
+	assert(game.cost_to(game.units[1])==2)
+	assert(game.cost_to(game.units[3])>3)
+	game.select_unit(game.units[1])
+	game.confirm()
+	assert(game.phase=="walk" and game.ap==4)
+	game._process(.4)
+	assert(game.phase=="strike" and game.ap==1)
+	game._process(.5)
+	game._process(.7)
+	assert(game.index in [1,2])
+	game.index = 2
+	game.begin()
+	game.select_unit(game.units[5])
+	game.confirm()
+	game._process(1.2)
+	assert(game.phase=="strike" and game.result.ranged)
+	var results = {}
+	for battle in 24:
 		game.reset()
-		for i in 100:
-			var action = i % 4
-			game.resolve(action if action != 2 or game.might else 0)
-			if game.blocked:
-				assert(game.damage == 0)
-			game._process(0.5)
-			game._process(0.6)
-			assert(game.hp.min() >= 0 and game.might >= 0)
+		game.auto = true
+		for tick in 6000:
+			game._process(.7)
+			assert(game.ap>=0)
+			if game.phase=="ready":
+				var occupied = {}
+				for u in game.units:
+					if u.hp>0:
+						assert(u.cell not in occupied)
+						occupied[u.cell] = true
 			if game.outcome:
 				break
-		assert(game.outcome and game.hp.min()==0)
+		assert(game.outcome!="")
+		results[game.outcome] = results.get(game.outcome,0)+1
+	print("PASS 24 skirmishes ",results)
 	game.audio.stop()
 	game.queue_free()
-	await create_timer(0.5).timeout
-	print("PASS 50 duels")
+	await create_timer(.5).timeout
 	quit()

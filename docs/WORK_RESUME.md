@@ -48,3 +48,9 @@ Newly redrawn battlefield artwork and newly composed regional music are not comp
 Separate branch `last-warband-sprites` from 9e427549. Open last-band/game/project.godot in Godot 4.6.2. Run `bash last-band/build.sh` from the repository for the single-thread Web build in /tmp/bandweb. Uses the existing lwb2 engine binaries. Serve that directory over HTTP. Run `godot --headless --path last-band/game -s ../test.gd` after import.
 
 Verified 268 game.js profiles, 50 headless duels and Chromium WebGL including touch at 844×390 through support selection and round two. Two animated leads only. The remaining profiles supply support dice. The intent cycle, support cooldown and simplified wound rolls are prototype rules. No live deployment. Next check actual iOS Safari and refine animation continuity before expanding the cast.
+
+## Last War Band hex tactics
+
+Continued on last-warband-sprites. The previous duel is superseded by a 12 × 8 odd-row tactical map. Five allies, six enemies, six AP per activation. Select an empty hex or an enemy twice to commit. Move costs one AP per step. Attack costs three and ends activation. Guard costs two and ends activation. The top row selects units for inspection or targeting. Two commander supports are picked from the previous roster. A support adds a duel die and may raise Fight on the first commander attack. This is a simplified adaptation. The screenshot references supplied in chat informed composition. Steam store access was blocked.
+
+Godot 4.6.2 passed 24 seeded autoplay battles, path, occupancy, odds, AP and ranged checks. Chromium 1280×720 recorded manual and auto play. 844×390 touch simulation confirmed movement preview, two-step movement, attack confirmation and next turn. Existing build and test commands above still apply. No public deployment. Next QA on hardware should check touch targeting of overlapping units and readability of the action bar on iOS.
