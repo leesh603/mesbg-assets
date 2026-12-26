@@ -9,6 +9,10 @@ Open `game/project.godot` with Godot 4.6.2. The existing root browser game and t
 * 즉시 전투 opens a separate four-faction match. 도트 도감 compares the registered poses and steps through eight poses. Tap the faction title to jump to a company, or 원화 to inspect the original 19. The comparison uses the original foot or mounted Glorfindel as the scale reference.
 * In deployment and battle use pinch, wheel or the side controls to zoom from 80% to 300%. Drag to pan when enlarged. Tap the percentage to reset. In portrait the game rotates the field and remaps touch coordinates. Browser fullscreen and orientation lock depend on platform support and may require a gesture.
 
+## Art direction
+
+The original Glorfindel on foot and horseback are the visual standard. Use five head lengths for an adult human or elf, about 75 pixels upright with a 15-pixel head, and 96 pixels for the mounted reference. Preserve species differences. Compare at native size and nearest-neighbor magnification. Match outline weight, shadow clusters and glints on metal. Check the shoulder, elbow, hand and weapon as one connected silhouette at each pose. Inspect the reins, rider seat, hooves and leg colours through both steps. Use drawn poses and avoid interpolating missing movement. The field packer checks the original two rows against the approved decoded pixels. The web build writes idle.png and attack.png from the exported sprite sheets for direct comparison.
+
 ## Data and art
 
 Run `node last-band/import.cjs` in the repository root. The importer uses the original unit definitions, additional tables, prices, troop careers, growth, relics, stage generator and base reward formula. The map and atlas packer uses Node with `sharp`. The compiled Godot assets are checked in. Run `node last-band/draw-sprites.cjs` with `pngjs` after changing the hand-registered poses in `company-poses.cjs`. The sprite art order must match ORIGINAL in battle.gd. The images in art are source sheets. Only the indexed rectangles are exported. Edited rider and berserker sheets supersede the corresponding earlier drawings on the paired sheets.

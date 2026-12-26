@@ -81,7 +81,25 @@ function dyes(id,k,[cloth,shine]){
     return group[ix]
   }
 }
+// Pin decoded pixels so a PNG recompression is harmless. These are the
+// approved eight-pose reference strips, including transparency and pivots.
+function verifyGlorfindel(){
+  const image=PNG.sync.read(fs.readFileSync(__dirname+'/game/band.png'))
+  const rows=[
+    [7,'glorfindel_foot','a679f9d6328737e1cec43a93e582e840e79b2b035478081f34129735cc781c38'],
+    [8,'glorfindel_mounted','4ad63083c99604370ccf22926386aa12eb7121cb8bf559cd20c65ff75f3128b0']
+  ]
+  const stride=160*8*120*4
+  for(const [i,id,expected] of rows){
+    const pixels=image.data.subarray(i*stride,(i+1)*stride)
+    const actual=createHash('sha256').update(pixels).digest('hex')
+    if(image.width!==1280 || reference[i]!==id || actual!==expected)
+      throw Error(id+' reference art changed. Compare band.png with the approved Glorfindel poses in e1bfa125.')
+  }
+}
+
 async function build(){
+  verifyGlorfindel()
   fs.mkdirSync(out,{recursive:true})
   const bank=require('./field-poses.cjs')()
   const meta=[],seen=new Map()
