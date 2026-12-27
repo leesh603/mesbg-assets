@@ -306,3 +306,17 @@ boldog
 ancalagon
 scatha
 smaug
+ranger_north
+elendil
+halbarad
+arvedui
+malbeth
+arnor_warrior
+arathorn
+arnor_archer
+elendil_mounted
+arvedui_mounted
+arathorn_mounted
+halbarad_mounted
+arnor_knight
+arnor_ranger

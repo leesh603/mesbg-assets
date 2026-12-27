@@ -512,3 +512,8 @@ Ledger 352 reviewed, 158 pending. Next 14 Arnor, including the knight lance over
 ### Portraits after a redraw (Claude)
 - The turn strip and result page cut heads out by `game/faces.json`. Redrawn sheets had moved 187 of them (goblins showed a weapon, Boromir lost his forehead). **After every art wave:** `godot --headless --path game --script ../dump-idle.gd`, then `python3 faces.py /tmp/idle.png /tmp/idle.json game/faces.json`, look at them and correct odd ones in BY_EYE.
 - Builds are 6–7% apart now, 13% looked awkward to the user. Keep them within 5–8%.
+
+### Wave 19, Arnor
+Wave 18 live, 03beb88a / c456cd31 Pages 8879802690. Kept HUD 4f06934f and portraits/builds 65b4052d. Drew all 140 poses including four mounted counterparts. arnor_knight uses a single lance with 10 individual grips in pack-lances.cjs. Retook Elendil thrust, Arvedui mounted shield in recoil, Arathorn mounted grip in windup. Reduced bright matte on arnor_warrior. Reviewed all 140 with Dáin and adjusted portrait coordinates by eye after dump-idle. Rechecked both Balrog strikes after user confirmed previous fix.
+Art 5100 poses, 322 shared palette strips, gallery, sound, motion, builds, host, quartermaster, 15 test groups passed with existing shutdown warnings. Verified all web cells, 4 changed pages and Chromium emulated touch for six entries then refined warrior and tested again with knight. Re-exported after 3c00c9ef with updated portraits and tested Halbarad, Arathorn and warrior. No hardware tests.
+366 reviewed, 144 pending. Next 12 Gundabad. Recheck weapon continuity for three Azogs, both Bolgs and both spearmen. Update faces after import.

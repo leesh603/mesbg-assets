@@ -12,6 +12,7 @@ const weapons = {
   ash: [96,16,11], light: [106,36,5], guard: [106,34,7], pike: [106,33,5]
 }
 const loadout = {
+  arnor_knight:'guard',
   celegorm_mounted:'light',
   elf_knight:'light', elven_lancer:'guard',
   galadhrim_knight:'pike',
@@ -22,6 +23,10 @@ const loadout = {
   eorl_the_young:'light', eorl_the_young_mounted:'guard', eomund:'pike'
 }
 const grips = {
+  arnor_knight: [
+    [73,55,-37],[75,60,-26],[82,58,0],[72,43,-18],[78,64,15],
+    [71,39,-8],[83,57,22],[77,58,-29],[51,8,-4],[78,76,30]
+  ],
   celegorm_mounted: [
     [80,58,-42],[78,62,-31],[82,49,0],[70,53,-26],[83,62,18],
     [57,50,-5],[89,66,24],[75,54,-29],[75,9,-5],[85,79,29]

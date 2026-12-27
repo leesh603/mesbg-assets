@@ -62,10 +62,18 @@ def head(cell, tall, kit, mounted, heavy):
 
 # Banners and axes held right above the head, corrected by eye.
 BY_EYE = {
+    'arvedui_mounted': (64, 12, 40),
+    'elendil_mounted': (64, 6, 40),
+    'arnor_knight': (66, 11, 39),
+    'arathorn_mounted': (65, 13, 40),
+    'arnor_archer': (71, 34, 36),
+    'arvedui': (70, 20, 39),
+    'malbeth': (69, 26, 36),
+    'arathorn': (74, 32, 36),
     'rohan_banner': (70, 36, 36), 'guthlaf': (68, 37, 36), 'guthlaf_mounted': (62, 36, 36), 'gamling': (68, 36, 38), 'gamling_mounted': (63, 33, 36),
     'orc_twohanded': (62, 39, 36), 'shagrat': (70, 34, 36), 'gothmog': (72, 40, 36), 'sauron': (72, 16, 46), 'kardush': (70, 40, 36),
     'golfimbul': (66, 30, 40), 'cave_drake': (78, 58, 46), 'thuringwethil': (68, 32, 42), 'dwarf_banner': (59, 45, 36), 'gulavhar': (75, 44, 40),
-    'halbarad': (81, 50, 36), 'halbarad_mounted': (66, 23, 46), 'beorn': (70, 28, 40), 'thrydan_mounted': (64, 22, 46), 'azog_foot': (71, 43, 36),
+    'halbarad': (89, 38, 36), 'halbarad_mounted': (70, 29, 38), 'beorn': (70, 28, 40), 'thrydan_mounted': (64, 22, 46), 'azog_foot': (71, 43, 36),
     'rhosgobel_rabbit': (48, 50, 60),
 }
 

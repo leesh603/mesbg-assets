@@ -339,20 +339,20 @@ shadow_lord_mounted	angmar	hero	sword	reviewed	e547a6aa4598bcd9f98bdba829821ab29
 tainted_mounted	angmar	hero	dagger	reviewed	80d7c83062258d924905ec8bff966398b3fefecd4124be7907060c588dbbde7e	reviewed
 undying_mounted	angmar	hero	staff	reviewed	014b05d65e44eff8b897df92d3540e21218bae214574d8e44909d28182643e59	reviewed
 betrayer_mounted	angmar	hero	mace	reviewed	dd69605f3605a31cc1100b3caa11148d915ceb60d2e136b3c0286e6835d813c2	reviewed
-ranger_north	arnor	infantry	sword	pending		pending
-elendil	arnor	hero	sword	pending		pending
-halbarad	arnor	hero	banner	pending		pending
-arvedui	arnor	hero	sword	pending		pending
-malbeth	arnor	hero	staff	pending		pending
-arnor_warrior	arnor	infantry	sword_shield	pending		pending
-arathorn	arnor	hero	sword	pending		pending
-arnor_archer	arnor	infantry	bow	pending		pending
-elendil_mounted	arnor	hero	sword	pending		pending
-arvedui_mounted	arnor	hero	sword	pending		pending
-arathorn_mounted	arnor	hero	sword	pending		pending
-halbarad_mounted	arnor	hero	banner	pending		pending
-arnor_knight	arnor	cavalry	lance	pending		pending
-arnor_ranger	arnor	infantry	bow	pending		pending
+ranger_north	arnor	infantry	sword	reviewed	5c1a6a93b9e476af8b5db716f0aac593f0d42d09f3eb746509f4abe33670a298	reviewed
+elendil	arnor	hero	sword	reviewed	8ff7c1e4a14508b6bbdcf2ab330c5479ae33c79bad7ff6177fe956646cfd127c	reviewed
+halbarad	arnor	hero	banner	reviewed	bfa42757dcaf45c29bffeb6b4c139a13c7bc44275607f8b460520e740145e3ca	reviewed
+arvedui	arnor	hero	sword	reviewed	b9f9639ef07a884926fb2eb4c38c3a07b58061c154896967c6573578ed257a2d	reviewed
+malbeth	arnor	hero	staff	reviewed	41b72ea5c9f60a44b4137453ccb7a83f048fa9f8d52d881283e22611fd84ccce	reviewed
+arnor_warrior	arnor	infantry	sword_shield	reviewed	3f424a457db3172f4449036265bee62910c8cd92cbf4b6d087dbf6bec604740f	reviewed
+arathorn	arnor	hero	sword	reviewed	469f66ec278711b61a7462cad52fd3373d5dfe02917f6b91f6ca473b8b897e42	reviewed
+arnor_archer	arnor	infantry	bow	reviewed	735a51730bfac8b2877fe1af47182e00bd7963a41811d77e5f8b779d51a54e87	reviewed
+elendil_mounted	arnor	hero	sword	reviewed	f55c3ebac8e8dc823ab52f05746f16e039bd1c915d8c3e546a7d0c6cbf0db985	reviewed
+arvedui_mounted	arnor	hero	sword	reviewed	5b2f46eea90f810738691e77f7b853948bbc720394875fc8319422fa35f0f027	reviewed
+arathorn_mounted	arnor	hero	sword	reviewed	4a5b3a6a160c3c26073c766248a99d176d7221993122db9309550ee0a46dd4a3	reviewed
+halbarad_mounted	arnor	hero	banner	reviewed	8fb3488c93be101ceb8475b1b60e8995bfde7ed913e7d88e909b9540829f20f4	reviewed
+arnor_knight	arnor	cavalry	lance	reviewed	3ab9d28af0ef2acd69f3269e4147e363d938610c957d328e419d547ea3546837	reviewed
+arnor_ranger	arnor	infantry	bow	reviewed	dff83bce4bdd3ddbee8683984275414a75e4d707856c452d8f6c22b97b0a1f2f	reviewed
 beorning	beorning	hero	axe	pending		pending
 beorn	beorning	hero	twohanded	pending		pending
 grimbeorn	beorning	hero	axe	pending		pending
