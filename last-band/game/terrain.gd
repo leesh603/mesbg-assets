@@ -1,6 +1,6 @@
 extends RefCounted
 # Obstacles, cover, line of sight and weather of one battlefield.
-# terrain.png (last-band/terrain.py): rocks, ruins, groves and the undergrowth in front of them.
+# terrain.png (painted atlas): rocks, ruins, groves and the undergrowth in front of them.
 const SHEET = preload("res://terrain.png")
 const RULES = preload("res://rules.gd")
 const CELL = Vector2(96,112)
@@ -32,6 +32,7 @@ var pits = {}
 var hills = {}
 var fires = {}
 var theme = 0
+var chasm = 0
 var woods = {}
 var size = Vector2i(17,11)
 var sky = "clear"
@@ -64,6 +65,7 @@ func build(key,map,keep,modifier="clear"):
 				c = RULES.neighbours(c)[rng.randi_range(0,5)]
 	var set = FLOOR.get(map,FLOOR.amon_sul)
 	theme = set[0]
+	chasm = 2 if map in ["angband","gorgoroth","barad_dur"] else (3 if sky in ["frost","snow"] else mini(theme,1))
 	for i in set[1]:
 		var c = Vector2i(rng.randi_range(3,13),rng.randi_range(1,size.y-2))
 		for step in rng.randi_range(1,2):
@@ -172,7 +174,13 @@ func cell(g,c,art):
 	var at = (g.pos(c)-FOOT).round()
 	if not front_only(art):
 		g.ellipse(g.pos(c)+Vector2(0,8),34,.34)
-	g.draw_texture_rect_region(SHEET,Rect2(at,CELL),Rect2(Vector2(art%4,art>>2)*CELL,CELL),Color(.86,.86,.90))
+	# Keep each base planted on the same cell, independent of combat RNG.
+	var variant = (c.x*7+c.y*11)%5
+	var size_px = (CELL * (.83+variant*.042)).round()
+	at += Vector2((CELL.x-size_px.x)*.5,(CELL.y-size_px.y)*.86).round()
+	if (c.x+c.y)%2:
+		size_px.x *= -1
+	g.draw_texture_rect_region(SHEET,Rect2(at,size_px),Rect2(Vector2(art%4,art>>2)*CELL,CELL),Color(.86,.86,.90))
 
 func front_only(art):
 	return art>=8

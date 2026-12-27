@@ -123,7 +123,7 @@ func refresh():
 	sagas.r = self
 	perks.r = self
 	job = journey.job()
-	map = COURT if job.map=="amon_sul" else load("res://expedition/%s.jpg"%job.map)
+	map = battlefield(job.map)
 
 func open_map():
 	refresh()
@@ -158,6 +158,20 @@ func save():
 	if DirAccess.rename_absolute(ProjectSettings.globalize_path(file+".tmp"),ProjectSettings.globalize_path(file))!=OK:
 		alert = "저장 실패"
 
+# Load only the active expedition background. Boss trials have their own scenes.
+func battlefield(arena):
+	match arena:
+		"amon_sul", "gondolin": return COURT
+		"mirkwood": return load("res://forest.png")
+		"black_gate", "isengard": return load("res://gate.png")
+		"angband", "gorgoroth", "barad_dur": return load("res://grounds/basalt.png")
+		"helms_deep", "hornburg", "erebor": return load("res://grounds/keep.png")
+		"minas_morgul", "orthanc", "dol_guldur": return load("res://grounds/crypt.png")
+		"dale", "pelennor": return load("res://grounds/meadow.png")
+		"lothlorien": return load("res://grounds/autumn.png")
+		"erebor_hall": return load("res://grounds/vault.png")
+	return load("res://expedition/%s.jpg"%arena)
+
 func skirmish(player,enemy,challenge=-1):
 	trial = challenge
 	ended = -1
@@ -169,7 +183,7 @@ func skirmish(player,enemy,challenge=-1):
 	var test = TRIALS.entry(self,trial) if trial>=0 else {}
 	var arena = test.map if test else FACTIONS[player].map
 	var sky = test.weather if test else ["clear","clear","rain","fog","snow"].pick_random()
-	map = TRIALS.ground(trial) if test and trial<TRIALS.LIST.size() else (COURT if arena=="amon_sul" else load("res://expedition/%s.jpg"%arena))
+	map = TRIALS.ground(trial) if test and trial<TRIALS.LIST.size() else battlefield(arena)
 	var army = test.army if test else FACTIONS[player].army
 	var rivals = test.enemy if test else FACTIONS[enemy].army
 	g.team = [army[0],rivals[0]] if test else [FACTIONS[player].support, FACTIONS[enemy].support]

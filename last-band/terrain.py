@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the battlefield obstacles used by game/terrain.gd: python3 last-band/terrain.py
+"""Preview the original procedural battlefield obstacles: python3 last-band/terrain.py
 96x112 cells, foot of the object at (48,98), same pixel size and view as the fighters."""
 import numpy as np
 from PIL import Image
@@ -185,4 +185,4 @@ CELLS = [
     brush(5, OAK), brush(6, PINE), brush(7, GILT), brush(8, ASHEN),
 ]
 sheet = np.concatenate([np.concatenate(CELLS[i:i + 4], 1) for i in range(0, 16, 4)], 0)
-Image.fromarray(sheet).save(Path(__file__).parent / 'game' / 'terrain.png')
+Image.fromarray(sheet).save(Path(__file__).parent / 'art' / 'terrain-legacy.png')

@@ -15,13 +15,14 @@ func hex(at,tint,alpha,border,width):
 	tiles.append([at-SIZE/2,Color(tint,alpha),Color(tint,border),WIDTHS[float(width)]])
 
 const TILES = preload("res://tiles.png")
+const CHASMS = preload("res://chasm.png")
 const TILE = Vector2(80,88)
 
 # Pits sink, high ground is the painted ground itself lifted on a rock face, fires burn.
 func ground_tiles():
 	var land = g.land
 	for c in land.pits:
-		tile(0,land.theme,g.pos(c))
+		draw_texture_rect_region(CHASMS,Rect2(g.pos(c)-TILE*0.5,TILE),Rect2(Vector2(land.chasm*80,0),TILE))
 	for c in land.fires:
 		tile(2,int(g.clock*7+c.x*1.7)%4,g.pos(c))
 	var tops = land.hills.keys()

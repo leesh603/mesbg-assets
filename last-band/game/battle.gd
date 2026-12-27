@@ -132,6 +132,9 @@ func _exit_tree():
 		hud.menu.road.m = null
 
 func _ready():
+	var sunlight = ShaderMaterial.new()
+	sunlight.shader = preload("res://field_light.gdshader")
+	material = sunlight
 	add_child(sheets)
 	companies.sheets = sheets
 	signals.sheets = sheets
@@ -1412,7 +1415,7 @@ func paint_ground(on):
 	var wide = maxf(hud.R-hud.L,(hud.B-hud.T)*picture.get_width()/picture.get_height())
 	wide /= minf(field.magnification,1.0)
 	var tall = wide*picture.get_height()/picture.get_width()
-	var shade = Color(.54,.55,.60) if (run.active or run.faction>=0) and picture!=run.COURT else Color(.91,.93,.99)
+	var shade = Color(.87,.89,.96) if (run.active or run.faction>=0) and picture!=run.COURT else Color(.70,.72,.78)
 	if run.trial>=0:
 		shade = Color(.79,.81,.88)
 	var box = Rect2(640-wide/2,360-tall/2,wide,tall)
