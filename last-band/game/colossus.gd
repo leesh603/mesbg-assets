@@ -36,8 +36,22 @@ static func stride(g,art):
 static func footfall(g,art,step):
 	return step/stride(g,art)
 
+# The atlas baseline touches a foot on the upstroke and a wingtip on
+# the downstroke. Register the breast in flight only, in sprite pixels.
+const EAGLE_LIFT = {
+	"thorondor":[-22,0,25], "gwaihir":[-17,0,17], "landroval":[-18,0,18],
+	"meneldor":[-15,1,17], "great_eagle":[-16,0,15]
+}
+
+static func flight_offset(g,art,frame):
+	var shifts=EAGLE_LIFT.get(g.SHOWCASE[art])
+	if not shifts:return 0
+	return shifts[0] if frame==1 else (shifts[2] if frame==7 else shifts[1])
+
 static func walk_frame(g,art,step):
 	var phase=fposmod(footfall(g,art,step),1.0)
+	if g.SHOWCASE[art] in EAGLE_LIFT:
+		return [1,6,7,6][int(phase*4)]
 	if flies(g,art):return 7 if phase<.42 else 1
 	# In band.png the collected pose comes first. Never repack the
 	# approved strips to change the stride or the moment of lift.

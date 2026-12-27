@@ -42,7 +42,12 @@ func verify():
 				assert(action>=0 and action<=7)
 				if t>=.38 and t<=.4 and unit.shootRange==0 and art!=14:
 					assert(action==2)
-		assert(poses.size()==2 and poses.has(1) and poses.has(7))
+		if id in g.GIANT.EAGLE_LIFT:
+			assert(poses.size()==3 and poses.has(6))
+			assert(g.GIANT.flight_offset(g,art,1)<0 and g.GIANT.flight_offset(g,art,7)>0)
+		else:
+			assert(poses.size()==2)
+		assert(poses.has(1) and poses.has(7))
 		assert(highest>55 if air else highest<=3)
 		if id==g.GIANT.WATCHER:
 			assert(highest==0)

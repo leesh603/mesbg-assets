@@ -2023,6 +2023,7 @@ func actor(u):
 				var x = -face*(44+(j*29)%23+fmod(clock*240+j*37,26))
 				pixel_streak(center+Vector2(x,y),center+Vector2(x-face*(18+j%3*7),y),Color(PALE,.34),1)
 		frame = GIANT.walk_frame(self,u.art,step)
+		center.y += GIANT.flight_offset(self,u.art,frame)*GIANT.scale_for(self,u.art)
 	elif phase=="art" and (u==current and arts.info(u)[3]=="foe" or u==current and u.skill=="sweep" or clock-u.get("lunge_at",-9.0)<.6):
 		var t = (elapsed if u==current else clock-u.lunge_at)+.22
 		frame = attack_frame(u.art,t,false)
@@ -2159,7 +2160,10 @@ func run_away(u,ground):
 	var at = ground+Vector2(way*150*age*age+way*40*age,-2*absf(sin(age*22)))
 	var fade = 1-smoothstep(.5,FALL,age)
 	ellipse(at,24,.4*fade)
-	body(self,u,GIANT.walk_frame(self,u.art,age*4.8),at,way,Color(1,1,1,1 if fade>.5 or int(age*24)%2 else .2))
+	var frame=GIANT.walk_frame(self,u.art,age*4.8)
+	if u.id in GIANT.EAGLE_LIFT:
+		at.y+=GIANT.flight_offset(self,u.art,frame)*GIANT.scale_for(self,u.art)-65
+	body(self,u,frame,at,way,Color(1,1,1,1 if fade>.5 or int(age*24)%2 else .2))
 
 # The sprite on the first beat is the drawn recoil. Knees and mounts
 # settle on the second beat. Only the position moves between drawings.
@@ -2573,6 +2577,7 @@ func draw_stage():
 		frame = GIANT.walk_frame(self,art,progress*distance)
 		var rise = GIANT.float_height(self,art,progress*distance,distance)
 		v.y -= minf(rise*.64,53) if flies else rise*zoom
+		v.y += GIANT.flight_offset(self,art,frame)*zoom
 		v.x += travel*progress
 	elif t>=0 and t<.80:
 		state = "마법" if art==14 else ("화염 숨결" if STRIKES.breath(unit) else ("사격" if bow else "공격"))
