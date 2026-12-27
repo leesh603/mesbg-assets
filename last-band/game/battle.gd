@@ -1,7 +1,10 @@
 extends Node2D
 
 const FONT = preload("res://Galmuri11-Bold.ttf")
-const MABLUNG_BOW = preload("res://mablung-bow.png")
+const BOW_POSES = {
+	"mablung": preload("res://mablung-bow.png"),
+	"haldir": preload("res://haldir-bow.png")
+}
 const BOW_COLUMNS = {5:0, 2:1, 6:2, 0:3, 4:4}
 # Same world-space registration as BAND, with twice the linear resolution.
 const DETAILED_POSES = {
@@ -2055,10 +2058,10 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 		return
 	if SHOWCASE[art]==GIANT.WATCHER and not still:
 		frame = GIANT.wave(clock,frame)
-	# Mablung carries both weapons. The regular atlas contains his sword cycle.
-	if shooting and SHOWCASE[art]=="mablung" and frame in BOW_COLUMNS:
+	# The regular atlas contains the melee cycle for archers with two weapons.
+	if shooting and SHOWCASE[art] in BOW_POSES and frame in BOW_COLUMNS:
 		var col = BOW_COLUMNS[frame]
-		on.draw_texture_rect_region(MABLUNG_BOW,Rect2(-FOOT,FRAME),Rect2(Vector2(col*FRAME.x,0),FRAME),tint)
+		on.draw_texture_rect_region(BOW_POSES[SHOWCASE[art]],Rect2(-FOOT,FRAME),Rect2(Vector2(col*FRAME.x,0),FRAME),tint)
 		on.draw_set_transform(Vector2.ZERO)
 		return
 	var cell = region(art,frame).position
@@ -2072,7 +2075,7 @@ func body(on,u,frame,at,face,tint,turn=0.0,breath=0,shooting=false):
 # Hold the anticipation on a heavy weapon. Contact still lands on the
 # same simulation tick for every weapon, independent of playback speed.
 func attack_frame(art,t,ranged):
-	if ranged and SHOWCASE[art]=="mablung" and t<.055:
+	if ranged and SHOWCASE[art] in BOW_POSES and t<.055:
 		return 4 # Bring the bow forward before nocking the arrow.
 	if art>=ORIGINAL.size():
 		return GIANT.attack(art,t,ranged,self)

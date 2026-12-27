@@ -14,8 +14,8 @@ func verify():
 		var unit=g.roster[id]
 		if id in ["glorfindel_foot","glorfindel_mounted"]:
 			assert(g.DETAILED_POSES[id].get_size()==Vector2(g.FRAME.x*20,g.FRAME.y*2))
-		if id=="mablung":
-			assert(g.MABLUNG_BOW.get_size()==Vector2(g.FRAME.x*5,g.FRAME.y))
+		if id in ["mablung","haldir"]:
+			assert(g.BOW_POSES[id].get_size()==Vector2(g.FRAME.x*5,g.FRAME.y))
 			var cycle = []
 			for t in [0.0,.1,.22,.4,.7]:
 				cycle.append(g.BOW_COLUMNS[g.attack_frame(art,t,true)])

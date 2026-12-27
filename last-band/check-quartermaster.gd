@@ -12,7 +12,7 @@ func verify():
 	r.state.draft=false
 	r.state.sound=false
 	r.state.gold=5000
-	for id in ["aragorn","pippin","gandalf","rohan_spear","glorfindel_foot","dol_amroth_knight","galadhrim_knight"]:r.enlist(id)
+	for id in ["aragorn","pippin","gandalf","rohan_spear","glorfindel_foot","dol_amroth_knight","galadhrim_knight","elf_knight","elven_lancer","elrond"]:r.enlist(id)
 	r.camp()
 	var d=r.depot
 	var s=r.state
@@ -49,8 +49,12 @@ func verify():
 	d.promote(soldier,"rohan_rider")
 	assert(soldier.id=="rohan_rider" and d.points(soldier)==pt and s.gold==cost-fee and s.stable.horse==0)
 	var swan=s.army[5]
-	var galadhrim=s.army[6]
-	for i in s.army.size():s.army[i].field=i in [3,5,6]
+	var riders=[
+		[s.army[6],"galadhrim_knight","galadhrim_warrior"],
+		[s.army[7],"elf_knight","elf_swordshield"],
+		[s.army[8],"elven_lancer","elf_spear"]
+	]
+	for i in s.army.size():s.army[i].field=i in [3,5,6,7,8]
 	d.purchase("allies",0)
 	d.purchase("devices",0)
 	for n in s.road.cols[int(s.road.col)]:
@@ -69,10 +73,12 @@ func verify():
 	r.finish(false)
 	assert(soldier.id=="rohan_spear" and soldier.lost_mount=="rohan_rider")
 	assert(swan.id=="dol_amroth_knight_foot" and swan.lost_mount=="dol_amroth_knight")
-	d.buy("horse")
-	assert(galadhrim.id=="galadhrim_warrior" and galadhrim.lost_mount=="galadhrim_knight")
-	d.promote(galadhrim,"galadhrim_knight")
-	assert(galadhrim.id=="galadhrim_knight" and not galadhrim.has("lost_mount"))
+	for pair in riders:
+		var rider=pair[0]
+		assert(rider.id==pair[2] and rider.lost_mount==pair[1])
+		d.buy("horse")
+		d.promote(rider,pair[1])
+		assert(rider.id==pair[1] and not rider.has("lost_mount"))
 	d.buy("horse")
 	d.promote(swan,"dol_amroth_knight")
 	assert(swan.id=="dol_amroth_knight" and not swan.has("lost_mount"))
@@ -94,9 +100,17 @@ func verify():
 	r.company.buyback("rohan_saddle",a)
 	assert(s.gold==cost and a.tack=="rohan_saddle")
 	r.camp()
+	var elrond=s.army[9]
+	d.buy("horse")
+	d.switch_mount(elrond,"elrond_mounted")
+	assert(elrond.id=="elrond_mounted")
+	d.switch_mount(elrond,"elrond")
+	assert(elrond.id=="elrond")
 	s.army[2].kills=99
 	s.army[2].id="gandalf_mounted"
-	s.army[2].field=true
+	# Isolate the wizard scenario from the riders above and their points.
+	for i in s.army.size():s.army[i].field=(i==2)
+	assert(r.points()<=r.limit_points())
 	r.start()
 	var wizard=g.units.filter(func(u):return u.id=="gandalf_mounted")[0]
 	wizard.hp=1
