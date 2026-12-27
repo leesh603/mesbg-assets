@@ -84,7 +84,7 @@ The web pack holds everything except the 74 character sheets in `game/field`. `n
 
 `game/floor.gd` draws the ground and all hexes from one texture (`stamps.py`), so the board is a single draw call. Keep new tile highlights on `battle.hex()`.
 
-Portraits are cut by `game/faces.json`. After changing resting sprites run `godot --headless --path last-band/game --script last-band/dump-idle.gd`, then `python3 last-band/faces.py /tmp/idle.png /tmp/idle.json last-band/game/faces.json`.
+Portraits: see "Portraits" below. After changing resting sprites run dump-idle.gd and faces.py again.
 
 ## Beyond the expedition
 
@@ -111,6 +111,12 @@ Wounds and death: `scar` is what a fighter still lacks, `full` what he has when 
 Measured with whole roads played by the machine (it drafts at random, heals, hires, leaves a lost field): normal cleared 3 of 9, median end at stage 14; easy 4 of 5; hard 0 of 16, median 4, best 18; despair 0 of 7, median 5, best 8 (its veterans arrive over the first stages). A person plays better than that.
 
 Builds: every soldier has a `build` (`company.BUILDS`): sturdy 힘 +1 and 7% larger, slight 이동 +1 and 6% smaller (the user found 13% awkward; keep within 5–8%), tall 용기 +1, solid 방어 +1 이동 -1, or plain. `u.size` scales the drawing only. Heroes and monsters keep theirs; other armies get theirs from a seed, so a field always shows the same men.
+
+Portraits: the turn strip, the unit card and the reports show `game/heads.png`, one 60 px head per fighter cut by `faces.py` from the double-size drawings at the squares in `game/faces.json`. It is part of the pack, so a portrait never waits for a sheet and never shows an older one. After a redraw: `dump-idle.gd`, then `python3 faces.py /tmp/idle.png /tmp/idle.json game/faces.json game/heads.png [id] [id=x,y,size]` (middle of the head and side of the square). Head and collar only, creatures too.
+
+View: everything on the field is seen from the front and a little above. `props.py` draws the mission objects, barricade and stakes, `walls.py` the ramparts (needs `props.png`), and `expedition.GROUNDS` names the floor of every region for battles, strongholds and menus alike. The old top-down maps and tokens in `game/expedition/` are gone; do not bring them back.
+
+Heights: `stature.cjs` holds the scale of every sheet, `colossus.EVEN` single poses painted too small or too large. The kneeling guard drawing is only used for a raised shield, never for standing next to an enemy.
 
 Facing: `face_foes()` turns every resting fighter to the nearest enemy ten times a second, a struck one to his attacker.
 

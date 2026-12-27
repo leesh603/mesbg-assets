@@ -66,21 +66,40 @@ class Cel:
     def image(self): return Image.fromarray(np.dstack([self.c, self.a * 255]).astype(np.uint8))
 
 
+# The wall is seen from the front and a little above, like everything else on the field: a walk
+# of half the depth of a tile and a tall face under it, never the whole hexagon from the sky.
+BACK, LIP, FOOT_ = 17, 9, 25
+
+
 def rampart(seed, ramp):
     c = Cel(seed)
-    low = floor_edge(); m = (abs(X - CX) <= HW) & (Y <= low) & (Y >= low - UP - 2)
-    c.masonry(m, low, ramp)
-    c.deck(ramp)
-    # the far battlement of the side that looks at the enemy
-    for t in (.30, .72):
-        c.merlon(CX + 4 + HW * t, CY - UP - TIP + (TIP - SIDE) * t + 4, ramp, 9, 11)
+    x0, x1 = CX - HW, CX + HW; back, lip, low = CY - UP - BACK, CY - UP + LIP, CY + FOOT_
+    inside = (X > x0) & (X < x1)
+    # the parapet behind the walk
+    m = inside & (Y > back - 5) & (Y <= back + 3); c.rim(m); c.put(m, 2.3 - (Y > back) * .7, ramp)
+    for x in (-25, -8.4, 8.4, 25): c.merlon(CX + x, back - 4, ramp, 10, 9)
+    # flagstones
+    m = inside & (Y > back + 3) & (Y <= lip)
+    flag = np.floor((X + np.floor((Y - back) / 6) % 2 * 9) / 18)
+    tone = 2.9 + np.sin(flag * 7.7 + np.floor((Y - back) / 6) * 31.4) * .4 + (c.n > .93) * .5
+    tone = np.where((((Y - back) % 6) < 1) | (((X + np.floor((Y - back) / 6) % 2 * 9) % 18) < 1), 1.7, tone)
+    tone = np.where(Y < back + 6, 1.2, tone)
+    c.rim(m); c.put(m, tone, ramp)
+    # the face
+    m = inside & (Y > lip) & (Y <= low); base = np.full((H, W), float(low))
+    c.masonry(m, base, ramp, .1, 7, 13)
+    c.put(m & (Y <= lip + 3), 3.8 - (Y > lip + 2) * 2.4, ramp)
+    c.put(m & (Y > low - 5), 1.5 + (c.n > .8) * .6, ramp)
+    slit = (abs(X - CX) < 1.7) & (abs(Y - (lip + low) / 2) < 7); c.rim(slit); c.put(slit, 0, ramp)
+    cross = (abs(X - CX) < 4) & (abs(Y - (lip + low) / 2) < 1.2); c.put(cross, 0, ramp)
+    for x in (x0 + 5, x1 - 5): # corner stones
+        q = (abs(X - x) < 5) & m & (Y > lip + 3); c.put(q, 2.9 - (X > CX) * .5 - (((low - Y) % 9) < 1) * 2 + (c.n > .9) * .6, ramp)
     return c
 
 
 def battlement(seed, ramp):
-    c = Cel(seed)
-    for t in (.92, .56, .20):
-        c.merlon(CX - 1 + HW * t, CY - UP + TIP - (TIP - SIDE) * t + 1, ramp)
+    c = Cel(seed); lip = CY - UP + LIP
+    for x in (-25, -8.4, 8.4, 25): c.merlon(CX + x, lip + 2, ramp, 10, 10)
     return c
 
 
@@ -133,11 +152,12 @@ def main():
             out.paste(cel.image(), (i * W, j * H))
     out.save(GAME / 'walls.png')
     names = ['barricade', 'spike', 'snare', 'oil', 'firepot', 'ballista', 'scorpion']
-    src = {n: GAME / f'market/trap_{n}.png' for n in names}; src['barricade'] = GAME / 'expedition/terr_barricade.webp'
-    size = dict(barricade=66, spike=56, snare=40, oil=46, firepot=56, ballista=66, scorpion=66)
+    src = {n: GAME / f'market/trap_{n}.png' for n in names}; props = Image.open(GAME / 'props.png')
+    sheet_of = lambda n: props.crop(({'barricade': 5, 'spike': 6}[n] * 96, 0, {'barricade': 5, 'spike': 6}[n] * 96 + 96, 112)) if n in ('barricade', 'spike') else None  # props.py
+    size = dict(barricade=70, spike=66, snare=40, oil=46, firepot=56, ballista=66, scorpion=66)
     sheet = Image.new('RGBA', (72 * len(names), 72))
     for i, n in enumerate(names):
-        im = Image.open(src[n]).convert('RGBA'); im = im.crop(im.getchannel('A').point(lambda v: 255 * (v > 90)).getbbox())
+        im = sheet_of(n) or Image.open(src[n]).convert('RGBA'); im = im.crop(im.getchannel('A').point(lambda v: 255 * (v > 90)).getbbox())
         k = size[n] / max(im.size); im = im.resize((round(im.width * k), round(im.height * k)), Image.BOX)
         a = np.array(im); a[..., 3] = 255 * (a[..., 3] > 110)
         p = np.pad(a[..., 3] > 0, 1); solid = p[1:-1, 1:-1]

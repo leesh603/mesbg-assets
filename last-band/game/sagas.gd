@@ -203,10 +203,10 @@ func menu(m):
 			box.position.y += 3
 		var got = stars(e.name)
 		h.plate(box,m.GOLD if got else m.LINE,m.INK)
-		var bg = m.texture("res://expedition/%s.jpg"%e.map)
+		var bg = m.texture(r.ground(e.map))
 		var size = bg.get_size()
 		var part = Rect2(size.x*.12,size.y*.30,size.x*.76,size.x*.76*92/290)
-		h.draw_texture_rect_region(bg,Rect2(box.position+Vector2(4,4),Vector2(290,92)),part,Color(.62,.64,.70))
+		h.draw_texture_rect_region(bg,Rect2(box.position+Vector2(4,4),Vector2(290,92)),part,Color(1.1,1.1,1.12))
 		for k in 2:
 			var id = (e.win[1] if e.win[0]=="slay" else e.enemy[0]) if k else (e.lose[0] if e.lose and e.lose[0] not in ["frodo","merry","bilbo"] else e.army[0])
 			m.portrait(id,box.position+Vector2(226 if k else 66,50),88,120)

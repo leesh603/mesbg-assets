@@ -273,7 +273,7 @@ func verify_campaign(g):
 		var stages = r.data.stages[difficulty]
 		assert(stages.size()==70)
 		for stage in stages:
-			assert(stage.ids and stage.reward>0 and ResourceLoader.exists("res://expedition/%s.jpg"%stage.map))
+			assert(stage.ids and stage.reward>0 and r.GROUNDS.has(stage.map) and ResourceLoader.exists(r.ground(stage.map)))
 			for id in stage.ids:
 				assert(g.roster[id].side=="evil")
 			if stage.boss:
@@ -1011,8 +1011,10 @@ func verify_chronicle(g):
 	# sheets: a missing one is asked for and never crashes the drawing
 	assert(g.companies.names(["aragorn","aragorn"],g,false).size()==1 and g.gathered()==1.0)
 	assert(g.sheets.ready_for("page0") and not g.sheets.ready_for("page999"))
+	var heads = JSON.parse_string(FileAccess.get_file_as_string("res://faces.json"))
+	assert(g.hud.HEADS.get_width()==26*60 and g.hud.HEADS.get_height()>=ceili((g.SHOWCASE.size()-g.ORIGINAL.size())/26.0)*60)
 	for id in g.SHOWCASE.slice(g.ORIGINAL.size()):
-		var f = g.hud.FACES[id]
+		var f = heads[id]
 		assert(f[2]>=24 and f[0]>-30 and f[0]+f[2]<190 and f[1]<100)
 	g.show_threat = false
 	print("PASS honours, 420 daily battles (",wins,"/16 won), ending, second round, threat, faces")

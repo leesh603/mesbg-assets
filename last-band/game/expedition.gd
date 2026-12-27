@@ -17,13 +17,9 @@ const GOALS = {
 	"purge":"고블린 소굴 2곳 파괴", "survive":"7라운드까지 생존", "commander":"적장 전원 처치",
 	"breakthrough":"동쪽 끝에 아군 절반", "rescue":"포로 확보 후 3라운드", "escort":"수레 인접 호위로 동진", "scouting":"정찰 지점 4곳 방문"
 }
-const PROPS = {
-	"hold":preload("res://expedition/terr_brazier.webp"),
-	"purge":preload("res://expedition/terr_orc_camp.webp"),
-	"rescue":preload("res://expedition/terr_cage.webp"),
-	"scouting":preload("res://expedition/terr_map_table.webp"),
-	"escort":preload("res://expedition/terr_cart.webp")
-}
+# What stands on a marked tile: column of props.png (props.py), 96x112 with the tile centre at (48,86).
+const PROPS = {"hold":0,"purge":1,"rescue":2,"scouting":3,"escort":4}
+const PROP_SHEET = preload("res://props.png")
 const FACTIONS = [
 	{name="곤도르",support="boromir",map="black_gate",army=["imrahil","warrior_minas_tirith","gondor_archer","mt_spear","ithilien_ranger","gondor_knight"]},
 	{name="로한",support="eomer",map="helms_deep",army=["theoden","rohan_rider","rohan_swordshield","rohan_archer","rohan_spear","rohan_redshield"]},
@@ -174,19 +170,21 @@ func save():
 	if DirAccess.rename_absolute(ProjectSettings.globalize_path(file+".tmp"),ProjectSettings.globalize_path(file))!=OK:
 		alert = "저장 실패"
 
-# Load only the active expedition background. Boss trials have their own scenes.
+# Every battlefield, all seen from the front and a little above. Regions of one kind share a picture.
+const GROUNDS = {
+	"amon_sul":"court","gondolin":"court","mirkwood":"forest","black_gate":"gate","isengard":"gate",
+	"angband":"grounds/basalt","gorgoroth":"grounds/basalt","barad_dur":"grounds/basalt",
+	"helms_deep":"grounds/keep","hornburg":"grounds/keep","erebor":"grounds/keep",
+	"minas_morgul":"grounds/crypt","orthanc":"grounds/crypt","dol_guldur":"grounds/crypt",
+	"dale":"grounds/meadow","pelennor":"grounds/meadow","lothlorien":"grounds/autumn","erebor_hall":"grounds/vault"
+}
+
+func ground(arena):
+	return "res://%s.png"%GROUNDS.get(arena,"grounds/meadow")
+
+# Load only the active one. Boss trials have their own scenes.
 func battlefield(arena):
-	match arena:
-		"amon_sul", "gondolin": return COURT
-		"mirkwood": return load("res://forest.png")
-		"black_gate", "isengard": return load("res://gate.png")
-		"angband", "gorgoroth", "barad_dur": return load("res://grounds/basalt.png")
-		"helms_deep", "hornburg", "erebor": return load("res://grounds/keep.png")
-		"minas_morgul", "orthanc", "dol_guldur": return load("res://grounds/crypt.png")
-		"dale", "pelennor": return load("res://grounds/meadow.png")
-		"lothlorien": return load("res://grounds/autumn.png")
-		"erebor_hall": return load("res://grounds/vault.png")
-	return load("res://expedition/%s.jpg"%arena)
+	return COURT if GROUNDS.get(arena,"")=="court" else load(ground(arena))
 
 func skirmish(player,enemy,challenge=-1):
 	trial = challenge
@@ -696,7 +694,7 @@ func hold_fort(i):
 	notes = []
 	cart = g.ZERO
 	pending = []
-	map = load("res://expedition/%s.jpg"%e.map)
+	map = battlefield(e.map)
 	g.team = [e.army[0],e.foe.boss[0]]
 	g.land.build("fort"+e.name,e.map,siege.ground_of(),e.weather)
 	siege.fort = e

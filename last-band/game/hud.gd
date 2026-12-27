@@ -73,7 +73,7 @@ var gold_seen = -1
 var slots = {} # smoothed places in the turn order
 var last_screen = "title"
 var wiped = -9.0
-static var FACES = JSON.parse_string(FileAccess.get_file_as_string("res://faces.json"))
+const HEADS = preload("res://heads.png") # heads of all later sprites, 26 in a row, 60 px each
 var herald = preload("res://herald.gd").new()
 var menu = preload("res://camp.gd").new()
 var g
@@ -565,13 +565,9 @@ func face(u,r,edge):
 	draw_rect(r.grow(-2),Color("4b211d") if u.evil else Color("1c3646"))
 	draw_rect(Rect2(r.position+Vector2(2,r.size.y*.55),Vector2(r.size.x-4,r.size.y*.45-2)),Color(0,0,0,.28))
 	if u.art>=g.ORIGINAL.size():
-		# faces.json marks the head of every sprite (faces.py).
-		var spot = FACES[g.SHOWCASE[u.art]]
-		var cell = g.region(u.art,0)
-		var part = Rect2(cell.position+Vector2(spot[0],spot[1]),Vector2.ONE*spot[2]).intersection(cell)
-		var box = r.grow(-4)
-		var k = box.size.x/spot[2]
-		draw_texture_rect_region(g.sheet(u.art),Rect2(box.position+(part.position-cell.position-Vector2(spot[0],spot[1]))*k,part.size*k),part)
+		# heads.png is cut from the sheets by faces.py, so a portrait is there before its sheet is.
+		var k = u.art-g.ORIGINAL.size()
+		draw_texture_rect_region(HEADS,r.grow(-4),Rect2(Vector2(k%26,int(k/26))*60,Vector2(60,60)))
 	else:
 		var s = g.PORTRAITS.get_width()
 		draw_texture_rect_region(g.PORTRAITS,r.grow(-4),Rect2(0,u.art*s,s,s))

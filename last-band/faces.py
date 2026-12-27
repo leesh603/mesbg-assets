@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Find the head of every resting sprite and write game/faces.json: roster id -> [x, y, size] inside the 160x120 cell.
-Input: a sheet of all idle cells (17 per row) and its index, both written to /tmp by dump-idle.gd."""
-import json, sys
+"""The portraits of the turn strip, the unit card and the report. game/faces.json holds the head of every resting
+sprite, roster id -> [x, y, size] inside the 160x120 cell; game/heads.png is the atlas cut from it.
+Input: a sheet of all idle cells (17 per row) and its index, both written to /tmp by dump-idle.gd.
+    python3 faces.py /tmp/idle.png /tmp/idle.json game/faces.json game/heads.png [id] [id=x,y,size]"""
+import json, os, sys
 import numpy as np
 from PIL import Image
 
@@ -60,76 +62,55 @@ def head(cell, tall, kit, mounted, heavy):
         y0 -= 1
     return int(round(cx - size / 2)), int(y0 - 3), size
 
-# Banners and axes held right above the head, corrected by eye.
-BY_EYE = {
-    'sangarunya': (68, 29, 36),
-    'corsair_bosun': (68, 37, 36),
-    'variag_horseman': (68, 13, 36),
-    'khandish_chariot': (48, 20, 32),
-    'khandish_chieftain': (68, 14, 36),
-    'khandish_horseman': (65, 19, 37),
-    'dragon_knight': (62, 12, 38),
-    'easterling_mounted_archer': (63, 13, 39),
-    'variag_warrior': (68, 34, 36),
-    'amdur': (63, 24, 36),
-    'easterling_warlord': (68, 14, 36),
-    'easterling_kataphrakt': (63, 13, 39),
-    'camel_rider': (71, 28, 36),
-    'mahud_raider': (73, 37, 33),
-    'far_harad_chieftain': (68, 35, 38),
-    'mahud_blowpipe': (48, 34, 37),
-    'abrakhan_guard': (68, 32, 36),
-    'mahud_camel_raider': (51, 16, 39),
-    'watcher_karna': (83, 38, 31),
-    'mahud_beastmaster': (70, 25, 40),
-    'golden_king': (82, 28, 35),
-    'hasharin': (72, 35, 32),
-    'knight_of_umbar': (69, 29, 33),
-    'mahud_chieftain': (79, 31, 35),
-    'half_troll': (74, 17, 46),
-    'corsair_umbra': (73, 36, 32),
-    'suladan': (72, 31, 32),
-    'harad_chieftain': (66, 27, 35),
-    'mumakil': (62, 29, 62),
-    'haradrim_priest': (62, 31, 34),
-    'haradrim_bow': (68, 40, 32),
-    'haradrim_spear': (69, 38, 33),
-    'haradrim_spearman': (69, 36, 32),
-    'haradrim_raider': (60, 17, 38),
-    'fimbul': (64, 35, 36),
-    'yazneg': (67, 34, 36),
-    'stone_giant': (70, 8, 57),
-    'hunter_orc': (72, 40, 36),
-    'gundabad_warg_rider': (62, 26, 37),
-    'bolg_mounted': (68, 17, 36),
-    'bolg': (70, 25, 36),
-    'azog_warg_rider': (65, 15, 36),
-    'azog': (63, 19, 35),
-    'arvedui_mounted': (64, 12, 40),
-    'elendil_mounted': (64, 6, 40),
-    'arnor_knight': (66, 11, 39),
-    'arathorn_mounted': (65, 13, 40),
-    'arnor_archer': (71, 34, 36),
-    'arvedui': (70, 20, 39),
-    'malbeth': (69, 26, 36),
-    'arathorn': (74, 32, 36),
-    'rohan_banner': (70, 36, 36), 'guthlaf': (68, 37, 36), 'guthlaf_mounted': (62, 36, 36), 'gamling': (68, 36, 38), 'gamling_mounted': (63, 33, 36),
-    'orc_twohanded': (62, 39, 36), 'shagrat': (70, 34, 36), 'gothmog': (72, 40, 36), 'sauron': (72, 16, 46), 'kardush': (70, 40, 36),
-    'golfimbul': (66, 30, 40), 'cave_drake': (78, 58, 46), 'thuringwethil': (68, 32, 42), 'dwarf_banner': (59, 45, 36), 'gulavhar': (75, 44, 40),
-    'halbarad': (89, 38, 36), 'halbarad_mounted': (70, 29, 38), 'beorn': (70, 28, 40), 'thrydan_mounted': (64, 22, 46), 'azog_foot': (65, 31, 36),
-    'rhosgobel_rabbit': (48, 50, 60),
-}
+def tight(x, y, size):
+    # Head and collar only: the turn strip and the unit card are small.
+    return [round(x + size / 2) - 15, y + 2, 30]
 
-def main(sheet, index, out):
-    im = np.array(Image.open(sheet))
-    res = {}
-    for i, (uid, tall, kit, mounted, heavy, first) in enumerate(json.load(open(index))):
-        if i < first:
+CELL = 60
+
+def bake(im, index, res, out):
+    """One small atlas in the pack, so a portrait never waits for a sheet and never shows an older one.
+    Cut from the double-size drawings where they exist."""
+    rows = [(i, e[0]) for i, e in enumerate(index) if i >= e[5]]
+    atlas = Image.new('RGBA', (CELL * 26, CELL * -(-len(rows) // 26)))
+    for k, (i, uid) in enumerate(rows):
+        x, y, s = res[uid]
+        fine = os.path.join(os.path.dirname(out), 'details', uid + '.png')
+        if os.path.exists(fine):
+            cell, z = Image.open(fine).convert('RGBA').crop((0, 0, 320, 240)), 2
+        else:
+            cell, z = im.crop((i % 17 * 160, i // 17 * 120, i % 17 * 160 + 160, i // 17 * 120 + 120)), 1
+        part = Image.new('RGBA', (s * z, s * z))
+        part.paste(cell, (-x * z, -y * z))
+        if s * z != CELL:
+            part = part.resize((CELL, CELL), Image.NEAREST if CELL % (s * z) == 0 else Image.LANCZOS)
+            solid = part.getchannel('A').point(lambda a: 255 * (a > 120))
+            part = part.convert('RGB').quantize(40, dither=Image.Dither.NONE).convert('RGBA')
+            part.putalpha(solid)
+        atlas.paste(part, (k % 26 * CELL, k // 26 * CELL))
+    atlas.save(out)
+
+def main(sheet, index, faces, out, *ids):
+    """No ids: only the atlas is made again from faces.json (enough after a redraw that kept the pose).
+    id        finds the head of this one again
+    id=x,y,n  sets it by eye: middle of the head and size of the square, in cell pixels"""
+    im = Image.open(sheet).convert('RGBA')
+    index = json.load(open(index))
+    res = json.load(open(faces))
+    at = {e[0]: i for i, e in enumerate(index)}
+    new = [e[0] for i, e in enumerate(index) if i >= e[5] and e[0] not in res]
+    for word in list(ids) + new:
+        uid, _, spot = word.partition('=')
+        if spot:
+            x, y, n = map(int, spot.split(','))
+            res[uid] = [round(x - n / 2), round(y - n / 2), n]
             continue
-        y, x = i // 17 * 120, i % 17 * 160
-        res[uid] = BY_EYE.get(uid) or head(im[y:y + 120, x:x + 160], tall, kit, mounted, heavy)
-    json.dump(res, open(out, 'w'), separators=(',', ':'))
+        i = at[uid]
+        cell = np.array(im.crop((i % 17 * 160, i // 17 * 120, i % 17 * 160 + 160, i // 17 * 120 + 120)))
+        res[uid] = tight(*head(cell, *index[i][1:5]))
+    json.dump(res, open(faces, 'w'), separators=(',', ':'))
+    bake(im, index, res, out)
     print(len(res), 'faces')
 
 if __name__ == '__main__':
-    main(*sys.argv[1:4])
+    main(*sys.argv[1:])

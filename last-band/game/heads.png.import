@@ -2,22 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://vldydnu0e1pk"
-path="res://.godot/imported/dol_guldur.jpg-1908f196475749ce4ecf419b846d4ccf.ctex"
+uid="uid://c886crpfiv65x"
+path="res://.godot/imported/heads.png-8d083b2d123c7b5ea974541d637ad7c2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://expedition/dol_guldur.jpg"
-dest_files=["res://.godot/imported/dol_guldur.jpg-1908f196475749ce4ecf419b846d4ccf.ctex"]
+source_file="res://heads.png"
+dest_files=["res://.godot/imported/heads.png-8d083b2d123c7b5ea974541d637ad7c2.ctex"]
 
 [params]
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.92
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

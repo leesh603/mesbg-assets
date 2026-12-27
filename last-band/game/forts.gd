@@ -48,10 +48,10 @@ static func menu(m):
 			box.position.y += 3
 		var done = S.best(e.name)
 		h.plate(box,m.GOLD if done>=10 else m.LINE,m.INK)
-		var bg = m.texture("res://expedition/%s.jpg"%e.map)
+		var bg = m.texture(m.r.ground(e.map))
 		var size = bg.get_size()
 		var view = Rect2(box.position+Vector2(4,4),Vector2(386,150))
-		h.draw_texture_rect_region(bg,view,Rect2(size.x*.12,size.y*.28,size.x*.76,size.x*.76*150/386),Color(.66,.67,.74))
+		h.draw_texture_rect_region(bg,view,Rect2(size.x*.12,size.y*.28,size.x*.76,size.x*.76*150/386),Color(1.1,1.1,1.12))
 		var ramp = S.STONE.get(e.map,0)
 		h.draw_texture_rect_region(S.SHEET,Rect2(view.position+Vector2(145,40),Vector2(96,110)),Rect2(96*2,ramp*120,96,110))
 		m.portrait(e.army[0],view.position+Vector2(72,84),118,126)

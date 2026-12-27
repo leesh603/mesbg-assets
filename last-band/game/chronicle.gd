@@ -136,7 +136,7 @@ func match_up(a,b,worth,seeds):
 		weather=["clear","clear","rain","fog","snow","gale"][int(seeds[1])%6],goal="",army=one,enemy=two}
 
 func battlefields():
-	return FIELDS.filter(func(f):return ResourceLoader.exists("res://expedition/%s.jpg"%f))
+	return FIELDS.filter(func(f):return r.GROUNDS.has(f))
 
 var day_plan = {}
 

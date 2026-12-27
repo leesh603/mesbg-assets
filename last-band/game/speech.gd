@@ -29,8 +29,6 @@ static func say(text):
 		return WORDS[text]
 	if text.ends_with("라운드") and text.trim_suffix("라운드").is_valid_int():
 		return "Round "+text.trim_suffix("라운드")
-	if text.ends_with("웨이브 시작"):
-		return "Wave "+text.trim_suffix("웨이브 시작")
 	var parts = text.replace("금화","금").split(" ",false)
 	# "name  12금", "name   on", "name   ×2"
 	for cut in range(parts.size()-1,0,-1):

@@ -355,7 +355,9 @@ func factions():
 		text("적군" if side else "아군",x+24,210,22,RED if side else TEAL)
 		text(g.companies.FACTIONS[sides[side]],x+120,213,27,TEXT,356)
 		text("%d pt"%force.reduce(func(sum,id):return sum+int(g.roster[id].points),0),x+440,209,20,GRAY,136,HORIZONTAL_ALIGNMENT_RIGHT)
-		h.draw_texture_rect_region(texture("res://expedition/%s.jpg"%plan.map),Rect2(x+9,233,578,244),Rect2(0,0,1280,540),Color(.48,.49,.52))
+		var bg = texture(r.ground(plan.map))
+		var wide = bg.get_width()*.86
+		h.draw_texture_rect_region(bg,Rect2(x+9,233,578,244),Rect2(bg.get_width()*.07,bg.get_height()*.2,wide,wide*244/578),Color(.95,.95,.97))
 		var ids = []
 		for id in force:
 			if id not in ids:

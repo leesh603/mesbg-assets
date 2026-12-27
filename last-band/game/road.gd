@@ -35,7 +35,7 @@ func mark(kind,c,size=2,tint=Color.WHITE):
 	h.draw_texture_rect_region(MARK,Rect2((c-Vector2.ONE*w/2).round(),Vector2.ONE*w),Rect2(j.MARKS[kind]*24,0,24,24),tint)
 
 func backdrop(file,shade):
-	var art = r.COURT if file=="amon_sul" else m.texture("res://expedition/%s.jpg"%file)
+	var art = m.texture(r.ground(file))
 	var view = Rect2(h.L,h.T,h.R-h.L,h.B-h.T)
 	var wide = maxf(view.size.x,view.size.y*art.get_width()/art.get_height())
 	var tall = wide*art.get_height()/art.get_width()

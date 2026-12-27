@@ -21,6 +21,16 @@ static func scale_for(g,art):
 	if art<g.ORIGINAL.size():return 1.0
 	return g.companies.rows[art-g.ORIGINAL.size()].scale
 
+# Single poses that were painted smaller or larger than the rest of their sheet.
+const EVEN = {
+	"harding":{4:1.25},"denethor":{4:1.18},"kili":{4:1.1},"goblin_spear":{1:1.15,7:1.22},"golfimbul":{2:1.18,4:1.08,6:1.14,7:1.12},
+	"betrayer":{4:1.14,6:1.1},"haleth":{7:1.14},"dark_marshal":{2:1.1,7:1.18},"shadow_lord":{2:1.14,7:1.08},"easterling_warlord":{2:1.1},
+	"halbarad_mounted":{2:.88,6:.85},"dragon_knight":{2:.9},"variag_horseman":{2:.92}
+}
+
+static func even(id,frame):
+	return EVEN[id].get(frame,1.0) if EVEN.has(id) else 1.0
+
 static func display_height(g,art):
 	if art<g.ORIGINAL.size():
 		return g.HEIGHTS[art]+5

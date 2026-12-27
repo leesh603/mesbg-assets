@@ -1897,12 +1897,8 @@ func paint_tiles():
 
 func paint_board():
 	glow.ground()
-	if run.active:
-		for c in run.marked:
-			if run.job.mission in run.PROPS and not occupant(c):
-				var point = pos(c)
-				draw_texture_rect(run.PROPS[run.job.mission],Rect2(point.x-34,point.y-57,68,68),false)
 	glow.draw(false)
+	var stands = run.marked if run.active and run.job.mission in run.PROPS else []
 	var ranks = []
 	for y in BOARD.y:
 		ranks.append([])
@@ -1914,6 +1910,10 @@ func paint_board():
 			ranks[row].append(u)
 	for y in BOARD.y:
 		land.draw(self,y,false)
+		for c in stands:
+			if c.y==y and not occupant(c):
+				ellipse(pos(c)+Vector2(0,12),34,.34)
+				draw_texture_rect_region(run.PROP_SHEET,Rect2((pos(c)-Vector2(48,86)).round(),Vector2(96,112)),Rect2(run.PROPS[run.job.mission]*96,0,96,112))
 		for u in ranks[y]:
 			actor(u)
 		land.draw(self,y,true)
@@ -2156,6 +2156,7 @@ func heavy(art):
 	return art in [12,13] or companies.kit(art) in companies.HEAVY
 
 func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, shooting=false):
+	zoom *= GIANT.even(SHOWCASE[art],frame)
 	if breath:
 		# Pivot at the feet, never split the weapon at waist level.
 		var weight = .48 if mounted(art) or heavy(art) else 1.0
@@ -2244,15 +2245,12 @@ func combat_stance(art):
 	if id in [GIANT.TYRANT,GIANT.WATCHER]:return 0
 	# Horses keep all hooves planted. Only hold a low guard at contact.
 	if mounted(art):return 4 if art==MOUNTED else 0
-	if art in [7,0]:return 4
 	return 0
 
+# The low guard is a kneeling drawing. It is kept for a raised shield; in a melee everyone
+# stands, or half the line would look a head shorter than the other half.
 func waiting_pose(u):
-	if u.id in [GIANT.TYRANT,GIANT.WATCHER] or mounted(u.art):return combat_stance(u.art)
-	if u==current and target and phase=="ready" and u.bow:return 5
-	for foe in units:
-		if foe.evil!=u.evil and foe.hp>0 and RULES.distance(foe.cell,u.cell)<=1:
-			return 4
+	if u==current and target and phase=="ready" and u.bow and not mounted(u.art):return 5
 	return combat_stance(u.art)
 
 func actor(u):

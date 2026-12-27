@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b50wvtw7deq2k"
-path="res://.godot/imported/pelennor.jpg-69f4ef96ccf019439923f354fcf11d5b.ctex"
+uid="uid://c3bjlq7iitasb"
+path="res://.godot/imported/props.png-a405fb54a6e96aa80a709ada08e4b5bd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://expedition/pelennor.jpg"
-dest_files=["res://.godot/imported/pelennor.jpg-69f4ef96ccf019439923f354fcf11d5b.ctex"]
+source_file="res://props.png"
+dest_files=["res://.godot/imported/props.png-a405fb54a6e96aa80a709ada08e4b5bd.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
