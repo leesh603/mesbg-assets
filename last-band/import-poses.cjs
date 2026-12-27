@@ -316,26 +316,4 @@ if(process.argv.length<=3){
     const b=boxes[i]
     put('watcher_in_the_water',j,sample(src,tag,b,pitch,(b.l+b.r)/2))
   })
-  // The flying boss uses the full-size texture with its own live flame
-  // in the world. These smaller cells are for cards and contact sheets.
-  const wings=require('./preview/wings.cjs')
-  const flame=require('./preview/fell-gear.cjs').flames()
-  fs.writeFileSync(__dirname+'/game/wings.png',wings)
-  fs.writeFileSync(__dirname+'/game/blade.png',flame)
-  const giant=PNG.sync.read(wings),fx=PNG.sync.read(flame)
-  ;[0,1,3,2,1,0,2,2].forEach((f,slot)=>{
-    const thumb=new PNG({width,height:cellHeight})
-    const zoom=.398
-    for(let y=2;y<118;y++)for(let x=2;x<158;x++){
-      const sx=Math.floor(192+(x-80)/zoom),sy=Math.floor(152+(y-72)/zoom)
-      if(sx<0||sx>=384||sy<0||sy>=320)continue
-      let rgba=giant.data.readUInt32BE(4*((sy+Math.floor(f/2)*320)*768+sx+384*(f%2)))
-      if(sx>=212&&sx<276&&sy>=92&&sy<140){
-        const color=fx.data.readUInt32BE(4*((sy-92+f*48)*512+sx-212+slot*64))
-        if(color&255)rgba=color
-      }
-      thumb.data.writeUInt32BE(rgba,4*(y*160+x))
-    }
-    put('witchking_fellbeast',slot,thumb)
-  })
 }

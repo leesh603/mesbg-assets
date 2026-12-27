@@ -65,7 +65,13 @@ func verify():
 				assert(action>=0 and action<=7)
 				if t>=.38 and t<=.4 and unit.shootRange==0 and art!=14:
 					assert(action==2)
-		if id in g.GIANT.EAGLE_LIFT:
+		if id in g.GIANT.FELL:
+			assert(poses.size()==3 and poses.has(g.GIANT.GLIDE))
+			assert(g.GIANT.mount_sheet(id).get_size()==g.GIANT.FELL_CELL*Vector2(4,3))
+			assert(g.signals.has_pose(art) and g.signals.has_fall(art))
+			for i in 4:
+				assert(g.GIANT.walk_frame(g,art,(i+.5)*step/4.0)==[1,10,7,10][i])
+		elif id in g.GIANT.EAGLE_LIFT:
 			assert(poses.size()==3 and poses.has(6))
 			assert(g.GIANT.flight_offset(g,art,1)<0 and g.GIANT.flight_offset(g,art,7)>0)
 		else:
@@ -77,7 +83,7 @@ func verify():
 		else:
 			assert(highest>0)
 		var salute=g.signals.frame(g,art,.44)
-		assert(salute==2 if id in [g.GIANT.WATCHER,g.GIANT.TYRANT] else salute==8)
+		assert(salute==2 if id==g.GIANT.WATCHER else salute==8)
 		assert(g.signals.frame(g,art,.92)==0)
 		assert(g.attack_frame(art,.82,unit.shootRange>0 or art==14)==0)
 		var count=g.GIANT.preview_strides(g,art)

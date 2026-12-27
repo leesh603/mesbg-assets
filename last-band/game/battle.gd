@@ -2108,6 +2108,16 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 		on.draw_set_transform_matrix(Transform2D(Vector2(face,0)*zoom,Vector2(face*lean,rise)*zoom,center.round()))
 	else:
 		on.draw_set_transform(center.round(),turn,Vector2(face,1)*zoom)
+	# Large flyers use the same registration on the field and in the gallery.
+	# Cell 10 is the glide between wing beats, outside the ten public poses.
+	if SHOWCASE[art] in GIANT.FELL:
+		var cell = GIANT.FELL_CELL
+		var offset = Vector2(frame%4, floori(frame/4.0))*cell
+		on.draw_texture_rect_region(GIANT.mount_sheet(SHOWCASE[art]),Rect2(-FOOT,FRAME),Rect2(offset,cell),tint)
+		if SHOWCASE[art]==GIANT.TYRANT and (showcase_index<0 or pose_idx<0):
+			GIANT.burn(on,clock,frame,tint)
+		on.draw_set_transform(Vector2.ZERO)
+		return
 	var detail = DETAILED_POSES.get(SHOWCASE[art])
 	if detail == null and (zoom>1.0 if showcase_index>=0 else field.magnification>1.05):
 		if not (shooting and SHOWCASE[art] in BOW_POSES):
@@ -2124,17 +2134,13 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 			signals.draw(on,art,tint,true)
 			on.draw_set_transform(Vector2.ZERO)
 			return
-		frame = 4 if SHOWCASE[art] in [GIANT.WATCHER,GIANT.TYRANT] else 3
+		frame = 4 if SHOWCASE[art]==GIANT.WATCHER else 3
 	if frame==8:
 		if signals.has_pose(art):
 			signals.draw(on,art,tint)
 			on.draw_set_transform(Vector2.ZERO)
 			return
-		frame = 2 if SHOWCASE[art] in [GIANT.WATCHER,GIANT.TYRANT] else 5
-	if SHOWCASE[art]==GIANT.TYRANT:
-		GIANT.rider(on,clock,frame,still,tint)
-		on.draw_set_transform(Vector2.ZERO)
-		return
+		frame = 2 if SHOWCASE[art]==GIANT.WATCHER else 5
 	if SHOWCASE[art]==GIANT.WATCHER and not still:
 		frame = GIANT.wave(clock,frame)
 	# The regular atlas contains the melee cycle for archers with two weapons.
@@ -2170,7 +2176,7 @@ func lunge(t):
 	return .19*smoothstep(.24,.38,t)-.19*smoothstep(.50,.75,t)-.13*sin(PI*clampf(t/.26,0,1))
 
 func height(u):
-	return roundi((92 if u.id==GIANT.TYRANT else HEIGHTS[u.art])*GIANT.scale_for(self,u.art))
+	return roundi(HEIGHTS[u.art]*GIANT.scale_for(self,u.art))
 
 # Use the painted neutral stance outside contact, with a low guard in melee.
 # Zero drives the live wing and water cycles, not a static portrait.
@@ -2446,8 +2452,6 @@ func collapse(u,ground):
 		GIANT.sink(self,u.art,ground,face,age,tint)
 		return
 	ellipse(shadow,(34 if mounted(u.art) else 24)*weight,.4*volume)
-	if u.id==GIANT.TYRANT and frame==9:
-		frame=4
 	body(self,u,frame,at,face,tint)
 	if impact>=1:
 		if u.kit in ["wraith","firelord","wyvern"] or "witchking" in u.id:
@@ -2857,19 +2861,14 @@ func draw_stage():
 		frame = POSES[pose_idx]
 		state = "%s   %d/%d"%[CAPTIONS[pose_idx],pose_idx+1,POSES.size()]
 		v = Vector2(640,455)
-	# The rider's anchor is at the breastbone. The low wing tips extend
-	# 42 source pixels below it. Reserve space above the pose controls
-	# throughout the beat, including flight, without bobbing the rider.
-	var winged_king = SHOWCASE[art]==GIANT.TYRANT
 	var water = SHOWCASE[art]==GIANT.WATCHER
-	if winged_king:
-		zoom = 2.25 if compare else 2.5
-		v.y = maxf(332 if compare else 316,v.y-112)
-	elif water:
+	if SHOWCASE[art] in GIANT.FELL:
+		zoom = minf(3.0,headroom/extent)
+	if water:
 		zoom = minf(zoom,3.0)
 		v.y -= 94
 	if compare:
-		var ref = MOUNTED if mounted(art) or (companies.kit(art)=="wyvern" and not winged_king) else 7
+		var ref = MOUNTED if mounted(art) or companies.kit(art)=="wyvern" else 7
 		if art==ref:
 			ref = 7 if art==MOUNTED else MOUNTED
 		if style_pair:
@@ -2881,12 +2880,12 @@ func draw_stage():
 		draw_set_transform(Vector2(ref_pos.x,455),0,Vector2(1,.18))
 		draw_circle(Vector2.ZERO,96,Color("000000ad"))
 		draw_set_transform(Vector2.ZERO)
-		var ref_frame = combat_stance(ref) if winged_king and pose_idx<0 and state=="대기" else frame
+		var ref_frame = 1 if frame==GIANT.GLIDE else frame
 		pose(ref,ref_frame,ref_pos,1,Color.WHITE,zoom/actual)
 		label(roster[SHOWCASE[ref]].name,252,128,21,GOLD,300)
 		label(unit.name,707,128,hud.fit(unit.name,300,21),PALE,300)
-	draw_set_transform(Vector2(v.x,361 if water else (443 if winged_king else 455)),0,Vector2(1,.18))
-	var above = clampf(((355 if winged_king else 455)-v.y)/53,0,1) if flies else 0.0
+	draw_set_transform(Vector2(v.x,361 if water else 455),0,Vector2(1,.18))
+	var above = clampf((455-v.y)/53,0,1) if flies else 0.0
 	draw_circle(Vector2.ZERO,(111 if art==MOUNTED else 102)*(1.0-above*.48),Color(0,0,0,.68-above*.34))
 	draw_set_transform(Vector2.ZERO)
 	var shooting = bow and pose_idx<0 and not special_only and order_time<0 and t>=0 and t<.80

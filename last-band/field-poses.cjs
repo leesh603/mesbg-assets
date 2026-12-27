@@ -2,7 +2,7 @@
 // An independently drawn ninth is stored in a separate low-use page so
 // regular movement never has to hold two pages for every combatant.
 const slots = Object.freeze(['new','step','attack','hurt','brace','ready','follow','pass'])
-const special = new Set(['watcher_in_the_water','witchking_fellbeast'])
+const special = new Set(['watcher_in_the_water'])
 const width = 160, height = 120, baseline = 114
 const stripWidth = slots.length * width
 const details = require('./game/details.json')

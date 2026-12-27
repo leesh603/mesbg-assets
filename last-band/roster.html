@@ -178,14 +178,8 @@ function prepare(i,initial=[0,5,8][pose]){
    show(initial)
  }
  request.onerror=()=>{if(strip===request)$('position').textContent='게임에서 보기'}
- if(units[i][0]==='witchking_fellbeast'){
-   focusSprite.style.width='144px'
-   focusSprite.style.imageRendering='auto'
-   request.src=data.flight
- }else{
-   const id=units[i][0], version=data.details[id]
-   request.src='moves/'+encodeURIComponent(id)+'.webp'+(version?'?v='+version:'')
- }
+ const id=units[i][0], version=data.details[id]
+ request.src='moves/'+encodeURIComponent(id)+'.webp'+(version?'?v='+version:'')
 }
 seek.oninput=()=>{pause();show(+seek.value)}
 const sequence=[[0,540],[1,175],[2,160],[1,175],[2,160],[0,240],[3,130],[4,240],[5,135],[6,195],[0,370],[3,350],[7,230],[9,530],[0,480],[4,150],[8,740],[0,440]]

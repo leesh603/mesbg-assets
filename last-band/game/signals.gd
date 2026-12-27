@@ -64,8 +64,6 @@ static func frame(g,art,t):
 	var id=g.SHOWCASE[art]
 	if id==g.GIANT.WATCHER:
 		return g.GIANT.attack(art,t,false,g)
-	if id==g.GIANT.TYRANT:
-		return 1 if t<.15 else (5 if t<.29 else (2 if t<.54 else (7 if t<.78 else 0)))
 	var kit=g.companies.kit(art)
 	if g.heavy(art):
 		return 4 if t<.12 else (5 if t<.28 else (8 if t<.61 else (6 if t<.82 else 0)))

@@ -444,3 +444,14 @@ The user found the released game far too easy. Causes: 24 points of orcs against
 - Host by worth (journey.target, raise), captains in nearly every battle, veterans, tighter pay, drills 60 + 40 per lesson, commander behind his men with two more wounds, seven rounds to survive, half the band through, four points to scout.
 - An elite host used to change between map and battle; it is seeded now.
 - check-host.gd is new, README "Difficulty" has the numbers. Not deployed yet.
+
+### Wave 13, Mordor and three Fell Beasts
+
+Wave 12 deployed 73c031fa / d1ade753, Pages 8878154199 succeeded. Built wave 13 from last-warband-sprites 4eae8b37, including the new campaign difficulty and current UI, sound and fonts. Keep building from this branch.
+
+Reviewed 46 Mordor strips with the mounted Dáin style reference. Thirteen complete redraws, replacement preparation and rally drawings for two more trolls and 31 reindexed from individual art. Kept the corrected orc tracker grip, lance alignment for both riders with added lance layers and the two original Glorfindel sheets. Kept the live Aragorn, Boromir, Gondor archer and Minas Tirith warrior art after comparing against the user's paired in-game capture. Discarded the four more simplified candidates.
+
+Three new 11-pose flight sheets in game/flight include an internal glide in cell 10. The king has an armoured mount, fixed crown, flail and a flaming steel sword. The hooded wraith rides the ordinary long-necked mount, with matching riderless form. Named 40mm horse riders remain cavalry. All use aligned 3x field display with matching 2x detail strips and 1x card and atlas entries, with the same palette at every size per creature. Removed the old four-frame override in game and web gallery. Pale edge candidates on the king went from 5.08% to 0.03%, ordinary variants 0.00%. 189/510 Dáin reviews and 294/510 initial reviews. 216 pending an initial review.
+
+Verified pack-lances, 5098 unique atlas poses plus the watcher animation, check-art including flight and 153 indexed entries, motion, gallery, quartermaster, charge, shield, host and 15 test.gd passes (existing resource warnings at exit), all 5100 web cells and all 14 changed lossless atlas pages. Chromium touch 960×540, eight units reported zero errors before the 95-second script timeout, remaining three passed in a separate run. No physical phone test.
+Next Isengard 30 in /tmp/w14. Reference and 32-colour candidates ready. Recheck troll arms, captain, crossbows, warg rider edge cleanup, gathered flock, corrected Saruman and sapper poses.

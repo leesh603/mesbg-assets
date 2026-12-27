@@ -95,7 +95,7 @@ function slice(src,id,row){
   return sizes
 }
 // Six compact sheets contain a separately painted command pose. The
-// airborne king and watcher use their own animated sequences instead.
+// watcher uses its own animated sequence instead.
 function packSupplement(folder,atlas,slot){
   const all=reference.concat(ids)
   let page,count=0
@@ -117,7 +117,7 @@ function packSupplement(folder,atlas,slot){
       fs.writeFileSync(out+'/'+atlas+Math.floor(i/100)+'.png',PNG.sync.write(page,{deflateLevel:8,filterType:0}))
   }
   fs.writeFileSync(out+'/'+folder+'.json',JSON.stringify(available)+'\n')
-  console.log(count,folder,'+ 2 animated creatures')
+  console.log(count,folder,'+',special.size,'animated creature')
 }
 function build(){
   verifyGlorfindel()

@@ -102,6 +102,27 @@ if(!proof)assert.deepEqual(stats,Array(slots.length).fill(order.length).concat([
 console.log('PASS',comparisons.length,'characters, counts by pose',stats.join(' / '),'independent of colour and margin')
 console.log('PASS',palettes.size,'indexed strips share colours with the field at all ten poses')
 
+// Flight sheets include the ten gallery poses plus one glide. Check the
+// registration at the native texture size, including the interstitial beat.
+for(const id of ['witchking_fellbeast','nazgul_fellbeast','fellbeast']){
+  const image=read('flight/'+id), w=width*3, h=height*3
+  assert(image.width===4*w && image.height===3*h,id+' flight dimensions')
+  const unique=new Set(), palette=palettes.get(id)
+  for(let k=0;k<=10;k++){
+    const mask=Buffer.alloc(w*h)
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const i=((Math.floor(k/4)*h+y)*image.width+k%4*w+x)*4
+      if(!image.data[i+3])continue
+      assert(x>0 && x<w-1 && y>0 && y<h-1,id+' flight clipping '+k)
+      assert(image.data[i+3]===255 && palette.has(image.data.readUIntBE(i,3)),id+' flight palette '+k)
+      mask[y*w+x]=1
+    }
+    assert(mask.includes(1),id+' missing flight pose '+k)
+    unique.add(createHash('sha256').update(mask).digest('hex'))
+  }
+  assert.equal(unique.size,11,id+' repeated flight pose')
+}
+
 function count(x){
   x-=(x>>>1)&0x55555555
   x=(x&0x33333333)+((x>>>2)&0x33333333)

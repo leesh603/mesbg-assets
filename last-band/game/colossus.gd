@@ -1,10 +1,19 @@
 extends RefCounted
 
 # Scale belongs to the combatant, not to the board or the HUD viewport.
-const WINGS = preload("res://wings.png")
-const BLADE = preload("res://blade.png")
 const ON_FOOT = preload("res://foot-fire.png")
 const TYRANT = "witchking_fellbeast"
+const FELL = [TYRANT, "nazgul_fellbeast", "fellbeast"]
+const GLIDE = 10
+const FELL_CELL = Vector2(480,360)
+static var mounts = {}
+
+# Keep these large textures out of memory until the creature first appears.
+static func mount_sheet(id):
+	if not mounts.has(id):
+		mounts[id] = load("res://flight/%s.png" % id)
+	return mounts[id]
+
 const WATCHER = "watcher_in_the_water"
 
 static func scale_for(g,art):
@@ -14,8 +23,6 @@ static func scale_for(g,art):
 	return g.companies.rows[art-g.ORIGINAL.size()].scale
 
 static func display_height(g,art):
-	if g.SHOWCASE[art]==TYRANT:
-		return 99
 	if art<g.ORIGINAL.size():
 		return g.HEIGHTS[art]+5
 	return g.companies.rows[art-g.ORIGINAL.size()].extent
@@ -50,6 +57,8 @@ static func flight_offset(g,art,frame):
 
 static func walk_frame(g,art,step):
 	var phase=fposmod(footfall(g,art,step),1.0)
+	if g.SHOWCASE[art] in FELL:
+		return [1,GLIDE,7,GLIDE][int(phase*4)]
 	if g.SHOWCASE[art] in EAGLE_LIFT:
 		return [1,6,7,6][int(phase*4)]
 	if flies(g,art):return 7 if phase<.42 else 1
@@ -82,18 +91,25 @@ static func float_height(g,art,step,distance):
 	if g.heavy(art):return 1.5*smoothstep(.27,.67,gait)*(1-smoothstep(.73,.96,gait))
 	return 1.4*(1-cos(gait*TAU))*.5
 
-# In the original Fell Beast painting each frame registers to the
-# breastbone. Using the wing tips for alignment would shake the rider.
-static func rider(on,clock,frame,still,tint):
-	var f = [0,1,3,2,1,0,2,2][frame]
-	if not still and frame in [0,1,7]:
-		var beat = .14 if frame else .195
-		f = [0,1,2,1][int(clock/beat)%4]
-	var flame = 0 if still else int(clock/.072)%8
-	var size = .5
-	var anchor = Vector2(192,209)
-	on.draw_texture_rect_region(WINGS,Rect2(-anchor*size,Vector2(384,320)*size),Rect2((f%2)*384,floori(f*.5)*320,384,320),tint)
-	on.draw_texture_rect_region(BLADE,Rect2((Vector2(212,92)-anchor)*size,Vector2(64,48)*size),Rect2(flame*64,f*48,64,48),tint)
+# Flame roots are on the steel edge of each painted pose in board pixels.
+# Leave the blade and gauntlet untouched as a few hot sparks peel away.
+const EMBERS = [
+	Vector2(110,48),Vector2(98,36),Vector2(110,70),Vector2(100,56),
+	Vector2(114,66),Vector2(103,29),Vector2(117,85),Vector2(98,37),
+	Vector2(85,29),Vector2(125,93),Vector2(100,37)
+]
+static func burn(on,clock,frame,tint):
+	if frame==9:return
+	var center=EMBERS[frame]-Vector2(80,114)
+	var edge=Vector2(1,-.4)
+	if frame==6:edge=Vector2(1,.6)
+	if frame==8:edge=Vector2(.26,-1)
+	for i in 4:
+		var t=fposmod(clock*2.8+i*.39,1.0)
+		var p=center+edge*(i*3-4.5)-Vector2(t*t*3,t*7)
+		var color=Color("ffdd80") if t<.35 else Color("ff852b")
+		color.a=(1.0-t)*tint.a
+		on.draw_rect(Rect2((p*2).round()*.5,Vector2(.7,1.2)),color)
 
 static func sword(on,clock,frame,still,tint):
 	var tick = 0 if still else int(clock/.083)%8
@@ -162,7 +178,7 @@ static func attack(art,t,bow,g):
 	if id==WATCHER:
 		if t>=.80:return 0
 		return 4 if t<.12 else (5 if t<.365 else (2 if t<.54 else (3 if t<.68 else 6)))
-	if id==TYRANT:
+	if id in FELL:
 		if t>=.80:return 0
 		return 5 if t<.29 else (2 if t<.55 else 6)
 	var k = g.companies.kit(art)
