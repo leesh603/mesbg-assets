@@ -77,6 +77,8 @@ Portraits are cut by `game/faces.json`. After changing resting sprites run `godo
 
 ## Controls
 
+HUD layout (`game/hud.gd`): everything about the current action happens at the foot of the screen, never over the board. `mode()` is empty (action buttons), `list` (heroic actions, spells, items in `cell(i)`) or `aim` (one chosen action with its text, odds and `confirm_box()`); `back_button()` goes one step back. Might and challenge decisions keep the duel panel in the dock and put their two buttons beside it. A step taken replaces 대기 with 무르기. `verify_hud` checks that lists of 1 to 13 entries stay inside the stage.
+
 Drag from the acting fighter to a hex or an enemy to give an order; release over the HUD to cancel. Tap twice does the same. Hold a fighter for the detail window, hold the screen during enemy turns to fast-forward, drag empty ground to pan, pinch to zoom. A step can be taken back until an attack, item, act or captured point. Desktop: 1-6 actions, Enter confirm, Space end turn, Z take back, Esc cancel, right click cancel, wheel zoom.
 
 `node last-band/import-legacy.cjs` refreshes hero acts, bonds and gear prices from the original game. `python3 last-band/strikes.py`, `terrain.py` and `icons.py` redraw the effects, obstacles and icons.

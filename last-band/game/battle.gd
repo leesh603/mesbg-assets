@@ -212,6 +212,9 @@ func gathered():
 	var p = sheets.progress(needed)
 	return 1.0 if p[1]==0 else p[0]/float(p[1])
 
+# The free skirmish of the title formation, where a supporting commander lends a die.
+func can_deploy_side(): return not run.active and run.faction<0
+
 func can_deploy():
 	return not gallery_home and not run.active and run.faction<0 and cycle==1 and index==0 and phase=="ready" and ap==6 and not auto and not outcome
 
@@ -357,6 +360,7 @@ func begin():
 	current.rally = 0
 	memo = []
 	hud.tray = false
+	hud.deed = ""
 	hud.book = ""
 	phase = "ready"
 	clear_selection()
@@ -882,7 +886,7 @@ func move_to(steps):
 func strike():
 	var extra = 0
 	var faction = int(current.evil)
-	if not run.active and (current.serial==0 or current.leader or current.art==1) and not support_used[faction]:
+	if can_deploy_side() and (current.serial==0 or current.leader or current.art==1) and not support_used[faction]:
 		support_used[faction] = true
 		extra = 1
 	memo = []
@@ -2105,9 +2109,9 @@ func actor_status(u):
 	var shadow = u.seen.shadow
 	var center = u.seen.at
 	if u.leader:
-		hud_bar(Rect2(shadow.x-18,shadow.y+14,36,3),1,1,GOLD)
+		hud_bar(Rect2(shadow.x-18,shadow.y+17,36,3),1,1,GOLD)
 	var colour = RED if u.evil else BLUE
-	var bar = Rect2(shadow.x-22,shadow.y+6,44,6)
+	var bar = Rect2(shadow.x-23,shadow.y+6,46,8)
 	hud_bar(bar,u.hp,u.w,colour,u.trail)
 	if u==target and loss>0 and phase=="ready":
 		# Wounds the shown attack is expected to deal.

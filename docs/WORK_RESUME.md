@@ -295,3 +295,10 @@ Roster redraw ledger: node last-band/redraw-ledger.cjs > last-band/redraw.tsv. U
 - profile.gd: 209 special rules on 510 units, following the current tabletop profiles where one exists and comparable rules elsewhere. Twelve heroic actions limited by profile, heroic charge that carries the warband, refusable challenge, Master of Battle echoes, free Might of mighty heroes, stone throwing from a standing start, shieldwall, auras. New profile window (battle, member screen, recruitment).
 - Enemy hosts grow by a fifth from the third chapter on and veterans arrive every 12 stages, because heroes became stronger.
 - Checked: test.gd 15 PASS lines, all check-*.gd, run-test.gd on two seeds (114 battles each for 70 stages with automatic play). Web export by emulated touch in Chromium at 915x412: heroic actions list, declaring a march, profile window. No real phone. Not deployed.
+
+### HUD pass (Claude)
+- Lists (heroic actions, spells, items), aimed actions and Might or challenge decisions moved from panels over the board into one strip at the foot of the screen (`stage()`, `mode()`, `cell(i)`, `confirm_box()` in hud.gd). Two touches: choose, then confirm; nothing is spent on the first.
+- Top buttons are one group; the support button stays only in the pass skirmish and is 기록 elsewhere. The turn order ends with the number of the next round. 무르기 takes the place of 대기 after a step.
+- Fixed: the support die applied silently to the first attack in faction, story and trial battles.
+- Profile window: figure stands on its shadow, stat cells, larger text. Points, morale and gold show only on expedition screens.
+- Checked: test.gd 15 PASS lines, all check-*.gd, captures at 1600x720 and 1280x720, web export by emulated touch in Chromium at 915x412. No real phone. Not deployed.

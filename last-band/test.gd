@@ -155,6 +155,22 @@ func verify_hud(game):
 			assert(Rect2(hud.L,hud.T,hud.R-hud.L,hud.B-hud.T).encloses(boxes[a]))
 			for b in a:
 				assert(not boxes[a].intersects(boxes[b]))
+		# Lists of every length and the aimed action stay inside the foot of the screen.
+		game.reset()
+		for n in range(1,14):
+			game.current.menu = game.deeds.LIST.keys().slice(0,n-1)
+			hud.book = "deeds"
+			hud.deed = ""
+			var inside = [hud.card(),hud.back_button(),hud.wait_button(),hud.end_button()]
+			for i in hud.entries().size():
+				inside.append(hud.cell(i))
+				assert(hud.stage().encloses(hud.cell(i)) and hud.cell(i).size.y>=50)
+			for a in inside.size():
+				for b in a:
+					assert(not inside[a].intersects(inside[b]))
+		hud.book = ""
+		for box in [hud.confirm_box(),hud.dice_button(0),hud.dice_button(1),hud.might_button(0),hud.might_button(1)]:
+			assert(hud.stage().encloses(box))
 	hud.L = 0.0
 	hud.R = 1280.0
 	game.commander = 0
@@ -421,7 +437,7 @@ func verify_control(g):
 	while g.phase=="walk":
 		g._process(.1)
 	assert(g.current.cell==goal and g.ap==4)
-	hud.press(hud.undo_button().get_center())
+	hud.press(hud.wait_button().get_center())
 	assert(g.current.cell==start and g.ap==6 and g.memo.is_empty() and g.phase=="ready")
 	# the last action point leaves a moment to change one's mind, then the turn ends
 	g.focus = g.paths.keys().filter(func(c):return g.spent[c]==6)[0]
@@ -430,7 +446,7 @@ func verify_control(g):
 	while g.phase=="walk":
 		g._process(.1)
 	assert(g.ap==0 and g.index==0 and g.fuse>0)
-	hud.press(hud.undo_button().get_center())
+	hud.press(hud.wait_button().get_center())
 	assert(g.ap==6 and g.fuse==0 and g.current.cell==start)
 	# dropping on empty air cancels
 	f.press(g.pos(start),g)
@@ -451,13 +467,13 @@ func verify_control(g):
 		g.rebuild()
 		hud.act(5)
 		assert(hud.tray and g.supplies.held()==[id])
-		assert(hud.press(hud.tray_cell(0).get_center()) and g.using==id)
+		assert(hud.press(hud.cell(0).get_center()) and g.using==id)
 		var cells = g.supplies.cells(g.current,id)
 		assert(cells)
 		var c = Vector2i(8,5) if Vector2i(8,5) in cells else cells.keys()[0]
 		g.tap(f.camera*g.pos(c)) if g.focus!=c else null
 		assert(g.focus==c)
-		assert(hud.press(hud.forecast().get_center()))
+		assert(hud.press(hud.confirm_box().get_center()))
 		assert(g.using=="" and g.ap==(8 if id=="miruvor" else 4) and g.supplies.total()==0)
 		assert(g.units[0].hp==(1 if id not in ["salve","athelas_leaf","lembas"] else (int(g.units[0].w) if id=="lembas" else 2)))
 		g._process(.05)
@@ -607,16 +623,20 @@ func verify_mesbg(g):
 	p = duel.call("gandalf","orc_captain",Vector2i(10,5))
 	var hud = g.hud
 	assert(hud.press(hud.action(3).get_center()) and hud.book=="magic")
-	assert(hud.press(hud.book_cell(0).get_center()) and g.spell==p[0].spells[0])
+	assert(hud.press(hud.cell(0).get_center()) and g.spell==p[0].spells[0])
 	assert(hud.press(hud.dice_button(1).get_center()) and g.dicing==3)
 	assert(g.focus==p[1].cell)
-	hud.press(hud.side_panel().end-Vector2(60,20))
+	hud.press(hud.confirm_box().get_center())
 	assert(p[0].casts==1 and g.phase=="art")
 	g._process(1.0)
 	m = p[0].m
-	assert(hud.press(hud.action(4).get_center()) and hud.book=="deeds" and hud.deed=="own")
-	assert(hud.press(hud.book_cell(1).get_center()) and hud.deed==p[0].menu[0])
-	hud.press(hud.side_panel().end-Vector2(60,20))
+	assert(hud.press(hud.action(4).get_center()) and hud.book=="deeds" and hud.deed=="")
+	hud.press(hud.cell(1).get_center())
+	assert(hud.deed==p[0].menu[0] and hud.mode()=="aim" and p[0].m==m)
+	hud.press(hud.back_button().get_center())
+	assert(hud.deed=="" and hud.mode()=="list")
+	hud.press(hud.cell(1).get_center())
+	hud.press(hud.confirm_box().get_center())
 	assert(p[0].m==m-1 and p[0].van==1 and hud.book=="")
 	print("PASS Might after the roll, priority, heroic actions, ",M.LIST.size()," spells, weapon rules")
 

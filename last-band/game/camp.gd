@@ -83,12 +83,14 @@ func background():
 	h.gem(Vector2(38,42),19,GOLD)
 	h.gem(Vector2(38,42),9,Color("35280f"))
 	text("프랜싱 포니  ·  버터버" if r.screen=="gear" else "LAST WAR BAND",73,54,27,GOLD)
-	text("%d / %d pt"%[r.points(),r.limit_points()],430,52,22,TEAL)
 	road.m = self
 	road.h = h
 	road.j = r.journey
 	road.s = s
-	road.purse(690)
+	# The band's purse belongs to the expedition, not to single battles or settings.
+	if not r.screen in ["settings","factions","trial_menu","saga_menu","fort_menu","honours","rules"]:
+		text("%d / %d pt"%[r.points(),r.limit_points()],430,52,22,TEAL)
+		road.purse(690)
 	if r.screen=="camp":
 		button(Rect2(1010,13,240,58),"메인 메뉴","title")
 	else:
@@ -345,8 +347,9 @@ func shop():
 		var kind = art_of(id)
 		h.draw_texture_rect_region(g.arts.SHEET,Rect2(x+288,y+48,28,28),Rect2(g.arts.ORDER.find(kind)*24,0,24,24))
 		text(g.arts.SHORT.get(kind,g.arts.LIST[kind][0]),x+320,y+68,16,GOLD)
-		var stats = "%d금  ·  %d pt  ·  결투 %d  방어 %d"%[u.price,u.points,u.f,u.d]
-		text(stats,x+124,y+102,h.fit(stats,260,17),TEXT)
+		text("%d금"%u.price,x+124,y+102,18,GOLD)
+		text("%d pt"%u.points,x+124+h.span("%d금"%u.price,18)+10,y+102,17,TEXT)
+		text("결투 %d  방어 %d"%[u.f,u.d],x+124,y+102,17,GRAY,260,HORIZONTAL_ALIGNMENT_RIGHT)
 		if u.unique:
 			button(Rect2(x+122,y+117,260,55),"선택 취소" if n else "선택","adjust",[id,-1 if n else 1],n>0)
 		else:
@@ -600,7 +603,7 @@ func gear():
 		if i<stored.size():
 			ware(Rect2(30,236+k*95,596,89),stored[i],u,true)
 	if not stored:
-		text("보관함  ·  장비를 누르면 해제",30,420,19,TEXT,596)
+		text("보관함 비어 있음",30,420,19,TEXT,596)
 	for k in s.market.ids.size():
 		ware(Rect2(656,236+k*95,596,89),s.market.ids[k],u,false)
 	if not s.market.ids:
