@@ -70,6 +70,7 @@ var deeds = preload("res://deeds.gd").new()
 var magic = preload("res://magic.gd").new()
 var legion = preload("res://legion.gd").new()
 var profile = preload("res://profile.gd").new()
+var suspend = preload("res://suspend.gd").new()
 var ram = ZERO # gate or barricade a walking enemy will strike
 var spell = "" # spell being aimed
 var dicing = 1 # dice of Will the player will throw
@@ -161,6 +162,7 @@ func _ready():
 	arts.g = self
 	deeds.g = self
 	magic.g = self
+	suspend.g = self
 	legion.g = self
 	profile.g = self
 	RULES.book = profile
@@ -368,6 +370,7 @@ func begin():
 	clear_selection()
 	rebuild()
 	field.look(pos(current.cell))
+	suspend.keep()
 
 func clear_selection():
 	elapsed = 0
@@ -2220,6 +2223,8 @@ func _draw():
 	paint_board()
 
 func confirm():
+	if run.active and int(run.state.cleared)==0:
+		run.state.led = int(run.state.get("led",0))+1
 	if target:
 		if cost_to(target)+3>ap:
 			note("행동점 부족")

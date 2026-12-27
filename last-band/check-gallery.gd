@@ -42,8 +42,8 @@ func verify():
 			while drawn[0]==previous:
 				await process_frame
 			assert(game.base==Transform2D.IDENTITY)
-			assert(game.signals.cache.size()<=2)
-			assert(game.companies.cache.size()<=game.companies.MAX_RESIDENT)
+			assert(game.signals.cache.size()<=game.signals.MOST)
+			assert(game.companies.cache.size()<=game.companies.MAX_RESIDENT*2)
 		game.stage_input(game.TOOLS.get_center())
 		assert(not game.special_only and game.pose_idx==0)
 		for idx in range(1,11):

@@ -2,6 +2,7 @@ extends RefCounted
 
 const PAGE_ROWS = 8
 const MAX_RESIDENT = 24
+var seen = {} # frame in which a page was last drawn
 const FACTIONS = {
 	"original":"원화", "gondor":"곤도르","rohan":"로한","mordor":"모르도르","isengard":"아이센가드",
 	"rivendell":"리븐델","elf":"엘프","lothlorien":"로스로리엔","dwarf":"드워프","moria":"모리아",
@@ -65,9 +66,15 @@ func page(i):
 		tex = sheets.open("page%d"%key)
 		if not tex:
 			return sheets.blank
+	# The least recently drawn page goes, but never one that belongs to the frame being drawn.
+	var now = Engine.get_process_frames()
 	if cache.size()>=MAX_RESIDENT:
-		cache.erase(cache.keys()[0])
+		var old = cache.keys()[0]
+		if now-seen.get(old,-9)>4 or cache.size()>=MAX_RESIDENT*2:
+			cache.erase(old)
+			seen.erase(old)
 	cache[key] = tex
+	seen[key] = now
 	return tex
 
 func local_row(i):

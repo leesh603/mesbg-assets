@@ -1,8 +1,7 @@
 extends RefCounted
 
 # One ninth drawing per fighter, outside the original eight-pose atlas.
-# A page is streamed only on first use. Keep the previous page for a
-# counter-order or a side-by-side gallery comparison.
+# A page is streamed only on first use.
 const CELL = Vector2(160,120)
 const FOOT = Vector2(80,114)
 var available = {}
@@ -32,16 +31,34 @@ func has_pose(art):
 func has_fall(art):
 	return defeat.has(art) and here("fallen%d"%floori(art/100.0))
 
+# A page that was drawn a moment ago must stay in memory: dropping it before the frame is
+# shown leaves a white box where the fighter stands. Only pages out of use for a while go.
+const LIMIT = 3
+const MOST = 12
 var cache = {}
+var used = {}
+
+func keep(page):
+	var now = Engine.get_process_frames()
+	if not cache.has(page):
+		var tex = sheets.open(page)
+		if not tex:
+			return null
+		for old in cache.keys():
+			if cache.size()>=LIMIT and now-used[old]>4 or cache.size()>=MOST:
+				cache.erase(old)
+				used.erase(old)
+		cache[page] = tex
+	used[page] = now
+	return cache[page]
 
 func draw(on,art,tint,fallen=false):
 	var page = ("fallen" if fallen else "actions")+str(floori(art/100.0))
-	if not cache.has(page):
-		if cache.size()>=2:
-			cache.erase(cache.keys()[0])
-		cache[page] = sheets.open(page)
+	var tex = keep(page)
+	if not tex:
+		return
 	var corner = Vector2(art%10,floori(art%100/10.0))*CELL
-	on.draw_texture_rect_region(cache[page],Rect2(-FOOT,CELL),Rect2(corner,CELL),tint)
+	on.draw_texture_rect_region(tex,Rect2(-FOOT,CELL),Rect2(corner,CELL),tint)
 
 static func frame(g,art,t):
 	var id=g.SHOWCASE[art]

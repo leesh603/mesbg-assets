@@ -4,6 +4,8 @@ extends RefCounted
 const DRILLS = {f="fight",s="strength",d="defence",a="attacks",w="wounds"}
 const PRICES = [60,100,180,300]
 const LEVELS = ["easy","normal","hard","despair"]
+# What sets the levels apart beyond the stage tables: size of the host, how early its veterans come, wounds of its lords, Fate of the heroes.
+const EDGE = {"easy":{host=.72,tier=-1,lord=-1,fate=1},"normal":{host=1.0,tier=0,lord=0,fate=0},"hard":{host=1.05,tier=1,lord=1,fate=0},"despair":{host=1.25,tier=3,lord=3,fate=0}}
 const TITLES = ["쉬움","보통","어려움","절망"]
 const TASKS = {
 	"defense":"요새 방어", "annihilation":"적 전멸", "hold":"거점 점령",
@@ -180,6 +182,7 @@ func skirmish(player,enemy,challenge=-1):
 	faction = player
 	opponent = enemy
 	active = false
+	g.suspend.clear()
 	screen = "deploy"
 	cart = g.ZERO
 	var test = TRIALS.entry(self,trial) if trial>=0 else {}
@@ -214,6 +217,7 @@ func lobby():
 	return "fort_menu" if trial>=siege.FIRST else "saga_menu" if trial>=sagas.FIRST else ("factions" if trial>TRIALS.LIST.size() or trial<0 else "trial_menu")
 
 func record_trial():
+	g.suspend.clear()
 	ended = g.clock
 	var won = g.outcome=="승리"
 	g.sound(preload("res://victory.wav") if won else preload("res://defeat.wav"),-4)
@@ -239,6 +243,7 @@ func record_trial():
 	save()
 
 func camp():
+	g.suspend.clear()
 	trial = -1
 	faction = -1
 	screen = "camp"
@@ -367,6 +372,7 @@ func start():
 		journey.advance()
 	state.stop = {}
 	refresh()
+	g.suspend.clear()
 	retreat = false
 	active = true
 	faction = -1
@@ -454,7 +460,7 @@ func start():
 				boss = enemy
 				# Eighteen wounds outlast any squad of twelve on this small board.
 				# Lesser lords hold out longer, and no single blow ends the fight.
-				boss.w = clampi(int(boss.w),5+journey.chapter()/3,11 if state.cleared>=69 else 9)+4*mini(2,int(state.tour))
+				boss.w = clampi(int(boss.w),5+journey.chapter()/3,11 if state.cleared>=69 else 9)+4*mini(2,int(state.tour))+EDGE[state.difficulty].lord
 				boss.stout = 3
 				if boss.d>=8:
 					boss.d -= 1
@@ -493,6 +499,7 @@ func edge(): return siege.LINE if siege.on else 5
 
 # A stronghold held for as many waves as it stands.
 func hold_fort(i):
+	g.suspend.clear()
 	var e = siege.FORTS[i]
 	trial = siege.FIRST+i
 	faction = 0
@@ -535,6 +542,8 @@ func field_member(m,c):
 	company.add(u,{f=int(state.grit),courage=int(state.grit),d=int(state.grit>1)})
 	if "crown_west" in state.relics:
 		u.courage += 1
+	if u.hero:
+		u.t += EDGE[state.difficulty].fate
 	if "second_breakfast" in state.relics:
 		u.t += 1
 	if "warbanner" in state.relics and u.hero:
@@ -592,7 +601,7 @@ func muster(c):
 	u.evil = true
 	u.facing = -1
 	# Veterans fill the ranks as the road goes on.
-	var tier = int(state.cleared)/12
+	var tier = maxi(0,int(state.cleared)/12+EDGE[state.difficulty].tier)
 	var tour = mini(3,int(state.tour))
 	if not u.hero and u.mm<60:
 		u.f += int(tier>=1)+int(tier>=3)+2*tour
@@ -676,14 +685,15 @@ func fight():
 			u.member.x = u.cell.x
 			u.member.y = u.cell.y
 	g.index = 0
+	screen = ""
 	g.begin()
 	curtain = g.clock
-	screen = ""
 	save()
 
 func finish(win):
 	if g.outcome:
 		return
+	g.suspend.clear()
 	later = false
 	if siege.on:
 		for kind in siege.stock:

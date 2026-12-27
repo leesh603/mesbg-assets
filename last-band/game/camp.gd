@@ -47,7 +47,7 @@ func button(box,label,action,arg=null,highlight=false,enabled=true):
 		h.ink = paper
 		return
 	var size = 26 if highlight and box.size.y>=76 else 22
-	text(label,box.position.x,box.get_center().y+size*.38,h.fit(label,box.size.x-14,size),(h.INKED if highlight else TEXT) if enabled else Color("827a69"),box.size.x)
+	h.royal(label,box.position.x,box.get_center().y+size*.38,size,(h.INKED if highlight else TEXT) if enabled else Color("827a69"),box.size.x)
 	h.rest()
 	h.ink = paper
 
@@ -99,10 +99,10 @@ func topbar(name,to,purse=true,when=""):
 		b = h.knob(b)
 		h.glyph("left",b.position+Vector2(10,8),Color.WHITE,3)
 		x += 80
-	text(name,x,51,30,GOLD)
+	h.royal(name,x,53,31,GOLD)
 	if when:
-		text(when,x+h.span(name,30)+20,49,18,GRAY)
-	h.runes(RUNIC.get(r.screen,"ROAD"),Vector2(x+h.span(name,30)+22+(h.span(when,18)+20 if when else 0),29),2,Color(h.SPARK[h.folk],.5),h.wiped+.15)
+		text(when,x+h.royal_span(name,31)+20,49,18,GRAY)
+	h.runes(RUNIC.get(r.screen,"ROAD"),Vector2(x+h.royal_span(name,31)+24+(h.span(when,18)+20 if when else 0),29),2,Color(h.SPARK[h.folk],.5),h.wiped+.15)
 	if purse:
 		road.purse()
 
@@ -147,7 +147,7 @@ func draw(hud):
 		h.shade()
 		h.plate(Rect2(373,140,534,492),GOLD,INK)
 		h.trim(Rect2(373,140,534,492))
-		text("일시 정지",373,211,31,GOLD,534)
+		h.royal("일시 정지",373,211,36,GOLD,534)
 		if r.active:
 			text(r.GOALS[r.job.mission],373,246,21,TEAL,534)
 			if r.job.get("goal"):
@@ -208,7 +208,7 @@ func card(box,id,sub,price,action,arg,lit=false):
 func tile(box,name,note,action,arg=null):
 	buttons.append([box,action,arg])
 	box = h.knob(box,LINE,Color("1a2026"))
-	text(name,box.position.x+70,box.position.y+(33 if note else 44),h.fit(name,box.size.x-78,20),TEXT)
+	h.royal(name,box.position.x+68,box.position.y+(33 if note else 46),19,TEXT,box.size.x-72,HORIZONTAL_ALIGNMENT_LEFT)
 	if note:
 		text(note,box.position.x+70,box.position.y+57,18,GOLD)
 
@@ -697,7 +697,7 @@ func log_book():
 	h.shade()
 	h.sheet_of(Rect2(140,50,1000,620))
 	h.runes("SAGA",Vector2(1000,92),2,Color("8a4a22"))
-	text("전투 기록",180,112,27,GOLD)
+	h.royal("전투 기록",180,116,28,GOLD)
 	for i in g.history.size():
 		text(g.history[i],180,160+i*46,h.fit(g.history[i],920,19),TEXT if i else GOLD)
 	if not g.history:
@@ -715,7 +715,7 @@ func settings():
 		button(Rect2(304,400,320,80),"취소","title")
 		button(Rect2(656,400,320,80),"새 원정 시작","reset",null,true)
 		return
-	text("원정 난이도",289,204,25,GOLD)
+	h.royal("원정 난이도",289,206,26,GOLD)
 	for i in 4:
 		button(Rect2(289+i*178,234,166,69),r.TITLES[i],"level",i,r.LEVELS[i]==s.difficulty)
 	button(Rect2(289,340,342,70),"효과음   "+("켜짐" if s.sound else "꺼짐"),"sound")
@@ -731,7 +731,6 @@ func press(p):
 	toast = 0
 	for b in buttons:
 		if b[0].has_point(p):
-			g.sound(preload("res://ui_select.wav"),-10)
 			handle(b[1],b[2])
 			return
 	if r.screen=="deploy" and r.siege.on:
@@ -745,10 +744,13 @@ func handle(action,arg):
 		"camp":
 			page = 0
 			r.camp()
+		"resume": g.suspend.resume()
 		"gallery":
 			g.open_stage(g.SHOWCASE.find("aragorn"),false,true)
 		"quick": r.screen = "factions"
-		"classic": g.reset()
+		"classic":
+			g.suspend.clear()
+			g.reset()
 		"worth": worth = arg
 		"house":
 			var all = r.chronicle.houses()

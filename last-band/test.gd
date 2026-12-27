@@ -62,7 +62,7 @@ func verify():
 				assert(game.elapsed==0 and game.index==0 and game.ap==6)
 			game.stage_input(game.NEXT.get_center())
 		game.stage_input(game.NEXT_GROUP.get_center())
-	assert(found.size()==510 and game.companies.cache.size()<=game.companies.MAX_RESIDENT)
+	assert(found.size()==510 and game.companies.cache.size()<=game.companies.MAX_RESIDENT*2)
 	print("PASS gallery, 510 field sprites and bounded page cache")
 	game.stage_input(Vector2(1120,64))
 	assert(game.showcase_index==-1)
@@ -197,6 +197,14 @@ func verify_hud(game):
 	hud.feel = {}
 	for id in game.roster:
 		assert(hud.people(game.roster[id]) in hud.PEOPLES)
+	# Every page of falls and special poses drawn within one frame stays in memory; a dropped one shows as a white box.
+	var pages = {}
+	for art in game.signals.defeat:
+		pages["fallen%d"%floori(art/100.0)] = true
+	for name in pages:
+		assert(game.signals.keep(name)!=null)
+	for name in pages:
+		assert(game.signals.cache.has(name))
 	print("PASS HUD")
 
 # Fixed party for reproducible encounter and old-save balance checks.

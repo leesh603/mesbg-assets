@@ -328,3 +328,10 @@ Next: 44 Rohan entries still pending in redraw.tsv. Compare supplied assets/mesb
 ### Dol Amroth reference correction
 User requires weapon silhouettes remain consistent between poses, especially straight sword vs curved blade. Inspect every frame for this. Remade mounted Imrahil and Dol Amroth knight using two new supplied pictures. Retain 66 reviewed (two replaced), 2 references, 442 pending. Distinct horses, caparisons, crests, and new silver armour. The same rigid wooden lance is attached to the gauntlet in each pose. Edit art/lances sources and pack-lances.cjs then node pack-lances.cjs before packing. build.sh checks these drawings for drift.
 Checks: 20 release poses reviewed, node pack-lances.cjs --check, check-art, check-motion, test.gd (15 PASS, same resource warnings at exit), check-gallery, 960x540 emulated touch web gallery for both riders. No real device. Next: ongoing 44 Rohan sprite sheets, including fixes to the shield arm.
+### Resume, difficulty, English names and the white box (Claude)
+- White box on fighters: signals.gd kept only two pages of falls and special poses and dropped one that the same frame still showed. keep() now holds every page in use (also in companies.gd). Reproduced and checked with falls from three pages at once.
+- suspend.gd: a battle survives a closed page and goes on from the same turn. README has the details.
+- The four levels were hardly different (81/79/74/69% under automatic play). EDGE and levy: 91/79/69/61. Defeats thin the host a little so a chapter does not become a dead end.
+- Ringbearer font from the user for short English names (speech.gd, royal in hud.gd). Keep the archive with every build, non-commercial only.
+- 22 soldiers that had no rule of their own got one (217 rules). Mark over the next step in the very first battle. Interface sounds from uisounds.py.
+- Checked: test.gd 15 PASS lines, all check-*.gd, web export by emulated touch at 915x412 including closing and reopening the page in battle. No real phone. Not deployed.

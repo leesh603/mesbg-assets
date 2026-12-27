@@ -3,6 +3,9 @@ const fs = require('fs'), path = require('path'), sharp = require('sharp')
 const src = path.join(__dirname, 'game/field'), out = path.join(process.argv[2], 'field')
 ;(async () => {
   fs.mkdirSync(out, { recursive: true })
+  // The Ringbearer font may only travel with its whole original archive.
+  fs.mkdirSync(path.join(process.argv[2], 'fonts'), { recursive: true })
+  fs.copyFileSync(path.join(__dirname, 'fonts/ringbearer.zip'), path.join(process.argv[2], 'fonts/ringbearer.zip'))
   let total = 0, names = fs.readdirSync(src).filter(f => f.endsWith('.png'))
   for (const f of fs.readdirSync(out)) if (!names.includes(f.replace('.webp', '.png'))) fs.unlinkSync(path.join(out, f))
   for (const f of names) {

@@ -81,6 +81,14 @@ HUD layout (`game/hud.gd`): two dark bands carry everything, 74 units at the top
 
 Interface art is baked by `python3 last-band/ui.py`: `ui.png` holds 48x48 nine-patch tiles (body, panel edge, button edge, three shades, gold, violet and red metal) used by `plate`, `knob`, `slot` and `metal`; `mini.png` the 12x12 marks drawn with `glyph(name)`; `deeds.png` and `lore.png` one icon per heroic action and spell in the order of `DEED` and `SPELL`. Menus share `topbar()` and `button()` in `camp.gd`.
 
+English names: short names and buttons are drawn by `royal()` in the Ringbearer letters when `speech.gd` has a word for them; rules, statuses and descriptions stay Korean. Game code keeps the Korean words as keys. `game/ringbearer.ttf` is Ringbearer by Pete Klassen (2002), unmodified. Its terms: private, non-commercial use, no modification, and distribution only free of charge together with the complete original archive. The archive lies in `fonts/ringbearer.zip` and `pages.cjs` copies it next to the web build. `logo.py` bakes the title from the same letters.
+
+A battle left in the middle: `suspend.gd` writes the battle to `user://battle-v1.dat` at the start of every turn of the player's side; the title offers it as the main button. `check-suspend.gd` closes and reopens seven kinds of battle. A page that no longer fits the game version is dropped.
+
+Difficulty: `EDGE` in `expedition.gd` sets host size, veterans, wounds of lords and Fate per level, `levy` in `journey.gd` trims or fills the host, and each defeat step (`grit`) thins it by a tenth. Win rate of the same bands under automatic play: easy 91%, normal 79%, hard 69%, despair 61% (140 battles each; before the change 81, 79, 74, 69).
+
+Interface sounds: `python3 last-band/uisounds.py` (tap, forge, deny, page, gate, coin).
+
 Middle-earth dress: `python3 last-band/realm.py` bakes `realm.png` (strip, corner and stud for seven peoples), `runes.png` (elder futhark) and `paper.png` (parchment). `FOLK` maps a faction to its people; the interface wears the ornament of whoever acts in battle and of the captain in the menus. `sheet_of(rect)` lays a parchment and sets `ink`, after which `write` turns the bright panel colours into ink. The motifs are generic historical ones, not emblems from the books or films.
 
 Buttons: `knob` and `metal` hang on a spring (`touchy`): they give under the finger, jump back, and shake when disabled. `struck(p)` runs on every finished tap and starts sparks, a ring and rising runes that survive a page change. New screens pass a gate (`draw_wipe`) and their buttons step in one after another.

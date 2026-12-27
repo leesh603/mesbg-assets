@@ -57,6 +57,10 @@ func purse():
 	mark("gold",Vector2(gold.position.x+26,42),1.5)
 	h.glyph("blades",force.position+Vector2(6,10))
 	m.text("%d / %d"%[m.r.points(),m.r.limit_points()],force.position.x+38,50,21,TEAL if m.r.points()<=m.r.limit_points() else RED)
+	if h.gold_seen!=int(s.gold):
+		if h.gold_seen>=0:
+			h.g.sound(preload("res://coin.wav"),-10)
+		h.gold_seen = int(s.gold)
 	# Coins count up and down instead of jumping.
 	if h.gold_shown<0 or absf(h.gold_shown-s.gold)<1:
 		h.gold_shown = float(s.gold)
@@ -129,13 +133,13 @@ func panel():
 	h.sheet_of(Rect2(x-8,96,402,604))
 	if j.at_stop():
 		mark(here.kind,Vector2(x+193,230),5)
-		m.text(j.NAMES[here.kind],x,350,34,GOLD,386)
+		h.royal(j.NAMES[here.kind],x,352,36,GOLD,386)
 		m.text({"rest":"회복 · 훈련 · 군기 중 1","trade":"유물 · 병력 · 훈련 · 보급","event":"선택과 결과"}[here.kind],x,392,20,TEXT,386)
 		m.button(Rect2(x+22,600,342,76),"입장","enter",null,true)
 		return
 	var job = r.job
 	mark(here.kind,Vector2(x+50,150),2.5)
-	m.text(job.title if job.boss else j.NAMES[here.kind],x+92,148,h.fit(job.title if job.boss else j.NAMES[here.kind],280,27),GOLD if here.kind!="elite" else RED)
+	h.royal(job.title if job.boss else j.NAMES[here.kind],x+92,148,27,GOLD if here.kind!="elite" else RED,284,HORIZONTAL_ALIGNMENT_LEFT)
 	m.text("%d / 70전  ·  %s"%[job.n,job.name],x+92,176,18,GRAY)
 	h.draw_line(Vector2(x+20,200),Vector2(x+366,200),LINE,1)
 	m.text(r.TASKS[job.mission],x+24,236,25,TEXT)

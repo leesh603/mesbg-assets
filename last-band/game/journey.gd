@@ -144,7 +144,24 @@ func job():
 		more.shuffle()
 		out.ids = out.ids+more.slice(0,roundi(out.ids.size()*.3*mini(2,int(s.tour))))
 		out.reward = roundi(out.reward*1.25)
+	out.ids = levy(out.ids,(out.bossAll if out.bossAll else [])+[out.boss],float(r.EDGE[s.difficulty].host)*(1-.1*int(s.grit)))
 	return out
+
+# The host grows or shrinks by its rank and file; lords always come.
+func levy(ids,lords,scale):
+	ids = ids.duplicate()
+	var want = roundi(ids.size()*scale)
+	var i = ids.size()-1
+	while ids.size()>maxi(want,4) and i>=0:
+		if ids[i] not in lords:
+			ids.remove_at(i)
+		i -= 1
+	var plain = ids.filter(func(id):return id not in lords)
+	i = 0
+	while ids.size()<want and plain:
+		ids.append(plain[i%plain.size()])
+		i += 1
+	return ids
 
 func advance():
 	var road = s.road
