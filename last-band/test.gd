@@ -17,7 +17,6 @@ func verify():
 	assert(game.SHOWCASE.size()==game.roster.size())
 	assert(game.HEIGHTS.size()==game.SHOWCASE.size() and game.TRAIL.size()==game.SHOWCASE.size())
 	assert(game.BAND.get_size()==game.FRAME*Vector2(8,game.ORIGINAL.size()))
-	assert(game.PORTRAITS.get_height()==game.PORTRAITS.get_width()*game.ORIGINAL.size())
 	# All orientations use the same board under an independent fixed HUD.
 	for size in [Vector2(1280,720),Vector2(1280,2770),Vector2(1560,720)]:
 		var view = game.field
@@ -1012,8 +1011,8 @@ func verify_chronicle(g):
 	assert(g.companies.names(["aragorn","aragorn"],g,false).size()==1 and g.gathered()==1.0)
 	assert(g.sheets.ready_for("page0") and not g.sheets.ready_for("page999"))
 	var heads = JSON.parse_string(FileAccess.get_file_as_string("res://faces.json"))
-	assert(g.hud.HEADS.get_width()==26*60 and g.hud.HEADS.get_height()>=ceili((g.SHOWCASE.size()-g.ORIGINAL.size())/26.0)*60)
-	for id in g.SHOWCASE.slice(g.ORIGINAL.size()):
+	assert(g.hud.HEADS.get_width()==26*60 and g.hud.HEADS.get_height()>=ceili(g.SHOWCASE.size()/26.0)*60)
+	for id in g.SHOWCASE:
 		var f = heads[id]
 		assert(f[2]>=24 and f[0]>-30 and f[0]+f[2]<190 and f[1]<100)
 	g.show_threat = false

@@ -112,6 +112,8 @@ Measured with whole roads played by the machine (it drafts at random, heals, hir
 
 Builds: every soldier has a `build` (`company.BUILDS`): sturdy 힘 +1 and 7% larger, slight 이동 +1 and 6% smaller (the user found 13% awkward; keep within 5–8%), tall 용기 +1, solid 방어 +1 이동 -1, or plain. `u.size` scales the drawing only. Heroes and monsters keep theirs; other armies get theirs from a seed, so a field always shows the same men.
 
+Automatic play is for everybody (top button) or for single fighters: `u.auto`, kept on the member. `battle.hands_off(u)` answers for both, `entrust(u)` switches. The switch is on the unit card, on the fighter's page and in the list under 자동 전투 (camp and pause).
+
 Portraits: the turn strip, the unit card and the reports show `game/heads.png`, one 60 px head per fighter cut by `faces.py` from the double-size drawings at the squares in `game/faces.json`. It is part of the pack, so a portrait never waits for a sheet and never shows an older one. After a redraw: `dump-idle.gd`, then `python3 faces.py /tmp/idle.png /tmp/idle.json game/faces.json game/heads.png [id] [id=x,y,size]` (middle of the head and side of the square). Head and collar only, creatures too.
 
 View: everything on the field is seen from the front and a little above. `props.py` draws the mission objects, barricade and stakes, `walls.py` the ramparts (needs `props.png`), and `expedition.GROUNDS` names the floor of every region for battles, strongholds and menus alike. The old top-down maps and tokens in `game/expedition/` are gone; do not bring them back.

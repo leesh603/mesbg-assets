@@ -151,7 +151,7 @@ func answer_back(u,id):
 
 # ---- the challenge
 func dare(u,v):
-	if not v.evil and not g.auto and g.run.state.get("might",true):
+	if not v.evil and not g.hands_off(v) and g.run.state.get("might",true):
 		g.ask = {u=v,by=u,dare=true}
 		g.phase = "dare"
 		g.elapsed = 0

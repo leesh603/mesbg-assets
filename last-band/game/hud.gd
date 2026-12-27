@@ -73,7 +73,7 @@ var gold_seen = -1
 var slots = {} # smoothed places in the turn order
 var last_screen = "title"
 var wiped = -9.0
-const HEADS = preload("res://heads.png") # heads of all later sprites, 26 in a row, 60 px each
+const HEADS = preload("res://heads.png") # heads of all sprites, 26 in a row, 60 px each
 var herald = preload("res://herald.gd").new()
 var menu = preload("res://camp.gd").new()
 var g
@@ -93,6 +93,7 @@ func measure(size):
 func mission(): return Rect2(L+10,T+8,262 if g.run.siege.on else 218,60)
 func top_button(i): return Rect2(R-10-(3-i)*80+4,T+8,76,57)
 func card(): return Rect2(L+6,B-110,350,106)
+func auto_chip(): return Rect2(card().end.x-76,card().position.y+2,72,28)
 func leader_button(): return Rect2(L+10,B-172,344,52)
 # The blow comes first, then the weapon art; only casters have the magic button.
 func keys(): return [1,0,2,3,4,5] if g.current.spells else [1,0,2,4,5]
@@ -397,7 +398,7 @@ func order():
 	return out
 
 func playable():
-	return g.phase=="ready" and not g.current.evil and not g.auto
+	return g.phase=="ready" and not g.current.evil and not g.hands_off()
 
 # ---- drawing kit: everything sits on a 2px grid like the sprites
 func write(text,x,y,size=20,color=PALE,width=0,align=HORIZONTAL_ALIGNMENT_CENTER):
@@ -564,13 +565,8 @@ func bar(r,hp,most,color,loss=0):
 func face(u,r,edge):
 	draw_rect(r.grow(-2),Color("4b211d") if u.evil else Color("1c3646"))
 	draw_rect(Rect2(r.position+Vector2(2,r.size.y*.55),Vector2(r.size.x-4,r.size.y*.45-2)),Color(0,0,0,.28))
-	if u.art>=g.ORIGINAL.size():
-		# heads.png is cut from the sheets by faces.py, so a portrait is there before its sheet is.
-		var k = u.art-g.ORIGINAL.size()
-		draw_texture_rect_region(HEADS,r.grow(-4),Rect2(Vector2(k%26,int(k/26))*60,Vector2(60,60)))
-	else:
-		var s = g.PORTRAITS.get_width()
-		draw_texture_rect_region(g.PORTRAITS,r.grow(-4),Rect2(0,u.art*s,s,s))
+	# heads.png is cut from the sheets by faces.py, so a portrait is there before its sheet is.
+	draw_texture_rect_region(HEADS,r.grow(-4),Rect2(Vector2(u.art%26,int(u.art/26))*60,Vector2(60,60)))
 	skin(2,r,edge)
 
 func die(r,value,win,color):
@@ -915,6 +911,9 @@ func draw_order():
 			for j in 3:
 				draw_rect(Rect2(r.position.x+5+j*6,r.position.y+3,3,5),GOLD)
 			draw_rect(Rect2(r.position.x+5,r.position.y+7,15,3),GOLD)
+		if u.get("auto",false) and not g.auto:
+			draw_rect(Rect2(r.end.x-19,r.end.y-19,17,17),Color(.05,.05,.08,.85))
+			glyph("auto",Vector2(r.end.x-17,r.end.y-18),Color.WHITE,1)
 		if u.shaken:
 			outlined("!",r.end.x-18,r.position.y+20,20,RED,14)
 		bar(Rect2(r.position.x+4,r.end.y+4,r.size.x-8,5),u.hp,u.w,RED if u.evil else BLUE)
@@ -1000,7 +999,13 @@ func draw_card():
 	stud(r.position+Vector2(15+glide,91),3,people(u))
 	var x = r.position.x+113
 	var w = r.end.x-8-x
-	write(u.name,x+glide,r.position.y+29,fit(u.name,w,21),PALE)
+	var room = w
+	if not u.evil and u.hp>0:
+		room -= 78
+		var on = u.get("auto",false)
+		var chip = knob(auto_chip(),GOLD if on else EDGE,Color("4a3417") if on else Color("1a2133"))
+		royal("자동",chip.position.x,chip.position.y+21,16,GOLD if on else DIM,chip.size.x)
+	write(u.name,x+glide,r.position.y+29,fit(u.name,room,21),PALE)
 	bar(Rect2(x,r.position.y+37,w-50,12),u.hp,u.w,tint,g.loss if u==g.target and g.phase=="ready" else 0)
 	write("%d/%d"%[u.hp,u.w],x,r.position.y+49,20,PALE,w,HORIZONTAL_ALIGNMENT_RIGHT)
 	for j in 4:
@@ -1901,6 +1906,10 @@ func press(p):
 			return true
 	if not g.can_deploy() and Rect2(top_button(-1).position-Vector2(2,8),Vector2(80,78)).has_point(p):
 		g.show_threat = not g.show_threat
+		return true
+	var who = g.inspect if g.inspect else g.current
+	if not who.evil and who.hp>0 and auto_chip().grow_individual(6,8,4,2).has_point(p):
+		g.entrust(who)
 		return true
 	if g.can_deploy() and hit(leader_button(),p,0):
 		g.open_stage(g.commander,true)

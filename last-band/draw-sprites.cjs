@@ -193,8 +193,4 @@ const crops = [
   [106,29,151],[100,355,154],[104,724,141],
   [138,17,150],[82,40,194],...company.map(u=>u.face)
 ]
-const portraits = new PNG({width:72,height:72*crops.length})
-crops.forEach(([x,y,size],row)=>{
-  pack(poses[row][0],row,0,[x,y,x+size-1,y+size-1,x+size/2,72,y,y,size/72],portraits)
-})
-fs.writeFileSync(__dirname+'/game/portraits.png',PNG.sync.write(portraits))
+// Portraits come from faces.py now.

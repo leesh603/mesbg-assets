@@ -717,6 +717,7 @@ func hold_fort(i):
 func field_member(m,c):
 	var u = g.make_unit(m.id,c)
 	u.member = m
+	u.auto = m.get("auto",false)
 	u.evil = false
 	u.facing = 1
 	u.rank = rank_of(u.member)

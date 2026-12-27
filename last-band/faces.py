@@ -71,7 +71,7 @@ CELL = 60
 def bake(im, index, res, out):
     """One small atlas in the pack, so a portrait never waits for a sheet and never shows an older one.
     Cut from the double-size drawings where they exist."""
-    rows = [(i, e[0]) for i, e in enumerate(index) if i >= e[5]]
+    rows = [(i, e[0]) for i, e in enumerate(index)]
     atlas = Image.new('RGBA', (CELL * 26, CELL * -(-len(rows) // 26)))
     for k, (i, uid) in enumerate(rows):
         x, y, s = res[uid]
@@ -98,8 +98,8 @@ def main(sheet, index, faces, out, *ids):
     index = json.load(open(index))
     res = json.load(open(faces))
     at = {e[0]: i for i, e in enumerate(index)}
-    new = [e[0] for i, e in enumerate(index) if i >= e[5] and e[0] not in res]
-    for word in list(ids) + new:
+    new = [e[0] for e in index if e[0] not in res]
+    for word in new + list(ids):
         uid, _, spot = word.partition('=')
         if spot:
             x, y, n = map(int, spot.split(','))

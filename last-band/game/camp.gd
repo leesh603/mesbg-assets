@@ -486,6 +486,7 @@ func member():
 	h.draw_texture_rect_region(r.map,Rect2(31,107,286,576),Rect2(345,0,357,720),Color(.44,.44,.46))
 	portrait(u.id,Vector2(174,336),int(205*r.company.BUILDS[u.get("build","")][3]),276)
 	button(Rect2(196,110,118,48),"프로필","profile",[u.id,u])
+	button(Rect2(196,164,118,48),"자동","entrust",index,u.get("auto",false))
 	var evo=r.depot.evolution(u)
 	if evo:
 		var title=g.roster[evo.target].name+" 진화"
@@ -780,7 +781,43 @@ func settings():
 var auto_from = "settings"
 const STAND = ["금지","보통","선호"]
 
+var auto_page = 0 # 0 heroic actions, 1 fighter by fighter
+
 func auto_battle():
+	button(Rect2(30,606,220,70),"영웅적 행동","auto_page",0,auto_page==0)
+	button(Rect2(262,606,220,70),"유닛별","auto_page",1,auto_page==1)
+	if auto_page==1:
+		auto_units()
+	else:
+		auto_deeds()
+
+# In a battle those on the field, otherwise the whole band.
+func auto_list():
+	return g.units.filter(func(u):return not u.evil and u.hp>0) if auto_from=="pause" else s.army
+
+func auto_units():
+	var list = auto_list()
+	var pages = maxi(1,ceili(list.size()/20.0))
+	page = clampi(page,0,pages-1)
+	for k in 20:
+		var i = k+page*20
+		if i>=list.size():
+			break
+		var u = list[i]
+		var on = u.get("auto",false)
+		var box = Rect2(30+k%4*307,98+int(k/4)*99,299,92)
+		buttons.append([box,"entrust",i])
+		box = h.knob(box,GOLD if on else LINE,Color("33260f") if on else Color("1a2026"))
+		h.face({id=u.id,art=g.SHOWCASE.find(u.id),evil=false},Rect2(box.position+Vector2(8,9),Vector2(74,74)),GOLD if on else LINE)
+		text(g.roster[u.id].name,box.position.x+92,box.position.y+38,h.fit(g.roster[u.id].name,196,20),TEXT)
+		h.royal("자동" if on else "직접",box.position.x+92,box.position.y+72,20,GOLD if on else GRAY)
+	if pages>1:
+		button(Rect2(560,606,84,70),"<","page",-1,false,page>0)
+		text("%d / %d"%[page+1,pages],650,650,22,TEXT,100)
+		button(Rect2(756,606,84,70),">","page",1,false,page<pages-1)
+	button(Rect2(1010,606,240,70),"전체 직접","all_direct",null,false,list.any(func(u):return u.get("auto",false)))
+
+func auto_deeds():
 	var will = s.get("heroic",{})
 	var ids = g.deeds.LIST.keys()+["own"]
 	for i in ids.size():
@@ -872,6 +909,24 @@ func handle(action,arg):
 		"auto":
 			auto_from = r.screen
 			r.screen = "auto"
+		"auto_page":
+			auto_page = arg
+			page = 0
+		"entrust":
+			var one = auto_list()[arg] if r.screen=="auto" else s.army[arg]
+			if r.screen=="auto" and auto_from=="pause":
+				g.entrust(one)
+			else:
+				one.auto = not one.get("auto",false)
+				r.save()
+		"all_direct":
+			for one in auto_list():
+				if one.get("auto",false):
+					if auto_from=="pause":
+						g.entrust(one)
+					else:
+						one.auto = false
+			r.save()
 		"heroic":
 			var will = s.get("heroic",{})
 			will[arg] = {0:1,1:-1,-1:0}[int(will.get(arg,0))]

@@ -127,7 +127,7 @@ func cast(u,id,c,n):
 	u.focus = 0
 	var need = e[1]
 	# A wizard short by a point reaches for Might.
-	if roll<need and u.m>0 and need-roll==1 and (u.evil or g.auto):
+	if roll<need and u.m>0 and need-roll==1 and (u.evil or g.hands_off(u)):
 		g.profile.pay(u,1)
 		roll += 1
 		g.say(u,"위력",g.GOLD)

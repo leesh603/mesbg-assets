@@ -20,7 +20,6 @@ const PITCH = Vector2(66,42)
 const ORIGIN = Vector2(95,163)
 const FRAME = Vector2(160,120)
 const FOOT = Vector2(80,114)
-const PORTRAITS = preload("res://portraits.png")
 var HEIGHTS = [75,85,70,70,65,67,87,75,96,60,75,83,95,90,80,96,84,70,75]
 const SWING = [0,4,5,5,5,5,2,2,2,6,6,6,6,4,0,0]
 const SHOOT = [5,5,2,2,6,6,6,6,6,6,6,4,4,0,0,0]
@@ -635,7 +634,7 @@ func rebuild():
 	spent = way[1]
 	quotes = {}
 	valor.close_ties()
-	if not current.evil and not auto:
+	if not current.evil and not hands_off():
 		watch_threat()
 	for u in units:
 		u.high = 0
@@ -874,7 +873,7 @@ func can_order(p):
 	if run.screen=="deploy":
 		var u = occupant(cell_at(at))
 		return u!=null and not u.evil and p.y<(580 if run.siege.on else 600) and not run.siege.placing
-	if run.screen or phase!="ready" or current.evil or auto or hud.covers(p):
+	if run.screen or phase!="ready" or current.evil or hands_off() or hud.covers(p):
 		return false
 	return cell_at(at)==current.cell or Rect2(pos(current.cell)-Vector2(24,height(current)),Vector2(48,height(current)+12)).has_point(at)
 
@@ -1010,7 +1009,7 @@ func shield_call():
 	if b.guard or b.down or b.bound or b.hp<=0 or not RULES.bears(b) or current.bow and RULES.distance(current.cell,b.cell)>1:
 		return false
 	size_up(current,b,current.cell)
-	if b.evil or auto or not run.state.get("shield",true):
+	if b.evil or hands_off(b) or not run.state.get("shield",true):
 		if wants_shield(b,current):
 			raise(b)
 		return false
@@ -1107,7 +1106,7 @@ func settle_dice(keep=false):
 				break
 			result.step = "wound"
 			RULES.strike_out(current,target,result)
-		elif not who.evil and not auto and run.state.get("might",true):
+		elif not who.evil and not hands_off(who) and run.state.get("might",true):
 			ask = {u=who,n=n}
 			phase = "might"
 			elapsed = 0
@@ -1483,7 +1482,21 @@ const PACE = 0.19
 var rushing = false
 
 func playable():
-	return phase=="ready" and not current.evil and not auto and not outcome
+	return phase=="ready" and not current.evil and not hands_off() and not outcome
+
+# Everything is left to the machine, or just this one fighter.
+func hands_off(u=null):
+	return auto or bool((u if u else current).get("auto",false))
+
+func entrust(u):
+	u.auto = not u.get("auto",false)
+	if run.active and u.has("member") and u.member.has("xp"):
+		u.member.auto = u.auto # kept for the battles to come
+		run.save()
+	if u==current and phase=="ready":
+		clear_selection()
+		elapsed = 0
+	sound(preload("res://ui_select.wav"),-8)
 
 # Lost health stays pale for a moment, then drains.
 func tick_bars(delta):
@@ -1548,7 +1561,7 @@ func _process(delta):
 	elapsed += step*(1.0-held/(delta*speed*(4.0 if rushing else 1.0))) if delta>0 else 0.0
 	match phase:
 		"ready":
-			if (current.evil or auto) and elapsed>0.47:
+			if (current.evil or hands_off()) and elapsed>0.47:
 				decide()
 			elif fuse>0 and not current.evil and not field.down():
 				fuse -= delta*speed
@@ -1611,7 +1624,7 @@ func _process(delta):
 						return
 				if target:
 					strike()
-				elif auto or current.evil:
+				elif hands_off() or current.evil:
 					arts.take_aim(current)
 					next_turn()
 				else:
@@ -1621,13 +1634,13 @@ func _process(delta):
 					clear_selection()
 					rebuild()
 		"dare":
-			if auto:
+			if hands_off(ask.u):
 				answer(ask.u.f>=ask.by.f-1)
 		"might":
-			if auto:
+			if hands_off(ask.u):
 				answer(worth_might(ask.u,ask.n))
 		"shield":
-			if auto:
+			if hands_off(ask.u):
 				answer(wants_shield(ask.u,ask.by))
 		"art":
 			arts.settle(elapsed)
@@ -1851,7 +1864,7 @@ func paint_tiles():
 		for c in cells:
 			if c.x<=run.edge() and c!=run.cart and c not in land.blocks:
 				hex(c,BLUE,.08,.36)
-	if run.screen!="deploy" and phase == "ready" and not current.evil and not auto:
+	if run.screen!="deploy" and phase == "ready" and not current.evil and not hands_off():
 		for c in paths:
 			var tint = GREEN if spent[c]<=ap-3 else PALE
 			var loud = 2.4
@@ -2602,7 +2615,7 @@ func tap(p):
 				team[side] = choices[k]
 				side = -1
 		return
-	if hud.press(p) or phase!="ready" or current.evil or auto:
+	if hud.press(p) or phase!="ready" or current.evil or hands_off():
 		return
 	p = field.board_point(p)
 	var nearest = cell_at(p)
