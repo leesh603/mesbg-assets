@@ -836,8 +836,8 @@ func draw_card():
 	stud(r.position+Vector2(15+glide,91),3,people(u))
 	var x = r.position.x+113
 	var w = r.end.x-8-x
-	write(u.name,x+glide,r.position.y+27,fit(u.name,w,23),PALE)
-	bar(Rect2(x,r.position.y+34,w-50,14),u.hp,u.w,tint,g.loss if u==g.target and g.phase=="ready" else 0)
+	write(u.name,x+glide,r.position.y+29,fit(u.name,w,21),PALE)
+	bar(Rect2(x,r.position.y+37,w-50,12),u.hp,u.w,tint,g.loss if u==g.target and g.phase=="ready" else 0)
 	write("%d/%d"%[u.hp,u.w],x,r.position.y+49,20,PALE,w,HORIZONTAL_ALIGNMENT_RIGHT)
 	for j in 4:
 		var c = x+j*w/4.0
