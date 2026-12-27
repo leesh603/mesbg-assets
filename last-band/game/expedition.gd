@@ -32,6 +32,7 @@ const FACTIONS = [
 const TRIALS = preload("res://trials.gd")
 const COURT = preload("res://court.png")
 var trial = -1
+var sagas = preload("res://sagas.gd").new()
 var custom = {} # chosen faction battle
 var faction = -1
 var opponent = 2
@@ -119,6 +120,7 @@ func refresh():
 	company.setup(self)
 	journey.setup(self)
 	chronicle.setup(self)
+	sagas.r = self
 	perks.r = self
 	job = journey.job()
 	map = COURT if job.map=="amon_sul" else load("res://expedition/%s.jpg"%job.map)
@@ -175,7 +177,7 @@ func skirmish(player,enemy,challenge=-1):
 	# Leave the air above the rider clear of the second health bar.
 	if rivals[0]==g.GIANT.TYRANT:
 		front[1] = Vector2i(12,1)
-	g.land.build(hash(test.get("date",str(trial))) if trial>=TRIALS.LIST.size() else (890+trial if test else randi()),arena,ALLY+front,sky)
+	g.land.build(hash(test.get("date",str(trial))) if trial>=TRIALS.LIST.size() and trial<sagas.FIRST else (890+trial if test else randi()),arena,ALLY+front,sky)
 	g.units.clear()
 	for i in maxi(army.size(),rivals.size()):
 		for side in 2:
@@ -186,15 +188,24 @@ func skirmish(player,enemy,challenge=-1):
 			u.evil = side==1
 			u.facing = -1 if u.evil else 1
 			u.leader = i==0 and u.evil
+	if trial>=sagas.FIRST:
+		sagas.settle_in()
 	g.prepare()
-	g.expect(g.units.map(func(u):return u.id))
+	g.expect(g.units.map(func(u):return u.id)+(sagas.now().get("waves",[]).reduce(func(all,w):return all+w[2],[]) if trial>=sagas.FIRST else []))
+
+# The page this battle was chosen from.
+func lobby():
+	return "saga_menu" if trial>=sagas.FIRST else ("factions" if trial>TRIALS.LIST.size() or trial<0 else "trial_menu")
 
 func record_trial():
 	ended = g.clock
 	var won = g.outcome=="승리"
 	g.sound(preload("res://victory.wav") if won else preload("res://defeat.wav"),-4)
 	notes = []
-	if won and trial>TRIALS.LIST.size():
+	if trial>=sagas.FIRST:
+		if won:
+			sagas.record()
+	elif won and trial>TRIALS.LIST.size():
 		pass
 	elif won and trial==TRIALS.LIST.size():
 		chronicle.record_day(true)
@@ -435,11 +446,11 @@ func start():
 			u.hp = int(u.w)
 			if "eagle_feather" in state.relics:
 				u.budget += 1
-			if "quiver" in state.relics and u.bow and not u.caster:
+			if "quiver" in state.relics and u.bow:
 				u.reach += 1
 			if "horseshoe" in state.relics and "mounted" in u.traits:
 				u.budget+=1
-			if u.bow and not u.caster and "elven_feather" in state.relics:
+			if u.bow and "elven_feather" in state.relics:
 				u.shootValue = maxi(2,u.shootValue-1)
 			if u.rank>=2:
 				u.d+=1

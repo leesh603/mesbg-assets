@@ -154,7 +154,7 @@ func weather():
 func apply(u):
 	var w = weather()
 	u.foul = w[2]
-	if u.bow and not u.caster:
+	if u.bow:
 		u.reach = maxi(3,u.reach-w[3])
 	if not "flying" in u.traits:
 		u.budget = maxi(4,u.budget-w[4])

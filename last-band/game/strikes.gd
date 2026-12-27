@@ -36,7 +36,7 @@ static func style(u):
 	if u.weapon in ["twohanded","axe","cleaver","glaive"]:
 		return CLEAVE
 	if u.weapon=="staff":
-		return NOVA if u.caster else SMASH
+		return SMASH
 	if u.evil:
 		return RUST
 	return GOLD if u.hero else STEEL

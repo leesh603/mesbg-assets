@@ -5,6 +5,8 @@ extends RefCounted
 const COURTS = ["lakeside","meadow","embers","webs","summit","furnace"]
 
 static func entry(run,i):
+	if i>=run.sagas.FIRST:
+		return run.sagas.LIST[i-run.sagas.FIRST]
 	return LIST[i] if i<LIST.size() else (run.chronicle.daily() if i==LIST.size() else run.custom)
 
 static func ground(i):

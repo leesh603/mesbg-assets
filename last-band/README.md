@@ -40,6 +40,15 @@ Twelve one-use items live in `game/supplies.gd` (eight to a bag, 2 action points
 * `expedition.arrivals()`: tiles of the next wave, shown a round ahead and shut by standing on them.
 * `game/perks.gd`: specialties, one of three at each rank (troops) or after 2, 6, 14 and 26 battles (heroes).
 
+## Rules borrowed from the tabletop game
+
+* A duel runs in steps: `RULES.open()` throws the duel dice, `strike_out()` the wound dice, `finish()` Fate and the result. `battle.settle_dice()` stops in the phase `might` when one of the player's heroes can still turn the result and waits for `answer()`. The computer and automatic play decide in `worth_might()`. `state.might` false makes the player's heroes decide by themselves (pause menu).
+* `battle.line_up()`: both sides throw for priority each round. The winner's fighters lead the alternating order; whoever called a heroic move acts before everyone with three companions.
+* `game/deeds.gd`: nine heroic actions, one Might each, chosen by the hero's profile. The hero's own act from lore.json stays beside them.
+* `game/magic.gd`: 17 spells, casters listed in `BOOK`. The caster picks how many points of Will to throw, the best die must reach the difficulty, then the target's Will may resist with an equal or higher die.
+* Two-handed weapons -1 in the duel and +1 to wound, elven blades favoured in even duels, lances +1 to wound on the charge, a charge doubles the blows, a banner within two tiles adds a die.
+* `game/sagas.gd`: twelve story battles with their own goal, loss condition, waves and three honours. Trial numbers from `FIRST` on. `godot --headless --path last-band/game --script ../check-sagas.gd -- 16` measures how often the computer wins each one.
+
 `python3 last-band/tiles.py` and `icons.py` redraw the floor tiles and the art icons.
 
 ## Loading

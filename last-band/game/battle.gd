@@ -51,7 +51,6 @@ var phase = "ready"
 var elapsed = 0.0
 var speed = 1
 var auto = false
-var boost = false
 var target = null
 var inspect = null
 var path = []
@@ -65,6 +64,14 @@ var floats = []
 var glow = preload("res://glow.gd").new()
 var supplies = preload("res://supplies.gd").new()
 var arts = preload("res://arts.gd").new()
+var deeds = preload("res://deeds.gd").new()
+var magic = preload("res://magic.gd").new()
+var spell = "" # spell being aimed
+var dicing = 1 # dice of Will the player will throw
+var ask = {} # a hero may still turn the dice: {u,n}
+var lead = 0 # side with priority this round
+var toss = [] # the roll for it
+var van = null # who called a heroic move this round
 var spirit = [2,1] # shared by a side, spent on weapon arts
 var arting = false # the weapon art is being aimed
 var stamp = "" # art carried by the coming blow
@@ -119,6 +126,8 @@ func _exit_tree():
 	run.recruits.r = null
 	run.perks.r = null
 	arts.g = null
+	deeds.g = null
+	magic.g = null
 	if hud:
 		hud.menu.road.m = null
 
@@ -134,6 +143,8 @@ func _ready():
 	glow.g = self
 	supplies.g = self
 	arts.g = self
+	deeds.g = self
+	magic.g = self
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	for i in 5:
 		var voice = AudioStreamPlayer.new()
@@ -203,12 +214,8 @@ func make_unit(id,cell):
 	u.kit = companies.kit(u.art)
 	u.hp = int(u.w)
 	u.evil = u.side=="evil"
-	u.caster = u.art==14
 	u.charge = false
-	u.bow = u.shootRange>0 or u.caster
-	if u.caster:
-		u.shootRange = 800
-		u.shootValue = 4
+	u.bow = u.shootRange>0
 	u.reach = clampi(roundi(u.shootRange/160.0),3,8) if u.bow else 1
 	u.budget = clampi(roundi(u.move/45.0),5,9) if run.active or run.faction>=0 else 6
 	u.guard = false
@@ -242,6 +249,8 @@ func make_unit(id,cell):
 	valor.ready(u)
 	valor.caps(u)
 	arts.ready(u)
+	deeds.ready(u)
+	magic.ready(u)
 	land.apply(u)
 	units.append(u)
 	return u
@@ -274,6 +283,10 @@ func prepare():
 	using = ""
 	spirit = [2,1]
 	stamp = ""
+	ask = {}
+	lead = 0
+	toss = []
+	van = null
 	trap = null
 	glow.clear()
 	valor.pair_up()
@@ -293,9 +306,8 @@ func begin():
 	current.brace = false
 	current.sly = false
 	current.charge = false
-	if current.caster and current.will<=0:
-		current.bow = false
-		current.reach = 1
+	current.done = {}
+	current.casts = 0
 	current.moved = false
 	current.again = 0
 	ap = current.budget+current.rally
@@ -307,10 +319,17 @@ func begin():
 		current.stun = false
 		ap = maxi(2,ap-3)
 		say(current,"행동점 -3",RED)
+	if current.bound==2:
+		current.bound = 0
+	if current.bound:
+		# Held by magic for this one turn: a step or two, no blow.
+		current.bound = 2
+		ap = 2
+		say(current,"마비",RED)
 	current.rally = 0
-	boost = false
 	memo = []
 	hud.tray = false
+	hud.book = ""
 	phase = "ready"
 	clear_selection()
 	rebuild()
@@ -326,11 +345,49 @@ func clear_selection():
 	danger = {}
 	using = ""
 	arting = false
+	spell = ""
 	art_cell = ZERO
 	loss = 0
 
+# Both sides throw for priority; the winner's fighters lead the alternating order.
+# A heroic move puts its caller and those beside him ahead of everyone.
+func line_up():
+	toss = [randi_range(1,6),randi_range(1,6)]
+	while toss[0]==toss[1]:
+		toss = [randi_range(1,6),randi_range(1,6)]
+	lead = int(toss[1]>toss[0])
+	van = null
+	var ranks = [[],[]]
+	var calls = []
+	for u in units:
+		if u.foe>=0 and cycle>=u.until:
+			u.foe = -1
+		if u.hp>0:
+			ranks[int(u.evil)].append(u)
+			if u.van:
+				calls.append(u)
+			u.van = 0
+	var order = []
+	if calls:
+		var bold = [calls.filter(func(u):return not u.evil),calls.filter(func(u):return u.evil)]
+		var turn = randi_range(0,1) if bold[0] and bold[1] else int(not bold[0])
+		van = bold[turn][0]
+		var near = circle(van,3).filter(func(v):return v!=van)
+		near.sort_custom(func(a,b):return RULES.distance(a.cell,van.cell)<RULES.distance(b.cell,van.cell))
+		order = [van]+near.slice(0,3)
+		for u in order:
+			ranks[turn].erase(u)
+			glow.at_unit(glow.BLESS,u)
+	for i in maxi(ranks[0].size(),ranks[1].size()):
+		for k in [lead,1-lead]:
+			if i<ranks[k].size():
+				order.append(ranks[k][i])
+	units = order+units.filter(func(u):return u.hp<=0)
+
 func next_turn():
 	fuse = 0
+	if current.bound==2:
+		current.bound = 0
 	for i in units.size()+1:
 		var wrap = index+1>=units.size()
 		index = 0 if wrap else index+1
@@ -345,7 +402,12 @@ func next_turn():
 				run.round_end()
 				if outcome:
 					return
+			elif run.sagas.now():
+				run.sagas.round_end()
+				if outcome:
+					return
 			cycle += 1
+			line_up()
 			hud.round_at = clock
 		var u = units[index]
 		if u.hp > 0:
@@ -398,6 +460,7 @@ func clear_picks():
 	danger = {}
 	using = ""
 	arting = false
+	spell = ""
 	loss = 0
 
 func occupant(c):
@@ -458,6 +521,9 @@ func roam(u,limit):
 	return [ways,price]
 
 func cost_to(enemy):
+	if deeds.barred(current,enemy) or current.bound:
+		route = []
+		return 100
 	if enemy.serial not in quotes:
 		var best = 100
 		var way = []
@@ -560,6 +626,7 @@ func hurt(v,by,n):
 		v.died = clock
 		valor.undo(v)
 		if by.evil!=v.evil:
+			deeds.ended(by,v)
 			by.kills += 1
 			arts.stir(by.evil,1+int("reap" in by.perks))
 			if run.active:
@@ -601,8 +668,14 @@ func size_up(a,b,stand):
 	b.flank = 0
 	a.backed = backed(a,stand) if close else 0
 	b.backed = backed(b,b.cell) if close else 0
+	a.standard = int(close and under_banner(a,stand))
+	b.standard = int(close and under_banner(b,b.cell))
 	b.caught = close and b.hold<=0 and exits(b.cell,stand,a if stand!=a.cell else null).is_empty()
 	a.caught = close and a.hold<=0 and exits(stand,b.cell,a if stand!=a.cell else null).is_empty()
+
+# A banner within two tiles lends one more die.
+func under_banner(u,cell):
+	return units.any(func(v):return v.hp>0 and v!=u and v.evil==u.evil and ("banner" in v.traits or v.weapon=="banner") and RULES.distance(v.cell,cell)<=2)
 
 # A companion straight across from the attacker.
 func pincer(a,b,stand):
@@ -618,7 +691,7 @@ func show_cutin(u,text):
 
 # ---- direct control: drag the fighter onto a tile or an enemy
 func can_order(p):
-	if using or arting or outcome or showcase_index>=0 or side>=0:
+	if using or arting or spell or outcome or showcase_index>=0 or side>=0:
 		return false
 	var at = field.board_point(p)
 	if run.screen=="deploy":
@@ -667,10 +740,13 @@ func order_done(canceled):
 	if canceled or (not target and focus==ZERO):
 		clear_selection()
 	elif target and cost_to(target)+3>ap:
-		note("시야 막힘" if hidden(target) else "사거리 밖")
+		note(refusal(target))
 		clear_selection()
 	else:
 		confirm()
+
+func refusal(v):
+	return "일대일" if deeds.barred(current,v) else ("마비" if current.bound else ("시야 막힘" if hidden(v) else "사거리 밖"))
 
 func cancel_order():
 	if phase=="ready" and not current.evil and not run.screen:
@@ -698,6 +774,11 @@ func use_item(c):
 	clear_selection()
 	rebuild()
 	check_end()
+
+func use_spell(c):
+	if phase!="ready" or c not in magic.cells(current,spell) or not magic.can(current):
+		return
+	magic.cast(current,spell,c,dicing)
 
 func use_art(c):
 	if phase!="ready":
@@ -734,8 +815,6 @@ func move_to(steps):
 func strike():
 	var extra = 0
 	var faction = int(current.evil)
-	if boost:
-		current.m -= 1
 	if not run.active and (current.serial==0 or current.leader or current.art==1) and not support_used[faction]:
 		support_used[faction] = true
 		extra = 1
@@ -743,7 +822,9 @@ func strike():
 	field.look((pos(current.cell)+pos(target.cell))/2)
 	size_up(current,target,current.cell)
 	current.sly = false
-	result = RULES.attack(current,target,boost,extra,roster[team[faction]].f)
+	result = RULES.open(current,target,extra,roster[team[faction]].f)
+	result.step = "duel"
+	result.seen = false
 	# The rules update cells at contact. Keep the blow on its original mark.
 	result.launch = pos(current.cell)
 	result.impact = pos(target.cell)
@@ -761,17 +842,74 @@ func strike():
 				if "spear" in helper.traits or "pike" in helper.traits or helper.weapon in ["spear","pike","spear_shield"]:
 					result.assist.append(helper.serial)
 					break
-	if current.caster and result.ranged:
-		current.will-=1
 	current.facing = 1 if pos(target.cell).x>pos(current.cell).x else -1
+	ap -= 3
+	sound(preload("res://dice_roll.wav"))
+	settle_dice()
+
+# The dice are on the table. Whoever loses by little may spend Might, then the
+# other may answer; the wound dice get the same chance. Only then the blow lands.
+func settle_dice(keep=false):
+	while true:
+		var who = null
+		var n = 99
+		if result.step=="duel":
+			who = target if result.wins else current
+			n = 99 if result.ranged and result.wins else RULES.gap(result)
+		else:
+			var victim = target if result.wins else current
+			who = current if result.wins else target
+			if result.hits==0 or result.hits+1==victim.hp:
+				n = result.short
+		if keep or n>who.m:
+			keep = false
+			if result.step=="wound":
+				break
+			result.step = "wound"
+			RULES.strike_out(current,target,result)
+		elif not who.evil and not auto and run.state.get("might",true):
+			ask = {u=who,n=n}
+			phase = "might"
+			elapsed = 0
+			return
+		elif worth_might(who,n):
+			spend(who,n)
+		else:
+			keep = true
+	RULES.finish(current,target,result)
 	phase = "strike"
 	elapsed = 0
 	swung = false
-	ap -= 3
-	if current.caster and result.ranged:
-		sound(preload("res://cast.wav"))
+	if result.ranged:
+		sound(ambience.FLAME if STRIKES.breath(current) else preload("res://arrow_release.wav"))
+
+func worth_might(u,n):
+	var foe = target if u==current else current
+	var last = u.m==n and u.hp>1
+	if result.step=="wound":
+		return n==1 and (result.hits+1>=foe.hp or randf()<(.3 if last else .55))
+	return n==1 and randf()<(.6 if last else .85) or n==2 and (u.hp<=1 or u.leader) and randf()<.6
+
+func spend(u,n):
+	u.m -= n
+	say(u,"위력 -%d"%n,GOLD)
+	glow.at_unit(glow.MIGHT,u,.9)
+	if result.step=="wound":
+		result.hits += 1
+		result.short = 99
+		result.spent += n
 	else:
-		sound(ambience.FLAME if STRIKES.breath(current) and result.ranged else (preload("res://arrow_release.wav") if result.ranged else preload("res://dice_roll.wav")))
+		RULES.lift(result,n)
+
+func answer(yes):
+	if phase!="might":
+		return
+	result.seen = true
+	if yes:
+		spend(ask.u,ask.n)
+		sound(preload("res://war_horn.wav"),-9)
+	ask = {}
+	settle_dice(not yes)
 
 func sound(stream,loud=0.0):
 	if not run.state.get("sound",true):
@@ -823,7 +961,7 @@ func warband_score():
 		"gear": return "06-basalt"
 		"map": return "05-silver"
 		"reward","finale": return "04-ashes"
-		"trial_menu": return "03-iron"
+		"trial_menu","saga_menu": return "03-iron"
 	return "01-embers"
 
 func note(text):
@@ -834,7 +972,10 @@ func check_end():
 	if run.active:
 		run.check()
 		return
-	if units.all(func(u): return u.hp<=0 or not u.evil):
+	if run.sagas.now():
+		if not outcome:
+			run.sagas.check()
+	elif units.all(func(u): return u.hp<=0 or not u.evil):
 		outcome = "승리"
 	elif units.all(func(u): return u.hp<=0 or u.evil):
 		outcome = "패배"
@@ -848,8 +989,9 @@ func appraise(u):
 	current.high = 0
 	current.flank = 0
 	var win = RULES.chance(current,u,0,0,0,shoot,RULES.charged(current,u))
-	var bite = (7.0-RULES.threshold_for(current,u,shoot,current.charge))/6
-	var swings = float(current.a+int(current.charge))
+	var rush = not shoot and RULES.charged(current,u)
+	var bite = (7.0-RULES.threshold_for(current,u,shoot,rush))/6
+	var swings = float(current.a if shoot else RULES.blows(current,u,rush))
 	var dealt = win*minf(u.hp,swings*bite)
 	var kill = win*(1-pow(1-bite,swings)) if u.hp<=1 else (win*pow(bite,u.hp) if swings>=u.hp else 0.0)
 	var back = 0.0
@@ -860,6 +1002,14 @@ func appraise(u):
 	return {value=(dealt*5+kill*9)*rank-back*(5 if current.hero else 3),win=win,bite=bite}
 
 func decide():
+	if magic.think(current):
+		return
+	if run.sagas.now() and not current.moved:
+		var way = run.sagas.steer(current)
+		if way:
+			target = null
+			move_to(way)
+			return
 	var best = INF
 	art_cell = ZERO
 	var foes = units.filter(func(v):return v.hp>0 and v.evil!=current.evil)
@@ -868,11 +1018,13 @@ func decide():
 	var order = run.order(current) if run.active and not current.evil else "free"
 	target = null
 	for u in units:
-		if u.hp<=0 or u.evil==current.evil:
+		if u.hp<=0 or u.evil==current.evil or deeds.barred(current,u):
 			continue
 		var prize = u.hp*0.4
 		if run.active and run.job.mission=="commander" and u.leader and not current.evil:
 			prize -= 26 if current.bow else 10
+		if run.sagas.now() and u.id in run.sagas.now().lose:
+			prize -= 2
 		match order:
 			"weak": prize += u.hp*4+u.d
 			"strong": prize -= 12*int(u.hero)+8*int(u.mm>=50)+u.f
@@ -945,7 +1097,6 @@ func decide():
 	var blow = appraise(target).value if ready else 0.0
 	var art = arts.best(current,blow) if order!="hold" or ready else {cell=ZERO}
 	if art.cell!=ZERO:
-		boost = false
 		target = null
 		if art.stand!=current.cell:
 			var walk = paths[art.stand]
@@ -954,13 +1105,16 @@ func decide():
 		else:
 			arts.use(current,art.cell)
 		return
-	boost = current.m>0 and target!=null
+	if ready and not best_path and deeds.think(current,target):
+		elapsed = -.3
+		return
+	deeds.plan(current)
 	if best_path.size()>0:
 		move_to(best_path)
 	elif target:
 		strike()
 	else:
-		current.guard = ap>=2
+		current.guard = ap>=2 and not current.bound
 		next_turn()
 
 func can_zoom():
@@ -1088,6 +1242,10 @@ func _process(delta):
 						memo = [] # a captured point cannot be handed back
 					if outcome:
 						return
+				elif run.sagas.now():
+					check_end()
+					if outcome:
+						return
 				if target:
 					strike()
 				elif auto or current.evil:
@@ -1098,6 +1256,9 @@ func _process(delta):
 					phase = "ready"
 					clear_selection()
 					rebuild()
+		"might":
+			if auto:
+				answer(worth_might(ask.u,ask.n))
 		"art":
 			if elapsed>.62:
 				check_end()
@@ -1153,6 +1314,7 @@ func contact():
 		arts.stir(striker.evil,1+int("reap" in striker.perks))
 		victim.died = clock
 		valor.undo(victim)
+		deeds.ended(striker,victim)
 		if striker.hunt or RULES.marked(striker,victim,"killMight"):
 			striker.m = mini(striker.m+1,int(striker.m0))
 			say(striker,"위력 +1",GOLD)
@@ -1167,9 +1329,9 @@ func contact():
 			striker.will += 1
 	if current.charge and not result.ranged and not result.counter:
 		glow.at_unit(glow.RUSH,current,1.15)
-	if result.missed and not current.caster and not STRIKES.breath(current):
+	if result.missed and not STRIKES.breath(current):
 		glow.scar(target.cell,"arrow")
-	if dead and (striker.hero or boost) and not result.ranged:
+	if dead and striker.hero and not result.ranged:
 		glow.at_cell(glow.FINISH,victim.cell,1.3 if big else 1.0)
 		glow.flash(Color("fff0c0"),.16)
 	if result.damage and big:
@@ -1210,7 +1372,7 @@ func contact():
 	elif not result.damage:
 		sound(preload("res://sword_shield.wav") if victim.guard or "shield" in victim.weapon else preload("res://sword_parry.wav"))
 	else:
-		if result.ranged and not current.caster and not STRIKES.breath(current):
+		if result.ranged and not STRIKES.breath(current):
 			sound(preload("res://arrow_impact.wav"))
 		elif big:
 			sound(preload("res://axe_hit.wav"))
@@ -1292,7 +1454,7 @@ func paint_tiles():
 					hex(c,RED,.14+.05*mini(threat[c],5),.16)
 		for c in route:
 			hex(c,GOLD,0.13,0.5,2)
-		if using:
+		if using or spell:
 			paint_aim()
 		if arting:
 			var open = arts.cells(current)
@@ -1308,6 +1470,14 @@ func paint_tiles():
 	if run.active and run.screen=="":
 		for c in run.arrivals():
 			hex(c,RED,.10+.06*sin(clock*4),.55,2)
+	if run.sagas.now() and run.screen=="":
+		for w in run.sagas.coming():
+			for c in run.sagas.doors(w):
+				hex(c,RED if w[1] else BLUE,.12+.06*sin(clock*4),.6,2)
+		if run.sagas.now().win[0]=="reach":
+			for y in BOARD.y:
+				if Vector2i(16,y) not in land.blocks:
+					hex(Vector2i(16,y),GREEN,.10+.05*sin(clock*3),.45,2)
 	if phase!="walk":
 		hex(current.cell,GOLD,.1+.045*sin(clock*4),.88,2)
 	if run.screen=="deploy" and dragging and focus in cells:
@@ -1343,7 +1513,7 @@ func paint_board():
 				actor_status(u)
 	if playable() and route and not run.screen:
 		draw_route()
-	if arting and focus!=ZERO and phase=="ready":
+	if (arting or spell) and focus!=ZERO and phase=="ready":
 		draw_push()
 	if run.active and run.screen=="":
 		for c in run.arrivals():
@@ -1361,6 +1531,18 @@ func paint_board():
 
 # Item targets, and the tiles a thrown or shared one covers.
 func paint_aim():
+	if spell:
+		var open = magic.cells(current,spell)
+		var bad = magic.LIST[spell][3]=="foe"
+		for c in open:
+			hex(c,RED if bad else BLUE,.16,.7,2)
+		if focus in open:
+			hex(focus,RED if bad else BLUE,.36,1,2)
+			if focus==current.cell:
+				for c in disc(focus,int(magic.LIST[spell][2])):
+					if c not in land.blocks:
+						hex(c,BLUE,.14,.4,1)
+		return
 	var area = supplies.cells(current,using)
 	var foe = supplies.ITEMS[using][2] in ["foe","tile"]
 	for c in area:
@@ -1373,6 +1555,11 @@ func paint_aim():
 # Where a push would send its target, and what waits there.
 func draw_push():
 	var v = occupant(focus)
+	if spell:
+		var t = magic.outlook(current,spell,v) if v and v!=current else []
+		if t:
+			push_arrow(pos(focus),pos(t[3]) if t.size()>3 else (pos(t[0].back()) if t[0] else pos(focus)),RED if t[1] in ["fall","hit","fire"] else GOLD)
+		return
 	var stand = arts.cells(current).get(focus,ZERO)
 	if stand==ZERO:
 		return
@@ -1464,7 +1651,7 @@ func combat_fx():
 		if STRIKES.breath(current):
 			STRIKES.fire(self,src,dst,t)
 		else:
-			shot(src,dst,t,current.caster,result.missed)
+			shot(src,dst,t,false,result.missed)
 	elif not result.counter:
 		STRIKES.swing(self,src,dst,t,row,big,current.mm)
 	elif t<CONTACT:
@@ -1477,8 +1664,6 @@ func combat_fx():
 	var from = dst if result.counter else src
 	if result.counter and result.damage:
 		STRIKES.swing(self,dst,src,CONTACT-.05+elapsed,STRIKES.style(striker),STRIKES.heavy(striker),striker.mm)
-	if result.ranged and current.caster and not result.missed:
-		STRIKES.frame(self,STRIKES.NOVA,int(elapsed/STRIKES.STEP),dst,0,1,.95)
 	STRIKES.landed(self,hit,victim,from,elapsed,result,big)
 	if result.damage and big:
 		FX.shock(self,hit+Vector2(0,height(victim)*.52),elapsed/.43)
@@ -1525,7 +1710,6 @@ func swing_fx(src,dst,t,art,ranged):
 		return
 	var u = roster[id].duplicate()
 	u.id = id
-	u.caster = art==14
 	u.evil = u.side=="evil"
 	u.kit = companies.kit(art)
 	STRIKES.swing(self,src,dst,t,STRIKES.style(u),STRIKES.heavy(u),u.mm)
@@ -1734,7 +1918,7 @@ func actor(u):
 	ellipse(shadow,radius*(1-.26*lift),.53-.28*lift)
 	if u.id==GIANT.WATCHER:
 		GIANT.eddy(self,shadow,114+sin(clock*4)*6,clock*7,.7)
-	if u==current and (boost or u.chain>0) and phase in ["ready","walk","strike"]:
+	if u==current and (u.chain>0 or u.van>0 or u.foe>=0) and phase in ["ready","walk","strike"]:
 		glow.aura(u,shadow)
 	u.seen = {frame=frame,at=center,shadow=shadow,face=face,turn=turn}
 	# Fade only a foreground giant that hides the fighter being targeted.
@@ -1902,7 +2086,7 @@ func tap(p):
 			if p.x>640:
 				run.camp()
 			elif run.faction>=0:
-				run.screen = "trial_menu" if run.trial>=0 and run.trial<=run.TRIALS.LIST.size() else "factions"
+				run.screen = run.lobby()
 			else:
 				arena = 1-arena
 				reset()
@@ -1933,6 +2117,20 @@ func tap(p):
 					nearest = u.cell
 		if nearest==focus and focus in open:
 			use_art(focus)
+		elif nearest in open:
+			focus = nearest
+			sound(preload("res://ui_select.wav"),-10)
+		else:
+			clear_selection()
+		return
+	if spell:
+		var open = magic.cells(current,spell)
+		if nearest not in open:
+			for u in units:
+				if u.hp>0 and u.cell in open and Rect2(pos(u.cell)-Vector2(22,height(u)),Vector2(44,height(u))).has_point(p):
+					nearest = u.cell
+		if nearest==focus and focus in open:
+			use_spell(focus)
 		elif nearest in open:
 			focus = nearest
 			sound(preload("res://ui_select.wav"),-10)

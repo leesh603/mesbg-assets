@@ -90,7 +90,7 @@ func test(u,v,key):
 		"hurt": return v.hp<=ceili(v.w/2.0) and v.hp<v.w
 		"engaged": return engaged(v)
 		"free": return not engaged(v)
-		"ready": return v==u or v.serial>u.serial
+		"ready": return v==u or g.units.find(v)>g.units.find(u)
 		"moved": return v.moved
 		"still": return not v.moved
 		"charged": return v.charge

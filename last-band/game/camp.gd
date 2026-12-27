@@ -62,7 +62,6 @@ func portrait(id,c,size,limit=999):
 func art_of(id):
 	var u = g.roster[id].duplicate()
 	u.kit = g.companies.kit(g.SHOWCASE.find(id))
-	u.caster = id=="saruman"
 	u.bow = u.shootRange>0
 	return g.arts.pick(u)
 
@@ -91,7 +90,7 @@ func background():
 	if r.screen=="camp":
 		button(Rect2(1010,13,240,58),"메인 메뉴","title")
 	else:
-		button(Rect2(1082,13,168,58),"돌아가기","title" if s.get("draft",false) or r.screen in ["settings","new","factions","trial_menu","honours","rules"] else "camp")
+		button(Rect2(1082,13,168,58),"돌아가기","title" if s.get("draft",false) or r.screen in ["settings","new","factions","trial_menu","saga_menu","honours","rules"] else "camp")
 
 func draw(hud):
 	h = hud
@@ -105,7 +104,7 @@ func draw(hud):
 		text("출전 배치",46,63,28,GOLD)
 		text(r.GOALS[r.job.mission] if r.active else (r.TRIALS.entry(r,r.trial).name if r.trial>=0 else r.FACTIONS[r.faction].name+"  VS  "+r.FACTIONS[r.opponent].name),242,62,21)
 		text("%d명"%r.alive(false).size(),636,62,22,TEAL)
-		button(Rect2(24,619,170,76),"뒤로" if r.active else "메뉴","map" if r.active else (("factions" if r.trial>r.TRIALS.LIST.size() else "trial_menu") if r.trial>=0 else "title"))
+		button(Rect2(24,619,170,76),"뒤로" if r.active else "메뉴","map" if r.active else (r.lobby() if r.trial>=0 else "title"))
 		h.plate(Rect2(212,619,656,76))
 		text("선택",240,667,21,TEAL)
 		text(g.current.name,320,667,22)
@@ -113,7 +112,7 @@ func draw(hud):
 		button(Rect2(926,619,330,76),"전투 시작" if got>=1 else "불러오는 중  %d%%"%int(got*100),"fight",null,true,got>=1)
 	elif drawn=="pause":
 		h.shade()
-		h.plate(Rect2(373,140,534,416),GOLD,INK)
+		h.plate(Rect2(373,140,534,492),GOLD,INK)
 		text("일시 정지",373,211,31,GOLD,534)
 		if r.active:
 			text(r.GOALS[r.job.mission],373,246,21,TEAL,534)
@@ -123,7 +122,8 @@ func draw(hud):
 		button(Rect2(418,282,444,68),"계속","continue",null,true)
 		button(Rect2(418,365,216,68),"효과음   "+("켜짐" if s.sound else "꺼짐"),"sound")
 		button(Rect2(646,365,216,68),music_label(),"music")
-		button(Rect2(418,448,444,68),"전투 포기","camp" if r.active else (("factions" if r.trial>r.TRIALS.LIST.size() else "trial_menu") if r.trial>=0 else "title"))
+		button(Rect2(418,448,444,68),"위력 사용   "+("직접 선택" if s.get("might",true) else "자동"),"might")
+		button(Rect2(418,531,444,68),"전투 포기","camp" if r.active else (r.lobby() if r.trial>=0 else "title"))
 	elif drawn=="log":
 		log_book()
 	elif drawn=="finale":
@@ -136,6 +136,7 @@ func draw(hud):
 			"camp": camp()
 			"factions": factions()
 			"trial_menu": r.TRIALS.menu(self)
+			"saga_menu": r.sagas.menu(self)
 			"honours": r.chronicle.honours(self)
 			"rules": r.chronicle.rules(self)
 			"relics": relics()
@@ -453,7 +454,6 @@ func member():
 			fold("결투 주사위 +1"+("  ·  결투 · 방어 +1" if rank>1 else "")+("  ·  상처 +1" if rank>2 else ""),534,y+68,260,16,TEAL)
 	# The weapon art he carries, and the specialties he has earned.
 	stats.kit = g.companies.kit(g.SHOWCASE.find(u.id))
-	stats.caster = u.id=="saruman"
 	var art = g.arts.LIST[g.arts.pick(stats)]
 	h.draw_texture_rect_region(g.arts.SHEET,Rect2(350,424,36,36),Rect2(g.arts.ORDER.find(g.arts.pick(stats))*24,0,24,24))
 	text(art[0],394,449,19,GOLD)
@@ -694,7 +694,7 @@ func handle(action,arg):
 			sides[arg[0]] = all[posmod(all.find(sides[arg[0]])+arg[1],all.size())]
 		"reroll": seeds[arg] = randi()%100000
 		"duel": r.skirmish(0,2,r.TRIALS.LIST.size()+1)
-		"trial_menu","honours","rules","finale","factions": r.screen = action
+		"trial_menu","saga_menu","honours","rules","finale","factions": r.screen = action
 		"again": r.chronicle.again()
 		"perk":
 			r.perks.take(s.army[arg[0]],arg[1])
@@ -709,6 +709,9 @@ func handle(action,arg):
 			r.screen = "perk"
 		"rulepage": rule_page = arg
 		"trial": r.skirmish(0,2,arg)
+		"might":
+			s.might = not s.get("might",true)
+			r.save()
 		"music":
 			s.music = (int(s.get("music",2))+1)%3
 			r.save()

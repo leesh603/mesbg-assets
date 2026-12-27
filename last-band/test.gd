@@ -125,6 +125,7 @@ func verify():
 		assert(game.outcome!="")
 		results[game.outcome] = results.get(game.outcome,0)+1
 	print("PASS 24 skirmishes ",results)
+	verify_mesbg(game)
 	verify_campaign(game)
 	verify_journey(game)
 	verify_company(game)
@@ -145,7 +146,7 @@ func verify_hud(game):
 		var boxes = [hud.mission(),hud.card(),hud.forecast(),hud.end_button()]
 		for i in 3:
 			boxes.append(hud.top_button(i))
-		for i in 4:
+		for i in hud.keys():
 			boxes.append(hud.action(i))
 		for e in hud.order():
 			boxes.append(e.rect)
@@ -176,6 +177,7 @@ func verify_hud(game):
 func legacy_party(r):
 	r.fresh()
 	r.state.draft=false
+	r.state.might=false
 	r.state.gold=35
 	for id in ["glorfindel_foot","warrior_minas_tirith","gondor_archer","warrior_minas_tirith","gondor_archer"]:
 		r.enlist(id)
@@ -466,6 +468,145 @@ func verify_control(g):
 	assert(g.index==1)
 	print("PASS drag orders, take back, ",used," items, detail window, camera, keys")
 
+# Might after the roll, priority, heroic actions, magic and weapon rules.
+func verify_mesbg(g):
+	var R = g.RULES
+	var M = g.magic
+	var D = g.deeds
+	var duel = func(mine,theirs,there=Vector2i(8,5)):
+		g.reset()
+		g.land.clear()
+		g.units.clear()
+		var a = g.make_unit(mine,Vector2i(7,5))
+		var b = g.make_unit(theirs,there)
+		a.evil = false
+		b.evil = true
+		g.make_unit("moria_goblin",Vector2i(15,1)).evil = true
+		g.make_unit("gondor_archer",Vector2i(1,9)).evil = false
+		g.prepare()
+		return [a,b]
+	# the forecast is the truth the dice follow
+	for pair in [["aragorn","orc_captain"],["gimli","uruk_swordshield"],["legolas","moria_goblin"],["dwalin","azog"]]:
+		var p = duel.call(pair[0],pair[1])
+		g.size_up(p[0],p[1],p[0].cell)
+		var n = 0
+		for i in 6000:
+			n += int(R.open(p[0],p[1]).wins)
+		assert(absf(n/6000.0-R.chance(p[0],p[1],0,0,0,false))<.03)
+	# losing by one: the hero is asked, pays and wins; or keeps his Might and loses
+	g.run.state.might = true
+	for yes in [true,false]:
+		var asked = false
+		for i in 200:
+			var p = duel.call("aragorn","moria_goblin")
+			g.select_unit(p[1])
+			g.confirm()
+			if g.phase=="might" and g.result.step=="duel":
+				asked = true
+				var had = p[0].m
+				var n = g.ask.n
+				g.answer(yes)
+				assert(p[0].m==had-n if yes else not g.result.wins or g.phase=="might")
+				assert(not yes or g.result.wins)
+				while g.phase=="might":
+					g.answer(false)
+				assert(g.phase=="strike" and g.result.has("log"))
+				break
+			while g.phase=="might":
+				g.answer(false)
+		assert(asked)
+	g.run.state.might = false
+	# priority: every living fighter once, the winners first, a heroic move ahead of all
+	var firsts = [0,0]
+	for i in 60:
+		var p = duel.call("aragorn","orc_captain")
+		var van = i%2==1
+		if van:
+			D.perform(p[1],"move")
+		g.line_up()
+		assert(g.units.size()==4 and g.toss[0]!=g.toss[1])
+		assert(g.units[0].evil==(g.lead==1) or van)
+		assert(not van or g.van==p[1] and g.units[0]==p[1])
+		firsts[g.lead] += 1
+	assert(firsts[0]>10 and firsts[1]>10)
+	# heroic actions
+	var p = duel.call("aragorn","orc_captain")
+	assert("strike" in p[0].menu and "challenge" in p[0].menu)
+	var m = p[0].m
+	D.perform(p[0],"strike")
+	assert(p[0].m==m-1 and p[0].f>g.roster.aragorn.f and not D.can(p[0],"strike"))
+	D.perform(p[0],"challenge")
+	assert(p[0].foe==p[1].serial and D.barred(g.units[2],p[0]) and not D.barred(p[0],p[1]))
+	p[1].hp = 1
+	g.hurt(p[1],p[0],1)
+	assert(p[0].foe==-1 and p[0].m>=m-1)
+	g.begin()
+	assert(p[0].f==g.roster.aragorn.f and D.can(p[0],"strike"))
+	p = duel.call("gimli","orc_captain")
+	p[0].bulwark = 1
+	assert(R.threshold_for(p[1],p[0],false,false)==6)
+	# weapons and the charge
+	p = duel.call("rohan_rider","orc_sword")
+	assert(R.blows(p[0],p[1],true)==2*R.blows(p[0],p[1],false))
+	assert(R.elven(g.make_unit("glorfindel_foot",Vector2i(1,1))) and R.heavy({weapon="twohanded"})==1)
+	# every spell: held, thrown, resisted, and only out of combat
+	var kinds = {}
+	for id in g.SHOWCASE:
+		var u = g.make_unit(id,Vector2i(0,0))
+		for spell in u.spells:
+			assert(M.LIST.has(spell))
+			kinds[spell] = true
+		g.units.pop_back()
+	assert(kinds.size()==M.LIST.size())
+	for spell in M.LIST:
+		p = duel.call("gandalf","nazgul_sword",Vector2i(10,5))
+		g.units[3].cell = Vector2i(6,5)
+		g.units[3].hp = 1
+		p[1].will = 0 if spell!="sap" else 2
+		p[0].spells = [spell]
+		var aim = {"foe":p[1].cell,"self":p[0].cell,"ally":p[0].cell}[M.LIST[spell][3]]
+		if spell=="wrath":
+			p[1].cell = Vector2i(9,5)
+		if spell=="heal":
+			p[0].hp -= 1
+			aim = p[0].cell
+		elif spell=="will":
+			g.units[3].hero = true
+			aim = g.units[3].cell
+		assert(M.can(p[0]))
+		assert(aim in M.cells(p[0],spell),spell)
+		var will = p[0].will
+		var ap = g.ap
+		M.cast(p[0],spell,aim,3)
+		assert(p[0].will<=will-3+int(spell=="will") and g.ap==ap-2 and not M.can(p[0]) and g.phase=="art")
+		g._process(1.0)
+		assert(g.phase=="ready" or g.outcome)
+	assert(is_equal_approx(M.odds("bind",1,null),2/3.0))
+	p = duel.call("gandalf","orc_captain",Vector2i(10,5))
+	p[1].bound = 1
+	g.next_turn()
+	assert(g.current==p[1] and g.ap==2 and g.cost_to(p[0])==100)
+	g.next_turn()
+	assert(p[1].bound==0)
+	p = duel.call("gandalf","orc_captain")
+	assert(not M.can(p[0]) and M.why(p[0])=="교전 중")
+	# by touch: the lists open, a spell is thrown, a heroic action is called
+	p = duel.call("gandalf","orc_captain",Vector2i(10,5))
+	var hud = g.hud
+	assert(hud.press(hud.action(3).get_center()) and hud.book=="magic")
+	assert(hud.press(hud.book_cell(0).get_center()) and g.spell==p[0].spells[0])
+	assert(hud.press(hud.dice_button(1).get_center()) and g.dicing==3)
+	assert(g.focus==p[1].cell)
+	hud.press(hud.side_panel().end-Vector2(60,20))
+	assert(p[0].casts==1 and g.phase=="art")
+	g._process(1.0)
+	m = p[0].m
+	assert(hud.press(hud.action(4).get_center()) and hud.book=="deeds" and hud.deed=="own")
+	assert(hud.press(hud.book_cell(1).get_center()) and hud.deed==p[0].menu[0])
+	hud.press(hud.side_panel().end-Vector2(60,20))
+	assert(p[0].m==m-1 and p[0].van==1 and hud.book=="")
+	print("PASS Might after the roll, priority, heroic actions, ",M.LIST.size()," spells, weapon rules")
+
 # Weapon arts, pushes, hazards, high ground, grip, waiting, pincers, arrivals and specialties.
 func verify_arts(g):
 	var A = g.arts
@@ -474,7 +615,6 @@ func verify_arts(g):
 	for id in g.SHOWCASE:
 		var u = g.roster[id].duplicate()
 		u.kit = g.companies.kit(g.SHOWCASE.find(id))
-		u.caster = false
 		u.bow = u.shootRange>0
 		var k = A.pick(u)
 		assert(A.LIST.has(k))
@@ -557,7 +697,7 @@ func verify_arts(g):
 	g.next_turn(); g.next_turn(); g.next_turn()
 	assert(g.current==p[0] and not g.hold_off())
 	g.next_turn()
-	assert(g.cycle==2 and g.units[0]==p[0] and not p[0].waited)
+	assert(g.cycle==2 and p[0] in g.units.slice(0,2) and not p[0].waited)
 	# every art can be used and hands the turn on
 	var foes = {"cheer":"","brace":"","slip":""}
 	for id in ["warrior_minas_tirith","rohan_spear","uruk_berserker","orc_twohanded","glorfindel_foot","gondor_archer","rohan_rider","cave_troll","saruman","rohan_banner","warg","beorn"]:
@@ -727,8 +867,9 @@ func verify_company(g):
 func verify_factions(g):
 	var r = g.run
 	var count = 0
-	var magic = false
 	var charge = false
+	var spells = 0
+	var turned = 0
 	for ally in r.FACTIONS.size():
 		for enemy in r.FACTIONS.size():
 			if ally==enemy:
@@ -742,13 +883,14 @@ func verify_factions(g):
 			for tick in 4500:
 				g._process(.5)
 				if g.phase=="strike":
-					magic = magic or (g.current.caster and g.result.ranged)
+					turned += int(g.result.spent>0)
 					charge = charge or g.current.charge
+				spells += int(g.phase=="art" and g.current.casts>0)
 				if g.outcome:
 					break
 			assert(g.outcome!="" and g.cycle<100)
 			count+=1
-	assert(charge and magic and count==12)
+	assert(charge and spells and turned and count==12)
 	for stage in r.data.stages.normal:
 		assert(stage.ids.all(func(id):return id in g.SHOWCASE))
 	assert(is_equal_approx(g.hud.wound_odds(1,1,1.0,1),.5))

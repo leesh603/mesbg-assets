@@ -34,7 +34,7 @@ func pick(u):
 		return "leap"
 	if u.mm>=60 and not "mounted" in u.traits:
 		return "hurl"
-	if w=="staff" or u.caster:
+	if w=="staff":
 		return "blast"
 	if u.bow and u.shootRange>0:
 		return "pin"
@@ -66,7 +66,7 @@ func ready(u):
 func info(u): return LIST[u.skill]
 func price(u): return maxi(1,info(u)[1]-int("craft" in u.perks))
 func spirit(u): return info(u)[2]
-func can(u): return g.ap>=price(u) and g.spirit[int(u.evil)]>=spirit(u)
+func can(u): return not u.bound and g.ap>=price(u) and g.spirit[int(u.evil)]>=spirit(u)
 
 func stir(evil,n=1):
 	g.spirit[int(evil)] = clampi(g.spirit[int(evil)]+n,0,MOST)
@@ -191,7 +191,7 @@ func cells(u):
 			out[u.cell] = u.cell
 		return out
 	for v in g.units:
-		if v.hp>0 and v.evil!=u.evil:
+		if v.hp>0 and v.evil!=u.evil and not g.deeds.barred(u,v):
 			var list = stands(u,v)
 			if list:
 				list.sort_custom(func(a,b):return g.spent[a]<g.spent[b])
@@ -347,7 +347,7 @@ func best(u,rival):
 	if not can(u):
 		return out
 	var id = u.skill
-	var foes = g.units.filter(func(v):return v.hp>0 and v.evil!=u.evil)
+	var foes = g.units.filter(func(v):return v.hp>0 and v.evil!=u.evil and not g.deeds.barred(u,v))
 	match id:
 		"brace":
 			# Opposing spear lines must periodically close instead of bracing forever.

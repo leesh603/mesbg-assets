@@ -102,12 +102,12 @@ func switch_mount(m,id):
 	probe.id=id
 	for item in m.gear:
 		if not g.run.company.fits(item,probe):
-			g.run.alert="전용 장비를 먼저 해제하세요"
+			g.run.alert="전용 장비 장착 중"
 			return
 	var riding="mounted" in g.roster[id].traits
 	var was="mounted" in g.roster[m.id].traits
 	if not riding and m.has("tack"):
-		g.run.alert="안장을 먼저 해제하세요"
+		g.run.alert="안장 장착 중"
 		return
 	if id=="witchking_fellbeast" and not m.get("beast",false):
 		var fee=maxi(60,roundi((g.roster[id].points-points(m))*.1)*5)
@@ -118,7 +118,7 @@ func switch_mount(m,id):
 		m.beast=true
 	if riding and not was and not m.get("steed",""):
 		if not s.stable.get("horse",0):
-			g.run.alert="상점에서 군마를 구입하세요"
+			g.run.alert="군마 없음"
 			return
 		s.stable.horse-=1
 	if was and not riding and not m.get("steed",""):
