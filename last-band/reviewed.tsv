@@ -269,3 +269,23 @@ dori	reviewed	db191626928f1a48462e191f8c8805097e757b07306103648d7d7f1340fabebd	�
 bifur	reviewed	f4f13f91b6baaf7d3c982646f2c82ff5d7712ee0951f00cabd7b7831f1e1d05b	이마의 쇳조각과 짙은 갈색 수염, 털 어깨. 양손으로 창을 낮게 눕힌 채 보폭을 벌리고 창끝을 들어 올려도 몸 크기가 같게 조정.
 bofur	reviewed	96ebc8d9f647b87b37064e7882e8d71e2b50c90e52026d6245091cb9e67e4048	처진 모자와 금색 콧수염, 양손으로 받친 곡괭이. 어깨에 걸치고 달리거나 바닥을 내려칠 때까지 곡괭이 머리의 양끝 확인.
 bombur	reviewed	e46113b93076f0360959e669988e7d79542496da57097c9e14894fc8e924a69b	배를 감싼 주황색 수염과 녹색 옷, 등에 만 담요. 둥근 체격에 맞는 짧은 보폭과 못 박힌 곤봉을 높이 들 때의 손과 어깨 확인.
+dwarf_guardian	reviewed	ba23bca09f6d1083c23e2ce303c1277aa683ed14953655d926209e2d5dc69342	금테와 흰 꺾쇠가 있는 검은 각방패, 주황 수염 세 갈래. 달릴 때 각이 지던 한손 도끼를 모든 자세에서 아래가 깊게 파인 반달날로 다시 그림.
+dwarf_axeshield	reviewed	d67ac4c27aeaeb909fea7eb9d4ccbfd723358f8f752ced7c1f1c55180c4a00f4	민무늬 철모, 밤색 수염 두 갈래와 둥근 나무 방패. 투박한 외날 도끼를 잡은 주먹과 방패 테가 찌를 때 서로 가리지 않는지 확인.
+dwarf_2haxe	reviewed	fdcb4b150cd6ad54dc307ca69819a821a4c569c22caa35ea8ff4d13a7177071a	맨팔과 검은 철모, 양날 도끼. 왼쪽 위로 무기를 넘기는 자세와 내리치는 자세에서 손 간격과 손목 방향을 비교.
+dwarf_ranger	reviewed	39b8027b43b481074f2c49ebf1c7fc8bc821ce247004fed4addde449748d170c	이끼색 두건과 낡은 망토, 화살통을 멘 궁수. 무릎을 낮춰 걷는 자세와 시위를 당겼다가 놓을 때 손의 높이 확인.
+khazad_guard	reviewed	55ac9e2d37d7cf185bfc0ae884c28b1adb220614f32e21acb8b2399b8deb1722	안면을 감싼 투구와 은빛 땋은 수염, 푸른 방패의 흰 별과 금빛 문양이 든 반달 도끼. 방패를 앞으로 세운 방어 자세와 내려친 뒤의 손을 비교.
+iron_guard	reviewed	cc90efb8f1046785301e17765031d95d761b9d6e2b09031ad53b4650e499c3b0	푸른 매듭으로 묶은 적발, 겹친 어깨 갑옷과 소형 철방패. 짧은 직검의 양날과 금속 가드를 찌르기와 지휘 자세에서 확인.
+dwarf_banner	reviewed	80a39ad5154e4eaaea4d33a4828d8302d5ddbee14e1d34706db81c1e155e53eb	파란 천과 금별 문양, 끝이 갈라진 깃발. 두 손을 깃대에 두고 전후로 기울이는 자세에서 깃발 높이에 따른 몸 크기 조정.
+goat_rider	reviewed	66b4c13e81f8ea5e6ef50440657082f1741d5314f93604ec7187599070d29b9a	철산 창방병과 동일한 금테 철모와 두 갈래 붉은 수염을 대조. 산양의 말린 뿔과 흰 턱수염, 안장을 누르는 다리와 고삐, 도약 후 모은 발굽 확인.
+durin_vi	reviewed	d1c849d3982dddaa6303431fbe3000e073c7b0dd3098c45c65f8e56758d2d7fc	보라색 관과 두툼한 흰 수염, 금실 망토. 중앙의 별과 양날 장식이 있는 왕의 무기가 몸 앞쪽을 통과할 때 손과 팔꿈치 확인.
+vault_warden	reviewed	51396654c129c78e8e011a6791093834095314f1cc28b2a30bf3251daf46137b	회색 원방패와 흰 꺾쇠, 붉은 수염. 준비 동작에서 지나치게 짧아진 창을 다시 그리고, 눕힌 상태의 창끝과 자루를 확인.
+mim	reviewed	74490bd4d7ef7dc2bf65a356761c3a44549ec1c074d8f1466a03a06cc153c27a	작은 체구에 해진 갈색 두건과 누더기 망토. 단검을 뒤로 빼고 상대에게 바짝 붙어 찌르는 동작을 낮은 중심에 맞춤.
+dwarf_shieldbearers	reviewed	340598683f09ff38f0c82ff3d74ae1c4f2cc28961ba3aad29436a029efe68b5a	푸른 팔 문신과 물방울 모양의 큰 나무 방패. 몸으로 밀고 들어갈 때 위팔에서 주먹, 방패 테로 이어지는 선 확인.
+iron_hills_captain	reviewed	926fc9ddf033bdc90a9214bb7187259b238a0155d6f294d3e5313eb1cbd92c73	검은 수염과 금색 매듭, 검은 판금 위 금빛 테두리. 양손으로 쥔 곡괭이의 안쪽과 바깥쪽 날을 들어 올리는 자세에서 대조.
+azaghal	reviewed	797098cdebbed11f7b12453f794e640aa3d93a2661ca041d00f6d781340db1b3	얼굴까지 가리는 금살 투구와 붉은 외투. 탁한 배경이 남아 있던 초안을 폐기하고 두 손으로 양날 도끼를 들어 내리치는 동작으로 교체.
+nain	reviewed	d40e2e97348f972171e16f11c9dd8b869e2c5b4c669a41d8fe8e7e84fffce7d3	활 모양의 은빛 도끼와 마름모가 있는 나무 방패, 잿빛 수염. 팔을 뻗는 자세에서 방패 아랫단과 도끼날 방향 확인.
+thrain	reviewed	5326503daacf60e6a0dfbdae2799e9e77c346b0c14433d5accba565ac00f58fd	짙은 갈색 수염, 금테 남색 투구와 산 문장. 금띠 망치와 각방패를 피격 자세와 전투 불능 자세까지 대조.
+thror	reviewed	fe7c5276318f814cab3dfb64d37c23bc4be0539e89358adc66bab2abae833905	푸른 왕관과 흰 수염, 금색 산 문장 방패와 마름모가 새겨진 망치. 타격 때 망치를 반대 손에 들던 자세를 가까운 팔로 내뻗게 교체.
+ironhills_warrior	reviewed	b0f226d51f17acac74619f001df00d4389482f0ac1eb1e2ace7b23b5a8312708	겹친 철판과 붉은 수염, 한쪽 끝은 곡괭이, 반대쪽은 넓은 날인 매톡. 머리 위로 들어 올려도 두 손이 자루에 남는지 확인.
+ironhills_spearshield	reviewed	26e8d5951b1be3440370dd5f75166c270e9d034fc96bd25ba2e15df23f25a43c	긴 육각 방패와 금색 산 문장, 은빛 창끝. 산양 기수와 눈가리개, 투구 중앙선, 넓은 견갑과 붉은 수염이 일치하는지 확인.
+ironhills_crossbow	reviewed	b503b8a89a6ec341bd0b3073685125f3289c64d8ee573a3574319c7caa61b08b	등의 짧은 볼트통과 목제 석궁. 장전하는 손과 받치는 손, 어깨에 대고 쏜 뒤의 반동 및 총신 방향 확인.

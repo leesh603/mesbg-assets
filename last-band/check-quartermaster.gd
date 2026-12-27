@@ -106,6 +106,23 @@ func verify():
 	assert(elrond.id=="elrond_mounted")
 	d.switch_mount(elrond,"elrond")
 	assert(elrond.id=="elrond")
+	# The Iron Hills rider keeps the same soldier and must remount a goat.
+	r.enlist("goat_rider")
+	var goat = s.army.back()
+	for m in s.army:m.field=(m==goat)
+	r.refresh()
+	r.start()
+	r.fight()
+	var mounted = g.units.filter(func(u):return u.id=="goat_rider" and not u.evil)
+	assert(mounted.size()==1)
+	mounted[0].hp=0
+	r.finish(false)
+	assert(goat.id=="ironhills_spearshield" and goat.lost_mount=="goat_rider")
+	assert(d.quote(goat,"goat_rider").kind=="goat")
+	d.buy("goat")
+	d.promote(goat,"goat_rider")
+	assert(goat.id=="goat_rider" and not goat.has("lost_mount"))
+	r.camp()
 	s.army[2].kills=99
 	s.army[2].id="gandalf_mounted"
 	# Isolate the wizard scenario from the riders above and their points.
