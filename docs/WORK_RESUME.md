@@ -313,3 +313,9 @@ Tests: pack-field and check-art 5096 unique cells, headless check-motion, test.g
 - Menus: topbar() with back at the left edge and the purse at the right, picture buttons in the camp and on the title, deployment and fort preparation use the same bands, new result screen (best fighter, facts, honours).
 - Result buttons are hud.result_button(i); tests use it instead of fixed coordinates.
 - Checked: test.gd 15 PASS lines, all check-*.gd, captures at 1600x720 and 1280x720, web export by emulated touch in Chromium at 915x412. No real phone. Not deployed.
+
+### Middle-earth dress and springy buttons (Claude)
+- realm.py bakes ornament for seven peoples (men, stone for Gondor and Arnor, elf, dwarf, shire, iron for the dark hosts, sun for the south and east), elder futhark runes and parchment. The interface wears the people of whoever acts, in menus of the first fielded fighter. Generic historical motifs only, no emblems from books or films.
+- Parchment with ink: rules, battle log, stage panel, events, special rules in the profile. Years on the chapter map (road.gd YEARS).
+- Buttons: spring, ring, sparks and runes in hud.gd (touchy, struck, draw_bursts), shake when disabled, breathing light on the main button, gate between screens, buttons step in one after another.
+- Checked: test.gd 15 PASS lines, all check-*.gd, web export by emulated touch in Chromium at 915x412, frame rate equal to the previous build in the same software renderer. No real phone. Not deployed.
