@@ -450,3 +450,17 @@ elendur
 arpharazon
 anarion
 anarion_mounted
+frodo
+hobbit_shirriff
+hobbit_bounder
+samwise
+merry
+pippin
+bilbo
+paladin_took
+farmer_maggot
+fredegar
+bandobras
+hobbit_militia
+lobelia
+will_whitfoot

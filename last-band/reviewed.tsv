@@ -494,3 +494,17 @@ elendur	reviewed	024e482ab686162aedb5ce100fd758eb913f7b9b973abcd316f1053feea303f
 arpharazon	reviewed	41556339af6219c27c9904c98e493076430fa621cd422f2d132ea022d0321cac	열 자세 재작화. 황금 관과 붉은 모피 망토. 겹친 두 손을 검자루에 놓은 대기와 칼끝을 내리고 주먹을 높인 지휘 확인.
 anarion	reviewed	517524575ec9c63b4315fbb2eb16bad398343834b7055902255a4b6db773aad6	열 자세 재작화. 은색 판갑과 흰 나무가 있는 긴 방패. 찌르는 팔 앞뒤가 바뀌던 자세를 교체해 방패를 칼 아래로 내렸다.
 anarion_mounted	reviewed	2ffaf2d9c574280c86ea52e6d605ab5a1ed64e19e2b2597e187bb079e8135900	열 자세 재작화. 도보와 같은 은투구와 흰 나무 방패, 밤색 말. 방패가 앞팔로 오던 돌격을 따로 교체해 검을 앞에 뒀다.
+frodo	reviewed	f351a3eb547a21a3846de7fd9e0090f5d4b8cb8a624a801a856a4f257d3cac47	열 자세 재작화. 눈을 덮던 앞머리를 걷고 연녹색 망토와 짧은 잎새 검을 살렸다. 지휘 때 반지를 들어 보이고 패배 때 검에 기댄다.
+hobbit_shirriff	reviewed	6edf2cf066d011ee10ebf1708acb688589c08cec3a4be388f7c8f42d11f6be90	열 자세 재작화. 흰 깃이 선 모자와 갈색 조끼. 공격할 때 떨어져 보이던 두 갈래 쇠스랑을 양손으로 잡도록 교체.
+hobbit_bounder	reviewed	ad572093f5756e41e548db8933215d796526a4aecb1e7a591866bcdcc060fd41	열 자세 재작화. 황토색 깃과 흰 살깃. 얼굴이 보이도록 모자를 올리고 발사 직후 빈손과 활을 쥔 팔을 교체했다.
+samwise	reviewed	875ec128b02ce158977a5b62ce3c079d758182ea04c396a36ec37bc6873eec4c	열 자세 재작화. 등짐과 침낭. 찌르기, 준비와 지휘 동작의 프라이팬과 단검을 한 개씩 유지하도록 세 자세 교체.
+merry	reviewed	46549e397ca0f3226b3346c0a05f330fc871ba7ddc0700d113f61f46c161fd06	열 자세 재작화. 구릿빛 곱슬머리와 노란 조끼. 단검을 쥔 손이 바뀌지 않게 대기와 방어를 고치고 나팔 부는 손을 확인했다.
+pippin	reviewed	1c127564c152c6cc19b3eed95669a827b259f3d584f67c18b6413712bc8f9a5f	열 자세 재작화. 자주색 망토와 붉은 조끼. 방어 때 칼을 잡은 팔을 교체하고 맨발로 내딛는 보폭과 빈손을 펼치는 지휘 확인.
+bilbo	reviewed	918a1e801f9f4e2caea08997c3d064f34da0d8694aa0e7d6f198e562a59bdfb4	열 자세 재작화. 백발에 붉은 책과 녹색 조끼. 대기와 방어에서 책과 검의 손을 나눴고 찌를 때 팔이 꼬이지 않도록 재수정했다.
+paladin_took	reviewed	ec84e00363c93e90a1959ba8d964bd2529e0f9a4d6036659a354f515cdadc468	열 자세 재작화. 노란 조끼와 금장 녹색 정장, 곧은 지팡이. 찌르기와 회수에서 팔이 세 개처럼 보이던 부분 교체.
+farmer_maggot	reviewed	3385f129b120de99d393b4999d2b8c0368e9291da2a7c8a83a8e1504c43ed27d	열 자세 재작화. 밀짚모자와 걷어 올린 소매. 세 갈래 농기구로 찌르는 양손 간격과 어깨 위로 드는 동작 확인.
+fredegar	reviewed	9dc01b99a8c38c5bdb70675739a9b2455d6ce64c90cb8c7766549daac18e03c5	열 자세 재작화. 가죽 가방과 휘어진 나무지팡이. 공격 때도 반대 손의 등불이 보이도록 교체했다.
+bandobras	reviewed	c411d3a39bf7e380e012b9b67e2e045169b03556bd7b6e20c4a2078778a8b724	열 자세 재작화. 붉은 격자 조끼와 다른 호빗보다 큰 키. 들어 올리는 데 그치던 공격을 양손으로 방망이를 뻗는 자세로 교체.
+hobbit_militia	reviewed	fb514a60476f75979e0a79748d4b83213ef1ba3248d8da08fe1b43e5ee4cbcdd	열 자세 재작화. 회색 깃 녹색 모자. 끝이 굽은 곤봉으로 준비부터 타격과 바닥 쓸기까지 이어지는 높이를 확인했다.
+lobelia	reviewed	d590b62138c743be52270474e9881b2b85da2fec695dacecaa47e73c960f284e	열 자세 재작화. 꽃 달린 밀짚모자와 긴 녹색 치마. 접힌 흰 우산과 굽은 손잡이, 쓰러져 바닥에 놓인 우산 확인.
+will_whitfoot	reviewed	b958142b080fd2a73467afda919c8f9124c07e8f7e3daf549ab73b3ccb195160	열 자세 재작화. 금빛 시장 목걸이와 흰 수염. 검은 우산을 찌르는 팔과 반대 손으로 행군을 지시하는 자세 확인.
