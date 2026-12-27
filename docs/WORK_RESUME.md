@@ -475,3 +475,13 @@ Next 67 elves prepared in /tmp/w15 excluding the two separately protected Glorfi
 - Based on 0d397e8 / Pages be4fb81. Run node last-band/skill-sounds.cjs to regenerate 274 deterministic sounds. The same hero act shares a cue across equipment variants. The existing player pool handles skill audio and the resource cache retains at most 24 recent skills.
 - Godot 4.6.2 check-skills.gd passed for 274 cues, casting outcomes, mute and cache. All 15 test.gd PASS groups printed with the known resource warnings at exit. Web export included 274 imports. Local Chromium boot and music check passed.
 - Next check on physical speakers: compare warning and release for each boss, and skill legibility during automatic combat.
+
+### Wave 15, Elves and remaining earlier drawings
+
+Wave 14 source 0d397e89, release be4fb81b Pages deployment 8879043141 succeeded. Integrated skill audio from 2afc40e1 and bcb42b64 before exporting from last-warband-sprites. Keep 274 skill and 47 field audio cues.
+
+Reviewed all ten poses for 67 elves, with full repaint of elf_swordshield and elf_spear for missing shields and cirdan_mounted for the embroidered caparison, including a second wind-up pass to keep one sword. Repacked 64 from their individual originals, retaining four rigid lances. Also compared the two protected Glorfindel variants, cave troll and five eagles with Dáin in release motion order without changing these eight sheets. Both ledgers now cover 294/510. 216 pending.
+
+Passed lances, check-art (250 indexed), motion, gallery, quartermaster, shield, charge, host, sounds, 15 test.gd groups (known shutdown warnings), all 5100 web cells and 16 atlas pages. Eight Chromium touch comparisons at 960×540. After audio integration repeated skills, sounds, motion, 15 test.gd groups, Web export (274 cues), and three touch cases. No physical device tests.
+
+Next Moria, 18 pending including the layered Watcher. Keep moria_goblin in band with the stride exception. Then Angmar.

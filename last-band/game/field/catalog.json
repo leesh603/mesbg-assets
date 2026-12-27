@@ -1962,9 +1962,9 @@
  {
   "id": "elf_spear",
   "kit": "spear",
-  "width": 72,
+  "width": 70,
   "height": 94,
-  "reach": 128,
+  "reach": 126,
   "extent": 96,
   "scale": 1,
   "trail": "364f8c"
@@ -2275,7 +2275,7 @@
   "width": 96,
   "height": 99,
   "reach": 120,
-  "extent": 105,
+  "extent": 110,
   "scale": 1,
   "trail": "364f8c"
  },
