@@ -266,3 +266,8 @@ Work branch `last-warband-sprites`, after 91e195ce. No sprite pixels changed. Ru
 * Models: zone of control and weapon skills from Battle Brothers, pushes into hazards and shown arrivals from Into the Breach, pincer attacks and high ground from Triangle Strategy, shared points from Wartales.
 
 Checked: test.gd (every art, pushes, pits, grip, height, pincer, brace, waiting, arrivals, specialties), check-gallery.gd, check-trials.gd, check-motion.gd, run-test style campaigns on two seeds with specialties (113 and 133 battles for 70 stages with automatic play), web export by touch in Chromium at 915x412. No real phone. Not deployed.
+
+## Last War Band web score
+- The six original ElevenLabs tracks are in last-band/score. The web shell uses the existing music setting. Run last-band/check-score.gd with Godot 4.6.2 from the game directory to verify the selection rules.
+- Tested the release based on 4ad298f with test.gd and a Chromium 915x412 playback probe. On source ca18651, the score check passed for 510 entries. The full suite printed all PASS lines and reported one dummy texture and seven resources at shutdown.
+- Next publication of the weapon arts build should include score/ alongside index.html and index.pck. The separate music release keeps the currently published combat rules.
