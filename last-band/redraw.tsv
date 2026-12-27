@@ -377,13 +377,13 @@ dungeon_keeper	dol_guldur	hero	mace	reviewed	e00d213555db2e57615586fde50fd687e59
 spider_queen	dol_guldur	monster	claws	reviewed	42433dfb286bdba8003e9fc357a93277530a6e3912d3047bbb72adb929273cff	reviewed
 ashrak	dol_guldur	hero	sword	reviewed	974820729938dd1cca883440b4b3af7942b47d5970c216ec6128e90d3302b230	reviewed
 forsaken_mounted	dol_guldur	hero	sword	reviewed	d9c27a0cc6064e5e31862415271ca08bf03ba87a76f014efee427839de92a379	reviewed
-luthien	doriath	hero	staff	pending		pending
-beleg	doriath	hero	bow	pending		pending
-mablung_sindar	doriath	hero	sword	pending		pending
-doriath_warrior	doriath	infantry	sword	pending		pending
-daeron	doriath	hero	staff	pending		pending
+luthien	doriath	hero	staff	reviewed	9e47fd1f451ca92cf44d3e3860505546f463fbd2979f065d5149dd97e6db841b	reviewed
+beleg	doriath	hero	bow	reviewed	37b8dde6c65205484f0d17f437b1187aa9e6392a0f63946496f6ddd0217f98dc	reviewed
+mablung_sindar	doriath	hero	sword	reviewed	77656e9d394d0c8cc0667d3176c9efe68c093ecd45f7db45a913562f052dc1d3	reviewed
+doriath_warrior	doriath	infantry	sword	reviewed	19baa9ff4df01d6853820d3fcd6efb190db2f119344b9b2d87da5c358b762172	reviewed
+daeron	doriath	hero	staff	reviewed	a0119eacde37e95b2c48a676528d9cf8a57e4d1d667b15bfdf42effb6db24850	reviewed
 thingol_mounted	doriath	hero	sword	reviewed	2baf2096799042aa249666fe4cde742f2b549cb5644ca00e1c1586acf8c1df72	reviewed
-beleg_mounted	doriath	hero	bow	pending		pending
+beleg_mounted	doriath	hero	bow	reviewed	e10dcb20dd650111c060b4b52e9fb02914804c876eebe4d3b885a3d942994af6	reviewed
 scatha	dragon	monster	none	reviewed	0e79cfbdb9fc1e1ca9d59aea453cbf44a30c9e1fb659830593555a98c3e3ec57	reviewed
 dunlending_warrior	dunland	infantry	sword	reviewed	e001c624ca7c281ef16278a6dd762302f15154ee2bb54b5bd71c0371621ccd58	reviewed
 dunlending_huscarl	dunland	infantry	twohanded	reviewed	48e8482228228b09759711a48c2535782b4eb74a0baaecb63c3a04fdba46aec7	reviewed
@@ -454,14 +454,14 @@ camel_rider	harad	cavalry	spear	reviewed	f9e53ff42d82fe4b09f774da342015cb7fcd05f
 ironhills_warrior	iron_hills	infantry	twohanded	reviewed	b0f226d51f17acac74619f001df00d4389482f0ac1eb1e2ace7b23b5a8312708	reviewed
 ironhills_spearshield	iron_hills	infantry	spear_shield	reviewed	26e8d5951b1be3440370dd5f75166c270e9d034fc96bd25ba2e15df23f25a43c	reviewed
 ironhills_crossbow	iron_hills	infantry	crossbow	reviewed	b503b8a89a6ec341bd0b3073685125f3289c64d8ee573a3574319c7caa61b08b	reviewed
-gandalf	maiar	hero	staff	pending		pending
-radagast	maiar	hero	staff	pending		pending
-gandalf_mounted	maiar	hero	sword	pending		pending
-gandalf_white	maiar	hero	staff	pending		pending
-gandalf_white_mounted	maiar	cavalry	staff	pending		pending
-melian	maiar	hero	staff	pending		pending
-pallando	maiar	hero	staff	pending		pending
-alatar	maiar	hero	staff	pending		pending
+gandalf	maiar	hero	staff	reviewed	401afd08d30fc89396de51cc9653f0e7c58c68db8c5c1bfed9d0c10a6896f18b	reviewed
+radagast	maiar	hero	staff	reviewed	e22292ceefe8e119476e254feef10512237f92120867d37501df5d60a75329c2	reviewed
+gandalf_mounted	maiar	hero	sword	reviewed	d5d85c26c2c880ac6ab99c36e8b7501d7bbc58797b85029ea4ecb9ce567e091e	reviewed
+gandalf_white	maiar	hero	staff	reviewed	2062cbfae34214022567cee6006ecd557db8136fcae6ed38d3209e89014abcd6	reviewed
+gandalf_white_mounted	maiar	cavalry	staff	reviewed	8b5cae5ab1119b171b896f97425b06e7936a3597450b32f6c03c29240e66f8f9	reviewed
+melian	maiar	hero	staff	reviewed	251105b6d0241222cf44184ba423810f0d4f605e0f799fe796699849b2e1a84d	reviewed
+pallando	maiar	hero	staff	reviewed	aa56bf2a2398c77e8f34e01edd6e80d6c3c9fda89b102d5cbd7d3f937e716838	reviewed
+alatar	maiar	hero	staff	reviewed	dbb981fa5b47c70d65d3008045684bd1bafa76d9f9911cab6abfb071c53e7229	reviewed
 tuor	men	hero	sword	pending		pending
 hurin_thalion	men	hero	sword	pending		pending
 beren	men	hero	sword	pending		pending
@@ -474,16 +474,16 @@ barahir	men	hero	twohanded	pending		pending
 turin_mounted	men	hero	sword	pending		pending
 tuor_mounted	men	hero	sword	pending		pending
 hurin_thalion_mounted	men	hero	sword	pending		pending
-mirkwood_ranger	mirkwood	infantry	bow	pending		pending
+mirkwood_ranger	mirkwood	infantry	bow	reviewed	cb5b966b58f991c3b9261912ea0bd8267bd1bbf67a0de4fcbdd8b9a110664d2f	reviewed
 numenorean_archer	numenor	infantry	bow	pending		pending
 numenorean_knight	numenor	cavalry	lance	pending		pending
 elendur	numenor	hero	sword	pending		pending
 arpharazon	numenor	hero	sword	pending		pending
 anarion	numenor	hero	sword	pending		pending
 anarion_mounted	numenor	hero	sword	pending		pending
-tom_bombadil	other	hero	sword	pending		pending
-goldberry	other	hero	sword	pending		pending
-rhosgobel_rabbit	other	support	claws	pending		pending
+tom_bombadil	other	hero	sword	reviewed	f04d052684a62a26fd282fcfb9872e4e9e7dbafd9a917890ed4781890f290429	reviewed
+goldberry	other	hero	sword	reviewed	3bb2ca9069980e6ef2be8c38c2eb5598a4c9e20fc06c19ec8e76a9818006e6da	reviewed
+rhosgobel_rabbit	other	support	claws	reviewed	c1d8d17a012e55e9182838ccb8e8aa63c154ac5c4447d620ef54d95ba291cf1e	reviewed
 dragon_knight	rhun	cavalry	lance	reviewed	9d3e54262402242c464788128a42f4ccfa01482988d00a324ea3e8eb1d9fdd0d	reviewed
 khandish_horseman	rhun	cavalry	axe	reviewed	271c942cf80bf6551bde4ddc5552d995739f789d990ad38a495ca13c0100be27	reviewed
 khandish_chieftain	rhun	hero	axe	reviewed	50e6b51604062d558394d19d42456382413be388d154c3e8cfff73180991461d	reviewed
@@ -508,4 +508,4 @@ corsair_bosun	umbar	infantry	sword	reviewed	567d708cb60f11ef6454c36d418977fe3978
 corsair_crossbowman	umbar	infantry	crossbow	reviewed	80312c6899250da6ae673157bbe0e640a4225330b3e7ce2c4d652c4c11228f94	reviewed
 sangarunya	umbar	hero	sword	reviewed	a6d463d6c8fb0c85872e466b2a2ce348486e0ec98e325cbf6aa72fbc8ea44bda	reviewed
 corsair_captain	umbar	hero	sword	reviewed	2995c378e9d0835c4928cfee08079c44af04da144cb8ac304c830fcefe39f83a	reviewed
-huan	valinor	beast	none	pending		pending
+huan	valinor	beast	none	reviewed	453955e63c81f7d2bae675d8283d54e444011be0aa1d7fcc99dae923f9f52c59	reviewed

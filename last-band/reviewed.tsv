@@ -456,3 +456,22 @@ quickbeam	reviewed	7b3a77b35a19fd51009bd74a49dd27156b9545b5007c01975cd12dc8587b1
 leaflock	reviewed	908def13b23503e5bf161f06d6dc497e33070afe5e8480eaa1e3970d39a74ff7	열 자세 재작화. 늘어진 버들잎과 굵은 팔. 주먹을 머리 위로 들어 올리고 긴 손으로 바닥을 짚는 동작 확인.
 beechbone	reviewed	e4be02a10abd9b7ffb589619bbf050f463325b1e0de91cab78805348002736b5	열 자세 재작화. 흰 너도밤나무 껍질과 옅은 잎. 가지 손가락을 벌려 할퀴고 주저앉아 잔가지를 늘어뜨리는 자세 확인.
 huorn	reviewed	d036bf80384a373e8e829f2f3c5343c17acffaf3c11838ccf0e11308054fe1e8	열 자세 재작화. 짙은 수관과 굽은 등. 지휘 때 뜬금없는 나뭇조각을 들던 모습 대신 두 가지 팔을 넓게 벌려 위협하는 자세로 교체.
+luthien	reviewed	9e47fd1f451ca92cf44d3e3860505546f463fbd2979f065d5149dd97e6db841b	열 자세 재작화. 검은 머리와 흰 꽃 장식, 긴 치맛단. 짧아진 꽃 지팡이와 회수 때 어깨 밖으로 튀어나온 손을 다시 그렸다.
+beleg	reviewed	37b8dde6c65205484f0d17f437b1187aa9e6392a0f63946496f6ddd0217f98dc	열 자세 재작화. 은발, 금테 잎 갑옷과 흰 깃. 시위 당김과 빈손 풀기, 활을 머리 위로 올리는 명령과 바닥에 놓는 패배를 교체.
+mablung_sindar	reviewed	77656e9d394d0c8cc0667d3176c9efe68c093ecd45f7db45a913562f052dc1d3	열 자세 재작화. 검은 머리와 넓은 허리띠, 등 뒤의 활. 방어는 검 쥔 손을 앞에, 패배는 두 자루가 겹치지 않게 한 자루로 교체.
+doriath_warrior	reviewed	19baa9ff4df01d6853820d3fcd6efb190db2f119344b9b2d87da5c358b762172	열 자세 재작화. 금발과 사슬 소매. 당길 때 잘못 그려진 활 대신 외날처럼 보이지 않도록 양날 직검을 머리 위에 들었다.
+daeron	reviewed	a0119eacde37e95b2c48a676528d9cf8a57e4d1d667b15bfdf42effb6db24850	열 자세 재작화. 회색 자수 망토와 청록색 보석. 팔이 겹치던 지팡이와 피리 조합을 버리고 은피리 한 개를 양손으로 연주하는 열 장으로 교체.
+beleg_mounted	reviewed	e10dcb20dd650111c060b4b52e9fb02914804c876eebe4d3b885a3d942994af6	열 자세 재작화. 도보와 같은 은발과 녹색 갑옷, 흰 깃. 갈색 말 위에서 화살을 메기고 놓는 두 자세와 활을 수평으로 들어 올리는 지휘를 교체.
+gandalf	reviewed	401afd08d30fc89396de51cc9653f0e7c58c68db8c5c1bfed9d0c10a6896f18b	열 자세 재작화. 구부러진 회색 모자와 호박색 보석. 준비, 회수, 지휘와 패배에 지팡이와 검을 한 손씩 들도록 수정.
+radagast	reviewed	e22292ceefe8e119476e254feef10512237f92120867d37501df5d60a75329c2	열 자세 재작화. 갈색 모자와 낙엽 외투, 갈라진 가지를 낮게 쓸고 나서 지휘 때 손바닥에 새를 올린다.
+gandalf_mounted	reviewed	d5d85c26c2c880ac6ab99c36e8b7501d7bbc58797b85029ea4ecb9ce567e091e	열 자세 재작화. 회색 모자와 검, 얼룩 회색 말. 지휘 시 사라진 호박색 지팡이를 다시 들렸다.
+gandalf_white	reviewed	2062cbfae34214022567cee6006ecd557db8136fcae6ed38d3209e89014abcd6	열 자세 재작화. 모자를 벗은 백발과 흰 투각 지팡이. 올려 베기 준비와 지휘에 검이 빠지지 않게 교체.
+gandalf_white_mounted	reviewed	8b5cae5ab1119b171b896f97425b06e7936a3597450b32f6c03c29240e66f8f9	열 자세 재작화. 흰 갈기와 흰 말, 금빛 굴레. 검을 내뻗을 때와 앞발을 드는 장면에서 백색 지팡이 끝과 검을 대조했다.
+melian	reviewed	251105b6d0241222cf44184ba423810f0d4f605e0f799fe796699849b2e1a84d	열 자세 재작화. 은빛 머리와 잎처럼 갈라진 보석 홀. 치맛자락을 벌려 준비하고 찌른 뒤 홀을 아래로 회수한다.
+pallando	reviewed	aa56bf2a2398c77e8f34e01edd6e80d6c3c9fda89b102d5cbd7d3f937e716838	열 자세 재작화. 굽은 파란 모자와 가죽 가방, 둥근 구슬을 감싼 지팡이. 낮은 자세와 머리 위 지휘의 높이를 구분했다.
+alatar	reviewed	dbb981fa5b47c70d65d3008045684bd1bafa76d9f9911cab6abfb071c53e7229	열 자세 재작화. 청록 두건, 금빛 삼각 무늬, 마름모 보석. 질주 중 두건의 끝과 엎드린 자세의 홀 끝을 확인했다.
+mirkwood_ranger	reviewed	cb5b966b58f991c3b9261912ea0bd8267bd1bbf67a0de4fcbdd8b9a110664d2f	열 자세 재작화. 잎 무늬 후드와 갈색 곱슬머리. 허공에 뜨던 활을 직접 들어 올리는 지휘 자세로 교체.
+tom_bombadil	reviewed	f04d052684a62a26fd282fcfb9872e4e9e7dbafd9a917890ed4781890f290429	열 자세 재작화. 파란 겉옷과 노란 장화, 모자의 깃. 손가락을 뻗어 공격하고 등불을 들어 지휘하며 패배 때 책상다리로 앉는다.
+goldberry	reviewed	3bb2ca9069980e6ef2be8c38c2eb5598a4c9e20fc06c19ec8e76a9818006e6da	열 자세 재작화. 수련 머리띠와 금발, 맨발. 치맛단 바깥의 밝은 배경을 걷어 내고 두 손을 펼치는 축복과 얼굴을 감싼 패배를 대조했다.
+rhosgobel_rabbit	reviewed	c1d8d17a012e55e9182838ccb8e8aa63c154ac5c4447d620ef54d95ba291cf1e	열 자세 재작화. 두 마리의 긴 귀와 가죽끈, 뒤쪽 꾸러미. 도약 시 다리를 뻗는 폭과 웅크릴 때 짐의 높이를 확인했다.
+huan	reviewed	453955e63c81f7d2bae675d8283d54e444011be0aa1d7fcc99dae923f9f52c59	열 자세 재작화. 긴 주둥이와 흰 갈기, 회보라 그림자. 몸을 펴고 물어뜯은 뒤 앞발로 착지하며 울부짖기와 웅크린 패배를 구분했다.

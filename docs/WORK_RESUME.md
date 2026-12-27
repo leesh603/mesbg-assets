@@ -559,3 +559,9 @@ QA: lance grips, art 5100, 414 indexed strips, builds, motion, gallery, quarterm
 - User: the shouting at the start of a battle sounds wrong. `foley.muster()` now blows our own people's horn, with drums under it for bosses, trials and sieges. host.wav and dread.wav (crowd voices) are deleted.
 - User: Annatar turned up in the first stages. `journey.raise()` took any captain of the faction within the budget. Now `in_tale()`: LORDS never lead ordinary hosts, WAR_OF_RING / OLD_ENEMY captains stay in their own chapters, DEAREST caps their price before stages 5, 10, 15 and 20, and no person appears twice. check-host.gd covers it.
 - Live: 0efa8298 / main a001da0c, Pages 8881853215 success.
+
+
+### Wave 25, Doriath, Maiar, forest and river
+Wave 24 verified 053e626a / 1d7846db, Pages 8881623205 success. Integrated 42950ac3 for fighter automation, all 510 head crops, horn and campaign changes. Repainted 19 units x 10 poses, including one complete retake of Daeron to keep both hands on a single flute. Replaced 20 individual poses after review, notably Beleg's draw/release and salute on foot and horseback, Lúthien's extra hand, Mablung's duplicate blade, and both sword and staff for Gandalf. Removed six stale size adjustments. Rechecked the 190 game frames with Dáin, cropped Huan's face rather than back and the rabbits rather than luggage, retained the latest 491 other portraits.
+QA: lance check, 5100 cells, 433 indexed strips. Godot 4.6.2 entrust, builds, motion, gallery, quartermaster, hosts, sounds, skills, test.gd 15 PASS with shutdown resource warnings. Chromium touch emulation 960x540 checked gandalf, gandalf_mounted, gandalf_white_mounted, luthien, beleg_mounted, huan. All 5100 web cells and 11 changed atlas pages agreed. No hardware test.
+477/510 reviewed including earlier art, 33 remain. Next Men, Numenor and Dol Amroth (19), Shire (14). Preserve Dáin, Glorfindel both and the four approved Gondor sheets, and the Ringbearer font archive.
