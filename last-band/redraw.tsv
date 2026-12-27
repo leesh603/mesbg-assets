@@ -186,7 +186,7 @@ elf_knight	rivendell	cavalry	lance	reviewed	03ade3fd8a2a329c2ebce6f3acbbe6fe350a
 elladan	rivendell	hero	sword	reviewed	37f08336846f91219002529c3e52a62a89115e1f5b4c3c803f45af944afb11cb
 elrohir	rivendell	hero	spear	reviewed	729226e56c29ebefc7cbc394319ef94d305fde82b53fd12f8698f443eb121d50
 arwen	rivendell	hero	dagger	reviewed	b816811eb5b197d90c21cda225012cf6f87d28237541f205e19dad36ccd3235e
-lindir	rivendell	hero	sword	reviewed	f9203f280275e13f3840cbd5ed42654ee33483c01733f513597a49ca78df2f97
+lindir	rivendell	hero	sword	reviewed	4ce56488c998507cc36ad9029ef83c972f36164d291e00d3d571f466dae6366d
 erestor	rivendell	hero	sword	reviewed	2f88bafdf4b7f18830cd2f203bb611f0f1fa4a8065af29a8393d3e6b97186a10
 elven_lancer	rivendell	cavalry	lance	reviewed	5c57e249f91346271f2dd1a7ce50478a35d737e7c377ff6b457c5037b83ea5e0
 elrond_mounted	rivendell	cavalry	sword	reviewed	0d9f48282f49bdbfbe1c6e700eab05923938675e3995763783a586c7103b5211
@@ -203,31 +203,31 @@ galadhrim_bow	lothlorien	infantry	bow	reviewed	a1c3705a1f6e15ab146717531f2d208ed
 galadhrim_elite_bow	lothlorien	infantry	bow	reviewed	8ef4a33b144011965f514c5af2be9b4c50bc63af574921feb13ff0777522d62a
 legolas	elf	hero	bow	pending
 fingolfin_mounted	elf	hero	sword	pending
-turgon	elf	hero	sword	pending
-fingon	elf	hero	sword	pending
-ecthelion	elf	hero	sword	pending
-maedhros	elf	hero	sword	pending
+turgon	elf	hero	sword	reviewed	568af900aa354d10c3138fadccb6d1f3b2a8d96cec22bed7320f9220f79a7606
+fingon	elf	hero	sword	reviewed	a6fbc84aa292a11a9ae0a1e84747af3f52360c7d389183c89f7bcc0c5f5ab35f
+ecthelion	elf	hero	sword	reviewed	6ea2ea96fb86ed5e59ae725904f02d717a3b47f5be950f5140be06aba851afa2
+maedhros	elf	hero	sword	reviewed	ca9e61fe1a38d28e055522deb048f60beb32e8dcd8e89058e4f14437c3f9837c
 finrod_felagund	elf	hero	sword	pending
 celegorm	elf	hero	sword	pending
 thingol	elf	hero	sword	pending
 elf_swordshield	elf	infantry	sword_shield	reviewed	2292125ae0f8831574804584858f97ddbf6227015aea19bff17e7834734d6e24
 elf_spear	elf	infantry	spear	reviewed	2051a1e595c7795be5b0a10eff66564724be149e9413aa1377d12f843c4ea1dd
 elf_bow	elf	infantry	bow	pending
-elf_glaive	elf	infantry	twohanded	pending
+elf_glaive	elf	infantry	twohanded	reviewed	82092ce01cb4f5b4fcd4d33b3ea056a32a19ad74fb62e209268329bcb7f9e6ef
 fingolfin	elf	hero	sword	pending
-thranduil	elf	hero	sword	pending
+thranduil	elf	hero	sword	reviewed	065e783f953f1cbe39d9e3c3ea7cf08b1ca15895a62d2c2059b49e5b39b45b0d
 feanor	elf	hero	sword	pending
-tauriel	elf	hero	dagger	pending
+tauriel	elf	hero	dagger	reviewed	1c0d7c50141a5091a93356be32d4f11a6a23470899b265c0b06c8673fe8f5101
 gil_galad	elf	hero	spear	pending
 cirdan	elf	hero	sword	pending
 mirkwood_sentinel	elf	infantry	pike	pending
-noldor_warrior	elf	infantry	sword_shield	pending
+noldor_warrior	elf	infantry	sword_shield	reviewed	f8e095fe7290404094c5b5024faf1b2a4572ebae068a6b05f9a41e43a92e610c
 silvan_archer	elf	infantry	bow	pending
-thranduil_mounted	elf	hero	sword	pending
+thranduil_mounted	elf	hero	sword	reviewed	d548de1671494e0dc53595c3c3499cad5e6082c2509a61b714833860c004d5b2
 palace_guard	elf	infantry	sword	pending
 falathrim_archer	elf	infantry	bow	pending
 nargothrond_ranger	elf	infantry	bow	pending
-gondolin_guard	elf	infantry	spear	pending
+gondolin_guard	elf	infantry	spear	reviewed	2af4bb33a923b08b4d48d25c7120340a96ff4caff55e7918cd046635e7525b9c
 mirkwood_captain	elf	hero	sword	pending
 maglor	elf	hero	sword	pending
 gwindor	elf	hero	sword	pending
@@ -236,12 +236,12 @@ earendil	elf	hero	sword	pending
 maeglin	elf	hero	sword	pending
 eol	elf	hero	sword	pending
 galdor	elf	hero	sword	pending
-fingon_mounted	elf	hero	sword	pending
-ecthelion_mounted	elf	hero	sword	pending
+fingon_mounted	elf	hero	sword	reviewed	af852bbe12eeb40ed4cc593e7ddc6f28794332957ae06bdd94d53da9a00be2fa
+ecthelion_mounted	elf	hero	sword	reviewed	6c84ed452db916c2ba2cfd61545751a73b61dd8939a73b5860b1d1e888621692
 finrod_felagund_mounted	elf	hero	sword	pending
-maedhros_mounted	elf	hero	sword	pending
+maedhros_mounted	elf	hero	sword	reviewed	1139d28a28f9feea4bcae792254b0e899be1797525931388eddb5f39d5c533a1
 celegorm_mounted	elf	hero	spear	pending
-turgon_mounted	elf	hero	sword	pending
+turgon_mounted	elf	hero	sword	reviewed	a82e1143d395ac78700a3c98ab14ccc937cae71ee051d5e315c25e42d3f72700
 cirdan_mounted	elf	hero	sword	pending
 gil_galad_mounted	elf	hero	spear	pending
 feanor_mounted	elf	hero	sword	pending

@@ -194,7 +194,7 @@ elf_knight	reviewed	03ade3fd8a2a329c2ebce6f3acbbe6fe350ad94c47d57e7aae9ca9f0d2ac
 elladan	reviewed	37f08336846f91219002529c3e52a62a89115e1f5b4c3c803f45af944afb11cb	회녹색 망토와 금빛 어깨판, 내린 검과 열린 반대 손. 달리는 다리와 검을 새로 그려 긴 보폭과 모으는 자세 구별.
 elrohir	reviewed	729226e56c29ebefc7cbc394319ef94d305fde82b53fd12f8698f443eb121d50	형제와 맞춘 갑옷에 등화살통과 잎창. 갈라지는 옷자락과 발의 교차를 다시 그리고 달릴 때에도 양손에 창을 잡게 함.
 arwen	reviewed	b816811eb5b197d90c21cda225012cf6f87d28237541f205e19dad36ccd3235e	밤색 긴 머리와 상아색 치맛자락, 은색 단검. 발걸음에 따라 드러나는 신발과 찌르기 전후의 짧은 날을 확인.
-lindir	reviewed	f9203f280275e13f3840cbd5ed42654ee33483c01733f513597a49ca78df2f97	흰색 안감과 긴 남색 겉옷, 은빛 장식. 가는 직검을 뻗으면서 균형 잡는 반대 손과 옷자락 확인.
+lindir	reviewed	4ce56488c998507cc36ad9029ef83c972f36164d291e00d3d571f466dae6366d	사용자 지적 후 10장 재작화. 은색 머리띠와 흰 어깨띠, 남색 별 문양 유지. 뒤로 꺾여 나온 손을 없애고 두 손을 한 자루의 직검 손잡이에 모아 찌르기와 회수, 달리기, 기치 동작 확인.
 erestor	reviewed	2f88bafdf4b7f18830cd2f203bb611f0f1fa4a8065af29a8393d3e6b97186a10	청록색 겉옷과 금빛 겹갑옷. 한 손 검을 몸 뒤로 낮췄다가 어깨 위로 들어 올리는 궤적과 손목을 비교.
 elven_lancer	reviewed	5c57e249f91346271f2dd1a7ce50478a35d737e7c377ff6b457c5037b83ea5e0	낙마한 창병과 투구 및 망토를 대조. 군마에 금빛 얼굴 보호구와 쇠사슬 마갑을 입히고 낮은 돌격의 손과 랜스를 10개 자세에 맞춰 고정.
 elrond_mounted	reviewed	0d9f48282f49bdbfbe1c6e700eab05923938675e3995763783a586c7103b5211	은색 머리띠, 금테 푸른 갑옷과 백마. 도보와 색을 맞추고 갈기와 말 다리 주변에 남은 흰 배경을 제거한 뒤 보폭과 고삐를 확인.
@@ -209,3 +209,17 @@ galadhrim_bow	reviewed	a1c3705a1f6e15ab146717531f2d208ed9fdda3258225b9043a5959f1
 galadhrim_elite_bow	reviewed	8ef4a33b144011965f514c5af2be9b4c50bc63af574921feb13ff0777522d62a	높은 투구와 금발, 푸른 망토와 금빛 장식. 일반 궁수와 실루엣 비교, 시위를 놓은 뒤 팔꿈치와 손의 분리 확인.
 elf_swordshield	reviewed	2292125ae0f8831574804584858f97ddbf6227015aea19bff17e7834734d6e24	낙마한 기사의 뒤로 솟은 투구와 잎 방패. 투구와 방패 사이 및 발 끝에 남아 있던 흰 부분 제거, 낮은 검에서 찌르기로 전환 확인.
 elf_spear	reviewed	2051a1e595c7795be5b0a10eff66564724be149e9413aa1377d12f843c4ea1dd	기창기병과 같은 금빛 투구와 파란 망토. 피격 시 몸집과 보폭을 맞추고 넓은 창날과 방패 중심 무늬 확인.
+tauriel	reviewed	1c0d7c50141a5091a93356be32d4f11a6a23470899b265c0b06c8673fe8f5101	적갈색 땋은 머리, 녹색 잎 가죽옷, 허리 양옆의 짧은 곡도. 달릴 때 손목과 베기 궤적 확인. 별도 활 동작 5장에 화살통과 기존 활 반영, 흰 테두리 제거.
+thranduil	reviewed	065e783f953f1cbe39d9e3c3ea7cf08b1ca15895a62d2c2059b49e5b39b45b0d	가느다란 금빛 가지 왕관과 긴 백금발, 은판 갑옷과 나뭇잎 안감. 한 손 곡검으로 찌른 뒤 낮게 거두고 무릎 꿇는 동작 확인.
+thranduil_mounted	reviewed	d548de1671494e0dc53595c3c3499cad5e6082c2509a61b714833860c004d5b2	도보 왕관과 연청색 망토를 대조. 큰 뿔 아래로 숙이고 달리는 수사슴의 앞발, 기수의 칼끝과 뿔 확인. 뿔 높이를 고려해 필드 배율 1.10 적용.
+gondolin_guard	reviewed	2af4bb33a923b08b4d48d25c7120340a96ff4caff55e7918cd046635e7525b9c	백색 장식깃과 남청색 방패의 나무 문장. 방패 옆에서 긴 은창을 곧게 내밀고 거두는 동작, 흰색 배경 잔여물 확인.
+elf_glaive	reviewed	82092ce01cb4f5b4fcd4d33b3ea056a32a19ad74fb62e209268329bcb7f9e6ef	앞으로 굽은 금색 투구와 짙은 청색 등천. 두 손 사이 간격과 긴 자루 끝의 넓은 은색 곡날, 낮은 베기와 높이 들기 확인.
+noldor_warrior	reviewed	f8e095fe7290404094c5b5024faf1b2a4572ebae068a6b05f9a41e43a92e610c	뒤로 뻗은 은금색 투구, 푸른 망토와 별 방패. 찌를 때 흰 별이 검 아래 보이도록 다시 그리고 방패를 올린 피격 자세 확인.
+fingon	reviewed	a6fbc84aa292a11a9ae0a1e84747af3f52360c7d389183c89f7bcc0c5f5ab35f	검은 머리를 금실로 땋고 붉은 망토 착용. 검을 머리 위로 올려 두 손으로 준비한 후 길게 찌르는 동작과 웅크릴 때 체격 보정.
+fingon_mounted	reviewed	af852bbe12eeb40ed4cc593e7ddc6f28794332957ae06bdd94d53da9a00be2fa	도보의 금실 머리와 붉은 망토에 맞춰 흑마의 안장에 금실 불꽃 문양. 질주 두 자세의 체격과 말 목 위로 뻗는 팔 확인.
+maedhros	reviewed	ca9e61fe1a38d28e055522deb048f60beb32e8dcd8e89058e4f14437c3f9837c	긴 적발, 검은 망토와 금테, 한 손에만 직검. 다른 팔은 손 없이 끝나며 검을 올릴 때 반대 손으로 바뀌던 그림 교체.
+maedhros_mounted	reviewed	1139d28a28f9feea4bcae792254b0e899be1797525931388eddb5f39d5c533a1	검은 마갑과 금테에 붉은 머리와 검은 망토를 대조. 검을 가까운 팔로 뻗는 동작, 비어 있는 고삐와 주저앉은 말의 무릎 확인.
+ecthelion	reviewed	6ea2ea96fb86ed5e59ae725904f02d717a3b47f5be950f5140be06aba851afa2	푸른 깃과 금색 분수 문양 방패, 파도 금실 장식. 찌르기에서 방패 정면을 다시 그려 팔 아래 문장 노출. 회수할 때 칼끝 확인.
+ecthelion_mounted	reviewed	6c84ed452db916c2ba2cfd61545751a73b61dd8939a73b5860b1d1e888621692	도보형의 푸른 깃과 금빛 물결을 백마 장식과 연결. 칼을 뒤로 당길 때 팔꿈치, 돌진 때 목 너머로 들어간 방패와 백마 갈기 확인.
+turgon	reviewed	568af900aa354d10c3138fadccb6d1f3b2a8d96cec22bed7320f9220f79a7606	흰 망토 금빛 안감과 날개 달린 폐쇄형 투구, 양손 직검. 내딛는 발과 머리 뒤로 검을 당기는 자세, 무릎을 꿇고 짚는 칼 확인.
+turgon_mounted	reviewed	a82e1143d395ac78700a3c98ab14ccc937cae71ee051d5e315c25e42d3f72700	흰 말의 금색 마면과 도보형 날개 투구 대조. 고삐를 잡고 검을 내미는 자세와 뒷발에 체중을 싣는 동작, 무릎 꿇은 말의 흰 꼬리 확인.

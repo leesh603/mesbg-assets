@@ -55,6 +55,7 @@ const tall={
   rhosgobel_rabbit:56,witchking_fellbeast:90,nazgul_fellbeast:87,fellbeast:84
 }
 const scale={
+  thranduil_mounted:1.1, // Leave room for the elk antlers without shrinking the rider.
   // Match mounted body height despite the banners occupying the top of each tile.
   guthlaf_mounted:1.13,gamling_mounted:1.19,rohan_banner:1.07,guthlaf:1.08,uruk_banner:1.16,
   balrog:2.26,gothmog_balrog:2.06,mumakil:2.59,great_beast_gorgoroth:2.1,
