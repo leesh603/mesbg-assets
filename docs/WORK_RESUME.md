@@ -289,3 +289,4 @@ Merged current weapon arts and music. Fixed opposing brace stalemate, all 12 mat
 
 ### Muster and silhouette review
 Redrew 10 poses each for mt_captain, mt_swordshield, rohan_helmingas, rohan_swordshield, uruk_scout, olog_hai and cave_troll. 48 revised scale entries plus original two trolls. Anchored breathing, wings sampling, 12 Foley files and 07-muster from muster.py. check-art, test.gd (shutdown resource warnings), check-score and Chromium verified including HTTP 200 for new score. Remaining individual redraws pending. Next inspect mounted and spear sets, and rider helmet close up. Keep Glorfindel hashes intact.
+Roster redraw ledger: node last-band/redraw-ledger.cjs > last-band/redraw.tsv. Update reviewed.tsv per asset. 499 pending, 9 drawn awaiting full motion review, 2 approved reference strips. Start with Gondor in roster order. Preserve the wing and watcher special paths.
