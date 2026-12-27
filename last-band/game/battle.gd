@@ -2551,6 +2551,15 @@ func draw_stage():
 	label("베이스  %d mm"%unit.mm,881,73,19,BLUE,182)
 	panel(CLOSE)
 	label("닫기",1070,74,24,GOLD,153)
+	# Start the motion only once the selected rider or fighter can be drawn.
+	# This request is independent of the upcoming battle's "needed" queue.
+	if art>=companies.first:
+		var page = "page%d"%floori(float(art-companies.first)/companies.PAGE_ROWS)
+		if not sheets.ready_for(page):
+			sheets.ask([page],true)
+			showcase_start = clock
+			label("전투원 불러오는 중…",0,318,24,PALE,1280)
+			return
 	var t = loop-1.75
 	var distance = GIANT.stride(self,art)*GIANT.preview_strides(self,art)
 	var travel = clampf(PITCH.x*distance*zoom/actual,266,412)

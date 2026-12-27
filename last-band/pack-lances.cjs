@@ -1,4 +1,4 @@
-// Rebuild the Dol Amroth sprites from unarmed riders and one rigid ash lance.
+// Rebuild cavalry sprites from individual riders and their rigid weapons.
 // Hand centres and angle in degrees follow field-poses.cjs, then rally and fall.
 // The game and the roster both consume these baked sprites.
 const fs = require('node:fs')
@@ -6,8 +6,49 @@ const {PNG} = require('pngjs')
 const {width:w,height:h,slots} = require('./field-poses.cjs')
 const folder = __dirname+'/art/'
 const read = id => PNG.sync.read(fs.readFileSync(folder+'lances/'+id+'.png'))
-const lance = read('ash')
+// Length, grip distance from butt, maximum thickness in game pixels.
+const weapons = {
+  ash: [96,16,11], light: [106,36,5], guard: [106,34,7], pike: [106,33,5]
+}
+const loadout = {
+  imrahil_mounted:'ash', dol_amroth_knight:'ash',
+  rohan_rider:'light', rohan_redshield:'light', dunhere_mounted:'light',
+  rohan_royal_guard_mounted:'guard', sons_of_eorl:'guard',
+  eorl_the_young:'light', eorl_the_young_mounted:'guard', eomund:'pike'
+}
 const grips = {
+  rohan_rider: [
+    [80,63,-50],[85,67,-35],[86,69,1],[76,56,-23],[82,70,17],
+    [76,65,-9],[85,68,19],[82,64,-40],[82,55,-47],[82,79,31]
+  ],
+  rohan_royal_guard_mounted: [
+    [81,53,-38],[89,55,-28],[86,62,0],[70,45,-29],[82,64,20],
+    [80,57,-5],[88,56,22],[85,57,-35],[80,48,-39],[82,69,39]
+  ],
+  sons_of_eorl: [
+    [81,55,-31],[88,60,-30],[86,63,0],[78,48,-10],[82,67,25],
+    [83,58,-6],[88,61,18],[85,61,-30],[79,52,-36],[85,74,33]
+  ],
+  dunhere_mounted: [
+    [79,55,-41],[89,62,-28],[87,65,0],[78,49,-26],[84,68,17],
+    [80,58,-9],[84,61,12],[84,58,-32],[79,50,-39],[84,74,35]
+  ],
+  eorl_the_young: [
+    [80,52,-39],[86,55,-30],[89,59,-3],[69,46,-20],[83,61,18],
+    [84,55,-7],[87,59,22],[87,55,-32],[79,49,-40],[83,72,31]
+  ],
+  eorl_the_young_mounted: [
+    [79,50,-32],[87,54,-32],[86,58,0],[68,44,-20],[80,60,20],
+    [84,51,-6],[86,54,21],[83,54,-33],[78,46,-35],[84,66,38]
+  ],
+  rohan_redshield: [
+    [83,58,-43],[87,63,-32],[88,64,0],[72,54,-29],[81,68,23],
+    [81,61,-4],[81,62,20],[85,60,-35],[80,54,-44],[84,75,30]
+  ],
+  eomund: [
+    [78,55,-37],[83,58,-32],[85,62,0],[69,49,-18],[81,61,20],
+    [83,54,-6],[86,58,18],[81,54,-36],[78,48,-39],[83,70,34]
+  ],
   imrahil_mounted: [
     [80,46,-33],[77,52,-34],[68,58,0],[69,43,-8],[78,53,26],
     [72,51,-4],[76,49,30],[82,48,-33],[77,43,-29],[76,60,40]
@@ -17,14 +58,14 @@ const grips = {
     [69,61,-6],[73,60,24],[81,57,-30],[78,52,-34],[74,72,33]
   ]
 }
-function equip(tile,[gx,gy,degrees]){
+function equip(tile,lance,[length,pivot,thickness],[gx,gy,degrees]){
   if(!tile.data[(gy*w+gx)*4+3])throw Error('Missing grip '+[gx,gy])
   const c = Math.cos(degrees*Math.PI/180), s = Math.sin(degrees*Math.PI/180)
-  // Same 96px lance throughout. Paint behind the fingers between -3 and +3.
+  // Paint behind the fingers between -3 and +3.
   for(let y=-84;y<=84;y++)for(let x=-84;x<=84;x++){
     const u=x*c+y*s, v=-x*s+y*c
-    if(Math.abs(u)<3 || u< -16 || u>=80 || Math.abs(v)>=5.5)continue
-    const ix=Math.floor((u+16)*lance.width/96), iy=Math.floor((v+5.5)*lance.height/11)
+    if(Math.abs(u)<3 || u< -pivot || u>=length-pivot || Math.abs(v)>=thickness/2)continue
+    const ix=Math.floor((u+pivot)*lance.width/length), iy=Math.floor((v+thickness/2)*lance.height/thickness)
     if(ix>=lance.width || iy>=lance.height)continue
     const p=4*(iy*lance.width+ix)
     if(lance.data[p+3]<100)continue
@@ -36,15 +77,30 @@ function equip(tile,[gx,gy,degrees]){
   }
 }
 for(const [id,anchors] of Object.entries(grips)){
-  const riders=read(id)
+  const riders=read(id), weapon=read(loadout[id])
   if(riders.width!==w*anchors.length || riders.height!==h)throw Error(id)
   function save(kind,first,count){
     const sheet=new PNG({width:w*count,height:h})
     for(let i=0;i<count;i++){
       const tile=new PNG({width:w,height:h})
       PNG.bitblt(riders,tile,(first+i)*w,0,w,h,0,0)
-      equip(tile,anchors[first+i])
-      PNG.bitblt(tile,sheet,0,0,w,h,i*w,0)
+      equip(tile,weapon,weapons[loadout[id]],anchors[first+i])
+      const column = id==='rohan_rider' && [1,7].includes(i) ? 8-i : i
+      PNG.bitblt(tile,sheet,0,0,w,h,column*w,0)
+    }
+    if(kind==='individual' && id==='rohan_rider'){
+      const file=__dirname+'/game/band.png'
+      const band=PNG.sync.read(fs.readFileSync(file))
+      const row=JSON.parse(fs.readFileSync(__dirname+'/game/battle.gd','utf8').match(/const ORIGINAL = (\[[^\]]+\])/)[1]).indexOf(id)
+      if(row<0 || sheet.width!==band.width)throw Error('Missing cavalry row')
+      const start=row*sheet.data.length
+      if(process.argv.includes('--check')){
+        if(!band.data.subarray(start,start+sheet.data.length).equals(sheet.data))throw Error('Stale rider in band')
+      }else{
+        sheet.data.copy(band.data,start)
+        fs.writeFileSync(file,PNG.sync.write(band))
+      }
+      return
     }
     const path=folder+kind+'/'+id+'.png'
     if(process.argv.includes('--check')){
