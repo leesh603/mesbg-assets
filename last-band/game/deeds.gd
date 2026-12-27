@@ -194,35 +194,76 @@ func plan(u):
 	if u.hero and u.evil and u.m>=2 and can(u,"move") and g.circle(u,3).size()>=3 and g.valor.foes(u,5) and randf()<.15:
 		perform(u,"move")
 
+# ---- what the player wants of his heroes when the battle runs by itself: 1 preferred, 0 as they see fit, -1 never
+func taste(u,id): return 0 if u.evil else int(g.run.state.get("heroic",{}).get(id,0))
+
+func willing(u,id): return taste(u,id)>=0 and can(u,id)
+
+# Might kept back for the dice.
+func spare(u): return 1 if u.evil else [2,1,0][clampi(int(g.run.state.get("thrift",1)),0,2)]
+
+const FIRST = ["resolve","move","march","charge","accuracy","shoot","challenge","strike","strength","combat","defence"]
+
+# A preferred action is called as soon as it does any good.
+func favour(u,target,walks):
+	if not u.hero or u.evil or u.m<spare(u)+cost(u) and u.gift<1:
+		return false
+	for id in FIRST:
+		if taste(u,id)>0 and can(u,id) and apt(u,id,target,walks):
+			perform(u,id)
+			return true
+	return false
+
+func apt(u,id,target,walks):
+	match id:
+		"resolve": return g.units.any(func(v):return v.hp>0 and v.evil!=u.evil and v.spells and v.will>0 and g.RULES.distance(v.cell,u.cell)<=8)
+		"move": return not u.van and g.circle(u,3).size()>=2 and not g.valor.foes(u,6).is_empty()
+		"march": return not target and not g.legion.heed(u).is_empty() and g.valor.foes(u,4).is_empty()
+	if not target:
+		return false
+	var shoot = u.bow and g.RULES.distance(u.cell,target.cell)>1 and not walks
+	match id:
+		"charge": return walks and not u.bow
+		"accuracy","shoot": return shoot and u.again==0
+	if shoot:
+		return false
+	match id:
+		"challenge": return not walks and target==rival(u) and u.f>=target.f-1
+		"strike": return g.RULES.skill(u,target)<g.RULES.skill(target,u)+2
+		"strength": return g.RULES.threshold_for(u,target,false,false)>=4
+		"combat": return target.hp<=2
+		"defence": return u.hp<=ceili(u.w/2.0) or g.arts.around(u,u.cell).size()>1
+	return false
+
 # The computer keeps a point for the dice and spends the rest where it tells.
 func think(u,target,walks):
-	if not u.hero or u.m<1+cost(u) and u.gift<1 or not target:
+	if not u.hero or u.m<spare(u)+cost(u) and u.gift<1 or not target:
 		return false
 	var shoot = u.bow and g.RULES.distance(u.cell,target.cell)>1 and not walks
 	if walks:
-		if can(u,"charge") and g.legion.heed(u).filter(func(v):return g.units.find(v)>g.index and not v.bow).size()>=2 and randf()<.4:
+		if willing(u,"charge") and g.legion.heed(u).filter(func(v):return g.units.find(v)>g.index and not v.bow).size()>=2 and randf()<.4:
 			perform(u,"charge")
 			return true
 		return false
 	if shoot:
 		for id in ["shoot","accuracy"]:
-			if can(u,id) and u.again==0 and randf()<.35:
+			if willing(u,id) and u.again==0 and randf()<.35:
 				perform(u,id)
 				return true
 		return false
-	if can(u,"challenge") and target.hero and target==rival(u) and u.f>=target.f and randf()<.35:
+	if willing(u,"challenge") and target.hero and target==rival(u) and u.f>=target.f and randf()<.35:
 		perform(u,"challenge")
 		return true
-	if can(u,"strike") and g.RULES.skill(target,u)>=g.RULES.skill(u,target) and target.f>=4 and randf()<.6:
+	if willing(u,"strike") and g.RULES.skill(target,u)>=g.RULES.skill(u,target) and target.f>=4 and randf()<.6:
 		perform(u,"strike")
 		return true
-	if can(u,"strength") and g.RULES.threshold_for(u,target,false,false)>=5 and randf()<.45:
+	if willing(u,"strength") and g.RULES.threshold_for(u,target,false,false)>=5 and randf()<.45:
 		perform(u,"strength")
 		return true
-	if can(u,"combat") and target.hp<=1 and randf()<.45:
+	if willing(u,"combat") and target.hp<=1 and randf()<.45:
 		perform(u,"combat")
 		return true
-	if can(u,"defence") and u.hp<=1 and g.arts.around(u,u.cell).size()>1 and randf()<.6:
+	if willing(u,"defence") and u.hp<=1 and g.arts.around(u,u.cell).size()>1 and randf()<.6:
 		perform(u,"defence")
 		return true
 	return false

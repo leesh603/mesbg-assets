@@ -93,6 +93,23 @@ static func fire(g,src,dst,t):
 		var c = [Color("fff3b8"),Color("ffc24a"),Color("ff7a26"),Color("c23416"),Color("4a2420")][clampi(int(k*5+(i%3)*.4),0,4)]
 		g.draw_rect(Rect2((p/2).round()*2-Vector2.ONE*(size>>1),Vector2.ONE*size),Color(c,1-.55*k*k))
 
+# A blow caught on the shield: a hard ring of light at its rim, and sparks thrown back at the striker.
+static func turned(g,at,face,age):
+	var t = age/.34
+	if t<0 or t>1:
+		return
+	var c = at+Vector2(face*15,-34)
+	var far = 10+34*(1-pow(1-t,3))
+	for i in 11:
+		var a = (i-5)*.26
+		var p = c+Vector2(cos(a)*face,sin(a))*far
+		var w = 5 if absi(i-5)<3 else 3
+		g.draw_rect(Rect2((p/2).round()*2-Vector2.ONE*w/2,Vector2.ONE*w),Color(Color("fff6d8") if t<.35 else Color("8fd6ea"),1-t))
+	for i in 12:
+		var v = Vector2(face*(90+(i*37)%80),-70+(i*53)%130)
+		var p = c+v*age*1.6+Vector2(0,190*age*age)
+		g.draw_rect(Rect2((p/2).round()*2,Vector2(4,4) if i%3 else Vector2(6,4)),Color(Color("ffd873") if i%2 else Color("fff6d8"),1-t))
+
 # After contact: sparks, blood or a shield clang, plus dust when a body drops.
 static func landed(g,at,victim,from,age,res,blunt):
 	var k = int(age/STEP)

@@ -76,18 +76,21 @@ func waiting(art,c,size):
 
 func background():
 	var view = Rect2(h.L,h.T,h.R-h.L,h.B-h.T)
-	h.draw_texture_rect(texture("res://market/shop.png") if r.screen=="gear" else SKY,view,false,Color(.85,.85,.85) if r.screen=="gear" else Color(.39,.39,.43))
-	h.draw_rect(view,Color("070e11aa"))
+	if r.screen=="gear":
+		h.draw_texture_rect(texture("res://market/shop.png"),view,false,Color(.85,.85,.85))
+		h.draw_rect(view,Color("070e11aa"))
+	else:
+		h.hall()
 	road.m = self
 	road.h = h
 	road.j = r.journey
 	road.s = s
-	var name = {"camp":"부대 편성","factions":"진영 전투","trial_menu":"시련의 장","saga_menu":"역사 전투","fort_menu":"요새 방어","honours":"업적","rules":"규칙","relics":"전투단 유물","hire":"원정대 결성" if s.get("draft",false) else "병력 영입","member":"병력 정보","gear":"프랜싱 포니","settings":"설정","new":"새 원정"}.get(r.screen,"LAST WAR BAND")
+	var name = {"camp":"부대 편성","factions":"진영 전투","trial_menu":"시련의 장","saga_menu":"역사 전투","fort_menu":"요새 방어","honours":"업적","rules":"규칙","relics":"전투단 유물","hire":"원정대 결성" if s.get("draft",false) else "병력 영입","member":"병력 정보","gear":"프랜싱 포니","settings":"설정","auto":"자동 전투","new":"새 원정"}.get(r.screen,"LAST WAR BAND")
 	# The band's purse belongs to the expedition, not to single battles or settings.
-	var single = r.screen in ["settings","new","factions","trial_menu","saga_menu","fort_menu","honours","rules"]
-	topbar(name,"title" if single or r.screen=="camp" or s.get("draft",false) else "camp",not single)
+	var single = r.screen in ["settings","auto","new","factions","trial_menu","saga_menu","fort_menu","honours","rules"]
+	topbar(name,auto_from if r.screen=="auto" else "title" if single or r.screen=="camp" or s.get("draft",false) else "camp",not single)
 
-const RUNIC = {"camp":"MUSTER","factions":"WAR","trial_menu":"DOOM","saga_menu":"SAGA","fort_menu":"WALL","honours":"FAME","rules":"LORE","relics":"HOARD","hire":"OAÞ","member":"KIN","gear":"INN","settings":"RUNES","deploy":"BATTLE","reward":"SPOIL","perk":"GIFT"}
+const RUNIC = {"camp":"MUSTER","factions":"WAR","trial_menu":"DOOM","saga_menu":"SAGA","fort_menu":"WALL","honours":"FAME","rules":"LORE","relics":"HOARD","hire":"OAÞ","member":"KIN","gear":"INN","settings":"RUNES","auto":"WILL","deploy":"BATTLE","reward":"SPOIL","perk":"GIFT"}
 
 # One bar for every menu: back at the left edge, purse at the right.
 func topbar(name,to,purse=true,when=""):
@@ -156,8 +159,10 @@ func draw(hud):
 		button(Rect2(418,282,444,68),"계속","continue",null,true)
 		button(Rect2(418,365,216,68),"효과음   "+("켜짐" if s.sound else "꺼짐"),"sound")
 		button(Rect2(646,365,216,68),music_label(),"music")
-		button(Rect2(418,448,444,68),"위력 사용   "+("직접 선택" if s.get("might",true) else "자동"),"might")
-		button(Rect2(418,531,444,68),"전투 포기","camp" if r.active else (r.lobby() if r.trial>=0 else "title"))
+		button(Rect2(418,448,216,68),"위력 사용   "+("직접 선택" if s.get("might",true) else "자동"),"might")
+		button(Rect2(646,448,216,68),"방패   "+("직접 선택" if s.get("shield",true) else "자동"),"shield")
+		button(Rect2(418,531,216,68),"자동 전투","auto")
+		button(Rect2(646,531,216,68),"전투 포기","camp" if r.active else (r.lobby() if r.trial>=0 else "title"))
 	elif drawn=="log":
 		log_book()
 	elif drawn=="finale":
@@ -180,6 +185,7 @@ func draw(hud):
 			"member": member()
 			"gear": gear()
 			"new","settings": settings()
+			"auto": auto_battle()
 	if r.alert:
 		if toast==0:
 			toast = g.clock+1.5
@@ -217,6 +223,8 @@ func camp():
 	text("%d / %d"%[r.field_count(),r.MAX_ARMY],84,141,24,TEAL)
 	if r.journey.injured():
 		button(Rect2(196,102,168,54),"치료  %d금"%r.heal_cost(),"heal")
+	var undo = r.can_undo_pick()
+	button(Rect2(376,102,180,54),"무르기" if undo else "자동 편성","auto_pick",null,false,s.army.size()>1)
 	var bound = r.company.ties(s.army.filter(func(u):return u.field)).map(func(f):
 		var t = r.company.TIES.get(f,r.company.TIE)
 		return "%s 결속   %s   %s"%[g.companies.FACTIONS.get(f,""),t[0],t[1]])
@@ -722,7 +730,37 @@ func settings():
 	button(Rect2(645,340,342,70),"전투 속도   ×%d"%g.speed,"speed")
 	button(Rect2(289,440,342,70),"흔들림 · 진동   "+("켜짐" if s.shake else "꺼짐"),"shake")
 	button(Rect2(645,440,342,70),music_label(),"music")
-	button(Rect2(289,540,698,70),"새 원정","new")
+	button(Rect2(289,540,342,70),"자동 전투","auto")
+	button(Rect2(645,540,342,70),"새 원정","new")
+
+# ---- the heroes' orders for a battle that runs by itself
+var auto_from = "settings"
+const STAND = ["금지","보통","선호"]
+
+func auto_battle():
+	var will = s.get("heroic",{})
+	var ids = g.deeds.LIST.keys()+["own"]
+	for i in ids.size():
+		var id = ids[i]
+		var box = Rect2(30+i%3*410,98+int(i/3)*99,400,92)
+		var now = int(will.get(id,0))
+		buttons.append([box,"heroic",id])
+		h.knob(box)
+		if now>0:
+			h.draw_rect(box.grow(-4),Color(GOLD,.9),false,3)
+		var press_ = Vector2(0,3 if h.sunk(box) else 0)
+		h.icon(h.DEEDS,h.DEED.find(id),Rect2(box.position+Vector2(12,18)+press_,Vector2(56,56)))
+		if now<0:
+			h.draw_rect(Rect2(box.position+Vector2(12,18)+press_,Vector2(56,56)),Color(.05,.04,.04,.66))
+		var name = "고유 행동" if id=="own" else g.deeds.LIST[id][0]
+		var words = "영웅별 고유 행동" if id=="own" else g.deeds.LIST[id][1]
+		h.royal(name,box.position.x+80,box.position.y+39+press_.y,20,GRAY if now<0 else TEXT,200,HORIZONTAL_ALIGNMENT_LEFT)
+		h.royal(STAND[now+1],box.end.x-114,box.position.y+39+press_.y,20,[h.RED,GRAY,GOLD][now+1],100,HORIZONTAL_ALIGNMENT_RIGHT)
+		text(h.joined(words.split("  ·  "),306,17),box.position.x+80,box.position.y+71+press_.y,17,GRAY,306,HORIZONTAL_ALIGNMENT_LEFT)
+	h.royal("위력 배분",440,552,24,GOLD)
+	for k in 3:
+		button(Rect2(560+k*228,494,220,92),["굴림 우선","균형","행동 우선"][k],"thrift",k,int(s.get("thrift",1))==k)
+	button(Rect2(1010,606,240,70),"초기화","heroic_reset",null,false,not will.is_empty() or int(s.get("thrift",1))!=1)
 
 func press(p):
 	if drawn!=r.screen:
@@ -775,13 +813,33 @@ func handle(action,arg):
 		"fort": r.hold_fort(arg)
 		"profile": h.show_profile(arg[0],arg[1])
 		"prep": PREP.handle(self,arg)
+		"shield":
+			s.shield = not s.get("shield",true)
+			r.save()
 		"might":
 			s.might = not s.get("might",true)
 			r.save()
 		"music":
 			s.music = (int(s.get("music",2))+1)%3
 			r.save()
-		"settings","new","title": r.screen = action
+		"settings","new","title","pause": r.screen = action
+		"auto":
+			auto_from = r.screen
+			r.screen = "auto"
+		"heroic":
+			var will = s.get("heroic",{})
+			will[arg] = {0:1,1:-1,-1:0}[int(will.get(arg,0))]
+			if will[arg]==0:
+				will.erase(arg)
+			s.heroic = will
+			r.save()
+		"heroic_reset":
+			s.heroic = {}
+			s.thrift = 1
+			r.save()
+		"thrift":
+			s.thrift = arg
+			r.save()
 		"relics":
 			page = 0
 			r.screen = action
@@ -855,6 +913,9 @@ func handle(action,arg):
 			r.toggle(arg)
 			if not r.alert:
 				r.screen = "camp"
+		"auto_pick":
+			r.auto_pick()
+			page = 0
 		"expand": r.expand()
 		"train": r.train(s.army[index],arg)
 		"unlock": r.unlock(arg)

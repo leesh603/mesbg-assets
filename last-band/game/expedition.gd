@@ -339,6 +339,164 @@ func toggle(i):
 		u.x = -1
 		save()
 
+# ---- the band picks itself: most strength for the points, whole men before wounded, bonds and a mixed line
+var picked = {} # what stood before, and what was chosen, so one more tap takes it back
+
+func worth(m):
+	var u = g.roster[m.id]
+	var v = depot.points(m)+6.0+rank_of(m)*5+m.drills.size()*5+float(m.battles)*.2
+	return v*(.6 if m.hurt else 1.0)
+
+# Two to four archers, a spear behind the line, one banner, and four of a people for their bond.
+static func shape(bows,spears,flags):
+	return 7*mini(bows,2)-6*maxi(0,bows-4)+4*mini(spears,2)+10*mini(flags,1)-12*maxi(0,flags-1)
+
+static func bonded(n): return 4.0*n if n>=4 else 0.0
+
+# [worth, points, bow, spear, banner, people]
+func card_of(m):
+	var u = g.roster[m.id]
+	return [worth(m),depot.points(m),int(u.shootRange>0),int("spear" in u.traits or "pike" in u.traits),int("banner" in u.traits or u.weapon=="banner"),u.faction]
+
+func band_worth(list):
+	var sum = [0.0,0,0,0,0]
+	var folk = {}
+	for m in list:
+		var c = card_of(m)
+		for k in 5:
+			sum[k] += c[k]
+		folk[c[5]] = folk.get(c[5],0)+1
+	var bond = 0.0
+	for f in folk:
+		bond += bonded(folk[f])
+	return sum[0]+shape(sum[2],sum[3],sum[4])+bond
+
+func captain():
+	var now = state.army.filter(func(m):return m.field)
+	if now and not now[0].hurt:
+		return now[0]
+	var fit = state.army.filter(func(m):return not m.hurt and depot.points(m)<=limit_points())
+	if not fit:
+		return now[0] if now else state.army[0]
+	fit.sort_custom(func(a,b):return worth(a)+200*int(g.roster[a.id].hero)>worth(b)+200*int(g.roster[b.id].hero))
+	return fit[0]
+
+# Sought twice, from the captain alone and from the band as it stands, so the answer is never the weaker one.
+func best_band():
+	var first = captain()
+	var fresh_ = improve([first])
+	var now = state.army.filter(func(m):return m.field and m!=first)
+	now.push_front(first)
+	if now.size()>MAX_ARMY or now.reduce(func(sum,m):return sum+depot.points(m),0)>limit_points():
+		return fresh_
+	now = improve(now)
+	return now if band_worth(now)>=band_worth(fresh_) else fresh_
+
+func improve(start):
+	var top = limit_points()
+	var men = start+state.army.filter(func(m):return m not in start)
+	var cards = men.map(card_of)
+	var inside = range(start.size())
+	var out = range(start.size(),men.size())
+	var sum = [0,0,0] # archers, spears, banners
+	var cost = 0
+	var folk = {}
+	var join = func(i,sign):
+		for k in 3:
+			sum[k] += sign*cards[i][k+2]
+		folk[cards[i][5]] = folk.get(cards[i][5],0)+sign
+	for i in inside:
+		join.call(i,1)
+		cost += cards[i][1]
+	# What taking some in and sending one away would change.
+	var gain = func(ins,gone):
+		var v = 0.0
+		var s = sum.duplicate()
+		var moved = {}
+		for i in ins:
+			var c = cards[i]
+			v += c[0]
+			for k in 3:
+				s[k] += c[k+2]
+			moved[c[5]] = moved.get(c[5],0)+1
+		if gone:
+			var c = cards[gone]
+			v -= c[0]
+			for k in 3:
+				s[k] -= c[k+2]
+			moved[c[5]] = moved.get(c[5],0)-1
+		for f in moved:
+			var n = folk.get(f,0)
+			v += bonded(n+moved[f])-bonded(n)
+		return v+shape(s[0],s[1],s[2])-shape(sum[0],sum[1],sum[2])
+	# Every addition or exchange that makes the band better, the best one first, until none does.
+	for turn in 80:
+		var most = .01
+		var pick = []
+		for i in out:
+			var full = inside.size()>=MAX_ARMY
+			for gone in inside: # the captain's own place stands for "nobody leaves"
+				if gone==0 and full or cost+cards[i][1]-(cards[gone][1] if gone else 0)>top:
+					continue
+				var v = gain.call([i],gone)
+				if v>most:
+					most = v
+					pick = [[i],gone]
+		if not pick and inside.size()<MAX_ARMY:
+			# One dear fighter may give way to two cheaper ones.
+			for gone in inside.slice(1):
+				var room = top-cost+cards[gone][1]
+				var free = out.filter(func(i):return cards[i][1]<=room)
+				for a in free.size():
+					for b in range(a+1,free.size()):
+						if cards[free[a]][1]+cards[free[b]][1]<=room:
+							var v = gain.call([free[a],free[b]],gone)
+							if v>most:
+								most = v
+								pick = [[free[a],free[b]],gone]
+		if not pick:
+			break
+		for i in pick[0]:
+			join.call(i,1)
+			cost += cards[i][1]
+			inside.append(i)
+			out.erase(i)
+		if pick[1]:
+			join.call(pick[1],-1)
+			cost -= cards[pick[1]][1]
+			inside.erase(pick[1])
+			out.append(pick[1])
+	return inside.map(func(i):return men[i])
+
+func can_undo_pick():
+	return not picked.is_empty() and picked.army.size()==state.army.size() and range(state.army.size()).all(func(i):return state.army[i]==picked.army[i] and state.army[i].field==(state.army[i] in picked.now))
+
+func auto_pick():
+	if can_undo_pick():
+		for m in state.army:
+			m.field = m in picked.was
+		state.army.assign(picked.order)
+		picked = {}
+		save()
+		return
+	var was = state.army.filter(func(m):return m.field)
+	var order = state.army.duplicate()
+	var now = best_band()
+	if now.size()==was.size() and was.all(func(m):return m in now):
+		alert = "최적 편성"
+		return
+	for m in state.army:
+		if (m in now)!=m.field:
+			m.x = -1
+		m.field = m in now
+	# The first in line commands.
+	var lead = state.army.find_custom(func(m):return m.field)
+	if state.army[lead]!=now[0]:
+		state.army.erase(now[0])
+		state.army.insert(lead,now[0])
+	picked = {was=was,now=now,order=order,army=state.army.duplicate()}
+	save()
+
 func rank_of(member):
 	if g.roster[member.id].hero:
 		return 0

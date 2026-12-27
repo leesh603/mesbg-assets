@@ -479,6 +479,7 @@ func prepare():
 	for u in g.units:
 		u.shaken = false
 		u.stun = false
+		u.down = false
 		u.bound = 0
 		u.foe = -1
 		u.waited = false

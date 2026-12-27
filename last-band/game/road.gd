@@ -75,19 +75,92 @@ func title():
 # ---- chapter map
 func place(col,lane):
 	var many = s.road.cols[col].size()
-	return Vector2(80+col*119,380+(lane-(many-1)*.5)*148)
+	return Vector2(80+col*116,380+(lane-(many-1)*.5)*148)
 
 func trail(a,b,color,dash):
-	var n = int(a.distance_to(b)/12)
+	var n = int(a.distance_to(b)/(14 if dash else 9))
 	for i in n+1:
 		var p = (a.lerp(b,float(i)/n)/2).round()*2
-		h.draw_rect(Rect2(p-Vector2(5,5),Vector2(10,10)),Color("0b0907"))
-		h.draw_rect(Rect2(p-Vector2(3,3),Vector2(6,6) if dash else Vector2(8,8)),color)
+		var size = 6 if dash else 8
+		h.draw_rect(Rect2(p-Vector2.ONE*(size/2+2),Vector2.ONE*(size+4)),Color(.90,.77,.55,.55))
+		h.draw_rect(Rect2(p-Vector2.ONE*size/2,Vector2.ONE*size),color)
+
+# ---- the land of the chapter, drawn in ink on a sheet of its own
+const CHART = preload("res://chart.png")
+const STAMPS = ["range","peak","hills","wood","firs","tower","ruin","fire","marsh","rose"]
+const LANDS = {"mirkwood":["wood","firs","wood","marsh","hills"],"lothlorien":["wood","wood","hills","firs","peak"],"erebor":["range","peak","firs","ruin","hills"],"dol_guldur":["firs","wood","tower","marsh","peak"],
+	"minas_morgul":["range","peak","tower","fire","marsh"],"gorgoroth":["fire","range","peak","tower","fire"],"angband":["fire","range","range","peak","tower"],"gondolin":["range","peak","range","firs","tower"],"black_gate":["range","tower","marsh","fire","peak"],
+	"pelennor":["hills","tower","wood","range","hills"],"isengard":["range","tower","firs","peak","wood"]}
+var drawn_land = ""
+var marks = []
+var river = []
+
+func survey():
+	var key = "%d/%d"%[j.chapter(),int(s.road.seed)]
+	if key==drawn_land:
+		return
+	drawn_land = key
+	var rng = RandomNumberGenerator.new()
+	rng.seed = hash(key)
+	var kinds = LANDS.get(r.data.stages[s.difficulty][j.chapter()*5+4].map,["range","peak","hills","wood","firs","ruin"])
+	river = []
+	var x = rng.randf_range(230,620)
+	var bend = rng.randf()*TAU
+	for k in 34:
+		var y = 122+k*17.0
+		river.append(Vector2(x+sin(bend+k*.31)*34+sin(bend*2+k*.13)*46,y))
+	marks = []
+	var roads = []
+	for col in 6:
+		for lane in s.road.cols[col].size():
+			for to in s.road.cols[col][lane].links:
+				roads.append([place(col,lane),place(col+1,int(to))])
+	for tries in 700:
+		if marks.size()>=30:
+			break
+		var p = Vector2(rng.randf_range(maxf(h.L+80,-110),800),rng.randf_range(150,662))
+		var clear = marks.all(func(m):return absf(m[1].x-p.x)>78 or absf(m[1].y-p.y)>52)
+		for way in roads:
+			clear = clear and Geometry2D.get_closest_point_to_segment(p,way[0],way[1]).distance_to(p)>52
+		for col in 7:
+			for lane in s.road.cols[col].size():
+				var c = place(col,lane)
+				clear = clear and (absf(c.x-p.x)>84 or absf(c.y-p.y)>76)
+		for q in river:
+			clear = clear and q.distance_to(p)>44
+		if clear and not (p.x<h.L+(128 if h.L<=-90 else 10)+190 and p.y>540) and not (p.x<h.L+400 and p.y<160):
+			marks.append([kinds[rng.randi()%kinds.size()],p])
+	marks.sort_custom(func(a,b):return a[1].y<b[1].y)
+
+func chart():
+	survey()
+	var page = Rect2(h.L+(128 if h.L<=-90 else 10),94,854-h.L-(128 if h.L<=-90 else 10),612)
+	h.sheet_of(page)
+	h.ink = false
+	var ink = Color("3e2210")
+	for k in [[14,2,.75],[20,1,.5]]:
+		var e = page.grow(-k[0])
+		h.draw_rect(e,Color(ink,k[2]),false,k[1])
+	for c in [page.position+Vector2(17,17),Vector2(page.end.x-17,page.position.y+17),page.end-Vector2(17,17),Vector2(page.position.x+17,page.end.y-17)]:
+		h.draw_rect(Rect2(c-Vector2(6,6),Vector2(12,12)),Color("7c2f12"))
+		h.draw_rect(Rect2(c-Vector2(2,2),Vector2(4,4)),Color("ead2a2"))
+	var flow = river.filter(func(p):return p.x>page.position.x+24 and p.x<page.end.x-24)
+	if flow.size()>1:
+		h.draw_polyline(PackedVector2Array(flow),Color(ink,.8),11)
+		h.draw_polyline(PackedVector2Array(flow),Color("b9b08a"),7)
+	for m_ in marks:
+		if m_[1].x>page.position.x+54:
+			h.draw_texture_rect_region(CHART,Rect2((m_[1]-Vector2(40,32)).round(),Vector2(80,64)),Rect2(STAMPS.find(m_[0])*40,0,40,32),Color(1,1,1,.88))
+	h.draw_texture_rect_region(CHART,Rect2(page.position.x+26,page.end.y-104,100,80),Rect2(360,0,40,32))
+	h.ink = true
+	m.text(r.job.name,page.position.x+36,page.position.y+50,27,GOLD)
+	h.ink = false
 
 func map():
 	var road = s.road
 	var now = int(road.col)
-	backdrop(r.data.stages[s.difficulty][j.chapter()*5+4].map,.58)
+	h.hall()
+	chart()
 	header("%s%d막   %s"%[r.chronicle.label(),j.chapter()+1,r.data.stages[s.difficulty][j.chapter()*5+4].title])
 	if s.grit:
 		m.text("절치부심 %d단계   결투 · 용기 +%d%s"%[s.grit,s.grit,"   방어 +1" if s.grit>1 else ""],40,680,19,TEAL)
@@ -96,7 +169,7 @@ func map():
 		for lane in road.cols[col].size():
 			for to in road.cols[col][lane].links:
 				var walked = col<now and int(road.trail[col])==lane and (int(road.trail[col+1])==int(to) if col+1<now else true) if road.trail.size()>=now and col<now else false
-				trail(place(col,lane),place(col+1,int(to)),GOLD if walked else Color("d8cba6") if col==now and lane in ways and int(road.pick)==lane or col==now-1 and int(road.trail[col])==lane else Color("8d8571"),not walked)
+				trail(place(col,lane),place(col+1,int(to)),Color("8c2a16") if walked else Color("4a2a14") if col==now and lane in ways and int(road.pick)==lane or col==now-1 and int(road.trail[col])==lane else Color("9a7547"),not walked)
 	for col in 7:
 		for lane in road.cols[col].size():
 			var here = road.cols[col][lane]
@@ -108,11 +181,12 @@ func map():
 			var passed = col<now
 			var size = 104 if here.kind=="boss" else 76
 			var box = Rect2(c-Vector2.ONE*size/2,Vector2.ONE*size)
+			h.draw_rect(Rect2(box.position+Vector2(4,5),box.size),Color(.24,.13,.05,.38))
 			var edge = GOLD if chosen else (TEXT if ready else (RED if here.kind=="boss" else LINE))
 			if ready and not chosen and fmod(g.clock,1.1)<.55:
 				edge = TEAL
 			if chosen:
-				h.draw_rect(box.grow(5),Color(GOLD,.30+.16*sin(g.clock*5)))
+				h.draw_rect(box.grow(6),Color(.55,.12,.04,.55+.25*sin(g.clock*5)))
 			h.plate(box,edge,Color("3a2a14f5") if chosen else (Color("3a1b17f0") if here.kind in ["boss","elite"] else INK))
 			var tint = Color.WHITE if not passed and (ready or here.kind=="boss") else Color(.52,.50,.48)
 			if here.kind=="boss":

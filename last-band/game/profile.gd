@@ -22,9 +22,9 @@ const RULES = {
 	"venom":["맹독","실패한 부상 재굴림  ·  부상 6 피해 2",[["again",2],["six",2]]],
 	"blades":["망자의 칼날","방어 대신 용기로 부상 판정",[["spectral",1,"","","m"]]],
 	"blow":["강력한 일격","부상 1회당 피해 2",[["blow",2,"","","m"]]],
-	"monstrous":["괴수 돌진","돌진 시 공격 +1  ·  결투 승리 시 넘어뜨림",[["edge",1,"","charge","m"],["knock",2,"","charge","m"]]],
+	"monstrous":["괴수 돌진","돌진 시 공격 +1  ·  결투 승리 시 프론",[["edge",1,"","charge","m"],["knock",2,"","charge","m"]]],
 	"horse":["기마 군주","기마 시 피해 6+ 무시",[["save",6,"","mounted"]]],
-	"rider":["숙련 기수","2칸 이동으로 돌진",[["rein",1]]],
+	"rider":["숙련 기수","1칸 이동으로 카발리 차지",[["rein",1]]],
 	"woods":["숲의 주민","수풀 감속 없음",[["wood",1]]],
 	"mount":["산의 주민","고지 감속 없음",[["hill",1]]],
 	"cave":["동굴의 주민","어둠 무시  ·  성벽 등반 행동점 3",[["dark",1],["climb",1]]],
@@ -33,7 +33,7 @@ const RULES = {
 	"stalk":["은신","수풀 · 엄폐물 옆  ·  3칸 밖 사격 불가",[["stalk",1]]],
 	"wall":["방패벽","방패벽 아군 2명 인접 시 방어 +1",[["wall",1]]],
 	"survival":["생존 본능","피해 시 용기 판정  ·  실패 시 도주",[["flee",1]]],
-	"stance":["부동의 자세","밀림 · 넘어짐 4+ 무시",[["stand",4]]],
+	"stance":["부동의 자세","밀림 · 프론 4+ 무시",[["stand",4]]],
 	"hunter":["적장 사냥꾼","적 영웅 처치 시 위력 +1",[["prize",1,"hero"]]],
 	"evilwill":["악의 의지","교전 라운드마다 의지 -1  ·  0이면 소멸",[["fade",1]]],
 	"stones":["바위 투척","정지 시 힘 8 사격 6칸",[["toss",8]]],
@@ -48,7 +48,7 @@ const RULES = {
 	"oath":["에오를의 맹세","로한 영웅 3칸 내 부상 1 재굴림",[["again",1,"","near:f=rohan&hero","m"]]],
 	"levy":["조국을 위하여","곤도르 영웅 3칸 내 결투 +1",[["fight",1,"","near:f=gondor&hero","m"]]],
 	"axes":["도끼 돌격","돌진 시 힘 +1",[["force",1,"","charge","m"]]],
-	"stout":["드워프의 뚝심","밀림 · 넘어짐 5+ 무시",[["stand",5]]],
+	"stout":["드워프의 뚝심","밀림 · 프론 5+ 무시",[["stand",5]]],
 	"shadow":["어둠의 부름","주변 3칸 아군 부상 1 재굴림",[["again",1,"","","m",3]]],
 	"lake":["호수의 궁수","괴수 상대 사격 부상 +1",[["wound",1,"monster","","s"]]],
 	"horde":["떼거리","창 없이 창 지원",[["prop",1]]],
@@ -137,8 +137,8 @@ const RULES = {
 	"oaken":["참나무 방패","방어 +1",[["armour",1]]],
 	"company":["토린의 원정대","주변 3칸 드워프 부상 1 재굴림",[["again",1,"","","m",3,"r=dwarf"]]],
 	"iron_lord":["철산의 군주","주변 6칸 드워프 용기 판정 자동 통과",[["calm",1,"","","",6,"r=dwarf"]]],
-	"headbutt":["박치기","결투 승리 시 5+ 넘어뜨림",[["knock",5,"","","m"]]],
-	"mattock":["매톡","결투 승리 시 4+ 넘어뜨림",[["knock",4,"","","m"]]],
+	"headbutt":["박치기","결투 승리 시 5+ 프론",[["knock",5,"","","m"]]],
+	"mattock":["매톡","결투 승리 시 4+ 프론",[["knock",4,"","","m"]]],
 	"keeper":["그래스퍼와 키퍼","공격 +1  ·  부상 6 피해 2",[["edge",1,"","","m"],["six",2,"","","m"]]],
 	"longbeard":["긴수염","주도권 굴림 +1",[["lead",1]]],
 	"herbs":["치유의 약초","차례마다 인접 아군 상처 +1",[["mend",1]]],
@@ -152,7 +152,7 @@ const RULES = {
 	# ---- Hobbits, Istari and others
 	"tuck":["턱버러를 위하여","주변 3칸 샤이어 부상 +1",[["wound",1,"","","",3,"f=shire"]]],
 	"mayor":["미셸 델빙의 시장","주변 3칸 샤이어 결투 +1",[["fight",1,"","","m",3,"f=shire"]]],
-	"umbrella":["우산 휘두르기","결투 승리 시 4+ 넘어뜨림",[["knock",4,"","","m"]]],
+	"umbrella":["우산 휘두르기","결투 승리 시 4+ 프론",[["knock",4,"","","m"]]],
 	"old_master":["가장 오래된 자","피해 3+ 무시",[["save",3]]],
 	"hope":["희망은 있다","아라곤 3칸 내 공격 +1",[["edge",1,"","near:id=aragorn","m"]]],
 	"stalker":["숲의 추적자","오크 상대 부상 +1",[["wound",1,"r=orc"]]],
@@ -181,9 +181,9 @@ const RULES = {
 	"hunger":["불멸의 허기","처치 시 상처 +1",[["feast",1]]],
 	"hungry":["달콤한 고기","인간 · 요정 · 드워프 상대 공격 +1",[["edge",1,"r=man|r=elf|r=dwarf|f=shire","","m"]]],
 	"dark_guard":["암흑 군주를 위하여","나즈굴 생존 시 용기 판정 자동 통과",[["sworn",1,"id=nazgul|id=witchking|id=sauron"]]],
-	"feral":["야수의 돌진","돌진 결투 승리 시 넘어뜨림",[["knock",2,"","charge","m"]]],
+	"feral":["야수의 돌진","돌진 결투 승리 시 프론",[["knock",2,"","charge","m"]]],
 	# ---- Isengard, Moria, Gundabad
-	"shield_throw":["방패 투척","돌진 결투 승리 시 넘어뜨림",[["knock",3,"","charge","m"]]],
+	"shield_throw":["방패 투척","돌진 결투 승리 시 프론",[["knock",3,"","charge","m"]]],
 	"feint":["교활한 반격","상대 결투 주사위 -1",[["cramp",1]]],
 	"unhinged":["광기의 돌격","돌진 시 결투 -1  ·  부상 재굴림",[["fight",-1,"","charge","m"],["again",2,"","charge","m"]]],
 	"by_force":["공포의 통솔","주변 3칸 우르크 용기 판정 자동 통과",[["calm",1,"","","",3,"f=isengard"]]],
@@ -192,7 +192,7 @@ const RULES = {
 	"lash":["불꽃 채찍","영웅적 전투 무료  ·  부상 6 피해 2",[["combat",1],["six",2,"","","m"]]],
 	"goblin_master":["고블린의 공포","주변 6칸 모리아 용기 판정 자동 통과",[["calm",1,"","","",6,"f=moria"]]],
 	"iron_fist":["철권","통솔 범위 6칸  ·  주변 3칸 모리아 부상 +1",[["voice",6],["wound",1,"","","m",3,"f=moria&troop"]]],
-	"flail":["돌 철퇴","부상 1회당 피해 2  ·  넘어뜨림 3+",[["blow",2,"","","m"],["knock",3,"","","m"]]],
+	"flail":["돌 철퇴","부상 1회당 피해 2  ·  프론 3+",[["blow",2,"","","m"],["knock",3,"","","m"]]],
 	"master_azog":["내가 주인이다","적 영웅 부상 판정 최대 3+",[["cap",3,"hero","","m"]]],
 	"bringer":["죽음을 부르는 자","2명 처치 후 부상 재굴림  ·  결투 +1",[["again",2,"","kills:2","m"],["fight",1,"","kills:2","m"]]],
 	"hunt":["사냥의 명수","돌진 시 결투 +1",[["fight",1,"","charge","m"]]],
@@ -270,7 +270,7 @@ const TROOPS = {
 	"hunter_orc":"rush","gundabad_orc":"ancient:dwarf ancient:elf","gundabad_warg_rider":"rush rider ancient:dwarf","haradrim_":"poison","serpent_guard":"poison bodyguard","mahud_":"poison","camel_rider":"trample","mahud_camel_raider":"poison rush","corsair_":"backstab","corsair_bosun":"banner","corsair_crossbowman":"wall","abrakhan_guard":"burly","watcher_karna":"pain stalk",
 	"easterling_":"phalanx","easterling_kataphrakt":"phalanx rider","easterling_priest":"fearless","easterling_archer":"volley","easterling_mounted_archer":"rider","dragon_knight":"hunter stance phalanx","variag_":"brawl","variag_horseman":"rush rider","khandish_warrior":"burly","khandish_horseman":"rider","khandish_chariot":"trample dominant:3","bill_ferny":"backstab"
 }
-const GEAR = {"shield":["방패","방어 태세 주사위 2배"],"spear":["창","아군 뒤에서 결투 지원"],"heavy":["양손 무기","결투 -1  ·  부상 +1"],"elven":["요정 무기","동률 결투 유리"],"lance":["랜스","돌진 부상 +1"],"bow":["활","사격 %d칸"]}
+const GEAR = {"shield":["방패","근접 피격 시 들어올려 결투 주사위 2배  ·  반격 없음"],"spear":["창","아군 뒤에서 결투 지원"],"heavy":["양손 무기","결투 -1  ·  부상 +1"],"elven":["요정 무기","동률 결투 유리"],"lance":["랜스","돌진 부상 +1"],"bow":["활","사격 %d칸"]}
 var g
 var auras = [] # [bearer, hook] for everyone who shares a rule
 var stale = true
@@ -516,8 +516,7 @@ func won(striker,victim,res):
 	if victim.hp>0 and not shoot:
 		var knock = best("knock",striker,victim)
 		if knock and victim.mm<60 and randi_range(1,6)>=knock and not stands(victim):
-			victim.stun = true
-			g.say(victim,"넘어짐",g.RED)
+			g.topple(victim,true)
 		var web = best("snare",striker,victim)
 		if web and not victim.bound and randi_range(1,6)>=web or res.damage and hooks("numb",striker,victim) and not victim.bound:
 			victim.bound = 1
@@ -581,7 +580,7 @@ func lines(u):
 
 func gear(u):
 	var out = []
-	if "shield" in u.weapon: out.append(GEAR.shield)
+	if RULES_.bears(u): out.append(GEAR.shield)
 	if "spear" in u.traits or "pike" in u.traits or u.weapon in ["spear","pike","spear_shield"]: out.append(GEAR.spear)
 	if RULES_.heavy(u): out.append(GEAR.heavy)
 	if RULES_.elven(u): out.append(GEAR.elven)

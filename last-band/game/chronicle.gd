@@ -28,7 +28,7 @@ func setup(run):
 
 # A new expedition keeps the honours, the records and the player's settings.
 func carry(old):
-	for key in ["legacy","records","sound","music","might","shake","speed","difficulty"]:
+	for key in ["legacy","records","sound","music","might","shield","heroic","thrift","shake","speed","difficulty"]:
 		if old.has(key):
 			s[key] = old[key]
 	s.gold += PURSE*s.legacy.won.size()
@@ -213,7 +213,7 @@ func record_day(won):
 const RULES_PAGE = [
 	[["결투","공격 수만큼 주사위  ·  최고값 비교"],["동률","결투 수치 높은 쪽  ·  같으면 요정 무기 유리"],["힘 · 방어","아래 부상 굴림표"],["공격","결투 주사위 · 타격 횟수"],["사격","명중 굴림  →  부상 굴림"],
 	["위력","굴림 뒤 눈 +1  ·  결투 · 명중 · 부상"],["의지","마법 주사위  ·  마법 저항"],["운명","피해 1당 4+ 로 막음"],["용기","5 미만  ·  공포 유발 적에게 결투 -1"]],
-	[["방어 태세","방어 주사위 2배  ·  반격 없음"],["협공","적 반대편에 아군  ·  주사위 · 타격 +1"],["포위","퇴로 없는 적 타격 2배"],["창 지원","인접 창병  ·  결투 주사위 +1"],["돌진","기마 3칸 이동  ·  주사위 +1 · 타격 2배"],
+	[["방어 · 방패","결투 주사위 2배  ·  반격 없음  ·  막으면 기세 +1"],["협공","적 반대편에 아군  ·  주사위 · 타격 +1"],["포위","퇴로 없는 적 타격 2배"],["창 지원","인접 창병  ·  결투 주사위 +1"],["카발리 차지","평지 2칸 돌격  ·  주사위 +1  ·  승리 시 프론 · 2배"],["프론","반격 불가 · 피격 타격 2배  ·  기립 행동점 2"],
 	["교전 이탈","적 옆 칸에서 나갈 때 행동점 +2"],["주도권","라운드마다 주사위  ·  높은 쪽 선행동"],["붕괴","절반 전사  ·  적 도주 · 아군 동요"],["부상","전사 시 발생  ·  결투 -1  ·  야영 회복"]],
 	[["고지","행동점 2  ·  결투 주사위 +1  ·  사격 명중 +1"],["구덩이","밀리면 추락  ·  병사 즉사 · 영웅과 괴수 피해 2"],["불길","진입 · 차례 시작 시 화상"],["수풀","행동점 2  ·  피사격 명중 -1"],["바위 · 폐허","통행 · 시야 차단"],
 	["충돌","밀려서 부딪히면 양쪽 피해"],["증원","붉은 표식 칸에 등장  ·  점거 시 차단"],["기세","처치 · 추락 · 충돌 +1  ·  라운드마다 +1"],["특기","병사 숙련 상승 · 영웅 2, 6, 14, 26전"]]
@@ -293,7 +293,7 @@ func rules(m):
 func table(m,box,rows,indent):
 	m.h.sheet_of(box.grow(4))
 	for i in rows.size():
-		var y = box.position.y+38+i*41
+		var y = box.position.y+38+i*minf(41,(box.size.y-54)/(rows.size()-1))
 		m.text(rows[i][0],box.position.x+22,y,m.h.fit(rows[i][0],indent-30,20),m.GOLD)
 		m.text(rows[i][1],box.position.x+indent,y,m.h.fit(rows[i][1],box.size.x-indent-18,18),m.TEXT)
 		if i:

@@ -19,6 +19,8 @@ const INKED = Color("2a1a0a")
 const REALM = preload("res://realm.png") # ornament of the peoples, runes and parchment: last-band/realm.py
 const RUNES = preload("res://runes.png")
 const PAPER = preload("res://paper.png")
+const MATTER = [preload("res://matter/0.png"),preload("res://matter/1.png"),preload("res://matter/2.png"),preload("res://matter/3.png"),preload("res://matter/4.png"),preload("res://matter/5.png"),preload("res://matter/6.png")] # oak, ashlar, tracery, hewn stone, boards, iron, scales: last-band/matter.py
+const DENTS = preload("res://matter/7.png")
 const FUTHARK = "FUÞARKGWHNIPSTBEMLDO·"
 const PEOPLES = ["men","stone","elf","dwarf","shire","iron","sun"]
 const FOLK = {"gondor":"stone","arnor":"stone","numenor":"stone","dol_amroth":"stone","dead":"stone","umbar":"sun","harad":"sun","easterling":"sun","rhun":"sun",
@@ -144,13 +146,16 @@ func knob(r,edge=EDGE,fill=FILL,on=true):
 	var near = on and not g.field.touch and r.has_point(hover)
 	if press or near:
 		fill = fill.lightened(.14 if press else .09)
-	skin(0,r,fill)
+	# A plain button shows its wood or stone; a lit one glows through it, a dead one lies in shadow.
+	var plain = fill.get_luminance()<.10 and fill.r<fill.b*1.25+.02
+	stuff(r,(1.12 if near or press else .98) if on else .5)
+	skin(0,r,Color(fill,(.16 if plain else .52) if on else .62))
 	skin(5 if press or not on else 4,r)
 	skin(2,r,GOLD if press or near else (edge if on else edge.darkened(.35)))
 	return r
 
 # Coloured metal for the one thing to press next: 6 gold, 7 violet, 8 red.
-func metal(r,kind=6):
+func metal(r,kind=6,studs=true):
 	var press = sunk(r)
 	touchy(r,true,true)
 	if press:
@@ -162,6 +167,16 @@ func metal(r,kind=6):
 			skin(2,r.grow(2+k*3+glow*2),Color(WILL if kind==7 else SPARK[folk],(.34-.10*k)*(.35+.65*glow)))
 		draw_rect(Rect2(r.position+Vector2(4,r.size.y),Vector2(r.size.x-8,4)),Color(0,0,0,.6))
 	skin(kind,r,Color.WHITE if not press else Color(.86,.84,.8),10)
+	draw_texture_rect(DENTS,Rect2(r.position+Vector2(5,5),r.size-Vector2(10,13)),true,Color(1,1,1,.62))
+	if r.size.y>=60:
+		# An engraved line, and the badge of the people riveted at both ends.
+		var e = Rect2(r.position+Vector2(9,8),r.size-Vector2(18,20))
+		for k in [[Vector2(0,2),Color(1,.95,.75,.35)],[Vector2.ZERO,Color(.25,.12,.02,.55)]]:
+			for bar_ in [Rect2(e.position,Vector2(e.size.x,2)),Rect2(e.position+Vector2(0,e.size.y-2),Vector2(e.size.x,2)),Rect2(e.position,Vector2(2,e.size.y)),Rect2(e.position+Vector2(e.size.x-2,0),Vector2(2,e.size.y))]:
+				draw_rect(Rect2(bar_.position+k[0],bar_.size),k[1])
+		if studs and r.size.x>=230:
+			for x in [r.position.x+28,r.end.x-28]:
+				stud(Vector2(x,r.get_center().y-2),2)
 	var at = fmod(g.clock*230,r.size.x+620)-60
 	if at<r.size.x-32 and at>6 and not press:
 		draw_colored_polygon(PackedVector2Array([r.position+Vector2(at+16,4),r.position+Vector2(at+28,4),r.position+Vector2(at+14,r.size.y-8),r.position+Vector2(at+2,r.size.y-8)]),Color(1,1,.88,.24))
@@ -302,6 +317,45 @@ func trim(r,who=""):
 func stud(at,k=2,who=""):
 	draw_texture_rect_region(REALM,Rect2((at-Vector2.ONE*5*k).round(),Vector2.ONE*10*k),Rect2(48,PEOPLES.find(who if who else folk)*16+3,10,10))
 
+# The hall behind every menu: the walls of the captain's people by torchlight.
+func hall():
+	rest()
+	var view = Rect2(L,T,R-L,B-T)
+	stuff(view.grow(2),.62)
+	draw_rect(view,Color(.02,.025,.035,.50))
+	var wide = L<=-90
+	var fires = [Vector2(L+58,236),Vector2(R-58,236)] if wide else [Vector2(L+4,250),Vector2(R-4,250)]
+	for f in fires.size():
+		var beat_ = 1.0+.05*sin(g.clock*9+f*2)+.035*sin(g.clock*23+f)
+		for k in 9:
+			draw_circle(fires[f]+Vector2(0,-20),(60+k*44)*beat_,Color(1,.52,.18,.034))
+	for k in 6:
+		draw_rect(Rect2(L,B-26-k*26,R-L,26+k*26),Color(0,0,0,.07))
+	if not wide:
+		return
+	for side in 2:
+		var x = L if side==0 else R-116
+		var post = Rect2(x,86,116,B-86)
+		stuff(post.grow(2),.86)
+		draw_rect(post,Color(.02,.02,.03,.22))
+		for k in 5:
+			draw_rect(Rect2(x+(116-6 if side==0 else 0)-(k*5 if side==0 else 0)+(k*5 if side else 0),86,6,B-86),Color(0,0,0,.30-.05*k))
+		draw_rect(Rect2(x+(114 if side==0 else 0),86,2,B-86),TRIM[folk])
+		for y in [116,B-38]:
+			strip(folk,y,1.0,x+4,x+112)
+			draw_rect(Rect2(x,y-6,116,2),TRIM[folk])
+			draw_rect(Rect2(x,y+16,116,2),TRIM[folk])
+		stud(Vector2(x+58,B-110),7)
+		# the torch
+		var at = fires[side]
+		draw_rect(Rect2(at.x-5,at.y,10,64),Color("1a0f08"))
+		draw_rect(Rect2(at.x-3,at.y,6,62),Color("6b4423"))
+		draw_rect(Rect2(at.x-13,at.y+14,26,8),Color("0b0906"))
+		draw_rect(Rect2(at.x-11,at.y+16,22,4),TRIM[folk])
+		var lick = int(g.clock*9+side*3)%4
+		var tall = [72,78,70,76][lick]
+		draw_texture_rect_region(ACTIONS,Rect2(at.x-36+[0,1,-1,0][lick],at.y-tall+14,72,tall),Rect2(96,0,24,24))
+
 func people(u): return FOLK.get(u.faction,"men")
 
 # A worn sheet; whatever is written until `ink` is cleared is written with a quill.
@@ -416,11 +470,16 @@ func plate(r,edge=EDGE,fill=FILL):
 	if edge==EDGE or edge==menu.LINE:
 		edge = TRIM[folk]
 	var big = r.size.x>=200 and r.size.y>=90
-	skin(0,r,fill)
+	stuff(r,.8)
+	skin(0,r,Color(fill,.66))
 	skin(3,r)
 	skin(1 if big else 2,r,edge,14 if big else 8)
 
 func gold_plate(r): skin(6,r,Color.WHITE,10)
+
+# The matter a thing is made of: planks, blocks, plates.
+func stuff(r,tone=1.0,who="",alpha=1.0):
+	draw_texture_rect(MATTER[PEOPLES.find(who if who else folk)],r.grow(-2),true,Color(tone,tone,tone,alpha))
 
 # A recess that holds an icon or a figure.
 func slot(r,edge=EDGE,fill=Color("0c0f16")):
@@ -441,9 +500,15 @@ func badge(c,n,color,on=true):
 # The dark band that carries the panels along an edge of the screen.
 func band(r,line):
 	rest()
-	draw_rect(r,Color("0a0e18f4"))
-	for k in 4:
-		draw_rect(Rect2(r.position.x,r.position.y+k*r.size.y/4,r.size.x,r.size.y/4),Color(.55,.68,1,.045-.011*k))
+	draw_rect(r,Color("08090d"))
+	var turned = smoothstep(0,.3,g.clock-folk_at)
+	if turned<1:
+		stuff(r.grow(2),.62,folk_was)
+	stuff(r.grow(2),.62,folk,turned)
+	draw_rect(r,Color(.03,.035,.05,.44))
+	for k in 5:
+		# darker towards the edge that touches the field and at the very rim
+		draw_rect(Rect2(r.position.x,r.position.y if line=="under" else r.end.y-10-k*10,r.size.x,10+k*10),Color(0,0,0,.075))
 	for k in 3:
 		draw_rect(Rect2(r.position.x,r.end.y+k*4 if line=="under" else r.position.y-4-k*4,r.size.x,4),Color(0,0,0,.34-k*.11))
 	var y = r.end.y-4 if line=="under" else r.position.y
@@ -542,11 +607,11 @@ func odds():
 	var shoot = a.bow and RULES.distance(b.cell,stand)>1 and not (a.toss and stand!=a.cell)
 	var extra = int(g.can_deploy_side() and a.serial==0 and not g.support_used[0])
 	g.size_up(a,b,g.route.back() if g.route else a.cell)
-	var charge = not shoot and (a.charge or ("mounted" in a.traits and g.route.size()>=(2 if g.profile.has(a,"rein") else 3))) and b.mm<=32 and not b.guard
+	var charge = not shoot and (a.charge or g.gallop(a,g.route)) and b.mm<=32
 	var win = RULES.chance(a,b,0,extra,g.roster[g.team[0]].f,shoot,charge)
 	var need = RULES.threshold_for(a,b,shoot,charge)
 	var hurt = 0.0
-	if not shoot and not b.guard:
+	if not shoot and not b.guard and not b.down:
 		hurt = (1-win)*wound_odds(1,RULES.blows(b,a,false),RULES.bite(b,a,false,false),a.t,RULES.ward(a))
 	var hit = RULES.bite(a,b,shoot,charge)
 	if shoot and a.rank>=3 and not a.moved and not g.route:
@@ -561,6 +626,9 @@ func percent(v): return "%d%%"%roundi(100*v)
 func _draw():
 	paint()
 	draw_wipe()
+
+func _init():
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED # planks and blocks run on across a panel
 
 func paint():
 	tick += 1
@@ -967,7 +1035,7 @@ func traits(u):
 # What is acting on this fighter right now.
 func states(u):
 	var out = []
-	for e in [[u.bound>0,"마비",RED],[u.foe>=0,"일대일",GOLD],[u.bulwark>0,"피격 부상 6+",GREEN],[u.van>0,"다음 라운드 선행동",GREEN],[u.rush>0,"돌격  결투 주사위 +1",GREEN],[u.focus>0,"집중  다음 시전 6",GREEN],[g.deeds.silenced(u),"도전 거절  영웅적 행동 봉쇄",RED],[u.shielded>0,"마법 저항 +1",GREEN],[u.guard,"방어 태세",GREEN],[u.brace,"창벽",GREEN],[u.sly,"은밀",GREEN],[u.stun,"다음 행동점 -3",RED],[u.cell in g.land.hills,"고지",GREEN],[g.run.siege.high(u.cell),"성벽  방어 +1 · 엄폐",GREEN],[u.shaken,"공포  행동점 -3",RED],[u.reroll>0,"결투 주사위 +1",GREEN],[u.hold>0,"밀림 면역",GREEN],[u.calm>0,"공포 면역",GREEN],
+	for e in [[u.down,"프론  반격 불가 · 피격 2배",RED],[u.bound>0,"마비",RED],[u.foe>=0,"일대일",GOLD],[u.bulwark>0,"피격 부상 6+",GREEN],[u.van>0,"다음 라운드 선행동",GREEN],[u.rush>0,"돌격  결투 주사위 +1",GREEN],[u.focus>0,"집중  다음 시전 6",GREEN],[g.deeds.silenced(u),"도전 거절  영웅적 행동 봉쇄",RED],[u.shielded>0,"마법 저항 +1",GREEN],[u.guard,"방패 태세  결투 주사위 2배" if RULES.bears(u) else "방어 태세",GREEN],[u.brace,"창벽",GREEN],[u.sly,"은밀",GREEN],[u.stun,"다음 행동점 -3",RED],[u.cell in g.land.hills,"고지",GREEN],[g.run.siege.high(u.cell),"성벽  방어 +1 · 엄폐",GREEN],[u.shaken,"공포  행동점 -3",RED],[u.reroll>0,"결투 주사위 +1",GREEN],[u.hold>0,"밀림 면역",GREEN],[u.calm>0,"공포 면역",GREEN],
 		[u.veil>0,"피사격 명중 -1",GREEN],[u.aimed>0,"명중 재굴림",GREEN],[u.chain>0,"처치 시 추가 공격",GREEN],[u.tie>0,"유대  결투 +1",GREEN],[u.cover,"수풀 엄폐",GREEN],
 		[u.edge>0,"부상 1회 재굴림",GREEN],[u.tough>0,"피격 부상 -1",GREEN],[u.safe,"부상 방지",GREEN],[u.get("stout",0)>0,"완강  1회 피해 최대 %d"%u.get("stout",0),GREEN],[u.get("open",false),"빈틈  방어 -2",RED],[u.foul>0,"명중 -%d"%u.foul,RED],[u.rank>0,"숙련 %d"%u.rank,GOLD]]:
 		if e[0]:
@@ -1160,7 +1228,7 @@ func draw_actions():
 			draw_texture_rect_region(g.arts.SHEET,Rect2(r.position+spot,Vector2(48,48)),Rect2(g.arts.ORDER.find(g.current.skill)*24,0,24,24),Color.WHITE if on else Color(.42,.40,.40,.75))
 		else:
 			draw_texture_rect_region(ACTIONS,Rect2(r.position+spot,Vector2(48,48)),Rect2(icon*24,0,24,24),Color.WHITE if on else Color(.42,.40,.40,.75))
-		royal([g.arts.SHORT.get(g.current.skill,art[0]),"사격" if g.current.bow else "공격","방어","마법","영웅","소모품"][i],r.position.x,r.position.y+71,19,(GOLD if lit else PALE) if on else Color("766d5e"),r.size.x)
+		royal([g.arts.SHORT.get(g.current.skill,art[0]),"사격" if g.current.bow else "공격","방패" if RULES.bears(g.current) else "방어","마법","영웅","소모품"][i],r.position.x,r.position.y+71,19,(GOLD if lit else PALE) if on else Color("766d5e"),r.size.x)
 		var spot2 = Vector2(r.end.x-15,r.position.y+16)
 		if i==4:
 			if g.current.hero:
@@ -1321,7 +1389,8 @@ func draw_aim():
 				g.size_up(u,v,stand)
 				if u.skill=="leap":
 					u.flank = 1
-				gain = ("명중 " if shoot else "승률 ")+percent(RULES.chance(u,v,0,0,0,shoot))
+				var ride = u.skill=="charge"
+				gain = ("명중 " if shoot else "승률 ")+percent(RULES.chance(u,v,0,0,0,shoot,ride))
 			elif u.skill=="sweep":
 				gain = "대상 %d명"%g.arts.around(u,u.cell).size()
 			write(gain,mid,B-46,fit(gain,216,27),tint,216)
@@ -1336,7 +1405,7 @@ func draw_aim():
 		if own:
 			why = "사용 완료" if not u.feat else (("위력 부족" if u.act.resource=="might" else "의지 부족") if not g.valor.can_act(u) else "대상 없음")
 	var width = (confirm_box().position.x-14 if not gain else mid-10)-x
-	royal(name,x,B-70+up,27,tone)
+	royal(name,x,B-70+up,27,tone,(mid if gain else confirm_box().position.x)-x-14,HORIZONTAL_ALIGNMENT_LEFT)
 	paragraph(words,x,B-39+up,width,19)
 	var b = confirm_box()
 	if not on:
@@ -1380,7 +1449,7 @@ func draw_forecast():
 			write(percent(cols[k][1]*up),r.position.x+k*third,y+32,29 if wide else 25,cols[k][2],third)
 			if k:
 				groove(r.position.x+k*third-2,y-12,46)
-		order_button(r,"사격" if o.shoot else ("돌진" if o.charge else "공격"),price)
+		order_button(r,"사격" if o.shoot else ("차지" if o.charge and "mounted" in g.current.traits else "공격"),price)
 		var tags = factors(o)
 		if tags:
 			outlined(joined(tags,r.size.x,18),r.position.x,r.position.y-14,18,GOLD,r.size.x)
@@ -1442,6 +1511,8 @@ func factors(o):
 	if b.bulwark: out.append("영웅적 방어")
 	if b.bound: out.append("마비")
 	if not o.shoot:
+		if o.charge: out.append("카발리 차지")
+		if b.down: out.append("프론")
 		if a.standard: out.append("군기")
 		if b.standard: out.append("적 군기")
 		if RULES.elven(a) and not RULES.elven(b) and RULES.skill(a,b)==RULES.skill(b,a): out.append("요정 무기")
@@ -1536,6 +1607,23 @@ func draw_dare():
 	write(b.name,r.get_center().x+8,r.end.y-9,fit(b.name,230,18),DIM,230,HORIZONTAL_ALIGNMENT_RIGHT)
 	choice("수락","","거절")
 
+# A blow is coming: raise the shield or fight back.
+func draw_shield():
+	var r = dock()
+	var a = g.ask.by
+	var b = g.ask.u
+	var p = g.shield_odds(b,a)
+	face(a,Rect2(r.position+Vector2(10,10),Vector2(80,80)),RED if a.evil else BLUE)
+	face(b,Rect2(Vector2(r.end.x-90,r.position.y+10),Vector2(80,80)),GOLD)
+	draw_texture_rect_region(ACTIONS,Rect2(r.get_center().x-36,r.position.y+6+roundf(sin(g.clock*6)*2),72,72),Rect2(48,0,24,24))
+	write(a.name,r.position.x+12,r.end.y-9,fit(a.name,230,18),DIM)
+	write(b.name,r.get_center().x+8,r.end.y-9,fit(b.name,230,18),DIM,230,HORIZONTAL_ALIGNMENT_RIGHT)
+	for k in 2:
+		var q = metal(might_button(0),6,false) if k==0 else knob(might_button(1))
+		royal(["방패를 든다","맞선다"][k],q.position.x,q.position.y+46,27 if k==0 else 20,INKED if k==0 else PALE,q.size.x)
+		var risk = ("피격 위험 " if q.size.x>150 else "피격 ")+percent(p[1-k])
+		write(risk,q.position.x,q.position.y+78,fit(risk,q.size.x-14,18),Color("5a3a12") if k==0 else RED,q.size.x)
+
 # The dice lie on the table and a hero can still turn them.
 func draw_might():
 	draw_duel()
@@ -1559,6 +1647,9 @@ func lines(text,r,color):
 func draw_events():
 	if g.phase=="dare":
 		draw_dare()
+		return
+	if g.phase=="shield":
+		draw_shield()
 		return
 	if g.phase=="might":
 		draw_might()
@@ -1755,8 +1846,8 @@ func press(p):
 	if g.can_deploy() and hit(leader_button(),p,0):
 		g.open_stage(g.commander,true)
 		return true
-	if g.phase in ["might","dare"]:
-		if g.elapsed>.38 or g.phase=="might" and g.result.seen:
+	if g.phase in ["might","dare","shield"]:
+		if g.elapsed>(.22 if g.phase=="shield" else .38) or g.phase=="might" and g.result.seen:
 			for i in 2:
 				if hit(might_button(i),p):
 					g.answer(i==0)
@@ -1894,7 +1985,7 @@ func key(code):
 			g.cancel_order()
 		else:
 			g.run.screen = "pause"
-	elif g.phase in ["might","dare"]:
+	elif g.phase in ["might","dare","shield"]:
 		if code in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]:
 			g.answer(code!=KEY_SPACE)
 	elif not playable():
@@ -1949,7 +2040,7 @@ func act(i):
 			g.note(HINT_FIGHT)
 	elif i==2:
 		g.current.guard = true
-		g.note("방어 태세")
+		g.note("방패 태세" if RULES.bears(g.current) else "방어 태세")
 		g.next_turn()
 	elif i==4:
 		if not g.current.hero:

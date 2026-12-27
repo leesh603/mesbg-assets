@@ -27,8 +27,15 @@ static func aim(a,b):
 	var open_ = a.sure>0 or book.has(a,"sure")
 	return clampi(int(a.shootValue)+(0 if open_ else int(b.cover or b.veil>0))-book.sum("hit",a,b,true)+book.sum("shade",b)+int(a.foul)+int(b.high>0)-int(a.high>0),2,6)
 
+# Who carries a shield: written on the profile or painted on the figure.
+const SHIELDS = ["shield","round","shieldLord","greenSpear"]
+static func bears(u): return "shield" in u.weapon or u.kit in SHIELDS and u.mm<50 and not u.weapon in ["bow","crossbow","staff"]
+
 static func charged(a,b):
-	return a.charge and b.mm<=32 and not b.guard
+	return a.charge and b.mm<=32
+
+# Horse and rider bear a man down unless he is as strong as a troll, or mounted himself.
+static func ridden(a,b): return charged(a,b) and "mounted" in a.traits and b.s<6 and not "mounted" in b.traits
 
 # Extra duel dice from charging, rank, support and hero acts.
 static func dice(a,b,extra,lead):
@@ -56,7 +63,7 @@ static func bane(a,b):
 	return cut
 
 static func threshold_for(a,b,shoot,charge):
-	var base = wound(a.pull+a.lit if shoot else a.s+book.sum("force",a,b),b.d+int(b.guard and shoot)+b.wall+book.armour(b))
+	var base = wound(a.pull+a.lit if shoot else a.s+book.sum("force",a,b),b.d+int(b.guard and shoot)*(1+int(bears(b)))+b.wall+book.armour(b))
 	if shoot:
 		if a.first_shot and "arrow" in a.relics and ("monster" in b.traits or b.mm>=60):
 			base-=2
@@ -91,11 +98,11 @@ static func threshold_for(a,b,shoot,charge):
 static func ward(u):
 	return "nenya" in u.relics and not u.ward_used
 
-# Whoever is surrounded or ridden down takes twice the blows.
+# Whoever is surrounded, prone or ridden down takes twice the blows.
 static func blows(striker,victim,charge):
 	if striker.bound:
 		return 0
-	return maxi(1,int(striker.a)+book.sum("edge",striker,victim)+book.sum("swing",striker,victim)+int(striker.dared==victim.serial)+int(charge)*int("ram" in striker.perks)+int(striker.flank)*(1+int("pincer" in striker.perks)))*(2 if victim.caught or charge else 1)
+	return maxi(1,int(striker.a)+book.sum("edge",striker,victim)+book.sum("swing",striker,victim)+int(striker.dared==victim.serial)+int(charge)*int("ram" in striker.perks)+int(striker.flank)*(1+int("pincer" in striker.perks)))*(2 if victim.caught or victim.down or charge else 1)
 
 static func keen(a,b,ranged):
 	return marked(a,b,"shotReroll" if ranged else "reroll")>0
@@ -177,7 +184,7 @@ static func strike_out(a,b,r):
 	r.threshold = threshold_for(striker,victim,r.ranged,r.charge)
 	if r.ranged:
 		a.first_shot = false
-	elif r.wins or not b.guard:
+	elif r.wins or not b.guard and not b.down:
 		striker.first_strike = false
 	r.hits = 0
 	r.short = 99
@@ -185,7 +192,7 @@ static func strike_out(a,b,r):
 	var blow = maxi(1,book.top("blow",striker,victim,r.ranged))
 	var six = maxi(blow,book.top("six",striker,victim,r.ranged))
 	var spare = int(striker.edge)
-	if not striker.bound and (r.wins or (not r.ranged and not b.guard)):
+	if not striker.bound and (r.wins or (not r.ranged and not b.guard and not b.down)):
 		for i in (int(striker.a) if r.ranged else blows(striker,victim,r.charge)):
 			var roll = randi_range(1,6)
 			if roll<r.threshold and (again==2 or again==1 and roll==1):
@@ -246,11 +253,15 @@ static func finish(a,b,r):
 	r.damage = damage
 	var head = "사격 %d / %d+"%[r.left,r.need] if r.ranged else "결투 %d 대 %d"%[r.left,r.right]
 	r.verb = "빗나감" if r.missed else ("반격" if not r.wins and not b.guard else "공격")
-	if b.guard and not r.wins and not r.ranged:
-		r.verb = "방어"
+	r.block = b.guard and not r.wins and not r.ranged
+	if r.block:
+		r.verb = "방패 막기" if bears(b) else "방어"
+	r.rose = b.down and not r.wins and not r.ranged # a prone man who wins gets up instead of striking
+	if r.rose:
+		r.verb = "기립"
 	if r.charge:
-		r.verb = "돌진"
-	if victim.caught and not r.ranged and (r.wins or not b.guard):
+		r.verb = "카발리 차지" if ridden(a,b) else "돌진"
+	if victim.caught and not r.ranged and (r.wins or not b.guard) and not r.charge and not r.rose:
 		r.verb = "포위"
 	if prevented:
 		r.verb = "운명 방어"

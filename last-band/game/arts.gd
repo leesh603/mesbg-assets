@@ -8,17 +8,17 @@ const LIST = {
 	"bash":["방패 밀치기",3,0,"foe",1,"1칸 밀침",false],
 	"brace":["창벽",2,0,"self",0,"접근하는 적 선제 타격  ·  정지",true],
 	"sweep":["휩쓸기",4,1,"self",0,"인접한 적 전원 타격",true],
-	"smash":["강타",4,1,"foe",1,"공격  ·  명중 시 행동점 -3",true],
+	"smash":["강타",4,1,"foe",1,"공격  ·  명중 시 프론",true],
 	"flurry":["연속 베기",3,2,"foe",1,"공격 2회",true],
 	"slip":["은밀",1,0,"self",0,"교전 이탈 무료  ·  다음 공격 협공",false],
 	"pin":["제압 사격",4,1,"foe",9,"사격  ·  명중 시 행동점 -3",true],
-	"charge":["돌파",4,1,"foe",1,"적을 뚫고 반대편으로  ·  타격 +1",true],
-	"hurl":["내던지기",3,1,"foe",1,"2칸 던짐",false],
-	"blast":["충격파",3,1,"foe",4,"2칸 밀침",false],
+	"charge":["카발리 차지",3,0,"foe",1,"달려들어 공격  ·  결투 주사위 +1  ·  승리 시 프론 · 타격 2배",true],
+	"hurl":["내던지기",3,1,"foe",1,"2칸 던짐  ·  프론",false],
+	"blast":["충격파",3,1,"foe",4,"2칸 밀침  ·  프론",false],
 	"cheer":["고무",3,1,"self",2,"주변 2칸 아군 다음 행동점 +2",true],
 	"leap":["도약",4,1,"foe",3,"3칸 도약 공격  ·  협공 판정",true]
 }
-const SHORT = {"bash":"밀치기","flurry":"연격","pin":"제압","hurl":"던지기"} # button names
+const SHORT = {"bash":"밀치기","flurry":"연격","pin":"제압","hurl":"던지기","charge":"차지"} # button names
 const ORDER = ["bash","brace","sweep","smash","flurry","slip","pin","charge","hurl","blast","cheer","leap"]
 const MOST = 6 # spirit a side can hold
 const ACROSS = [1,0,5,4,3,2] # opposite direction in RULES.neighbours
@@ -118,9 +118,9 @@ const WORDS = {"fall":"추락","hit":"충돌","fire":"화상","drop":"추락","e
 func push(v,by,k,steps):
 	if firm(v):
 		g.say(v,"밀림 면역",g.PALE)
-		return
+		return false
 	if g.profile.stands(v):
-		return
+		return false
 	var t = throw(v,k,steps)
 	var start = g.pos(v.cell)
 	if t[0]:
@@ -151,6 +151,7 @@ func push(v,by,k,steps):
 			g.glow.at_unit(g.glow.QUAKE,v,.9)
 			g.hurt(v,by,1)
 		"fire": scorch(v,by)
+	return true
 
 func scorch(v,by=null):
 	if v.hp<=0 or "flying" in v.traits:
@@ -178,7 +179,7 @@ func fits(u,v,c,far):
 		"blast": return v.mm<60 and (d<2 or g.sees(c,v))
 		"pin": return d>1 and g.sees(c,v)
 		"leap": return d>1 and landing(u,v)!=g.ZERO
-		"charge": return beyond(c,v)!=g.ZERO
+		"charge": return v.mm<=32 and (u.charge if c==u.cell else g.gallop(u,g.paths[c]))
 	return true
 
 func landing(u,v):
@@ -188,10 +189,6 @@ func landing(u,v):
 			if best==g.ZERO or RULES.distance(n,u.cell)<RULES.distance(best,u.cell):
 				best = n
 	return best
-
-func beyond(c,v):
-	var n = RULES.neighbours(v.cell)[way(c,v.cell)]
-	return n if n in g.cells and n not in g.land.blocks and (not g.occupant(n) or n==g.current.cell) else g.ZERO
 
 # Tiles to tap: own tile for a stance, otherwise enemies within a walk.
 func cells(u):
@@ -231,7 +228,7 @@ func brawl(a,b,blows):
 		g.say(b,"막음",g.PALE)
 		return 0
 	var n = 0
-	for i in blows:
+	for i in blows*(1+int(b.down)):
 		n += int(randf()<RULES.bite(a,b,false,false))
 	for i in mini(n,int(b.t)):
 		b.t -= 1
@@ -254,9 +251,10 @@ func use(u,c):
 	if v and v!=u:
 		u.facing = 1 if at.x>g.pos(u.cell).x else -1
 	over = info(u)[6]
-	g.say(u,info(u)[0],g.GOLD)
+	if id!="charge":
+		g.say(u,info(u)[0],g.GOLD)
 	# Blows with their own animation run through the ordinary strike.
-	if id in ["smash","flurry","pin","leap"]:
+	if id in ["smash","flurry","pin","leap","charge"]:
 		if id=="leap":
 			var to = landing(u,v)
 			u.slide = {from=g.pos(u.cell),at=g.clock}
@@ -283,22 +281,14 @@ func use(u,c):
 			g.sound(preload("res://sword_shield.wav") if id=="bash" else (preload("res://cast.wav") if id=="blast" else preload("res://monster_hit.wav")))
 			if id=="hurl":
 				loud = 9.0
-			push(v,u,k,steps(u))
+			if push(v,u,k,steps(u)) and id!="bash" and not v.fell:
+				g.topple(v,true)
 		"sweep":
 			F.at_unit(F.RUSH,u,1.7)
 			g.sound(preload("res://axe_hit.wav"))
 			loud = 7.0
 			for w in around(u,u.cell):
 				brawl(u,w,int(u.a))
-		"charge":
-			var to = beyond(u.cell,v)
-			u.slide = {from=g.pos(u.cell),at=g.clock}
-			u.cell = to
-			u.charge = true
-			g.sound(preload("res://cavalry_charge.wav"))
-			F.at_unit(F.RUSH,v,1.4)
-			loud = 7.0
-			brawl(u,v,int(u.a)+1+int("ram" in u.perks))
 		"brace":
 			u.brace = true
 			u.order_at = g.clock
@@ -390,7 +380,10 @@ func best(u,rival):
 		if not list:
 			continue
 		var rank = 1.6 if v.hero or v.leader else 1.0
+		var rode = u.charge
+		u.charge = rode or id=="charge"
 		var e = g.appraise(v)
+		u.charge = rode
 		for c in list:
 			var worth = -.35*g.spent[c]-6*int(c in g.land.fires)
 			match id:
@@ -411,7 +404,7 @@ func best(u,rival):
 				"flurry": worth += e.value*1.7
 				"pin": worth += e.value+2.2*rank
 				"leap": worth += e.value+2.5
-				"charge": worth += e.value+1.5
+				"charge": worth += e.value+2.2
 			if worth>out.value+.8:
 				out = {value=worth,cell=v.cell,stand=c}
 	return out

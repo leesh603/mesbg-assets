@@ -250,6 +250,10 @@ func make_unit(id,cell):
 	u.reach = clampi(roundi(u.shootRange/160.0),3,8) if u.bow else 1
 	u.budget = clampi(roundi(u.move/45.0),5,9) if run.active or run.faction>=0 else 6
 	u.guard = false
+	u.down = false # prone: no blow back, twice the blows taken, two points to get up
+	u.down_at = -9.0
+	u.rise_at = -9.0
+	u.raised = false # the shield is up for this one blow only
 	u.facing = -1 if u.evil else 1
 	u.serial = units.size()
 	u.leader = false
@@ -366,6 +370,10 @@ func begin():
 		current.bound = 2
 		ap = 2
 		say(current,"마비",RED)
+	elif current.down:
+		rise(current)
+		ap = maxi(2,ap-2)
+		say(current,"기립  행동점 -2",GOLD)
 	current.rally = 0
 	memo = []
 	hud.tray = false
@@ -376,6 +384,28 @@ func begin():
 	rebuild()
 	field.look(pos(current.cell))
 	suspend.keep()
+
+# ---- prone
+func topple(v,sure=false):
+	if v.hp<=0 or v.down or v.mm>=60 or "mounted" in v.traits or "flying" in v.traits or arts.firm(v) or not sure and profile.stands(v):
+		return false
+	v.down = true
+	v.down_at = clock
+	v.guard = false
+	v.raised = false
+	v.brace = false
+	v.facing = -1 if v.push.x>0 else 1
+	say(v,"프론",RED)
+	sound(preload("res://push.wav"),-4)
+	return true
+
+func rise(v):
+	v.down = false
+	v.rise_at = clock
+
+# A clear run on open ground: what makes a ride a charge.
+func gallop(u,steps):
+	return "mounted" in u.traits and steps.size()>=(1 if profile.has(u,"rein") else 2) and not steps.any(func(c):return land.cost(c,u)>1)
 
 func clear_selection():
 	elapsed = 0
@@ -548,7 +578,7 @@ func grip(u):
 	if "flying" in u.traits or u.sly or "free" in u.perks:
 		return out
 	for v in units:
-		if v.hp>0 and v.evil!=u.evil and not v.shaken and not v.stun and not (u.mm>=60 and v.mm<50):
+		if v.hp>0 and v.evil!=u.evil and not v.shaken and not v.stun and not v.down and not (u.mm>=60 and v.mm<50):
 			for n in RULES.neighbours(v.cell):
 				out[n] = true
 	return out
@@ -726,7 +756,7 @@ func shove(v,by,steps=1):
 	return moved
 
 func backed(u,cell):
-	return int(units.any(func(v):return v.hp>0 and v!=u and v.evil==u.evil and ("spear" in v.traits or "pike" in v.traits or v.weapon in ["spear","pike","spear_shield"]) and RULES.distance(v.cell,cell)==1))
+	return int(units.any(func(v):return v.hp>0 and not v.down and v!=u and v.evil==u.evil and ("spear" in v.traits or "pike" in v.traits or v.weapon in ["spear","pike","spear_shield"]) and RULES.distance(v.cell,cell)==1))
 
 # Position decides a duel: spears behind, companions beside, no way out.
 func size_up(a,b,stand):
@@ -748,14 +778,14 @@ func size_up(a,b,stand):
 
 # A banner within two tiles lends one more die.
 func under_banner(u,cell):
-	return units.any(func(v):return v.hp>0 and v!=u and v.evil==u.evil and ("banner" in v.traits or v.weapon=="banner") and RULES.distance(v.cell,cell)<=2)
+	return units.any(func(v):return v.hp>0 and not v.down and v!=u and v.evil==u.evil and ("banner" in v.traits or v.weapon=="banner") and RULES.distance(v.cell,cell)<=2)
 
 # A companion straight across from the attacker.
 func pincer(a,b,stand):
 	var round = RULES.neighbours(b.cell)
 	var k = round.find(stand)
 	var v = occupant(round[arts.ACROSS[k]]) if k>=0 else null
-	return v if v and v!=a and v.evil==a.evil and not v.stun else null
+	return v if v and v!=a and v.evil==a.evil and not v.stun and not v.down else null
 
 func show_cutin(u,text):
 	u.order_at = clock
@@ -883,7 +913,7 @@ func move_to(steps):
 			trap = null
 	memo.append({cell=current.cell,ap=ap,moved=current.moved,charge=current.charge,facing=current.facing,marks=run.marked.size()})
 	current.moved = true
-	if "mounted" in current.traits and steps.size()>=(2 if profile.has(current,"rein") else 3):
+	if gallop(current,steps):
 		current.charge = true
 		sound(preload("res://cavalry_charge.wav"))
 	path = [current.cell]+steps
@@ -893,7 +923,53 @@ func move_to(steps):
 	if trap:
 		memo = []
 
+# ---- shielding: whoever is struck in melee may raise his shield. Twice the dice, but no blow in return.
+var settled = false
+
+func shield_call():
+	if settled:
+		settled = false
+		return false
+	var b = target
+	if b.guard or b.down or b.bound or b.hp<=0 or not RULES.bears(b) or current.bow and RULES.distance(current.cell,b.cell)>1:
+		return false
+	size_up(current,b,current.cell)
+	if b.evil or auto or not run.state.get("shield",true):
+		if wants_shield(b,current):
+			raise(b)
+		return false
+	ask = {u=b,by=current}
+	phase = "shield"
+	elapsed = 0
+	field.look((pos(current.cell)+pos(b.cell))/2)
+	return true
+
+# Chance that the attacker wins the duel, with the shield down and up.
+func shield_odds(b,a):
+	var ridden = a.charge and b.mm<=32
+	var down = RULES.chance(a,b,0,0,0,false,ridden)
+	b.guard = true
+	var up = RULES.chance(a,b,0,0,0,false,ridden)
+	b.guard = false
+	return [down,up]
+
+func wants_shield(b,a):
+	var p = shield_odds(b,a)
+	var harm = RULES.blows(a,b,a.charge and b.mm<=32)*RULES.bite(a,b,false,false)
+	var answer_ = (1-p[0])*RULES.blows(b,a,false)*RULES.bite(b,a,false,false)
+	var saved = p[0]*harm-p[1]*harm
+	return saved*(1.7 if p[0]*harm>=b.hp*.45 or b.hero and b.hp<=1 else 1.0)>answer_*(1.4 if a.hp<=1 else 1.0)
+
+func raise(b):
+	b.guard = true
+	b.raised = true
+	b.brace = false
+	say(b,"방패",BLUE)
+	sound(preload("res://sword_shield.wav"),-9)
+
 func strike():
+	if shield_call():
+		return
 	var extra = 0
 	var faction = int(current.evil)
 	if can_deploy_side() and (current.serial==0 or current.leader or current.art==1) and not support_used[faction]:
@@ -918,13 +994,16 @@ func strike():
 		for lead in [current,target]:
 			if not lead.backed:continue
 			for helper in units:
-				if helper==lead or helper.hp<=0 or helper.evil!=lead.evil:continue
+				if helper==lead or helper.hp<=0 or helper.down or helper.evil!=lead.evil:continue
 				if RULES.distance(helper.cell,lead.cell)!=1:continue
 				if "spear" in helper.traits or "pike" in helper.traits or helper.weapon in ["spear","pike","spear_shield"]:
 					result.assist.append(helper.serial)
 					break
 	current.facing = 1 if pos(target.cell).x>pos(current.cell).x else -1
 	ap -= 3
+	if not result.ranged and RULES.ridden(current,target):
+		say(current,"카발리 차지",GOLD)
+		sound(preload("res://cavalry_charge.wav"),-2)
 	sound(preload("res://dice_roll.wav"))
 	settle_dice()
 
@@ -983,6 +1062,13 @@ func spend(u,n):
 		RULES.lift(result,n)
 
 func answer(yes):
+	if phase=="shield":
+		if yes:
+			raise(ask.u)
+		ask = {}
+		settled = true
+		strike()
+		return
 	if phase=="dare":
 		deeds.reply(ask.by,ask.u,yes)
 		ask = {}
@@ -1105,7 +1191,7 @@ func appraise(u):
 	var dealt = win*minf(u.hp,swings*bite)
 	var kill = win*(1-pow(1-minf(bite,1),swings)) if u.hp<=1 else (win*pow(minf(bite,1),u.hp) if swings>=u.hp else 0.0)
 	var back = 0.0
-	if not shoot and not u.guard:
+	if not shoot and not u.guard and not u.down:
 		var sting = RULES.bite(u,current,false,false)
 		back = (1-win)*minf(current.hp,u.a*sting)
 	var rank = 1.6 if u.hero or u.leader else 1.0
@@ -1130,7 +1216,7 @@ func decide():
 	art_cell = ZERO
 	var foes = units.filter(func(v):return v.hp>0 and v.evil!=current.evil)
 	var best_path = []
-	var keen = valor.can_act(current) and (not current.evil or cycle>1)
+	var keen = valor.can_act(current) and (not current.evil or cycle>1) and deeds.taste(current,"own")>=0
 	var order = run.order(current) if run.active and not current.evil else "free"
 	target = null
 	for u in units:
@@ -1220,12 +1306,15 @@ func decide():
 		var helps = current.act.select.split(":")[0] in ["ally","foe"]
 		if helps or target:
 			var list = valor.subjects(current)
-			if list and (not helps or list.size()>=mini(2,int(current.act.limit))):
+			if list and (not helps or list.size()>=mini(1 if deeds.taste(current,"own")>0 else 2,int(current.act.limit))):
 				# Let the commander finish the gesture before continuing.
 				# Re-evaluate movement and targets with the act's new stats.
 				use_feat()
 				elapsed = -.24
 				return
+	if deeds.favour(current,target if ready else null,not best_path.is_empty()):
+		elapsed = -.3
+		return
 	# A weapon art when it promises more than the plain blow.
 	var blow = appraise(target).value if ready else 0.0
 	var art = arts.best(current,blow) if order!="hold" or ready else {cell=ZERO}
@@ -1294,7 +1383,7 @@ func pace():
 		return maxf(.148,.46/maxi(1,path.size()-1))
 	if current.id==GIANT.WATCHER:return .23
 	if heavy(current.art):return .244
-	if mounted(current.art):return .157
+	if mounted(current.art):return .118 if current.charge else .157
 	if current.kit in ["wolf","spider"]:return .166
 	return PACE
 
@@ -1415,6 +1504,9 @@ func _process(delta):
 		"might":
 			if auto:
 				answer(worth_might(ask.u,ask.n))
+		"shield":
+			if auto:
+				answer(wants_shield(ask.u,ask.by))
 		"art":
 			if elapsed>.62:
 				check_end()
@@ -1437,6 +1529,9 @@ func _process(delta):
 				contact()
 		"hit":
 			if elapsed>HIT:
+				if target.raised:
+					target.raised = false
+					target.guard = false
 				check_end()
 				if halted():
 					return
@@ -1499,12 +1594,24 @@ func contact():
 	if result.damage and big:
 		glow.scar(victim.cell,"crack")
 	if stamp in ["smash","pin"] and not result.counter and not result.missed and not dead:
-		victim.stun = true
-		victim.brace = false
-		say(victim,"기절" if stamp=="smash" else "제압",RED)
+		if stamp=="pin" or victim.mm>=60 or "mounted" in victim.traits:
+			victim.stun = true
+			victim.brace = false
+			say(victim,"기절" if stamp=="smash" else "제압",RED)
+		else:
+			topple(victim)
 	stamp = ""
 	for t in result.tells:
 		say(t[0],t[1],GOLD)
+	if result.rose:
+		rise(target)
+		say(target,"기립",GOLD)
+	if result.charge and RULES.ridden(current,victim):
+		glow.scar(victim.cell,"crack")
+		glow.at_unit(glow.QUAKE,victim,1.2)
+		punch = 1.0
+		punch_at = field.camera*pos(victim.cell)
+		topple(victim)
 	if not result.missed:
 		profile.won(striker,victim,result)
 	if dead:
@@ -1516,14 +1623,16 @@ func contact():
 		striker.won += 1
 		victim.lost += 1
 		# The loser gives ground unless he braces, is far larger, or has nowhere to go.
-		if not victim.guard and victim.hold<=0 and not profile.stands(victim) and (victim.mm<50 or striker.mm>=50 or current.charge):
+		if not victim.guard and not victim.down and victim.hold<=0 and not profile.stands(victim) and (victim.mm<50 or striker.mm>=50 or current.charge):
 			if not shove(victim,striker,1+int(RULES.marked(striker,victim,"push")>0)) and victim.caught:
 				say(victim,"포위",RED)
 		if victim.riposte>0 and randi_range(1,6)>=RULES.wound(victim.riposte,striker.d):
 			hurt(striker,victim,1)
 	history.push_front("%s > %s   %s"%[current.name,target.name,result.log])
 	history = history.slice(0,9)
-	freeze = STRIKES.stop(result,victim,big)
+	if result.block:
+		arts.stir(target.evil) # a blow turned aside lifts the whole side
+	freeze = STRIKES.stop(result,victim,big)+(.07 if result.block else 0.0)
 	flash_until = clock+.065
 	if run.state.get("shake",true):
 		shake = STRIKES.quake(result,victim,big)
@@ -1744,8 +1853,6 @@ func draw_push():
 	var stand = arts.cells(current).get(focus,ZERO)
 	if stand==ZERO:
 		return
-	if current.skill=="charge" and v:
-		push_arrow(pos(stand),pos(arts.beyond(stand,v)),GOLD)
 	var t = arts.outlook(current,focus,stand)
 	if not t or t[1]=="firm":
 		return
@@ -1841,14 +1948,16 @@ func combat_fx():
 		return
 	var victim = current if result.counter else target
 	var striker = target if result.counter else current
-	var hit = src if result.counter else dst
-	var from = dst if result.counter else src
+	var hit = src if result.counter and not result.block else dst
+	var from = dst if hit==src else src
 	if result.counter and result.damage:
 		STRIKES.swing(self,dst,src,CONTACT-.05+elapsed,STRIKES.style(striker),STRIKES.heavy(striker),striker.mm)
 	STRIKES.landed(self,hit,victim,from,elapsed,result,big)
+	if result.block:
+		STRIKES.turned(self,dst,1 if src.x>dst.x else -1,elapsed)
 	if result.damage and big:
 		FX.shock(self,hit+Vector2(0,height(victim)*.52),elapsed/.43)
-	var text = "-%d"%result.damage if result.damage else ("빗나감" if result.missed else "막음")
+	var text = "-%d"%result.damage if result.damage else ("빗나감" if result.missed else ("방패 막기" if result.block and RULES.bears(target) else "막음"))
 	var strong = victim.hp<=0 or result.damage>1
 	STRIKES.number(self,text,hit,elapsed,(GOLD if victim.hp<=0 else RED) if result.damage else PALE,strong)
 
@@ -2062,11 +2171,23 @@ func actor(u):
 		frame = signals.frame(self,u.art,order_age)
 		idle = false
 		breath = 0
-	if phase=="hit" and result.counter and u==target and not u.guard and elapsed<.38:
+	if phase=="hit" and result.counter and u==target and not u.guard and not result.rose and elapsed<.38:
 		face = 1 if pos(current.cell).x>center.x else -1
 		frame = 2 if elapsed<.22 else 6
 		breath = 0
 		center = center.lerp(result.get("launch",pos(current.cell)),.27*sin(PI*elapsed/.38))
+	if phase in ["strike","hit"] and u==target and u.guard and not result.ranged:
+		# Steps into the blow behind the shield, then is driven back half a pace by it.
+		var from = result.get("launch",pos(current.cell))
+		var t = elapsed if phase=="strike" else elapsed+CONTACT
+		face = 1 if from.x>pos(u.cell).x else -1
+		frame = 4
+		idle = false
+		breath = 0
+		center += center.direction_to(from)*(11*smoothstep(.04,.2,t)*(1-smoothstep(CONTACT-.02,CONTACT+.05,t))-(13*exp(-9*(t-CONTACT)) if t>CONTACT+.05 and result.block else 0.0))
+		shadow = center
+		if result.block and phase=="hit" and elapsed<.07:
+			tint = Color(1.35,1.4,1.5)
 	if phase in ["strike","hit"] and u.serial in result.get("assist",[]):
 		var t = elapsed if phase=="strike" else elapsed+CONTACT
 		var aim = result.impact if u.evil==current.evil else result.launch
@@ -2096,6 +2217,21 @@ func actor(u):
 		frame = 3 if result.damage else 4
 		if result.damage:
 			tint = Color(1.5,.78,.70).lerp(Color.WHITE,smoothstep(.08,.36,elapsed))
+	# Knocked off his feet: thrown clear, down flat, and later up again by way of one knee.
+	var fallen = false
+	if u.down:
+		var age = clock-u.down_at
+		var k = clampf(age/.3,0,1) if age>=0 else 1.0
+		fallen = k>=1
+		frame = 9 if k>.8 else 3
+		idle = false
+		breath = 0
+		center += Vector2(u.push.x*16,0)*sin(PI*k)-Vector2(0,24*sin(PI*k))
+	elif clock-u.rise_at<.44 and clock>=u.rise_at:
+		var age = clock-u.rise_at
+		frame = 9 if age<.1 else (3 if age<.27 else 4)
+		idle = false
+		breath = 0
 	# Resolve recovery from strikes, orders and assists here as well.
 	if frame==0:
 		frame = waiting_pose(u)
@@ -2129,6 +2265,8 @@ func actor(u):
 				break
 	var shooting = u==current and phase in ["strike","hit"] and result.ranged and not giving_order
 	body(self,u,frame,center,face,tint,turn,breath,shooting)
+	if fallen and clock-u.down_at<.8:
+		STRIKES.frame(self,STRIKES.FALL,int((clock-u.down_at-.3)/.05),shadow-Vector2(0,26),0,1,.87)
 	if giving_order:
 		signals.accent(self,u.art,center,face,height(u),order_age)
 

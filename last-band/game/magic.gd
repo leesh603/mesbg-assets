@@ -6,12 +6,12 @@ const PRICE = 2
 const LIST = {
 	"bind":["마비",3,6,"foe","다음 차례 이동만 2칸  ·  타격 불가"],
 	"command":["명령",4,6,"foe","2칸 강제 이동"],
-	"blast":["마력 폭발",5,6,"foe","2칸 밀침  ·  힘 5 타격"],
+	"blast":["마력 폭발",5,6,"foe","2칸 밀침 · 프론  ·  힘 5 타격"],
 	"dart":["검은 화살",4,6,"foe","힘 9 타격"],
 	"chill":["영혼 냉기",5,6,"foe","피해 1"],
 	"flame":["화염구",4,6,"foe","힘 5 타격  ·  불길 생성"],
-	"flood":["브루이넨의 분노",4,6,"foe","대상과 주변 적 힘 4 타격  ·  기절"],
-	"wrath":["자연의 분노",4,3,"self","주변 3칸 적 기절  ·  1칸 밀침"],
+	"flood":["브루이넨의 분노",4,6,"foe","대상과 주변 적 힘 4 타격  ·  프론"],
+	"wrath":["자연의 분노",4,3,"self","주변 3칸 적 1칸 밀침  ·  프론"],
 	"light":["눈부신 빛",3,3,"self","주변 3칸 아군 피사격 명중 -2  ·  공포 면역"],
 	"fury":["격노",3,3,"self","주변 3칸 아군 공포 면역  ·  피격 부상 -1"],
 	"heal":["회복",3,6,"ally","상처 +1"],
@@ -178,8 +178,8 @@ func land(u,id,v):
 			shake(8)
 			var k = g.arts.way(u.cell,v.cell)
 			g.supplies.strike(v,u,5)
-			if v.hp>0:
-				g.arts.push(v,u,k,2)
+			if v.hp>0 and g.arts.push(v,u,k,2) and not v.fell:
+				g.topple(v,true)
 		"dart":
 			F.at_unit(F.VENOM,v,1.1)
 			shake(4)
@@ -200,14 +200,13 @@ func land(u,id,v):
 			for w in g.units.filter(func(w):return w.hp>0 and w.evil!=u.evil and RULES.distance(w.cell,v.cell)<2):
 				F.at_unit(F.FLARE,w)
 				g.supplies.strike(w,u,4)
-				w.stun = w.mm<60
+				g.topple(w)
 		"wrath":
 			F.at_unit(F.QUAKE,u,2.6)
 			shake(9)
 			for w in g.valor.foes(u,3):
-				w.stun = w.mm<60
-				if w.hp>0 and w.mm<60:
-					g.arts.push(w,u,g.arts.way(u.cell,w.cell),1)
+				if w.hp>0 and w.mm<60 and g.arts.push(w,u,g.arts.way(u.cell,w.cell),1) and not w.fell:
+					g.topple(w,true)
 		"light","fury":
 			for w in g.circle(u,3):
 				g.valor.lend(u,w,"calm",1)
@@ -290,5 +289,7 @@ func think(u):
 				pick = [id,c]
 	if not pick:
 		return false
+	if g.deeds.taste(u,"channel")>0 and u.m>=g.deeds.spare(u)+g.deeds.cost(u) and g.deeds.can(u,"channel"):
+		g.deeds.perform(u,"channel")
 	cast(u,pick[0],pick[1],2 if u.will>=4 else 1)
 	return true

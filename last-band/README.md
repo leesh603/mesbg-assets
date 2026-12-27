@@ -49,6 +49,11 @@ Twelve one-use items live in `game/supplies.gd` (eight to a bag, 2 action points
 * Two-handed weapons -1 in the duel and +1 to wound, elven blades favoured in even duels, lances +1 to wound on the charge, a charge doubles the blows, a banner within two tiles adds a die.
 * `game/sagas.gd`: twelve story battles with their own goal, loss condition, waves and three honours. Trial numbers from `FIRST` on. `godot --headless --path last-band/game --script ../check-sagas.gd -- 16` measures how often the computer wins each one.
 
+### Shield, charge, prone
+- Shielding: whoever carries a shield (`RULES.bears`: weapon or drawn kit) may raise it when struck in melee. Twice his duel dice, no blow in return, down again after that one blow; a blocked blow gives the side one spirit. The player is asked (`phase=="shield"`), or it is settled by worth when `state.shield` is off, for the enemy and in automatic play. A shield also adds 2 instead of 1 to a defending fighter's defence against arrows.
+- Cavalry charge: a mounted fighter who runs two clear tiles or more (one for expert riders; woods, hills and fire spoil it) has a duel die more. If he wins, infantry below strength 6 on bases up to 32 mm are knocked prone and take twice the blows. Defending no longer cancels a charge. The weapon art of riders finds a path with enough run-up; the old ride-through is gone.
+- Prone (`u.down`): no blow back, twice the blows taken, no hold on neighbours, no spear or banner support. Winning a duel or two action points at the start of the turn gets him up; whoever is held by magic stays down. Hurls, blasts, Wrath of Nature, the flood, smashes and every knock rule use it (`topple`). Riders, flyers and bases from 60 mm keep their feet. Drawn with the fallen pose (frame 9).
+
 ## Profiles
 
 `game/profile.gd` holds what stands on a tabletop profile: `HEROES` and `TROOPS` assign heroic actions and special rules to every unit (longest matching id wins, `name:value` for rules with a parameter), `RULES` describes each rule as name, text and hooks. A hook is `[key, amount, against, when, how, radius, filter]`; one with a radius is shared with companions. `rules.gd` asks `book.sum/top/best/hooks` for duel dice, fight value, wounds, rerolls, damage and saves, so forecast, computer and dice use the same numbers. `won()`, `hurt()`, `fell()` and `round_end()` run what happens after a blow. Figures without a tabletop profile (most of the First Age) carry comparable rules. `hud.show_profile(id, member)` opens the profile window from any screen.
@@ -63,6 +68,9 @@ Twelve one-use items live in `game/supplies.gd` (eight to a bag, 2 action points
 
 `python3 last-band/tiles.py` and `icons.py` redraw the floor tiles and the art icons.
 
+## Materials
+`matter.py` paints a tile for each people (planks, ashlar, elven tracery, runed stone, clay and turf, riveted iron, desert brick), hammer dents and the ink stamps of the chapter map. `hud.gd` lays them under panels and buttons (`stuff`, `metal`) and builds the hall behind the menus (`hall`); `road.gd` draws the parchment map (`survey`, `chart`) with a river and landmarks from the chapter seed.
+
 ## Loading
 
 The web pack holds everything except the 74 character sheets in `game/field`. `node last-band/pages.cjs OUT` writes those as lossless WebP to `OUT/field`, and `game/sheets.gd` fetches a sheet the first time somebody on it is needed. A release must publish `field/` beside `index.pck`. Battles wait on the deployment screen until their sheets are in. Desktop builds read the same sheets from the pack.
@@ -74,6 +82,10 @@ Portraits are cut by `game/faces.json`. After changing resting sprites run `godo
 ## Beyond the expedition
 
 `game/chronicle.gd`: 18 honours (each adds 20 gold to a new expedition), the closing screen after stage 70, further rounds with the same band against stronger enemies (`state.tour`), the battle of the day (seeded by date) and faction battles between any of 19 factions at equal worth. `state.legacy` and `state.records` survive a new expedition.
+
+Automatic muster: `best_band()` in `expedition.gd` looks for the strongest band within points and twelve men, from the captain alone and from the band as it stands, by single exchanges and one-for-two. Bonds, two to four archers, spears and one banner count extra, the wounded less. The captain stays. A second tap takes it back.
+
+Automatic battle: `state.heroic` holds 1 (preferred), 0 or -1 (never) for every heroic action and the hero's own act, `state.thrift` how much Might is kept for the dice. Set in the settings and in the pause menu, read by `taste`, `favour` and `apt` in `deeds.gd`. The enemy pays no heed.
 
 ## Controls
 
