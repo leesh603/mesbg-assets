@@ -13,7 +13,7 @@ static func draw(m):
 	var g = m.g
 	var T = h.T
 	var left = h.L+10
-	h.plate(Rect2(left,10,562-left,60),m.GOLD)
+	h.band(Rect2(h.L,T,h.R-h.L,78-T),"under")
 	m.text((S.fort.name if S.fort else m.r.TASKS.defense)+"   "+S.goal(),left+14,48,21,m.GOLD)
 	var at = 562.0-14
 	for e in [["보급",S.supply,m.GOLD],["성문",S.gate,m.TEXT if S.gate>3 else h.RED],["성채",S.keep,m.TEXT if S.keep>3 else h.RED]]:
@@ -30,6 +30,7 @@ static func draw(m):
 		var w = h.span(rule,17)+28
 		h.plate(Rect2(left,76,w,32))
 		m.text(rule,left+14,98,17,m.TEAL)
+	h.band(Rect2(h.L,h.B-h.DEEP,h.R-h.L,h.DEEP),"over")
 	coming(m)
 	match S.tab:
 		0: works(m)
@@ -74,8 +75,8 @@ static func price(m,box,n,on):
 static func strip(m,text,tint):
 	var h = m.h
 	var w = minf(h.span(text,18)+32,1240)
-	h.plate(Rect2(14,582,w,33),m.GOLD)
-	m.text(text,30,605,h.fit(text,w-24,18),tint)
+	h.plate(Rect2(14,570,w,33),m.GOLD)
+	m.text(text,30,593,h.fit(text,w-24,18),tint)
 
 static func works(m):
 	var S = m.r.siege

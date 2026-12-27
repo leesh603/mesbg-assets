@@ -224,9 +224,8 @@ const FORT_PAGE = [["성채","적이 도달하면 내구 감소  ·  0이면 패
 
 func rules(m):
 	var h = m.h
-	m.text("규칙",38,143,30,m.GOLD)
 	for k in 4:
-		m.button(Rect2(150+k*172,106,162,48),["기본","기술 · 지형","영웅 · 마법","요새 · 전투단"][k],"rulepage",k,m.rule_page==k)
+		m.button(Rect2(32+k*204,106,196,50),["기본","기술 · 지형","영웅 · 마법","요새 · 전투단"][k],"rulepage",k,m.rule_page==k)
 	if m.rule_page==3:
 		table(m,Rect2(32,170,600,392),FORT_PAGE,132)
 		var S = r.siege
@@ -302,8 +301,7 @@ func table(m,box,rows,indent):
 
 func honours(m):
 	var h = m.h
-	m.text("업적",38,143,30,m.GOLD)
-	m.text("%d / %d"%[s.legacy.won.size(),HONOURS.size()],130,142,22,m.TEAL)
+	m.text("%d / %d"%[s.legacy.won.size(),HONOURS.size()],38,142,24,m.TEAL)
 	m.text("새 원정 금화 +%d"%(PURSE*s.legacy.won.size()),700,142,20,m.GOLD,548,HORIZONTAL_ALIGNMENT_RIGHT)
 	for i in HONOURS.size():
 		var id = HONOURS.keys()[i]

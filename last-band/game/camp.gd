@@ -35,21 +35,19 @@ func text(v,x,y,n=20,color=TEXT,w=0,align=HORIZONTAL_ALIGNMENT_CENTER):
 func button(box,label,action,arg=null,highlight=false,enabled=true):
 	if enabled:
 		buttons.append([box,action,arg])
-	var down = enabled and h.sunk(box)
-	var over = enabled and not g.field.touch and box.has_point(h.hover)
-	if enabled:
-		h.draw_rect(Rect2(box.position+Vector2(3,box.size.y),Vector2(box.size.x-6,4)),Color(0,0,0,.55))
-	if down:
-		box.position.y += 4
 	if highlight and enabled:
-		h.gold_plate(box)
+		box = h.metal(box)
 		# A slow glint keeps the main choice alive.
 		var at = fmod(g.clock*190,box.size.x+460)-60
-		if at<box.size.x-26 and at>4:
-			h.draw_colored_polygon(PackedVector2Array([box.position+Vector2(at+14,4),box.position+Vector2(at+26,4),box.position+Vector2(at+12,box.size.y-4),box.position+Vector2(at,box.size.y-4)]),Color(1,1,.85,.20))
+		if at<box.size.x-30 and at>6:
+			h.draw_colored_polygon(PackedVector2Array([box.position+Vector2(at+14,4),box.position+Vector2(at+26,4),box.position+Vector2(at+12,box.size.y-8),box.position+Vector2(at,box.size.y-8)]),Color(1,1,.85,.22))
 	else:
-		h.plate(box,(GOLD if over or down else LINE) if enabled else Color("47423a"),Color("2b2a24f4") if down or over else INK)
-	text(label,box.position.x,box.get_center().y+8,h.fit(label,box.size.x-14,22), (Color("241908") if highlight else TEXT) if enabled else Color("918977"),box.size.x)
+		box = h.knob(box,LINE,Color("1a2026") if enabled else Color("0e1114"),enabled)
+	if label in ["<",">"]:
+		h.glyph("left" if label=="<" else "right",box.get_center()-Vector2(21,21),Color.WHITE if enabled else Color(1,1,1,.35),3)
+		return
+	var size = 26 if highlight and box.size.y>=76 else 22
+	text(label,box.position.x,box.get_center().y+size*.38,h.fit(label,box.size.x-14,size),(h.INKED if highlight else TEXT) if enabled else Color("827a69"),box.size.x)
 
 func portrait(id,c,size,limit=999):
 	var art = g.SHOWCASE.find(id)
@@ -78,23 +76,33 @@ func background():
 	var view = Rect2(h.L,h.T,h.R-h.L,h.B-h.T)
 	h.draw_texture_rect(texture("res://market/shop.png") if r.screen=="gear" else SKY,view,false,Color(.85,.85,.85) if r.screen=="gear" else Color(.39,.39,.43))
 	h.draw_rect(view,Color("070e11aa"))
-	h.draw_rect(Rect2(h.L,h.T,view.size.x,85-h.T),Color("0b1013ef"))
-	h.draw_line(Vector2(h.L,84),Vector2(h.R,84),LINE,2)
-	h.gem(Vector2(38,42),19,GOLD)
-	h.gem(Vector2(38,42),9,Color("35280f"))
-	text("프랜싱 포니  ·  버터버" if r.screen=="gear" else "LAST WAR BAND",73,54,27,GOLD)
 	road.m = self
 	road.h = h
 	road.j = r.journey
 	road.s = s
+	var name = {"camp":"부대 편성","factions":"진영 전투","trial_menu":"시련의 장","saga_menu":"역사 전투","fort_menu":"요새 방어","honours":"업적","rules":"규칙","relics":"전투단 유물","hire":"원정대 결성" if s.get("draft",false) else "병력 영입","member":"병력 정보","gear":"프랜싱 포니","settings":"설정","new":"새 원정"}.get(r.screen,"LAST WAR BAND")
 	# The band's purse belongs to the expedition, not to single battles or settings.
-	if not r.screen in ["settings","factions","trial_menu","saga_menu","fort_menu","honours","rules"]:
-		text("%d / %d pt"%[r.points(),r.limit_points()],430,52,22,TEAL)
-		road.purse(690)
-	if r.screen=="camp":
-		button(Rect2(1010,13,240,58),"메인 메뉴","title")
-	else:
-		button(Rect2(1082,13,168,58),"돌아가기","title" if s.get("draft",false) or r.screen in ["settings","new","factions","trial_menu","saga_menu","fort_menu","honours","rules"] else "camp")
+	var single = r.screen in ["settings","new","factions","trial_menu","saga_menu","fort_menu","honours","rules"]
+	topbar(name,"title" if single or r.screen=="camp" or s.get("draft",false) else "camp",not single)
+
+# One bar for every menu: back at the left edge, purse at the right.
+func topbar(name,to,purse=true):
+	h.band(Rect2(h.L,h.T,h.R-h.L,86-h.T),"under")
+	var x = h.L+16
+	if to:
+		var b = Rect2(x,12,62,58)
+		buttons.append([b.grow(8),to,null])
+		b = h.knob(b)
+		h.glyph("left",b.position+Vector2(10,8),Color.WHITE,3)
+		x += 80
+	text(name,x,53,30,GOLD)
+	if purse:
+		road.purse()
+
+func chip(right,wide):
+	var box = Rect2(right-wide,18,wide,48)
+	h.slot(box,LINE,Color("0a0f12"))
+	return box
 
 func draw(hud):
 	h = hud
@@ -106,23 +114,28 @@ func draw(hud):
 	if drawn=="deploy" and r.siege.on:
 		PREP.draw(self)
 	elif drawn=="deploy":
-		h.plate(Rect2(24,18,742,70))
-		text("출전 배치",46,63,28,GOLD)
-		text(r.GOALS[r.job.mission] if r.active else (r.TRIALS.entry(r,r.trial).name if r.trial>=0 else r.FACTIONS[r.faction].name+"  VS  "+r.FACTIONS[r.opponent].name),242,62,21)
-		text("%d명"%r.alive(false).size(),636,62,22,TEAL)
-		var x = 24.0
+		topbar("출전 배치","map" if r.active else (r.lobby() if r.trial>=0 else "title"),false)
+		var goal = r.GOALS[r.job.mission] if r.active else (r.TRIALS.entry(r,r.trial).name if r.trial>=0 else r.FACTIONS[r.faction].name+"  VS  "+r.FACTIONS[r.opponent].name)
+		text(goal,340,53,h.fit(goal,600,24),TEXT,600)
+		for e in [[0,false,TEAL],[1,true,h.RED]]:
+			h.glyph("skull" if e[1] else "shield",Vector2(h.R-196+e[0]*90,28))
+			text(r.alive(e[1]).size(),h.R-164+e[0]*90,53,24,e[2])
+		var y = 114
 		for evil in [false,true]:
 			var rule = g.legion.words(evil)
 			if rule:
-				h.plate(Rect2(x,94,h.span(rule,17)+28,34))
-				text(rule,x+14,117,17,h.RED if evil else TEAL)
-				x += h.span(rule,17)+36
-		button(Rect2(24,619,170,76),"뒤로" if r.active else "메뉴","map" if r.active else (r.lobby() if r.trial>=0 else "title"))
-		h.plate(Rect2(212,619,656,76))
-		text("선택",240,667,21,TEAL)
-		text(g.current.name,320,667,22)
+				h.outlined(rule,h.L+18,y,18,h.RED if evil else TEAL)
+				y += 28
+		h.band(Rect2(h.L,h.B-h.DEEP,h.R-h.L,h.DEEP),"over")
+		h.draw_card()
+		h.groove(356,h.B-104,96)
+		var list = h.states(g.current)+h.traits(g.current).map(func(t):return [t,TEAL])
+		for k in mini(list.size(),6):
+			var at = Vector2(382+(k%2)*250,h.B-100+int(k/2)*31)
+			h.draw_rect(Rect2(at+Vector2(0,8),Vector2(4,16)),list[k][1])
+			text(list[k][0],at.x+13,at.y+23,h.fit(list[k][0],226,18))
 		var got = g.gathered()
-		button(Rect2(926,619,330,76),"전투 시작" if got>=1 else "불러오는 중  %d%%"%int(got*100),"fight",null,true,got>=1)
+		button(Rect2(h.R-346,h.B-104,332,92),"전투 시작" if got>=1 else "불러오는 중  %d%%"%int(got*100),"fight",null,true,got>=1)
 	elif drawn=="pause":
 		h.shade()
 		h.plate(Rect2(373,140,534,492),GOLD,INK)
@@ -182,13 +195,19 @@ func card(box,id,sub,price,action,arg,lit=false):
 	text(sub,x+111,y+70,h.fit(sub,box.size.x-205,17),TEAL if lit else GRAY)
 	h.write(price,x+box.size.x-95,y+71,18,GOLD,80,HORIZONTAL_ALIGNMENT_RIGHT)
 
+# A button with room for a picture on its left.
+func tile(box,name,note,action,arg=null):
+	buttons.append([box,action,arg])
+	box = h.knob(box,LINE,Color("1a2026"))
+	text(name,box.position.x+70,box.position.y+(33 if note else 44),h.fit(name,box.size.x-78,20),TEXT)
+	if note:
+		text(note,box.position.x+70,box.position.y+57,18,GOLD)
+
 func camp():
-	text("부대 편성",34,139,27,GOLD)
-	text("출전  %d / %d"%[r.field_count(),r.MAX_ARMY],202,138,20,TEAL)
-	button(Rect2(350,99,132,54),"유물  %d"%s.relics.size(),"relics")
-	button(Rect2(488,99,118,54),"상점","gear",0)
+	text("출전",34,140,20,GRAY)
+	text("%d / %d"%[r.field_count(),r.MAX_ARMY],84,141,24,TEAL)
 	if r.journey.injured():
-		button(Rect2(612,99,150,54),"치료  %d금"%r.heal_cost(),"heal")
+		button(Rect2(196,102,168,54),"치료  %d금"%r.heal_cost(),"heal")
 	var bound = r.company.ties(s.army.filter(func(u):return u.field)).map(func(f):
 		var t = r.company.TIES.get(f,r.company.TIE)
 		return "%s 결속   %s   %s"%[g.companies.FACTIONS.get(f,""),t[0],t[1]])
@@ -214,16 +233,22 @@ func camp():
 				sub+="  ·  %d XP"%u.xp
 			card(box,u.id,sub,"%d pt"%r.depot.points(u),"member",i,u.field)
 		elif i==s.army.size():
-			button(box,"+  병력 영입","hire")
+			buttons.append([box,"hire",null])
+			h.slot(box.grow(-2),LINE)
+			h.glyph("plus",box.get_center()-Vector2(21,21),Color(1,1,1,.6),3)
 		else:
-			h.draw_rect(box.grow(-3),Color("080d1180"))
-			h.draw_rect(box.grow(-3),Color("78694966"),false,2)
-			h.gem(box.get_center(),10,LINE,false)
-	button(Rect2(30,615,180,70),"병력 영입","hire")
-	button(Rect2(220,615,246,70),"+50 pt   /   %d금"%(45+25*s.bought),"expand")
-	button(Rect2(495,615,80,70),"<","page",-1,false,page>0)
-	text("%d / %d"%[page+1,pages],574,655,20,GRAY,108)
-	button(Rect2(682,615,80,70),">","page",1,false,page+1<pages)
+			h.slot(box.grow(-2),Color(LINE,.45),Color("080d1190"))
+	for e in [[0,"morale","병력 영입","","hire",null],[1,"trade","상점","","gear",0],[2,"","유물","%d"%s.relics.size(),"relics",null],[3,"gold","한도 +50","%d금"%(45+25*s.bought),"expand",null]]:
+		var box = Rect2(30+e[0]*184,614,178,72)
+		tile(box,e[2],e[3],e[4],e[5])
+		if e[1]:
+			road.mark(e[1],box.position+Vector2(38,36+(3 if h.sunk(box) else 0)),2)
+		else:
+			h.icon(h.DEEDS,0,Rect2(box.position+Vector2(14,12+(3 if h.sunk(box) else 0)),Vector2(48,48)))
+	if pages>1:
+		button(Rect2(566,102,66,54),"<","page",-1,false,page>0)
+		text("%d / %d"%[page+1,pages],632,138,20,GRAY,64)
+		button(Rect2(696,102,66,54),">","page",1,false,page+1<pages)
 	var job = r.job
 	var field = s.army.filter(func(u):return u.field)
 	h.plate(Rect2(790,103,460,583),LINE,INK)
@@ -260,7 +285,6 @@ func camp():
 	button(Rect2(808,566,424,102),"새 원정" if complete else ("전리품" if s.loot else "원정 지도"),"new" if complete else "map",null,true)
 
 func relics():
-	text("전투단 유물",32,144,27,GOLD)
 	var ids = r.data.relics.keys()
 	var pages = ceili(ids.size()/8.0)
 	page = clampi(page,0,pages-1)
@@ -290,7 +314,6 @@ var worth = 500
 var seeds = [11,12]
 
 func factions():
-	text("진영 전투",38,143,30,GOLD)
 	for i in 3:
 		button(Rect2(838+i*138,101,132,52),"%d pt"%[300,500,800][i],"worth",[300,500,800][i],worth==[300,500,800][i])
 	var plan = r.custom
@@ -329,8 +352,7 @@ func shop():
 	var bill = r.recruits.total(q,"price")
 	var pts = r.recruits.total(q,"points")
 	var opening = s.get("draft",false)
-	text("원정대 결성" if opening else "병력 영입",34,135,28,GOLD)
-	text("영웅 최대 1명  ·  병사는 수량 선택" if opening else "승전마다 후보 교체",265,134,20,TEAL)
+	text("영웅 최대 1명  ·  병사는 수량 선택" if opening else "승전마다 후보 교체",34,134,21,TEAL)
 	button(Rect2(913,97,337,57),"후보 교체  %d금"%r.recruits.cost(),"reroll_units")
 	for i in shop.ids.size():
 		var id = shop.ids[i]
@@ -506,7 +528,10 @@ func member():
 			fold(c.effect(id),box.position.x+130,box.position.y+74,254,17,TEAL)
 			button(Rect2(box.position.x+12,box.end.y-70,372,58),"해제","strip",id)
 		else:
-			button(box.grow(-12),"+  장비","gear",index)
+			buttons.append([box,"gear",index])
+			h.slot(box.grow(-6),LINE)
+			h.glyph("plus",box.get_center()-Vector2(21,34),Color(1,1,1,.7),3)
+			text("장비",box.position.x,box.get_center().y+34,19,GRAY,box.size.x)
 	if u.id in r.RIDES:
 		button(Rect2(842,606,102,64),"상점","gear",index)
 		for k in r.RIDES.size():
@@ -697,7 +722,8 @@ func press(p):
 	if r.screen=="deploy" and r.siege.on:
 		PREP.tap(self,g.cell_at(g.field.board_point(p)))
 	elif r.screen=="deploy":
-		r.place(g.cell_at(g.field.board_point(p)))
+		if p.y<h.B-h.DEEP:
+			r.place(g.cell_at(g.field.board_point(p)))
 
 func handle(action,arg):
 	match action:

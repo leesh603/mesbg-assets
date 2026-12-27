@@ -2250,11 +2250,12 @@ func tap(p):
 		return
 	if outcome:
 		if run.active:
-			if Rect2(392,366,495,76).has_point(p):
-				run.after_battle(p.x<640)
+			for i in 2:
+				if hud.result_button(i).grow(6).has_point(p):
+					run.after_battle(i==0)
 			return
-		if Rect2(392,366,495,76).has_point(p):
-			if p.x>640:
+		if hud.result_button(0).merge(hud.result_button(1)).grow(6).has_point(p):
+			if hud.result_button(1).grow(6).has_point(p):
 				run.camp()
 			elif run.faction>=0:
 				run.screen = run.lobby()

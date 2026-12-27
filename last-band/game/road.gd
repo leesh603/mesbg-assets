@@ -43,21 +43,23 @@ func backdrop(file,shade):
 	h.draw_rect(view,Color(.03,.04,.05,shade))
 
 func header(name):
-	h.draw_rect(Rect2(h.L,h.T,h.R-h.L,85-h.T),Color("0b1013ef"))
-	h.draw_line(Vector2(h.L,84),Vector2(h.R,84),LINE,2)
-	m.text(name,34,54,28,GOLD)
-	purse(700)
+	m.topbar(name,"camp" if r.screen=="map" else "")
 
-func purse(x):
+func purse():
+	var gold = m.chip(h.R-16,134)
+	var flags = m.chip(gold.position.x-10,130)
+	var force = m.chip(flags.position.x-10,158)
 	for i in j.MORALE:
-		mark("morale",Vector2(x+i*38,43),1.5,Color.WHITE if i<s.morale else Color(.25,.25,.27))
-	mark("gold",Vector2(x+144,43),1.5)
+		mark("morale",Vector2(flags.position.x+27+i*38,42),1.5,Color.WHITE if i<s.morale else Color(.25,.25,.27))
+	mark("gold",Vector2(gold.position.x+26,42),1.5)
+	h.glyph("blades",force.position+Vector2(6,10))
+	m.text("%d / %d"%[m.r.points(),m.r.limit_points()],force.position.x+38,50,21,TEAL if m.r.points()<=m.r.limit_points() else RED)
 	# Coins count up and down instead of jumping.
 	if h.gold_shown<0 or absf(h.gold_shown-s.gold)<1:
 		h.gold_shown = float(s.gold)
 	else:
 		h.gold_shown = lerpf(h.gold_shown,float(s.gold),.13)
-	m.text(roundi(h.gold_shown),x+168,52,23,TEXT if absf(h.gold_shown-s.gold)>1 else GOLD)
+	m.text(roundi(h.gold_shown),gold.position.x+50,50,23,TEXT if absf(h.gold_shown-s.gold)>1 else GOLD)
 
 # ---- title
 func title():
@@ -80,7 +82,6 @@ func map():
 	var now = int(road.col)
 	backdrop(r.data.stages[s.difficulty][j.chapter()*5+4].map,.58)
 	header("%s%d막   %s"%[r.chronicle.label(),j.chapter()+1,r.data.stages[s.difficulty][j.chapter()*5+4].title])
-	m.button(Rect2(1082,13,168,58),"야영지","camp")
 	if s.grit:
 		m.text("절치부심 %d단계   결투 · 용기 +%d%s"%[s.grit,s.grit,"   방어 +1" if s.grit>1 else ""],40,680,19,TEAL)
 	var ways = j.open()

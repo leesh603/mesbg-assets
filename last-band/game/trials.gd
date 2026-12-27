@@ -49,10 +49,9 @@ const LIST = [
 static func menu(m):
 	var h=m.h
 	var g=m.g
-	m.text("시련의 장",38,131,29,m.GOLD)
 	var best = int(m.s.legacy.day.get(m.r.chronicle.today(),0))
 	var date = m.r.chronicle.today().split("-")
-	m.text("적 전멸  ·  편성 고정",210,130,19,m.GRAY)
+	m.text("적 전멸  ·  편성 고정",36,132,19,m.GRAY)
 	m.button(Rect2(842,95,398,52),"오늘의 전투   %d월 %d일%s"%[int(date[1]),int(date[2]),"   %dR"%best if best else ""],"trial",LIST.size(),true)
 	for i in LIST.size():
 		var test=LIST[i]

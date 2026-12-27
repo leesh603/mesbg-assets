@@ -77,7 +77,9 @@ Portraits are cut by `game/faces.json`. After changing resting sprites run `godo
 
 ## Controls
 
-HUD layout (`game/hud.gd`): everything about the current action happens at the foot of the screen, never over the board. `mode()` is empty (action buttons), `list` (heroic actions, spells, items in `cell(i)`) or `aim` (one chosen action with its text, odds and `confirm_box()`); `back_button()` goes one step back. Might and challenge decisions keep the duel panel in the dock and put their two buttons beside it. A step taken replaces 대기 with 무르기. `verify_hud` checks that lists of 1 to 13 entries stay inside the stage.
+HUD layout (`game/hud.gd`): two dark bands carry everything, 74 units at the top and `DEEP` (114) at the foot; nothing opens over the board. The foot holds the fighter's card, then the current page: `mode()` is empty (action buttons and forecast), `list` (heroic actions, spells, items as one row of picture cards in `cell(i)`) or `aim` (one chosen action). Every confirmation stands at `confirm_box()` when the screen is wide enough. `back_button()` goes one step back. Pages rise into place (`rise`).
+
+Interface art is baked by `python3 last-band/ui.py`: `ui.png` holds 48x48 nine-patch tiles (body, panel edge, button edge, three shades, gold, violet and red metal) used by `plate`, `knob`, `slot` and `metal`; `mini.png` the 12x12 marks drawn with `glyph(name)`; `deeds.png` and `lore.png` one icon per heroic action and spell in the order of `DEED` and `SPELL`. Menus share `topbar()` and `button()` in `camp.gd`.
 
 Drag from the acting fighter to a hex or an enemy to give an order; release over the HUD to cancel. Tap twice does the same. Hold a fighter for the detail window, hold the screen during enemy turns to fast-forward, drag empty ground to pan, pinch to zoom. A step can be taken back until an attack, item, act or captured point. Desktop: 1-6 actions, Enter confirm, Space end turn, Z take back, Esc cancel, right click cancel, wheel zoom.
 

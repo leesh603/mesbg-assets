@@ -39,8 +39,7 @@ static func menu(m):
 	var h = m.h
 	var g = m.g
 	var S = m.r.siege
-	m.text("요새 방어",38,131,29,m.GOLD)
-	m.text("웨이브마다 정비  ·  성채 함락 시 종료",206,130,19,m.GRAY)
+	m.text("웨이브마다 정비  ·  성채 함락 시 종료",36,132,19,m.GRAY)
 	for i in LIST.size():
 		var e = LIST[i]
 		var box = Rect2(32+(i%3)*408,155+int(i/3)*269,394,254)

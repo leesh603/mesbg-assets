@@ -189,12 +189,11 @@ func steer(u):
 func menu(m):
 	var h = m.h
 	var g = m.g
-	m.text("역사 전투",38,131,29,m.GOLD)
 	var total = 0
 	for e in LIST:
 		total += stars(e.name)
-	h.gem(Vector2(214,121),9,m.GOLD)
-	m.text("%d / %d"%[total,LIST.size()*3],232,130,20,m.GOLD)
+	h.gem(Vector2(48,122),9,m.GOLD)
+	m.text("%d / %d"%[total,LIST.size()*3],68,131,22,m.GOLD)
 	for i in LIST.size():
 		var e = LIST[i]
 		var box = Rect2(32+(i%4)*306,148+int(i/4)*184,298,176)

@@ -45,7 +45,7 @@ func verify():
 			turns.append(g.cycle if g.outcome=="승리" else -g.cycle)
 			if n==0:
 				await process_frame
-			g.tap(Vector2(510,400))
+			g.tap(g.hud.result_button(0).get_center())
 			assert(r.screen=="trial_menu")
 		var victories=turns.filter(func(v):return v>0)
 		assert(r.state.get("records",{}).get(test.name,0)==(victories.min() if victories else 0))

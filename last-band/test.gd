@@ -164,7 +164,7 @@ func verify_hud(game):
 			var inside = [hud.card(),hud.back_button(),hud.wait_button(),hud.end_button()]
 			for i in hud.entries().size():
 				inside.append(hud.cell(i))
-				assert(hud.stage().encloses(hud.cell(i)) and hud.cell(i).size.y>=50)
+				assert(hud.stage().encloses(hud.cell(i)) and hud.cell(i).size.x>=44)
 			for a in inside.size():
 				for b in a:
 					assert(not inside[a].intersects(inside[b]))

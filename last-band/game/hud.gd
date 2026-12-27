@@ -7,6 +7,15 @@ extends Node2D
 const FONT = preload("res://Galmuri11-Bold.ttf")
 const RULES = preload("res://rules.gd")
 const ACTIONS = preload("res://actions.png") # drawn by last-band/icons.py
+const UI = preload("res://ui.png") # frames, marks and icons are baked by last-band/ui.py
+const MINI = preload("res://mini.png")
+const MARK = ["pause","skull","eye","scroll","fast","auto","keep","gate","sword","fist","shield","blades","flame","will","fate","round","rain","crown","plus","next","left","right","cog","book","grid","foot"]
+const DEEDS = preload("res://deeds.png")
+const DEED = ["own","move","charge","combat","shoot","march","strike","defence","strength","challenge","resolve","accuracy","channel"]
+const LORE = preload("res://lore.png")
+const SPELL = ["bind","command","blast","dart","chill","flame","flood","wrath","light","fury","heal","will","dread","sap","curse","wither","banish"]
+const DEEP = 114.0 # height of the command console
+const INKED = Color("2a1a0a")
 const GOLD = Color("f0c776")
 const PALE = Color("f3ecdc")
 const DIM = Color("bdb29c")
@@ -28,6 +37,10 @@ var tray = false # items open
 var book = "" # open list: "deeds" or "magic"
 var deed = "" # heroic action picked from it; "own" is the hero's own act
 var lift = false
+var opened = -9.0 # when the console last changed its page
+var page_key = ""
+var card_at = -9.0
+var card_of
 var round_at = -9.0
 var gold_shown = -1.0
 var slots = {} # smoothed places in the turn order
@@ -50,52 +63,45 @@ func measure(size):
 	B = size.y-off.y
 
 # ---- places shared by drawing and touch
-func mission(): return Rect2(L+10,T+8,218,60)
-func top_button(i): return Rect2(R-10-(3-i)*80+4,T+8,76,60)
-func card(): return Rect2(L+10,B-112,344,104)
-func leader_button(): return Rect2(L+10,B-170,344,52)
+func mission(): return Rect2(L+10,T+8,262 if g.run.siege.on else 218,60)
+func top_button(i): return Rect2(R-10-(3-i)*80+4,T+8,76,57)
+func card(): return Rect2(L+6,B-110,350,106)
+func leader_button(): return Rect2(L+10,B-172,344,52)
 # The blow comes first, then the weapon art; only casters have the magic button.
 func keys(): return [1,0,2,3,4,5] if g.current.spells else [1,0,2,4,5]
 func action(i):
 	var list = keys()
 	var w = (489.0-3*(list.size()-1))/list.size()
-	return Rect2(roundf(367+list.find(i)*(w+3)),B-94,roundf(w),86) if i in list else Rect2(-999,0,0,0)
-func dock(): return Rect2(360,B-122,500,122)
-func forecast(): return Rect2(868,B-112,maxf(234,minf(R-1112,310)),104)
-func end_button(): return Rect2(R-104,B-94,94,86)
-func wait_button(): return Rect2(R-168,B-94,60,86)
+	return Rect2(roundf(367+list.find(i)*(w+3)),B-84,roundf(w),78) if i in list else Rect2(-999,0,0,0)
+func dock(): return Rect2(360,B-DEEP,500,DEEP)
+func forecast(): return Rect2(868,B-108,R-180-868,102)
+func end_button(): return Rect2(R-104,B-105,94,98)
+func wait_button(): return Rect2(R-170,B-105,62,98)
 # Lists and aimed actions borrow the whole foot of the screen, so nothing opens over the battlefield.
-func stage(): return Rect2(360,B-122,R-176-360,122)
-func back_button(): return Rect2(366,B-115,50,108)
-func confirm_box(): return Rect2(stage().end.x-184,B-111,176,98)
+func stage(): return Rect2(360,B-DEEP,R-176-360,DEEP)
+func back_button(): return Rect2(366,B-105,50,98)
+func confirm_box(): return Rect2(stage().end.x-184,B-105,176,98)
 func mode():
 	if tray or book and not deed:
 		return "list"
 	return "aim" if book or g.spell or g.using or g.arting else ""
 func entries(): return g.supplies.held() if tray else pages()
 func cell(i):
+	# One row of cards; the hero's own act is wider because its name is longer.
 	var n = entries().size()
-	var rows = 1 if n<=5 else 2
-	var cols = ceili(n/float(rows))
-	var w = (stage().end.x-10-424-(cols-1)*6)/cols
-	w = minf(w,220)
-	var h = (108-(rows-1)*6)/float(rows)
-	return Rect2(424+(i%cols)*(w+6),B-115+int(i/cols)*(h+6),w,h)
+	var own = 1.8 if book=="deeds" else 1.0
+	var gap = 5.0
+	var unit = minf((stage().end.x-6-422-(n-1)*gap)/(n-1+own),84 if book=="deeds" else 150)
+	return Rect2(roundf(422+(0 if i==0 else unit*(own+i-1)+gap*i)),B-105,floorf(unit*(own if i==0 else 1.0)),98)
 func pages(): return (["own"]+g.current.menu if g.current.hero else []) if book=="deeds" else (g.current.spells if book=="magic" else [])
-func dice_button(i): return Rect2(confirm_box().position.x-218+i*156,B-111,52,50)
+func dice_button(i): return Rect2(confirm_box().position.x-218+i*156,B-103,52,50)
 func might_button(i):
 	var w = R-176-868
-	return Rect2(868+i*(w*.62+6),B-111,w*.62 if i==0 else w*.38-6,98)
+	return Rect2(868+i*(w*.62+6),B-105,w*.62 if i==0 else w*.38-10,98)
 
 # Anything under the interface belongs to the interface, never to the map below.
 func covers(p):
-	if p.y<T+84 and (mission().grow(6).has_point(p) or p.x>top_button(-1).position.x-8):
-		return true
-	if card().has_point(p) or dock().has_point(p) or end_button().has_point(p) or wait_button().has_point(p):
-		return true
-	if mode() or g.phase in ["might","dare"]:
-		return stage().has_point(p)
-	return (g.target or g.focus!=g.ZERO) and forecast().grow(4).has_point(p)
+	return p.y<T+74 or p.y>B-DEEP or g.can_deploy() and leader_button().has_point(p)
 
 # A held button sinks.
 func sunk(r):
@@ -106,8 +112,21 @@ func knob(r,edge=EDGE,fill=FILL,on=true):
 	if press:
 		r.position.y += 3
 	elif on:
-		draw_rect(Rect2(r.position+Vector2(3,r.size.y),Vector2(r.size.x-6,3)),Color(0,0,0,.6))
-	plate(r,GOLD if press else edge,fill.lightened(.12) if press or (on and not g.field.touch and r.has_point(hover)) else fill)
+		draw_rect(Rect2(r.position+Vector2(4,r.size.y),Vector2(r.size.x-8,3)),Color(0,0,0,.6))
+	if press or (on and not g.field.touch and r.has_point(hover)):
+		fill = fill.lightened(.12)
+	skin(0,r,fill)
+	skin(5 if press or not on else 4,r)
+	skin(2,r,GOLD if press else (edge if on else edge.darkened(.35)))
+	return r
+
+# Coloured metal for the one thing to press next: 6 gold, 7 violet, 8 red.
+func metal(r,kind=6):
+	if sunk(r):
+		r.position.y += 3
+	else:
+		draw_rect(Rect2(r.position+Vector2(4,r.size.y),Vector2(r.size.x-8,4)),Color(0,0,0,.6))
+	skin(kind,r,Color.WHITE,10)
 	return r
 
 func order():
@@ -161,25 +180,44 @@ func joined(words,width,size):
 
 func span(text,size): return FONT.get_string_size(str(text),HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
 
+func skin(i,r,tint=Color.WHITE,m=8):
+	RenderingServer.canvas_item_add_nine_patch(get_canvas_item(),r,Rect2(i*48,0,48,48),UI.get_rid(),Vector2(m,m),Vector2(m,m),RenderingServer.NINE_PATCH_STRETCH,RenderingServer.NINE_PATCH_STRETCH,true,tint)
+
 func plate(r,edge=EDGE,fill=FILL):
-	# stepped corners, dark rim, metal line, soft inner bevel
-	for q in [[0,Color("060504")],[2,edge],[4,fill]]:
-		var s = r.grow(-q[0])
-		draw_rect(Rect2(s.position+Vector2(4,0),s.size-Vector2(8,0)),q[1])
-		draw_rect(Rect2(s.position+Vector2(0,4),s.size-Vector2(0,8)),q[1])
-		draw_rect(Rect2(s.position+Vector2(2,2),s.size-Vector2(4,4)),q[1])
-	draw_rect(Rect2(r.position+Vector2(8,4),Vector2(r.size.x-16,2)),Color(1,.95,.8,.10))
-	draw_rect(Rect2(r.position+Vector2(8,r.size.y-6),Vector2(r.size.x-16,2)),Color(0,0,0,.35))
+	var big = r.size.x>=200 and r.size.y>=90
+	skin(0,r,fill)
+	skin(3,r)
+	skin(1 if big else 2,r,edge,14 if big else 8)
 
-	if r.size.y>=48 and r.size.x>=64:
-		draw_rect(Rect2(r.position+Vector2(5,5),Vector2(r.size.x-10,r.size.y*.38)),Color(.65,.81,.97,.035))
-		for x in [r.position.x+5,r.end.x-7]:
-			for y in [r.position.y+5,r.end.y-7]:
-				draw_rect(Rect2(x,y,2,2),edge.lightened(.3))
+func gold_plate(r): skin(6,r,Color.WHITE,10)
 
-func gold_plate(r):
-	plate(r,Color("fff0bc"),Color("cd9342"))
-	draw_rect(Rect2(r.position+Vector2(6,6),Vector2(r.size.x-12,r.size.y*.42)),Color(1,.86,.5,.20))
+# A recess that holds an icon or a figure.
+func slot(r,edge=EDGE,fill=Color("0c0f16")):
+	skin(0,r,fill)
+	skin(5,r)
+	skin(2,r,edge)
+
+func glyph(name,at,tint=Color.WHITE,k=2):
+	draw_texture_rect_region(MINI,Rect2(at.round(),Vector2(14,14)*k),Rect2(MARK.find(name)*14,0,14,14),tint)
+
+func badge(c,n,color,on=true):
+	gem(c,14,color if on else Color("5b5448"))
+	write(n,c.x-15,c.y+7,18,INKED,31)
+
+# The dark band that carries the panels along an edge of the screen.
+func band(r,line):
+	draw_rect(r,Color("0a0e18f4"))
+	for k in 4:
+		draw_rect(Rect2(r.position.x,r.position.y+k*r.size.y/4,r.size.x,r.size.y/4),Color(.55,.68,1,.045-.011*k))
+	for k in 3:
+		draw_rect(Rect2(r.position.x,r.end.y+k*4 if line=="under" else r.position.y-4-k*4,r.size.x,4),Color(0,0,0,.34-k*.11))
+	var y = r.end.y-4 if line=="under" else r.position.y
+	draw_rect(Rect2(r.position.x,y,r.size.x,4),Color("060504"))
+	draw_rect(Rect2(r.position.x,y+(0 if line=="under" else 2),r.size.x,2),Color("8d7346"))
+
+func groove(x,y,tall):
+	draw_rect(Rect2(x,y,2,tall),Color(0,0,0,.55))
+	draw_rect(Rect2(x+2,y,2,tall),Color(1,.95,.8,.07))
 
 func gem(c,size,color,filled=true):
 	# action point: a stepped pixel diamond
@@ -195,16 +233,22 @@ func cost(n,right,y,color):
 	for j in n:
 		gem(Vector2(right-(n-1-j)*16,y),8,color)
 
-func bar(r,hp,most,color):
+func bar(r,hp,most,color,loss=0):
 	draw_rect(r.grow(2),Color("060504"))
 	var w = (r.size.x-(most-1)*2)/most
 	for j in int(most):
-		draw_rect(Rect2(r.position.x+j*(w+2),r.position.y,w,r.size.y),color if j<hp else Color("3a3029"))
+		var c = Rect2(r.position.x+j*(w+2),r.position.y,w,r.size.y)
+		var tint = color if j<hp else Color("2b2622")
+		if j<hp and j>=hp-loss and fmod(g.clock,.6)<.3:
+			tint = Color("fff3d0")
+		draw_rect(c,tint)
+		if j<hp and r.size.y>=8:
+			draw_rect(Rect2(c.position,Vector2(w,floorf(r.size.y*.3))),tint.lightened(.3))
+			draw_rect(Rect2(c.position+Vector2(0,r.size.y-floorf(r.size.y*.28)),Vector2(w,floorf(r.size.y*.28))),tint.darkened(.28))
 
 func face(u,r,edge):
-	draw_rect(r,Color("060504"))
-	draw_rect(r.grow(-2),edge)
-	draw_rect(r.grow(-4),Color("4b211d") if u.evil else Color("1c3646"))
+	draw_rect(r.grow(-2),Color("4b211d") if u.evil else Color("1c3646"))
+	draw_rect(Rect2(r.position+Vector2(2,r.size.y*.55),Vector2(r.size.x-4,r.size.y*.45-2)),Color(0,0,0,.28))
 	if u.art>=g.ORIGINAL.size():
 		# faces.json marks the head of every sprite (faces.py).
 		var spot = FACES[g.SHOWCASE[u.art]]
@@ -213,9 +257,10 @@ func face(u,r,edge):
 		var box = r.grow(-4)
 		var k = box.size.x/spot[2]
 		draw_texture_rect_region(g.sheet(u.art),Rect2(box.position+(part.position-cell.position-Vector2(spot[0],spot[1]))*k,part.size*k),part)
-		return
-	var s = g.PORTRAITS.get_width()
-	draw_texture_rect_region(g.PORTRAITS,r.grow(-4),Rect2(0,u.art*s,s,s))
+	else:
+		var s = g.PORTRAITS.get_width()
+		draw_texture_rect_region(g.PORTRAITS,r.grow(-4),Rect2(0,u.art*s,s,s))
+	skin(2,r,edge)
 
 func die(r,value,win,color):
 	draw_rect(r.grow(2),Color("060504"))
@@ -296,6 +341,14 @@ func paint():
 	if g.outcome:
 		draw_outcome()
 		return
+	band(Rect2(L,T,R-L,74),"under")
+	band(Rect2(L,B-DEEP,R-L,DEEP),"over")
+	groove(356,B-104,96)
+	groove(R-178,B-104,96)
+	var key = mode()+deed+g.spell+g.using+str(tray)+book
+	if key!=page_key:
+		page_key = key
+		opened = g.clock
 	draw_order()
 	draw_corner()
 	draw_card()
@@ -438,8 +491,6 @@ func draw_zoom():
 
 func draw_order():
 	var fresh = {}
-	draw_rect(Rect2(L,T,R-L,74),Color("080d18a0"))
-	draw_rect(Rect2(L,T+73,R-L,2),Color("bf985852"))
 	for e in order():
 		var u = e.unit
 		var r = e.rect
@@ -483,51 +534,36 @@ func last_alive():
 func draw_corner():
 	var m = mission()
 	var left = g.units.filter(func(u):return u.hp>0 and u.evil).size()
-	plate(m)
+	var p = knob(Rect2(m.position,Vector2(56,56)))
+	glyph("pause",p.position+Vector2(14,14))
 	var title = ["고갯길의 매복","성문 앞의 전투"][g.arena]
 	if g.run.faction>=0:
-		title = g.run.sagas.goal(g.run.sagas.now()) if g.run.sagas.now() else g.run.TRIALS.entry(g.run,g.run.trial).name if g.run.trial>=0 else g.run.FACTIONS[g.run.faction].name+"  ·  섬멸전"
+		title = g.run.sagas.goal(g.run.sagas.now()) if g.run.sagas.now() else g.run.TRIALS.entry(g.run,g.run.trial).name if g.run.trial>=0 else "섬멸전"
 	if g.run.active:
 		title = g.run.goal()
 		left+=g.run.pending.size()
-	if g.run.siege.on:
-		var S = g.run.siege
-		write(S.goal(),m.position.x+14,m.position.y+27,20,GOLD)
-		write("적 %d"%(left+S.queue.size()),m.position.x+14,m.position.y+27,18,RED,m.size.x-52,HORIZONTAL_ALIGNMENT_RIGHT)
-		var at = m.position.x+14
-		for e in [["성채",S.keep],["성문",S.gate]]:
-			write(e[0],at,m.position.y+50,17,DIM)
-			at += span(e[0],17)+5
-			write(e[1],at,m.position.y+51,20,PALE if e[1]>3 else RED)
-			at += span(e[1],20)+16
-		write("%dR"%g.cycle,m.position.x+14,m.position.y+50,17,DIM,m.size.x-28,HORIZONTAL_ALIGNMENT_RIGHT)
-		for offset in [27,20]:
-			draw_rect(Rect2(m.end.x-offset,m.position.y+13,4,14),DIM)
-		title = ""
-	if title:
-		write(title,m.position.x+14,m.position.y+27,fit(title,165,20),GOLD)
-	if title:
-		for offset in [27,20]:
-			draw_rect(Rect2(m.end.x-offset,m.position.y+13,4,14),DIM)
+	var S = g.run.siege
 	var tale = g.run.sagas.now()
-	if title:
-		write("%d / %d라운드"%[g.cycle,tale.win[1]] if tale and tale.win[0]=="hold" else "%d라운드"%g.cycle,m.position.x+14,m.position.y+50,18,PALE)
-		write("남은 적 %d"%left,m.position.x+14,m.position.y+50,18,RED,m.size.x-28,HORIZONTAL_ALIGNMENT_RIGHT)
+	var facts = [["round","%d/%d"%[g.cycle,tale.win[1]] if tale and tale.win[0]=="hold" else str(g.cycle),PALE],["skull",str(left),RED]]
+	if S.on:
+		title = S.goal()
+		facts = [["skull",str(left+S.queue.size()),RED],["keep",str(S.keep),PALE if S.keep>3 else RED],["gate",str(S.gate),PALE if S.gate>3 else RED]]
+	var at = m.position.x+66
+	write(title,at,m.position.y+24,fit(title,154,20),GOLD)
+	for f in facts:
+		glyph(f[0],Vector2(at-2,m.position.y+30))
+		write(f[1],at+29,m.position.y+52,21,f[2])
+		at += 29+span(f[1],21)+12
 	var sky = g.land.weather()
 	if g.land.sky!="clear":
-		outlined(joined([sky[0]]+([sky[1]] if sky[1] else []),m.size.x,18),m.position.x+4,m.end.y+24,18,BLUE if sky[1] else DIM)
-	var group = Rect2(top_button(-1 if not g.can_deploy() else 0).position,Vector2(0,60))
-	group.end.x = R-10
-	plate(group)
+		outlined(joined([sky[0]]+([sky[1]] if sky[1] else []),m.size.x,18),m.position.x+4,m.end.y+30,18,BLUE if sky[1] else DIM)
 	for i in range(-1 if not g.can_deploy() else 0,3):
-		var r = top_button(i)
 		var lit = [g.show_threat,g.can_deploy() and not g.support_used[0],g.speed>1,g.auto][i+1]
-		var tone = RED if i<0 else GOLD
-		if sunk(r) or lit and i!=0:
-			draw_rect(Rect2(r.position+Vector2(4,4),Vector2(r.size.x-4,52)),Color("4a1d18") if i<0 else Color("5a4120"))
-		if i>(-1 if not g.can_deploy() else 0):
-			draw_rect(Rect2(r.position.x-2,r.position.y+12,2,36),EDGE)
-		write(["위협","지원" if g.can_deploy() else "기록","×%d"%g.speed,"자동"][i+1],r.position.x,r.position.y+38,21,tone if lit else PALE,r.size.x)
+		var hot = lit and i!=0
+		var b = knob(top_button(i),(RED if i<0 else GOLD) if hot else EDGE,(Color("4a1d18") if i<0 else Color("5a4120")) if hot else FILL)
+		var name = [["eye","위협"],["plus","지원"] if g.can_deploy() else ["scroll","기록"],["fast","×%d"%g.speed],["auto","자동"]][i+1]
+		glyph(name[0],b.position+Vector2(24,5))
+		write(name[1],b.position.x,b.position.y+50,17,(RED if i<0 else GOLD) if lit else PALE,b.size.x)
 	if g.rushing:
 		for k in 2:
 			var x = 622+k*22+(int(g.clock*8)%2)*3
@@ -544,37 +580,31 @@ func draw_card():
 	if g.can_deploy():
 		var b = knob(leader_button(),GOLD,Color("3a2a16f2"))
 		write("지휘관 변경",b.position.x,b.position.y+34,21,GOLD,b.size.x)
-	var r = knob(card(),EDGE,FILL)
-	face(u,Rect2(r.position+Vector2(8,8),Vector2(88,88)),GOLD if u==g.current else tint)
-	var x = r.position.x+108
-	var w = r.end.x-12-x
-	write(u.name,x,r.position.y+28,fit(u.name,w,22),PALE)
-	bar(Rect2(x,r.position.y+38,w-52,13),u.hp,u.w,tint)
-	write("%d/%d"%[u.hp,u.w],x,r.position.y+51,20,PALE,w,HORIZONTAL_ALIGNMENT_RIGHT)
-	var cells = []
+	if u!=card_of:
+		card_of = u
+		card_at = g.clock
+	var r = card()
+	if sunk(r):
+		draw_rect(r,Color(1,.95,.8,.05))
+	var glide = roundf((1-smoothstep(0,.16,g.clock-card_at))*-26)
+	face(u,Rect2(r.position+Vector2(5+glide,5),Vector2(96,96)),GOLD if u==g.current else tint)
+	var x = r.position.x+113
+	var w = r.end.x-8-x
+	write(u.name,x+glide,r.position.y+25,fit(u.name,w,23),PALE)
+	bar(Rect2(x,r.position.y+34,w-50,14),u.hp,u.w,tint,g.loss if u==g.target and g.phase=="ready" else 0)
+	write("%d/%d"%[u.hp,u.w],x,r.position.y+49,20,PALE,w,HORIZONTAL_ALIGNMENT_RIGHT)
 	for j in 4:
-		cells.append([["결투","힘","방어","공격"][j],int([u.f,u.s,u.d,u.a][j]),stat(u,["f","s","d","a"][j])])
-	var used = 0.0
-	for c in cells:
-		used += span(c[0],17)+3+span(c[1],22)
-	var at = float(x)
-	for c in cells:
-		write(c[0],at,r.position.y+75,17,DIM)
-		at += span(c[0],17)+3
-		write(c[1],at,r.position.y+76,22,c[2])
-		at += span(c[1],22)+(w-used)/3.0
+		var c = x+j*w/4.0
+		glyph(["sword","fist","shield","blades"][j],Vector2(c-4,r.position.y+53))
+		write(int([u.f,u.s,u.d,u.a][j]),c+27,r.position.y+76,22,stat(u,["f","s","d","a"][j]))
 	if u.hero:
-		var stock = [["위력",u.m,GOLD],["의지",u.will,WILL],["운명",u.t,BLUE]]
-		var wide = 0.0
-		for e in stock:
-			wide += 17+span("%s %d"%[e[0],e[1]],17)
-		at = float(x)
-		for e in stock:
-			gem(Vector2(at+6,r.position.y+90),7,e[2],e[1]>0)
-			write("%s %d"%[e[0],e[1]],at+17,r.position.y+97,17,e[2] if e[1]>0 else DIM)
-			at += 17+span("%s %d"%[e[0],e[1]],17)+(w-wide)/2.0
+		var stock = [["flame",u.m,GOLD],["will",u.will,WILL],["fate",u.t,BLUE]]
+		for j in 3:
+			var c = x+j*w/4.0
+			glyph(stock[j][0],Vector2(c-4,r.position.y+78),Color.WHITE if stock[j][1]>0 else Color(.45,.45,.45))
+			write(int(stock[j][1]),c+27,r.position.y+101,22,stock[j][2] if stock[j][1]>0 else DIM)
 	else:
-		write(joined(traits(u),w,18),x,r.position.y+97,18,TEAL)
+		write(joined(traits(u),w,18),x,r.position.y+99,18,TEAL)
 
 const TEAL = Color("85d6cb")
 const TRAITS = {"mounted":"기마","spear":"창","pike":"장창","terror":"공포 유발","flying":"비행","monster":"괴수","ranger":"레인저","banner":"군기","fearless":"불굴"}
@@ -660,9 +690,14 @@ func draw_sheet():
 			tone = TEAL
 		else:
 			continue
-		draw_rect(box,Color("1d1c1a"))
+		slot(box,Color("3d372d"),Color("16161a"))
 		write(name,box.position.x,box.position.y+20,17,DIM,box.size.x)
-		write(value,box.position.x,box.position.y+46,25,tone,box.size.x)
+		var pic = ["sword","fist","shield","blades","","foot","flame","will","fate",""][i]
+		if pic:
+			glyph(pic,box.position+Vector2(8,23))
+			write(value,box.position.x+30,box.position.y+46,24,tone,box.size.x-32)
+		else:
+			write(value,box.position.x,box.position.y+46,24,tone,box.size.x)
 	var art = g.arts.info(u)
 	draw_texture_rect_region(g.arts.SHEET,Rect2(x,258,48,48),Rect2(g.arts.ORDER.find(u.skill)*24,0,24,24))
 	write(art[0],x+58,278,20,GOLD)
@@ -766,19 +801,18 @@ func draw_actions():
 	if mode()=="aim":
 		draw_aim()
 		return
-	plate(d)
-	write("행동점",d.position.x+14,d.position.y+22,18,DIM)
+	write("행동점",d.position.x+9,d.position.y+23,18,DIM)
 	var most = maxi(g.current.budget,ap)
 	for j in most:
 		var spent = j>=after and j<ap
-		gem(Vector2(d.position.x+88+j*(22 if most<12 else 17),d.position.y+16),12 if most<12 else 9,GOLD if spent else GREEN,j<ap and (not spent or fmod(g.clock,.8)<.5))
+		gem(Vector2(d.position.x+84+j*(22 if most<12 else 17),d.position.y+17),12 if most<12 else 9,GOLD if spent else GREEN,j<ap and (not spent or fmod(g.clock,.8)<.5))
 	# The side's shared spirit; the part an aimed art would use blinks.
 	var use = g.arts.spirit(g.current) if g.arting else 0
-	write("기세",d.end.x-176,d.position.y+22,18,DIM)
+	write("기세",d.end.x-172,d.position.y+23,18,DIM)
 	for j in g.arts.MOST:
 		var full = j<g.spirit[0]
 		var going = full and j>=g.spirit[0]-use
-		gem(Vector2(d.end.x-124+j*21,d.position.y+16),12 if full else 9,Color("ff9b4a"),full and (not going or fmod(g.clock,.8)<.5))
+		gem(Vector2(d.end.x-121+j*21,d.position.y+17),12 if full else 9,Color("ff9b4a"),full and (not going or fmod(g.clock,.8)<.5))
 	var ready = g.feat_ready(g.current)
 	var stock = g.supplies.total()
 	var bold = ready or g.current.menu.any(func(id):return g.deeds.can(g.current,id))
@@ -788,30 +822,22 @@ func draw_actions():
 		var lit = [g.arting,near,false,book=="magic" or g.spell!="",book=="deeds",tray or g.using!=""][i]
 		var r = knob(action(i),GOLD if lit else EDGE,Color("4a3417") if lit else (Color("1a2133") if on else Color("10131c")),on)
 		var icon = 3 if i==1 and g.current.bow else [0,1,2,8,5,6][i]
-		var spot = Vector2(roundf((r.size.x-48)/2),4)
+		var spot = Vector2(roundf((r.size.x-48)/2)-(6 if r.size.x<92 else 0),3)
 		if i==0:
 			draw_texture_rect_region(g.arts.SHEET,Rect2(r.position+spot,Vector2(48,48)),Rect2(g.arts.ORDER.find(g.current.skill)*24,0,24,24),Color.WHITE if on else Color(.42,.40,.40,.75))
 		else:
 			draw_texture_rect_region(ACTIONS,Rect2(r.position+spot,Vector2(48,48)),Rect2(icon*24,0,24,24),Color.WHITE if on else Color(.42,.40,.40,.75))
-		write([g.arts.SHORT.get(g.current.skill,art[0]),"사격" if g.current.bow else "공격","방어","마법","영웅","소모품"][i],r.position.x,r.position.y+68,18,(GOLD if lit else PALE) if on else Color("766d5e"),r.size.x)
-		var foot = r.position.y+76
-		if i==0:
-			var n = g.arts.price(g.current)
-			var z = g.arts.spirit(g.current)
-			var x = r.get_center().x-((n+z)*13-13)/2.0
-			for k in n+z:
-				gem(Vector2(x+k*13,foot),6,(GREEN if k<n else Color("ff9b4a")) if on else Color("6d6452"))
-		elif i<3:
-			cost(COST[i],r.get_center().x+(COST[i]-1)*8,foot,GREEN if on else Color("6d6452"))
-		elif i==4:
+		write([g.arts.SHORT.get(g.current.skill,art[0]),"사격" if g.current.bow else "공격","방어","마법","영웅","소모품"][i],r.position.x,r.position.y+71,19,(GOLD if lit else PALE) if on else Color("766d5e"),r.size.x)
+		var spot2 = Vector2(r.end.x-15,r.position.y+16)
+		if i==4:
 			if g.current.hero:
-				var n = clampi(int(g.current.m),1,5)
-				cost(n,r.get_center().x+(n-1)*8,foot,GOLD if on and g.current.m>0 else Color("6d6452"))
-		elif i==5:
-			outlined(stock,r.end.x-30,r.position.y+22,18,GOLD if stock else DIM,24,HORIZONTAL_ALIGNMENT_RIGHT)
-			cost(2,r.get_center().x+8,foot,GREEN if on else Color("6d6452"))
-		else:
-			cost(2,r.get_center().x+8,foot,GREEN if on else Color("6d6452"))
+				badge(spot2,int(g.current.m),GOLD,on and g.current.m>0)
+			continue
+		badge(spot2,[g.arts.price(g.current),3,2,g.magic.PRICE,0,g.supplies.PRICE_AP][i],GREEN,on)
+		if i==0 and g.arts.spirit(g.current):
+			badge(spot2+Vector2(0,27),g.arts.spirit(g.current),Color("ff9b4a"),on)
+		if i==5:
+			outlined("×%d"%stock,r.position.x+6,r.position.y+22,17,PALE if stock else DIM)
 
 # Waiting, taking back and ending the turn. Once a step is made it can only be taken back, so both share a place.
 func draw_turn():
@@ -819,72 +845,82 @@ func draw_turn():
 	var done = ap==0 or not can_do_more()
 	if done:
 		draw_rect(end_button().grow(6),Color(GOLD,.25+.25*sin(g.clock*6)))
-	var e = knob(end_button(),GOLD if done else EDGE,Color("6b4d22") if done else FILL)
+	var e = metal(end_button()) if done else knob(end_button())
+	var ink = INKED if done else PALE
+	glyph("next",e.position+Vector2(26,12),Color("5a3a12") if done else Color.WHITE,3)
+	write("차례 종료",e.position.x,e.position.y+80,17,ink,e.size.x)
 	if g.fuse>0:
-		draw_rect(Rect2(e.position+Vector2(8,e.size.y-12),Vector2((e.size.x-16)*g.fuse/1.4,5)),GOLD)
-	write("차례",e.position.x,e.position.y+40,23,PALE,e.size.x)
-	write("종료",e.position.x,e.position.y+69,23,PALE,e.size.x)
+		draw_rect(Rect2(e.position+Vector2(8,e.size.y-10),Vector2((e.size.x-16)*g.fuse/1.4,4)),INKED)
 	if g.memo:
-		var u = knob(wait_button(),GOLD)
-		draw_texture_rect_region(ACTIONS,Rect2(u.position+Vector2(12,12),Vector2(36,36)),Rect2(168,0,24,24))
-		write("무르기",u.position.x,u.position.y+72,18,PALE,u.size.x)
+		var u = knob(wait_button(),GOLD,Color("2e2415"))
+		draw_texture_rect_region(ACTIONS,Rect2(u.position+Vector2(7,16),Vector2(48,48)),Rect2(168,0,24,24))
+		write("무르기",u.position.x,u.position.y+80,18,GOLD,u.size.x)
 		return
 	var hold = not g.current.waited and not g.current.moved and ap>=g.current.budget and g.index<g.units.size()-1
 	var q = knob(wait_button(),EDGE,FILL,hold)
-	write("대기",q.position.x,q.position.y+52,20,PALE if hold else Color("6f6a5e"),q.size.x)
+	glyph("round",q.position+Vector2(10,14),Color.WHITE if hold else Color(.45,.45,.45),3)
+	write("대기",q.position.x,q.position.y+80,19,PALE if hold else Color("6f6a5e"),q.size.x)
 
 func chevron(r):
 	var b = knob(r)
-	var c = b.get_center()
-	for k in 7:
-		for side in [-1,1]:
-			draw_rect(Rect2(c.x-8+k*2,c.y+side*k*2-2,4,4),PALE)
+	glyph("left",b.position+Vector2(4,28),Color.WHITE,3)
+
+# Pages of the console rise into place.
+func rise(i=0): return roundf((1-smoothstep(0,.13,g.clock-opened-i*.018))*34)
+
+func icon(sheet,i,r,on=true):
+	draw_texture_rect_region(sheet,r,Rect2(i*24,0,24,24),Color.WHITE if on else Color(.42,.42,.46,.8))
 
 # Heroic actions, spells or items across the foot of the screen.
 func draw_list():
-	plate(stage(),GOLD)
 	chevron(back_button())
 	var list = entries()
 	if not list:
-		write("소모품 없음",stage().position.x,B-54,21,DIM,stage().size.x)
+		write("소모품 없음",stage().position.x,B-50,21,DIM,stage().size.x)
 	for i in list.size():
 		var id = list[i]
 		var r = cell(i)
+		r.position.y += rise(i)
+		var c = r.get_center().x
 		if tray:
-			r = knob(r,EDGE,Color("0f1318"))
-			var side = minf(r.size.y-8,64)
-			draw_texture_rect(menu.texture("res://items/%s.png"%id),Rect2(r.position+Vector2(6,(r.size.y-side)/2),Vector2(side,side)),false)
-			var x = r.position.x+side+12
-			if r.size.x-side>74:
-				write(g.supplies.ITEMS[id][0],x,r.get_center().y+7,fit(g.supplies.ITEMS[id][0],r.end.x-x-34,19),PALE)
-			outlined("×%d"%int(g.supplies.bag()[id]),r.position.x,r.end.y-8,18,GOLD,r.size.x-8,HORIZONTAL_ALIGNMENT_RIGHT)
+			r = knob(r,EDGE,Color("141a26"))
+			var name = g.supplies.ITEMS[id][0]
+			var wide = span(name,18)<=r.size.x-10
+			draw_texture_rect(menu.texture("res://items/%s.png"%id),Rect2(c-32,r.position.y+(6 if wide else 17),64,64),false)
+			if wide:
+				write(name,r.position.x,r.end.y-10,18,PALE,r.size.x)
+			outlined("×%d"%int(g.supplies.bag()[id]),r.position.x,r.position.y+24,18,GOLD,r.size.x-8,HORIZONTAL_ALIGNMENT_RIGHT)
 		elif book=="magic":
 			var e = g.magic.LIST[id]
 			var on = g.magic.can(g.current) and not g.magic.cells(g.current,id).is_empty()
-			r = knob(r,WILL.darkened(.35) if on else EDGE,Color("1d1a30") if on else Color("10131c"),on)
-			write(e[0],r.position.x,r.position.y+36,fit(e[0],r.size.x-14,21),PALE if on else Color("8a8172"),r.size.x)
-			write("%d+"%e[1],r.position.x,r.position.y+70,26,WILL if on else Color("6d6452"),r.size.x)
-			write("대상 없음" if g.magic.can(g.current) and not on else ("" if on else g.magic.why(g.current)),r.position.x,r.position.y+96,16,Color("8a8172"),r.size.x)
+			r = knob(r,WILL.darkened(.3) if on else EDGE,Color("1f1a35") if on else Color("10131c"),on)
+			icon(LORE,SPELL.find(id),Rect2(c-26,r.position.y+8,48,48),on)
+			write("%d+"%e[1],r.position.x,r.position.y+28,21,WILL if on else Color("7d7466"),r.size.x-9,HORIZONTAL_ALIGNMENT_RIGHT)
+			write(e[0],r.position.x,r.end.y-28+8,fit(e[0],r.size.x-10,20),PALE if on else Color("8f8676"),r.size.x)
 		else:
 			var own = id=="own"
 			var on = g.feat_ready(g.current) if own else g.deeds.can(g.current,id)
 			var name = g.current.act.name if own else g.deeds.LIST[id][0].trim_prefix("영웅적 ")
-			r = knob(r,GOLD if own and on else EDGE,(Color("3a2a16") if own else Color("251d14")) if on else Color("10131c"),on)
-			write(name,r.position.x,r.position.y+r.size.y/2+(2 if r.size.y<70 else 4),fit(name,r.size.x-10,21),(GOLD if own else PALE) if on else Color("8a8172"),r.size.x)
+			r = knob(r,GOLD if own and on else EDGE,(Color("3a2a16") if own else Color("1d1a18")) if on else Color("10131c"),on)
+			icon(DEEDS,DEED.find(id),Rect2(c-24,r.position.y+7,48,48),on)
+			write(name,r.position.x,r.position.y+76,fit(name,r.size.x-8,20),(GOLD if own else PALE) if on else Color("8f8676"),r.size.x)
 			var price = int(g.current.act.cost) if own else g.deeds.cost(g.current)
 			for k in price:
-				gem(Vector2(r.get_center().x+(k-(price-1)*.5)*15,r.end.y-11),7,WILL if own and g.current.act.resource!="might" else GOLD,on)
+				gem(Vector2(c+(k-(price-1)*.5)*15,r.end.y-11),7,WILL if own and g.current.act.resource!="might" else GOLD,on)
 
 # One chosen action: what it does on the left, what comes of it in the middle, the button on the right.
 func draw_aim():
 	var s = stage()
 	var u = g.current
 	var tone = WILL if g.spell else GOLD
-	plate(s,tone,Color("1a1a2cf8") if g.spell else Color("1d1811fa"))
+	draw_rect(Rect2(s.position.x,s.position.y+4,s.size.x-2,s.size.y-4),Color(tone,.05))
 	chevron(back_button())
+	var up = rise()
+	var box = Rect2(424,B-100+up,88,88)
+	slot(box,tone,Color("191531") if g.spell else Color("1f170c"))
 	var name = ""
 	var words = ""
-	var x = 430.0
+	var x = 526.0
 	var mid = confirm_box().position.x-226
 	var on = false
 	var label = "사용"
@@ -894,6 +930,7 @@ func draw_aim():
 	var tint = GREEN
 	if g.spell:
 		var e = g.magic.LIST[g.spell]
+		icon(LORE,SPELL.find(g.spell),Rect2(box.position+Vector2(8,8),Vector2(72,72)))
 		var open = g.magic.cells(u,g.spell)
 		var v = g.occupant(g.focus) if g.focus in open else null
 		var foe = v if v and v.evil!=u.evil else null
@@ -910,8 +947,8 @@ func draw_aim():
 			draw_rect(Rect2(c-Vector2(9,2),Vector2(18,4)),PALE if ok else Color("5f574b"))
 			if i:
 				draw_rect(Rect2(c-Vector2(2,9),Vector2(4,18)),PALE if ok else Color("5f574b"))
-		write("의지",mid+60,B-90,16,DIM,104)
-		write("%d / %d"%[g.dicing,u.will],mid+60,B-68,21,WILL,104)
+		write("의지",mid+60,B-84,17,DIM,104)
+		write("%d / %d"%[g.dicing,u.will],mid+60,B-61,22,WILL,104)
 		gain = "성공 "+percent(g.magic.odds(g.spell,g.dicing,foe))
 		tint = GOLD if foe or e[3]!="foe" else DIM
 		var t = g.magic.outlook(u,g.spell,v) if foe else []
@@ -919,12 +956,11 @@ func draw_aim():
 			gain += "  "+{"fall":"추락","hit":"충돌","fire":"화상","drop":"추락"}[t[1]]
 		elif foe and g.magic.ward(foe,u):
 			gain += "  저항 %d"%g.magic.ward(foe,u)
-		write(gain,mid,B-28,fit(gain,216,20),tint,216)
+		write(gain,mid,B-22,fit(gain,216,21),tint,216)
 	elif g.using:
 		var item = g.supplies.ITEMS[g.using]
 		var open = g.supplies.cells(u,g.using)
-		draw_texture_rect(menu.texture("res://items/%s.png"%g.using),Rect2(x,B-104,84,84),false)
-		x += 98
+		draw_texture_rect(menu.texture("res://items/%s.png"%g.using),Rect2(box.position+Vector2(7,7),Vector2(74,74)),false)
 		name = item[0]
 		words = item[4]
 		on = g.focus in open
@@ -933,8 +969,7 @@ func draw_aim():
 	elif g.arting:
 		var art = g.arts.info(u)
 		var open = g.arts.cells(u)
-		draw_texture_rect_region(g.arts.SHEET,Rect2(x,B-96,72,72),Rect2(g.arts.ORDER.find(u.skill)*24,0,24,24))
-		x += 88
+		draw_texture_rect_region(g.arts.SHEET,Rect2(box.position+Vector2(8,8),Vector2(72,72)),Rect2(g.arts.ORDER.find(u.skill)*24,0,24,24))
 		name = art[0]
 		words = art[5]
 		on = g.focus in open
@@ -956,36 +991,34 @@ func draw_aim():
 				gain = ("명중 " if shoot else "승률 ")+percent(RULES.chance(u,v,0,0,0,shoot))
 			elif u.skill=="sweep":
 				gain = "대상 %d명"%g.arts.around(u,u.cell).size()
-			write(gain,mid,B-50,fit(gain,216,26),tint,216)
+			write(gain,mid,B-46,fit(gain,216,27),tint,216)
 	else:
 		var own = deed=="own"
 		on = g.feat_ready(u) if own else g.deeds.can(u,deed)
 		name = u.act.name if own else g.deeds.LIST[deed][0]
 		words = g.valor.describe(u.act) if own else g.deeds.LIST[deed][1]
+		icon(DEEDS,DEED.find(deed),Rect2(box.position+Vector2(8,8),Vector2(72,72)))
 		label = "발동"
 		why = g.deeds.why(u,deed)
 		if own:
 			why = "사용 완료" if not u.feat else (("위력 부족" if u.act.resource=="might" else "의지 부족") if not g.valor.can_act(u) else "대상 없음")
 	var width = (confirm_box().position.x-14 if not gain else mid-10)-x
-	write(name,x,B-76,fit(name,width,26),tone)
-	paragraph(words,x,B-44,width,20)
+	write(name,x,B-70+up,fit(name,width,27),tone)
+	paragraph(words,x,B-39+up,width,19)
 	var b = confirm_box()
 	if not on:
-		plate(b)
+		slot(b,EDGE)
 		write(why,b.position.x,b.position.y+57,21,DIM,b.size.x)
 		return
-	if g.spell:
-		b = knob(b,WILL,Color("5a3d86"))
-	else:
-		b = knob(b,GOLD,Color("a87831"))
-	write(label,b.position.x,b.position.y+50,27,Color("fff6df"),b.size.x)
+	b = metal(b,7 if g.spell else 6)
+	write(label,b.position.x,b.position.y+50,29,Color("fff6df") if g.spell else INKED,b.size.x)
 	var c = b.get_center().x
 	if price:
 		cost(price,c+(price-1)*8,b.end.y-22,GREEN)
 	else:
 		var n = int(u.act.cost) if deed=="own" else g.deeds.cost(u)
 		for k in n:
-			gem(Vector2(c+(k-(n-1)*.5)*18,b.end.y-22),9,WILL if deed=="own" and u.act.resource!="might" else Color("ffe2a0"))
+			gem(Vector2(c+(k-(n-1)*.5)*18,b.end.y-22),9,WILL if deed=="own" and u.act.resource!="might" else Color("fff2c4"))
 
 func can_do_more(): return g.ap>=2 or g.paths.size()>1
 
@@ -998,36 +1031,74 @@ func draw_forecast():
 		var o = odds()
 		var ok = price<=g.ap
 		g.loss = roundi(minf(g.target.hp,o.blow)) if ok else 0
-		plate(r,GOLD if ok else Color("7a3a30"))
 		if not ok:
+			slot(r,Color("7a3a30"),Color("22100e"))
 			write(g.refusal(g.target),r.position.x,r.position.y+60,22,RED,r.size.x)
 			return
-		var third = (r.size.x-16)/3
+		var wide = r.size.x>=340
+		var room = r.size.x-184 if wide else r.size.x
+		var third = room/3
 		var tone = GREEN if o.win>=.6 else (GOLD if o.win>=.4 else RED)
 		var cols = [["명중" if o.shoot else "승률",o.win,tone],["처치",o.kill,PALE],["피격",o.hurt,RED if o.hurt>.005 else DIM]]
 		for k in 3:
-			write(cols[k][0],r.position.x+8+k*third,r.position.y+25,18,DIM,third)
-			write(percent(cols[k][1]),r.position.x+8+k*third,r.position.y+52,26,cols[k][2],third)
-		confirm_bar(r,"사격" if o.shoot else ("돌진" if o.charge else "공격"),price)
+			var y = r.position.y+(36 if wide else 20)
+			write(cols[k][0],r.position.x+k*third,y,18,DIM,third)
+			write(percent(cols[k][1]),r.position.x+k*third,y+32,29 if wide else 25,cols[k][2],third)
+			if k:
+				groove(r.position.x+k*third-2,y-12,46)
+		order_button(r,"사격" if o.shoot else ("돌진" if o.charge else "공격"),price)
 		var tags = factors(o)
 		if tags:
-			outlined(joined(tags,r.size.x,18),r.position.x,r.position.y-8,18,GOLD,r.size.x)
+			outlined(joined(tags,r.size.x,18),r.position.x,r.position.y-14,18,GOLD,r.size.x)
 		var head = g.field.camera*(g.pos(g.target.cell)-Vector2(0,g.height(g.target)+12))
 		outlined(percent(o.win),head.x-40,head.y,21,PALE,80)
 	elif g.focus!=g.ZERO:
-		plate(r,GOLD)
 		var danger = int(g.threat.get(g.focus,0))
-		var line = "%d칸%s"%[g.route.size(),"  ·  수풀" if g.focus in g.land.woods else ""]
+		var wide = r.size.x>=340
+		var room = r.size.x-184 if wide else r.size.x
+		var y = r.position.y+(44 if wide else 38)
+		var rows = [["%d칸"%g.route.size(),PALE]]
+		if g.focus in g.land.woods:
+			rows.append(["수풀",GREEN])
 		if danger:
-			var w = span(line+"  ·  ",21)
-			var full = w+span("위협 %d"%danger,21)
-			write(line+"  ·  ",r.get_center().x-full/2,r.position.y+37,21,PALE)
-			write("위협 %d"%danger,r.get_center().x-full/2+w,r.position.y+37,21,RED)
+			rows.append(["위협 %d"%danger,RED])
+		if wide:
+			glyph("foot",Vector2(r.position.x+18,r.position.y+26),Color.WHITE,3)
+			write(rows[0][0],r.position.x+70,y+14,28,PALE)
+			for k in range(1,rows.size()):
+				write(rows[k][0],r.position.x+136,r.position.y+(58 if rows.size()==2 else 14+k*32),19,rows[k][1])
 		else:
-			write(line,r.position.x,r.position.y+37,22,PALE,r.size.x)
-		confirm_bar(r,"이동",g.spent[g.focus])
+			var total = -14.0
+			for e in rows:
+				total += span(e[0],21)+14
+			var at = r.get_center().x-total/2
+			for e in rows:
+				write(e[0],at,y,21,e[1])
+				at += span(e[0],21)+14
+		order_button(r,"이동",g.spent[g.focus])
 	elif g.timer>0:
 		lines(g.message,r,GOLD)
+	else:
+		# What is at work on the shown fighter right now.
+		var u = g.inspect if g.inspect else g.current
+		var list = states(u)
+		var cols = 2 if r.size.x>=340 else 1
+		var w = r.size.x/cols
+		for k in least(list.size(),cols*3):
+			var at = r.position+Vector2(8+(k%cols)*w,8+int(k/cols)*31)
+			draw_rect(Rect2(at+Vector2(0,8),Vector2(4,16)),list[k][1])
+			write(list[k][0],at.x+13,at.y+23,fit(list[k][0],w-26,18),PALE)
+
+func least(a,b): return a if a<b else b
+
+# The order button stands where every other confirmation stands when there is room for it.
+func order_button(r,text,price):
+	if r.size.x<340:
+		confirm_bar(r,text,price)
+		return
+	var b = metal(confirm_box())
+	write(text,b.position.x,b.position.y+50,29,INKED,b.size.x)
+	cost(price,b.get_center().x+(price-1)*8,b.end.y-22,GREEN)
 
 # Position and nerve that change this duel.
 func factors(o):
@@ -1067,7 +1138,7 @@ func paragraph(text,x,y,width,size=18):
 	for word in text.split("  ·  "):
 		var next = word if not line else line+"  ·  "+word
 		if line and span(next,size)>width:
-			write(line,x,y,size,PALE)
+			write(line,x,y,fit(line,width,size),PALE)
 			y += size+8
 			line = word
 		else:
@@ -1085,7 +1156,6 @@ func draw_duel():
 	var rolling = not hit and not res.seen and not (deciding and g.elapsed>=.38)
 	var won = not res.counter and not res.missed if hit else res.wins
 	var roll = int(g.clock*18)
-	plate(r,GOLD if deciding else EDGE)
 	face(a,Rect2(r.position+Vector2(10,10),Vector2(80,80)),GOLD if deciding and g.ask.u==a else (RED if a.evil else BLUE))
 	face(b,Rect2(Vector2(r.end.x-90,r.position.y+10),Vector2(80,80)),GOLD if deciding and g.ask.u==b else (RED if b.evil else BLUE))
 	die(Rect2(r.position+Vector2(102,24),Vector2(52,52)),roll%6+1 if rolling else res.left,rolling or won,RED if a.evil else BLUE)
@@ -1113,11 +1183,10 @@ func draw_duel():
 	write(b.name,r.get_center().x+8,r.end.y-9,fit(b.name,r.size.x/2-20,18),DIM,r.size.x/2-20,HORIZONTAL_ALIGNMENT_RIGHT)
 
 func choice(yes,under,no):
-	var b = might_button(0)
-	gold_plate(b)
-	write(yes,b.position.x,b.position.y+(48 if under else 60),27,Color("fff6df"),b.size.x)
+	var b = metal(might_button(0))
+	write(yes,b.position.x,b.position.y+(48 if under else 60),29,INKED,b.size.x)
 	if under:
-		write(under,b.position.x,b.position.y+80,20,Color("3a2410"),b.size.x)
+		write(under,b.position.x,b.position.y+80,20,Color("5a3a12"),b.size.x)
 	var q = knob(might_button(1))
 	write(no,q.position.x,q.position.y+58,22,PALE,q.size.x)
 
@@ -1125,7 +1194,6 @@ func draw_dare():
 	var r = dock()
 	var a = g.ask.by
 	var b = g.ask.u
-	plate(r,GOLD)
 	face(a,Rect2(r.position+Vector2(10,10),Vector2(80,80)),RED if a.evil else BLUE)
 	face(b,Rect2(Vector2(r.end.x-90,r.position.y+10),Vector2(80,80)),GOLD)
 	write("영웅적 도전",r.position.x+96,r.position.y+42,25,GOLD,308)
@@ -1143,11 +1211,10 @@ func draw_might():
 	choice(gain,"위력 %d / %d"%[g.ask.n,g.ask.u.m],"유지")
 
 func confirm_bar(r,text,price):
-	var b = Rect2(r.position+Vector2(8,58),Vector2(r.size.x-16,r.size.y-66))
-	b = knob(b,GOLD,Color("a87831"))
+	var b = metal(Rect2(r.position+Vector2(0,60),Vector2(r.size.x,r.size.y-61)))
 	var w = span(text,21)+12+price*16
 	var x = b.get_center().x-w/2
-	write(text,x,b.position.y+28,21,Color("fff6df"))
+	write(text,x,b.position.y+28,21,INKED)
 	cost(price,x+w-8,b.position.y+20,GREEN)
 
 func lines(text,r,color):
@@ -1165,13 +1232,29 @@ func draw_events():
 	# While somebody else acts the dock turns into a readable duel report.
 	if g.phase in ["strike","hit"] and g.target:
 		draw_duel()
+		draw_news()
 		return
 	var r = dock()
-	plate(r)
 	face(g.current,Rect2(r.position+Vector2(16,22),Vector2(84,84)),GOLD)
 	var w = r.size.x-132
 	write(g.current.name,r.position.x+116,r.position.y+60,fit(g.current.name,w,23),PALE,w,HORIZONTAL_ALIGNMENT_LEFT)
 	write("이동 중" if g.phase=="walk" else "행동 중",r.position.x+116,r.position.y+90,19,RED if g.current.evil else BLUE)
+	draw_news()
+
+# What just happened, newest first.
+func draw_news():
+	var x = 880.0
+	var w = R-196-x
+	if w<200:
+		x = 876.0
+		w = R-14-x
+	var y = B-82
+	for i in least(g.history.size(),2):
+		var part = str(g.history[i]).split("   ",true,1)
+		write(part[0],x,y,fit(part[0],w,20),GOLD if i==0 else DIM)
+		if part.size()>1:
+			write(joined(Array(part[1].split("  ·  ")),w,18),x,y+25,18,PALE if i==0 else Color("8d8474"))
+		y += 54
 
 func shade():
 	draw_rect(Rect2(L,T,R-L,B-T),Color("070605e8"))
@@ -1210,66 +1293,104 @@ func draw_support():
 		write(q[1],q[0],654,22,PALE if q[2] else Color("5f574b"),160)
 	write("%d / %d"%[g.page+1,pages],540,654,22,DIM,200)
 
+func result_button(i): return Rect2(560+i*290,566,276,84)
+
 func draw_outcome():
 	var age = g.clock-g.run.ended if g.run.ended>=0 else 9.0
 	var open = smoothstep(0,.25,age)
-	draw_rect(Rect2(L,T,R-L,B-T),Color(.02,.01,.01,.66*open))
 	var win = g.outcome=="승리"
-	var r = Rect2(360,176-(1-open)*30,560,312)
-	var tone = GOLD if win else Color("a34f41")
-	draw_rect(Rect2(L,r.position.y+34,R-L,64),Color(tone,.20*open))
+	var tone = GOLD if win else Color("c2604f")
+	draw_rect(Rect2(L,T,R-L,B-T),Color(.02,.02,.035,.82*open))
+	# the ribbon
+	for k in 12:
+		draw_rect(Rect2(L,62+k*9,R-L,9),Color(tone,(.17 if win else .11)*open*(1-absf(k-5.5)/7)))
+	for y in [58,172]:
+		draw_rect(Rect2(640-(R-L)/2*open,y,(R-L)*open,2),Color(tone,.8))
 	if win:
 		for i in 46:
 			var fall = fmod(age*(120+i%6*34)+i*71,B-T+60)
 			var p = Vector2(L+fposmod(i*149.0+sin(age*2+i)*34,R-L),T-30+fall)
-			draw_rect(Rect2(p.round(),Vector2(7,4) if sin(age*7+i)>0 else Vector2(4,7)),Color([GOLD,Color("fff0c0"),Color("d98a2b"),BLUE][i%4],.85*open))
-	plate(r,tone,Color("17130ff5"))
-	var size = int(lerpf(84,54,smoothstep(0,.22,age)))
-	write(g.outcome,r.position.x,r.position.y+78,size,GOLD if win else RED,r.size.x)
+			draw_rect(Rect2(p.round(),Vector2(7,4) if sin(age*7+i)>0 else Vector2(4,7)),Color([GOLD,Color("fff0c0"),Color("d98a2b"),BLUE][i%4],.8*open))
+	outlined(g.outcome,340,141,int(lerpf(104,72,smoothstep(0,.22,age))),tone,600)
+	for side in [-1,1]:
+		gem(Vector2(640+side*150,116),14,tone)
+		draw_rect(Rect2(640+side*(170 if side>0 else 300),114,130,4),Color(tone,.7*open))
+	# the best fighter of the day
 	var mine = g.units.filter(func(u):return not u.evil)
-	var detail = "%d라운드   ·   생존 %d / %d"%[g.cycle,mine.filter(func(u):return u.hp>0).size(),mine.size()]
-	if win and g.run.active:
-		detail+="   ·   +%d 금화"%int(g.run.last_reward*smoothstep(.2,.8,age))
-	elif g.run.active:
-		detail+="   ·   "+("퇴각" if g.run.retreat else "군기 %d / 3"%int(g.run.state.morale))
-	write(detail,r.position.x,r.position.y+116,20,PALE,r.size.x)
-	if g.run.active and win or g.run.notes and g.run.ended>=0:
-		var rows = []
-		if g.run.active and win and g.run.job.get("goal"):
-			var side = g.run.company.GOALS[g.run.job.goal]
-			rows.append([("추가 목표  %s  +%d"%[side[0],side[1]]) if g.run.goal_met else "추가 목표 실패  %s"%side[0],GOLD if g.run.goal_met else DIM])
-		for e in g.run.company.fled if g.run.active and win else []:
-			rows.append(["%s  도주  ·  숙적"%g.roster[e.id].name,RED])
-		for n in g.run.notes:
-			rows.append([n[0],GOLD if n[1] else RED])
-		for k in mini(rows.size(),4):
-			outlined(rows[k][0],r.position.x,r.end.y+34+k*28,19,rows[k][1],r.size.x)
-	var w = 42.0
 	var ace = mine[0]
 	for u in mine:
-		if u.kills>ace.kills:
+		if u.kills>ace.kills or ace.hp<=0 and u.hp>0 and u.kills==ace.kills:
 			ace = u
-	for i in mini(mine.size(),12):
-		var late = smoothstep(.2+i*.05,.4+i*.05,age)
-		var box = Rect2(640-mini(mine.size(),12)*w/2+i*w,r.position.y+130+(1-late)*14,w-4,w-4)
+	var slide = (1-smoothstep(.1,.35,age))*-60
+	var frame = Rect2(180+slide,200,330,450)
+	plate(frame,tone,Color("141210f8"))
+	for k in 8:
+		draw_rect(Rect2(frame.position.x+8,frame.position.y+330-k*34,314,34),Color(tone,.016*(8-k)))
+	menu.h = self
+	menu.g = g
+	var form = g.SHOWCASE.find(ace.id)
+	if form>=0:
+		var scale = minf(270.0/g.HEIGHTS[form],280.0/g.companies.width(form))
+		draw_set_transform(Vector2(frame.get_center().x,542),0,Vector2(1,.2))
+		draw_circle(Vector2.ZERO,clampf(scale*g.companies.width(form)*.42,60,120),Color(0,0,0,.5))
+		draw_set_transform(Vector2.ZERO)
+		menu.portrait(ace.id,Vector2(frame.get_center().x,544-scale*g.HEIGHTS[form]*.48),270,280)
+	write(ace.name,frame.position.x,592,fit(ace.name,300,26),PALE,frame.size.x)
+	write("최다 처치  %d"%ace.kills if ace.kills else "생존" if ace.hp>0 else "전사",frame.position.x,626,21,tone,frame.size.x)
+	# facts, one after another
+	var rows = [["round","라운드",str(g.cycle),PALE],["shield","생존","%d / %d"%[mine.filter(func(u):return u.hp>0).size(),mine.size()],PALE]]
+	if g.run.active:
+		if win:
+			rows.append(["plus","금화","+%d"%int(g.run.last_reward*smoothstep(.4,1.0,age)),GOLD])
+		else:
+			rows.append(["crown","군기","퇴각" if g.run.retreat else "%d / 3"%int(g.run.state.morale),RED])
+	var notes = []
+	if g.run.active and win and g.run.job.get("goal"):
+		var side = g.run.company.GOALS[g.run.job.goal]
+		notes.append(["추가 목표  %s%s"%[side[0],"  +%d"%side[1] if g.run.goal_met else "  실패"],g.run.goal_met])
+	for e in g.run.company.fled if g.run.active and win else []:
+		notes.append(["%s  도주  ·  숙적"%g.roster[e.id].name,false])
+	if g.run.active and win or g.run.notes and g.run.ended>=0:
+		notes += g.run.notes
+	var wide = 566.0/rows.size()
+	for i in rows.size():
+		var late = smoothstep(.2+i*.08,.42+i*.08,age)
+		var box = Rect2(560+i*wide+(1-late)*50,200,wide-8,78)
+		if late>0:
+			slot(box,EDGE,Color("12151d"))
+			if rows[i][0]=="plus":
+				draw_texture_rect_region(menu.road.MARK,Rect2(box.position+Vector2(10,15),Vector2(48,48)),Rect2(144,0,24,24))
+			else:
+				glyph(rows[i][0],box.position+Vector2(14,18),Color.WHITE,3)
+			write(rows[i][1],box.position.x+66,box.position.y+29,18,DIM)
+			write(rows[i][2],box.position.x+66,box.position.y+62,27,rows[i][3])
+	for k in least(notes.size(),4):
+		var late = smoothstep(.45+k*.12,.65+k*.12,age)
+		if late>0:
+			var y = 292+k*42
+			draw_rect(Rect2(560,y,558,36),Color(1,.95,.8,.045))
+			gem(Vector2(584,y+18),int(lerpf(22,13,late)),GOLD,notes[k][1])
+			write(notes[k][0],610,y+26,fit(notes[k][0],490,20),PALE if notes[k][1] else DIM)
+	var w = minf(62,558.0/mine.size())
+	for i in mine.size():
+		var late = smoothstep(.3+i*.04,.5+i*.04,age)
 		if late<=0:
 			continue
+		var box = Rect2(560+i*w,482+(1-late)*14,w-5,w-5)
 		face(mine[i],box,GOLD if mine[i]==ace and ace.kills else (BLUE if mine[i].hp>0 else RED))
 		if mine[i].hp<=0:
-			draw_rect(box.grow(-2),Color(.35,.04,.02,.55))
+			draw_rect(box.grow(-3),Color(.3,.03,.02,.62))
 		if mine[i].kills:
-			outlined(mine[i].kills,box.position.x,box.end.y+3,17,GOLD,box.size.x-2,HORIZONTAL_ALIGNMENT_RIGHT)
-	if ace.kills and mine.size()>1:
-		outlined("최다 처치   %s   %d"%[ace.name,ace.kills],L,r.position.y-14,20,GOLD,R-L)
-	gold_plate(Rect2(392,366,235,76))
-	plate(Rect2(652,366,235,76))
+			outlined(mine[i].kills,box.position.x,box.end.y-3,18,GOLD,box.size.x-4,HORIZONTAL_ALIGNMENT_RIGHT)
 	var next = "진영 선택" if g.run.faction>=0 else "다른 전장"
 	if g.run.trial>=0 and g.run.lobby()!="factions":
 		next = "요새 방어" if g.run.siege.on else ("역사 전투" if g.run.sagas.now() else "시련의 장")
 	if g.run.active:
 		next = ("원정 완수" if g.run.state.cleared==70 else "전리품") if win else ("원정 지도" if g.run.retreat else "다시 도전")
-	write(next,392,413,24,Color("fff6df"),235)
-	write("야영지",652,413,24,PALE,235)
+	var b = metal(result_button(0))
+	write(next,b.position.x,b.position.y+53,28,INKED,b.size.x)
+	b = knob(result_button(1))
+	write("야영지",b.position.x,b.position.y+52,24,PALE,b.size.x)
 
 # ---- touch; true when the HUD used the tap
 func hit(r,p,pad=4): return r.grow(pad).has_point(p)
