@@ -57,7 +57,7 @@ dialog .switches button{min-width:53px}
 #seek{padding:0;min-height:34px;min-width:42px;width:100%;accent-color:#ecca88;cursor:pointer;background:none}
 dialog .stage{overflow:hidden}
 @media(max-height:400px){#motion{padding-top:2px}#motion button{min-height:36px;padding-block:4px}}
-.links{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 14px 15px;text-align:center}
+.links{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 14px 15px;text-align:center}
 @media(max-width:790px){
  header{padding-top:17px;padding-bottom:15px;gap:10px}header a{font-size:14px}
  nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-block:8px}
@@ -100,7 +100,7 @@ dialog .stage{overflow:hidden}
 <div class="stage"><i class="figure" id="focus"></i></div>
 <div id="motion"><button id="preview" disabled>▶ 미리보기</button><input disabled id="seek" aria-label="동작 순서" type="range" min="0" max="9" step="1" value="0"><output id="position" for="seek"></output></div>
 <div class="switches"><button id="previous" aria-label="이전 전투원">‹</button><button data-pose="0">대기</button><button data-pose="1">타격</button><button data-pose="2">특수</button><button id="next" aria-label="다음 전투원">›</button></div>
-<div class="links"><a id="play">동작 재생</a><a id="pair">나란히 보기</a></div>
+<div class="links"><a id="play">동작 재생</a><a id="pair">비율 비교</a><a id="stylePair">데인 비교</a></div>
 </dialog>
 <script>
 const data=/*MANIFEST*/null
@@ -152,6 +152,7 @@ function show(index){
  const href='./?unit='+encodeURIComponent(units[active][0])+(index===8?'&pose=special':'')
  $('play').href=href
  $('pair').href=href+'&compare=1'
+ $('stylePair').href=href+'&compare=dain'
  $('play').textContent=index===8?'특수 동작 재생':'게임에서 재생'
  seek.value=String(index)
  seek.setAttribute('aria-valuetext',labels[index])
@@ -181,7 +182,10 @@ function prepare(i,initial=[0,5,8][pose]){
    focusSprite.style.width='144px'
    focusSprite.style.imageRendering='auto'
    request.src=data.flight
- }else request.src='moves/'+encodeURIComponent(units[i][0])+'.webp'
+ }else{
+   const id=units[i][0], version=data.details[id]
+   request.src='moves/'+encodeURIComponent(id)+'.webp'+(version?'?v='+version:'')
+ }
 }
 seek.oninput=()=>{pause();show(+seek.value)}
 const sequence=[[0,540],[1,175],[2,160],[1,175],[2,160],[0,240],[3,130],[4,240],[5,135],[6,195],[0,370],[3,350],[7,230],[9,530],[0,480],[4,150],[8,740],[0,440]]

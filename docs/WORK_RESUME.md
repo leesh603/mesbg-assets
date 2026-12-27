@@ -389,3 +389,12 @@ Eleven field pages match release pixels, all 510 motion profiles, quartermaster 
 - Relics are no longer sold (user's wish).
 - New check: check-omens. Win rates under automatic play: easy 86, normal 72, hard 60 (140 battles each).
 - Not deployed. No real phone. Nobody has listened to the new sounds yet; they were judged by spectrum and level.
+
+### Wave 9, one style master and 16 dwarf units
+
+Wave 8 source 25535706, main 3c12addd, confirmed Pages 8876649980. Source now includes concurrent 95385e4a. Pages continues the released web110 gameplay plus sprite changes, for the reasons in wave 6. No deployment of the concurrent gameplay or audio work in this art release.
+
+User selected the mounted Dáin sheet. Read last-band/art/reference/STYLE.md. Always load the original art/reference/dain_boar.png first when drawing. Glorfindel now guides human proportions only. Both originals pinned. Redrew the 13 companions, Gimli and both Dáin forms. Repaired Ori's book and knife hands and Fili's extra hand. Audited 160 release poses, high resolution and board scale. 271/510 legacy review, 16/510 against Dáin. Record independent approval in style-reviewed.tsv only after visual review. Use review-frames.cjs with --style before IDs and compare=dain in the web gallery. Run node detail-index.cjs after adding 3200×240 game/details strips. The inspector and zoomed game share the lossless strips, fetched only for the large poses with an eight-texture limit.
+
+Motion and quartermaster passed in merged and release trees. Release gallery, test.gd 15 passes with known shutdown warnings. Cache test now allows protected entries time to expire. check-art passed 5096 registered poses, check-web-art verified 5100 display cells, five field pages pixel matched. Chromium 960×540 touch emulation on Balin, Thorin, Gimli and mounted Dáin. After excluding thumbnails from detail requests, paired Balin, Ori, mounted and dismounted Dáin fetched only the two displayed strips each. No physical phone tests.
+Next 20 in /tmp/w10 for dwarves and Iron Hills. Match goat_rider against ironhills_spearshield. Other 255 previously reviewed units need a new Dáin-style pass. Keep unrelated feature deployments separate.

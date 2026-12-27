@@ -221,7 +221,8 @@ func open_link(query:String):
 		return false
 	open_stage(art,false,true)
 	special_only = params.get("pose","")=="special"
-	compare = params.get("compare","")=="1"
+	style_pair = params.get("compare","")=="dain"
+	compare = style_pair or params.get("compare","")=="1"
 	return true
 
 # Sheets the coming battle cannot start without.
@@ -2078,6 +2079,9 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 	else:
 		on.draw_set_transform(center.round(),turn,Vector2(face,1)*zoom)
 	var detail = DETAILED_POSES.get(SHOWCASE[art])
+	if detail == null and (zoom>1.0 if showcase_index>=0 else field.magnification>1.05):
+		if not (shooting and SHOWCASE[art] in BOW_POSES):
+			detail = sheets.closeup(SHOWCASE[art])
 	if detail != null:
 		var cell_size = FRAME * 2
 		var source = Rect2(Vector2(frame * cell_size.x, 0), cell_size)
@@ -2633,6 +2637,7 @@ var gallery_home = false
 var gallery_return = "camp"
 var pose_idx = -1
 var compare = false
+var style_pair = false
 const POSES = [0,1,7,4,5,2,6,3,8,9]
 const CAPTIONS = ["대기","이동 I","이동 II","방어","준비","타격","회수","피격","특수 동작","전투 불능"]
 const TOOLS = Rect2(895,460,328,64)
@@ -2651,6 +2656,7 @@ func open_stage(art,picking,home=false):
 	section = int(companies.groups[group].find(art)/float(PER_PAGE))
 	pose_idx = -1
 	compare = false
+	style_pair = false
 	picking_commander = picking
 	showcase_index = art
 	showcase_start = clock
@@ -2665,10 +2671,12 @@ func stage_input(p):
 				var home = gallery_home
 				var saved_pose = pose_idx
 				var paired = compare
+				var style = style_pair
 				open_stage(SHOWCASE.find(run.RIDES[i]),false)
 				gallery_home = home
 				pose_idx = saved_pose
 				compare = paired
+				style_pair = style
 				return
 	if directory:
 		if CLOSE.has_point(p):
@@ -2834,6 +2842,8 @@ func draw_stage():
 		var ref = MOUNTED if mounted(art) or (companies.kit(art)=="wyvern" and not winged_king) else 7
 		if art==ref:
 			ref = 7 if art==MOUNTED else MOUNTED
+		if style_pair:
+			ref = SHOWCASE.find("dain" if SHOWCASE[art]=="dain_boar" else "dain_boar")
 		var ref_height=maxf(GIANT.display_height(self,ref),signals.top(ref))
 		zoom = minf(zoom,minf(3.0,312.0/ref_height)*actual)
 		v.x=854+clampf(v.x-640,-30,30)

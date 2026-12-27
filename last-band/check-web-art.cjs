@@ -5,18 +5,19 @@ const path=require('node:path')
 const assert=require('node:assert/strict')
 const sharp=require('sharp')
 const {PNG}=require('pngjs')
-const {width,height,slots,special}=require('./field-poses.cjs')
+const {width,height,slots,special,density,detailPath}=require('./field-poses.cjs')
 const source=require('./game/roster.json')
 const read=name=>PNG.sync.read(fs.readFileSync(path.join(__dirname,name+'.png')))
 const band=read('game/band')
 const flame=read('game/foot-fire')
 const original=JSON.parse(fs.readFileSync(path.join(__dirname,'game/battle.gd'),'utf8').match(/const ORIGINAL = (\[[^\]]+\])/)[1])
 
-function compare(image,x,y,pixels,frame,id){
+function compare(image,x,y,pixels,frame,id,scale=1){
+  const w=width*scale, h=height*scale
   let count=0
-  for(let v=0;v<height;v++)for(let u=0;u<width;u++){
+  for(let v=0;v<h;v++)for(let u=0;u<w;u++){
     const p=((y+v)*image.width+x+u)*4
-    const q=(v*width*10+frame*width+u)*4
+    const q=(v*w*10+frame*w+u)*4
     let rgba=image.data.readUInt32BE(p)
     // The original eight poses have an additional animated flame layer.
     if(id==='witchking_foot_mace'&&frame<slots.length){
@@ -44,7 +45,14 @@ async function main(dir){
     assert.equal(base,source[id].mm)
     const file=path.join(folder,id+'.webp')
     const {data,info}=await sharp(file).ensureAlpha().raw().toBuffer({resolveWithObject:true})
-    assert.deepEqual([info.width,info.height,info.channels],[10*width,height,4])
+    const scale=density(id)
+    assert.deepEqual([info.width,info.height,info.channels],[10*width*scale,height*scale,4])
+    if(scale>1){
+      const hd=read('game/'+detailPath(id))
+      for(let i=0;i<10;i++)compare(hd,i*width*scale,0,data,i,id,scale)
+      total+=10
+      continue
+    }
     const index=original.indexOf(id)
     const sheet=index<0?read('art/individual/'+id):band
     const y=Math.max(0,index)*height

@@ -9,6 +9,25 @@ func verify():
 	g.set_process(false)
 	g.run.state.sound=false
 	var start=JSON.stringify(g.run.state)
+	assert("dain_boar" in g.sheets.details)
+	for id in g.sheets.details:
+		assert(id in g.SHOWCASE)
+		var texture = g.sheets.closeup(id)
+		# Freshly drawn entries remain protected until two frames have passed.
+		for attempt in 4:
+			if texture != null:
+				break
+			await process_frame
+			texture = g.sheets.closeup(id)
+		assert(texture != null, id)
+		assert(texture.get_size()==Vector2(g.FRAME.x*20,g.FRAME.y*2))
+		assert(g.sheets.closeups.size()<=g.sheets.LIMIT)
+	assert(g.open_link("?unit=balin&compare=dain"))
+	assert(g.compare and g.style_pair)
+	g.stage_input(g.CLOSE.get_center())
+	assert(g.open_link("?unit=balin&compare=1"))
+	assert(g.compare and not g.style_pair)
+	g.stage_input(g.CLOSE.get_center())
 	for archer in ["mablung","haldir","tauriel","celegorm","celegorm_mounted"]:
 		assert(archer in g.BOW_POSES and g.roster[archer].shootRange>0)
 	for art in g.SHOWCASE.size():

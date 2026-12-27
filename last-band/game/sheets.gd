@@ -73,3 +73,54 @@ func arrived(result,code,_headers,body,name,web):
 func progress(names):
 	var here = names.filter(ready_for).size()
 	return [here,names.size()]
+
+# Ten 320x240 poses, shared with the web inspector. Keep the normal
+# atlas visible while loading or when a close-up cannot be decoded.
+const LIMIT = 8
+var details = JSON.parse_string(FileAccess.get_file_as_string("res://details.json"))
+var closeups = {}
+var used = {}
+var fetching = ""
+var unavailable = {}
+
+func closeup(id):
+	if id not in details or id in unavailable:
+		return null
+	var now = Engine.get_process_frames()
+	if id in closeups:
+		used[id] = now
+		return closeups[id]
+	if fetching or busy.size()>=AT_ONCE or line:
+		return null
+	if closeups.size()>=LIMIT:
+		# Keep the current formation stable, even with more than LIMIT units.
+		var oldest = used.keys()[0]
+		for key in used:
+			if used[key]<used[oldest]:
+				oldest = key
+		if now-used[oldest]<2:
+			return null
+		closeups.erase(oldest)
+		used.erase(oldest)
+	if not OS.has_feature("web"):
+		closeups[id] = load("res://details/%s.png"%id)
+		used[id] = now
+		return closeups[id]
+	fetching = id
+	var web = HTTPRequest.new()
+	web.timeout = 15
+	add_child(web)
+	web.request_completed.connect(closeup_ready.bind(id,web))
+	if web.request(root+"../moves/%s.webp?v=%s"%[id,details[id]])!=OK:
+		closeup_ready(1,0,[],PackedByteArray(),id,web)
+	return null
+
+func closeup_ready(result,code,_headers,body,id,web):
+	web.queue_free()
+	fetching = ""
+	var img = Image.new()
+	if result==HTTPRequest.RESULT_SUCCESS and code==200 and img.load_webp_from_buffer(body)==OK and img.get_size()==Vector2i(3200,240):
+		closeups[id] = ImageTexture.create_from_image(img)
+		used[id] = Engine.get_process_frames()
+	else:
+		unavailable[id] = true

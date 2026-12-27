@@ -5,7 +5,7 @@ const sharp=require('sharp')
 const fs=require('node:fs')
 const path=require('node:path')
 const game=path.join(__dirname,'game')
-const {density,slots,special,width,height}=require('./field-poses.cjs')
+const {density,detailPath,slots,special,width,height}=require('./field-poses.cjs')
 const read=name=>PNG.sync.read(fs.readFileSync(path.join(game,name+'.png')))
 const code=name=>fs.readFileSync(path.join(game,name+'.gd'),'utf8')
 const roster=require('./game/roster.json')
@@ -60,7 +60,7 @@ async function strips(){
      PNG.bitblt(orders,strip,x,y,width,height,8*width,0)
      PNG.bitblt(falls,strip,x,y,width,height,9*width,0)
    }
-   const pixels=density(id)===2?read(id):strip
+   const pixels=density(id)===2?read(detailPath(id)):strip
    if(pixels.width!==strip.width*density(id)||pixels.height!==height*density(id))throw Error('Pose dimensions: '+id)
    await sharp(pixels.data,{raw:{channels:4,width:pixels.width,height:pixels.height}})
      .webp({lossless:true,effort:2}).toFile(path.join(folder,id+'.webp'))
@@ -103,7 +103,7 @@ async function build(){
  if(new Set(ids).size!==ids.length||ids.length!==Object.keys(roster).length)throw Error('Roster order does not match field')
  fs.mkdirSync(target,{recursive:true})
  await strips()
- const manifest={originalCount:original.length,flight:await flightStrip(),width,height,cols,rows,names,units:ids.map(descriptor)}
+ const manifest={details:require("./game/details.json"),originalCount:original.length,flight:await flightStrip(),width,height,cols,rows,names,units:ids.map(descriptor)}
  const html=fs.readFileSync(path.join(__dirname,'roster.html'),'utf8').replace('/*MANIFEST*/null',()=>JSON.stringify(manifest).replaceAll('<','\\u003c'))
  for(let i=0;i<names.length;i++)await proof(names[i],[0,2,slots.length][i])
  fs.writeFileSync(path.join(target,'roster.html'),html)

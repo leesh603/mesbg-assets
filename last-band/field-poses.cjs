@@ -5,5 +5,7 @@ const slots = Object.freeze(['new','step','attack','hurt','brace','ready','follo
 const special = new Set(['watcher_in_the_water','witchking_fellbeast'])
 const width = 160, height = 120, baseline = 114
 const stripWidth = slots.length * width
-const density = id => (id === "glorfindel_foot" || id === "glorfindel_mounted") ? 2 : 1
-module.exports = {density, slots, special, width, height, baseline, stripWidth}
+const details = require('./game/details.json')
+const detailPath = id => Object.hasOwn(details,id) ? 'details/'+id : id
+const density = id => (Object.hasOwn(details,id) || id === "glorfindel_foot" || id === "glorfindel_mounted") ? 2 : 1
+module.exports = {density, detailPath, slots, special, width, height, baseline, stripWidth}

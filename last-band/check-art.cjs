@@ -4,8 +4,17 @@ const fs = require('node:fs')
 const {createHash} = require('node:crypto')
 const {PNG} = require('pngjs')
 const assert = require('node:assert/strict')
-const {width,height,slots,special,density} = require('./field-poses.cjs')
+const {width,height,slots,special,density,detailPath} = require('./field-poses.cjs')
+const details = require('./game/details.json')
+const hash = file=>createHash('sha256').update(fs.readFileSync(__dirname+'/'+file)).digest('hex')
+assert.equal(hash('art/reference/dain_boar.png'),'78fb3e7382be22ca595efa7288cf062200801be7784b4a2b0f14080f01639554','Restore the approved Dáin style master')
+assert.equal(hash('art/reference/glorfindel.png'),'dd4138aa41e9ac83624d63b74253bec3c1baff9d2fc414043d278e3506d89cf8','Restore the proportion reference')
+assert.deepEqual(fs.readdirSync(__dirname+'/game/details').filter(f=>f.endsWith('.png')).sort(),Object.keys(details).map(id=>id+'.png').sort())
 const roster = require('./game/roster.json')
+for(const [id,version] of Object.entries(details)){
+  assert(roster[id],id)
+  assert.equal(hash('game/'+detailPath(id)+'.png').slice(0,16),version,'Refresh details.json for '+id)
+}
 const catalog = require('./game/field/catalog.json')
 const original = JSON.parse(fs.readFileSync(__dirname+'/game/battle.gd','utf8').match(/const ORIGINAL = (\[[^\]]+\])/)[1])
 const order = original.concat(catalog.map(unit=>unit.id))
@@ -38,8 +47,8 @@ function check(src,sx,sy,index,k,width,height){
   const prior=silhouettes.get(key)
   if(prior&&prior.id!==id)throw Error(id+' '+k+' reuses the outline of '+prior.id+' '+prior.pose)
   silhouettes.set(key,{id,pose:k})
-  stats[k]++
-  if(k!==0)return
+  if(density(id)===1||width>160)stats[k]++
+  if(k!==0||density(id)>1&&width===160)return
   // Scale without changing aspect, and centre on the lower edge.
   const bits=new Uint32Array(N*N/32)
   const q=Math.max(w,h)/N
@@ -62,17 +71,18 @@ for(const [i,id] of order.entries()){
   if(!proof&&j>=0)assert(!('frames' in catalog[j]),id+' uses a draft pose table')
   const scale=density(id)
   if(scale>1){
-    const hd=read(id), w=width*scale, h=height*scale
+    const hd=read(detailPath(id)), w=width*scale, h=height*scale
     assert(hd.width===w*10&&hd.height===h,id+' detailed strip size')
     for(let k=0;k<10;k++)check(hd,k,0,i,k,w,h)
-  }else{
+  }
+  if(scale===1||Object.hasOwn(details,id)){
     for(let k=0;k<slots.length;k++)check(sheet,k,j<0?i:j%8,i,k,width,height)
   }
 }
 for(const [name,slot] of [['actions',8],['fallen',9]]){
   for(let i=0;i<order.length;i++){
     if(i%100===0)sheet=read('field/'+name+Math.floor(i/100))
-    if(density(order[i])===1)check(sheet,i%10,Math.floor(i%100/10),i,slot,width,height)
+    if(density(order[i])===1||Object.hasOwn(details,order[i]))check(sheet,i%10,Math.floor(i%100/10),i,slot,width,height)
   }
 }
 if(!proof)assert.deepEqual(stats,Array(slots.length).fill(order.length).concat([order.length-special.size,order.length-special.size]))

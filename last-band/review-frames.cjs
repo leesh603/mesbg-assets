@@ -1,5 +1,6 @@
 // Render release art at board scale, ordered by action, for human inspection.
 // node review-frames.cjs path/to/warband /tmp/proof.png aragorn boromir ...
+// Add --style before the IDs for the Dáin comparison row at 2x.
 // Never changes source art or marks a unit as reviewed.
 const fs = require('node:fs')
 const path = require('node:path')
@@ -10,12 +11,20 @@ const original = JSON.parse(fs.readFileSync(__dirname+'/game/battle.gd','utf8').
 const [dir, output, ...ids] = process.argv.slice(2)
 async function main() {
   if (!ids.length || ids.length>10) throw Error('Pass 1-10 unit IDs for one contact sheet')
+  const style=ids[0]==='--style'
+  if(style){
+    ids.shift()
+    if(!ids.length)throw Error('Select units to compare')
+    const i=ids.indexOf('dain_boar')
+    if(i>=0)ids.splice(i,1)
+    ids.unshift('dain_boar')
+  }
   const entries=ids.map(id=>{
     const band=original.includes(id)
     if (special.has(id)) throw Error('Check layered art in the live gallery: '+id)
     const scale=band?require('./stature.cjs').scale(id):rows.find(r=>r.id===id)?.scale
     if (!scale) throw Error('Missing scale: '+id)
-    return {id,scale,poses:[0,band?7:1,band?1:7,4,5,2,6,3,8,9]}
+    return {id,scale:style?scale*2:scale,poses:[0,band?7:1,band?1:7,4,5,2,6,3,8,9]}
   })
   const max=Math.max(...entries.map(e=>e.scale))
   const w=Math.ceil(max*width), h=Math.ceil(max*height)
