@@ -137,6 +137,7 @@ function fit(){
  dialog.style.setProperty('--factor',factor)
 }
 const order=[0,1,7,4,5,2,6,3,8,9]
+const originalOrder=[0,7,1,4,5,2,6,3,8,9]
 const labels=['대기','내딛기','디디기','방어','준비','타격','회수','피격','특수','전투 불능']
 const focusSprite=$('focus'),preview=$('preview'),seek=$('seek')
 let timer=0, strip=null, pictured=-1
@@ -155,11 +156,11 @@ function show(index){
  seek.value=String(index)
  seek.setAttribute('aria-valuetext',labels[index])
  $('position').textContent=labels[index]+' '+(index+1)+'/10'
- if(!seek.disabled) focusSprite.style.backgroundPosition=(100*order[index]/9)+'% 0%'
+ const frames=active<data.originalCount?originalOrder:order
+ if(!seek.disabled) focusSprite.style.backgroundPosition=(100*frames[index]/9)+'% 0%'
 }
-function prepare(i){
+function prepare(i,initial=[0,5,8][pose]){
  pause()
- const initial=[0,5,8][pose]
  if(pictured===i){show(initial);return}
  focusSprite.removeAttribute('style')
  preview.disabled=seek.disabled=true
@@ -197,9 +198,9 @@ preview.onclick=()=>{
 }
 dialog.addEventListener('close',pause)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
-function detail(i){
+function detail(i,initial){
  active=i
- prepare(i)
+ prepare(i,initial)
  const [id,name,f,mm,evil,hero,scale]=units[i]
  $('name').textContent=name
  $('stats').textContent=[f,hero?'영웅':'전투원',mm+' mm',...(scale>1?['전장 ×'+scale]:[])].join('  ·  ')
@@ -230,5 +231,11 @@ const url=new URLSearchParams(location.search)
 $('find').value=url.get('q')||''
 select(url.get('pose')==='special'?2:url.get('pose')==='attack'?1:0)
 filter()
+const requested=units.findIndex(u=>u[0]===url.get('unit'))
+if(shown.includes(requested)){
+ const frame=url.get('frame')
+ detail(requested,frame && /^[0-9]$/.test(frame)?Number(frame):undefined)
+ dialog.showModal()
+}
 </script>
 </body></html>

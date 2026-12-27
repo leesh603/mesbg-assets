@@ -1,22 +1,22 @@
 id	faction	role	weapon	status	revision
-aragorn	gondor	hero	sword	pending
-boromir	gondor	hero	sword_shield	pending
-warrior_minas_tirith	gondor	infantry	sword_shield	pending
-gondor_archer	gondor	infantry	bow	pending
-mt_spear	gondor	infantry	spear	pending
-ithilien_ranger	gondor	infantry	bow	pending
-citadel_guard	gondor	infantry	spear_shield	pending
-mt_swordshield	gondor	infantry	sword_shield	redrawn-review-needed	0dddd114
-mt_spearshield	gondor	infantry	spear_shield	pending
-mt_bowman	gondor	infantry	bow	pending
-mt_captain	gondor	infantry		redrawn-review-needed	0dddd114
-mt_fountain_guard	gondor	infantry	spear_shield	pending
+aragorn	gondor	hero	sword	reviewed	9832c212eec7f54f244a6abd185c4b57cb7570c30f3c04c2c8f3c59949955ff3
+boromir	gondor	hero	sword_shield	reviewed	97ceb549aac75b2b7078e9519eb336e13fc9340669544f67859802821042cd03
+warrior_minas_tirith	gondor	infantry	sword_shield	reviewed	40e4f6bbde351e3ab0fe6cba6ad934584ef1e389663b184614f1661e7b2f9c07
+gondor_archer	gondor	infantry	bow	reviewed	67c2f345c41c4fad0ae620b74809db58d233260bb0ecac7316a8605d2cfac5fd
+mt_spear	gondor	infantry	spear	reviewed	b085e0a4dd30cc0da23151bfcff2d289566a9d5d9fae5b40b1b1a3c5fdcc6bd8
+ithilien_ranger	gondor	infantry	bow	reviewed	46b614da8cecc7d79dc4532b7e4d9aacbce0b05aa11fd12f727fa10c3e370c0d
+citadel_guard	gondor	infantry	spear_shield	reviewed	861dfc0b1d1bde5e84b2b978d89585c9372c9a96a2fb6dbc96f85e054c2217d4
+mt_swordshield	gondor	infantry	sword_shield	reviewed	eeec44987a54abcad79601270fa5603cd3e5354a8d22412f178192ab4bc7d8ed
+mt_spearshield	gondor	infantry	spear_shield	reviewed	4378bac2f6fb64223eed5aafe2390723cb1cc70edf01e6c6728d183817842e04
+mt_bowman	gondor	infantry	bow	reviewed	93defe4b3150f7ec7f951267c388451c135997e833f4ef41aee6aa13272ecca2
+mt_captain	gondor	infantry		reviewed	1d49fbad78f329ffb57941f35d3f52c3eac031ab13e310ce42b315a1f671cfce
+mt_fountain_guard	gondor	infantry	spear_shield	reviewed	4cdd259e96d3792e64a5737946586c0ffb3264c142a6cf392d1cbca1ff5b6da6
 dol_amroth_knight	gondor	cavalry	lance	pending
 gondor_knight	gondor	cavalry	lance	pending
-osgiliath_veteran	gondor	infantry	sword_shield	pending
-lossarnach_axeman	gondor	infantry	twohanded	pending
-pelennor_militia	gondor	infantry	spear	pending
-faramir	gondor	hero	bow	pending
+osgiliath_veteran	gondor	infantry	sword_shield	reviewed	cea68c8ec33ba959e3ddcb0dbb60b764648c72257fe023c4dc49c322f8145406
+lossarnach_axeman	gondor	infantry	twohanded	reviewed	34d7f7f7a8397e3f96823e143d72f8a0b04d818af9a22258fd54a3a0e5384081
+pelennor_militia	gondor	infantry	spear	reviewed	01f5ca58da1825830bf93bb5daa35f4a1a538692a4b1c588627354851a28c600
+faramir	gondor	hero	bow	reviewed	2f3cda9e1b473263e424e9d5392bcfc0d466809092bbed3b9f48859dd10ce402
 imrahil	gondor	hero	lance	pending
 beregond	gondor	hero	sword_shield	pending
 imrahil_mounted	gondor	cavalry	lance	pending
@@ -61,7 +61,7 @@ theoden	rohan	hero	sword_shield	pending
 sons_of_eorl	rohan	cavalry	spear	pending
 eowyn	rohan	hero	sword	pending
 rohan_royal_guard	rohan	infantry	spear_shield	pending
-rohan_swordshield	rohan	infantry	sword_shield	redrawn-review-needed	0dddd114
+rohan_swordshield	rohan	infantry	sword_shield	reviewed	4f1866e0dc89c67a8bcd44cdc0ce5e79ad39238c9236e7ed77e4d8708d4488a2
 rohan_spear	rohan	infantry	spear	pending
 rohan_archer	rohan	infantry	bow	pending
 eomer	rohan	hero	sword	pending
@@ -100,7 +100,7 @@ erkenbrand_mounted	rohan	hero	sword_shield	pending
 eorl_the_young_mounted	rohan	hero	spear	pending
 frealaf_mounted	rohan	hero	axe	pending
 hera_mounted	rohan	hero	axe	pending
-rohan_helmingas	rohan	infantry	axe	redrawn-review-needed	0dddd114
+rohan_helmingas	rohan	infantry	axe	reviewed	1fc023ea168030b7c3f964aa1bf2728845c311ce33a53fbcfa435eb057a45076
 rohan_redshield	rohan	cavalry	spear	pending
 gothmog	mordor	hero	mace	pending
 orc_sword	mordor	infantry	sword	pending
@@ -113,20 +113,20 @@ morannon_orc	mordor	infantry	spear_shield	pending
 mountain_troll	mordor	monster	club	pending
 shelob	mordor	monster	various	pending
 morgul_knight	mordor	cavalry	lance	pending
-orc_sword2	mordor	infantry	sword	redrawn-review-needed	11e9fe2d
+orc_sword2	mordor	infantry	sword	reviewed	0d078b48258d3eda50ae6479db4ebca4646d9fe83bdac498bf45d2d2d8d25acf
 orc_swordshield	mordor	infantry	sword_shield	pending
 orc_spear2	mordor	infantry	spear	pending
 orc_twohanded	mordor	infantry	twohanded	pending
-orc_bow	mordor	infantry	bow	pending
+orc_bow	mordor	infantry	bow	reviewed	aab55f6ea0163b4ce0d6a3326130f92ec09197032b1a5fe6b01396ecf13ee5f8
 orc_drummer	mordor	support	drum	pending
 black_numenorean	mordor	infantry	sword_shield	pending
 black_numenorean_mounted	mordor	cavalry	lance	pending
-orc_tracker	mordor	infantry	twohanded	redrawn-review-needed	11e9fe2d
+orc_tracker	mordor	infantry	twohanded	reviewed	6f130dcd2335f60af2cdcfcb04a02dafec69a90c2978886952600ed3a4f3afa3
 war_troll	mordor	monster	club	pending
 black_guard	mordor	infantry	spear_shield	pending
 orc_taskmaster	mordor	support	whip	pending
 mouth_of_sauron	mordor	cavalry	sword	pending
-olog_hai	mordor	monster	mace	redrawn-review-needed	0dddd114
+olog_hai	mordor	monster	mace	reviewed	334d8b487d0b6e44b9c5e2efd7d46dda3783f3c68e10a7fda8bdbfc13edf52c1
 shagrat	mordor	hero	sword_shield	pending
 gorbag	mordor	hero	sword	pending
 werewolf	mordor	beast	none	pending
@@ -147,14 +147,14 @@ morgul_duellist	mordor	infantry	sword	pending
 troll_shaman	mordor	monster	staff	pending
 guritz_mounted	mordor	hero	twohanded	pending
 morannon_swordshield	mordor	infantry	sword_shield	pending
-orc_elite_tracker	mordor	infantry	bow	pending
+orc_elite_tracker	mordor	infantry	bow	reviewed	22180fce2a090afa2ea6456cff846ed9c2c47a6a563ce3e229f5e6660d0de23a
 uruk_berserker	isengard	infantry	twohanded	pending
 saruman	isengard	hero	staff	pending
 uruk_swordshield	isengard	infantry	sword_shield	pending
 uruk_swordshield2	isengard	infantry	sword_shield	pending
 uruk_pike	isengard	infantry	pike	pending
 uruk_crossbow	isengard	infantry	crossbow	pending
-uruk_scout	isengard	infantry	sword	redrawn-review-needed	0dddd114
+uruk_scout	isengard	infantry	sword	reviewed	b88d69d76a3b044f61ff97f4d3beac26d142e7262114836ccf5790b170a66b98
 uruk_berserker2	isengard	infantry	twohanded	pending
 uruk_banner	isengard	support	banner	pending
 warg	isengard	monster	none	pending
@@ -280,7 +280,7 @@ nain	dwarf	hero	axe	pending
 thrain	dwarf	hero	hammer	pending
 thror	dwarf	hero	hammer	pending
 moria_goblin	moria	infantry	sword	pending
-cave_troll	moria	monster	club	redrawn-review-needed	0dddd114
+cave_troll	moria	monster	club	reviewed	61115eed8baf1c4ec05d4297cb6d7ae1fcd96392d4415b44739025e063f1a3be
 balrog	moria	monster	various	pending
 orc_shaman	moria	support	staff	pending
 goblin_spear	moria	infantry	spear	pending

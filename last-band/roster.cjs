@@ -101,7 +101,7 @@ async function build(){
  if(new Set(ids).size!==ids.length||ids.length!==Object.keys(roster).length)throw Error('Roster order does not match field')
  fs.mkdirSync(target,{recursive:true})
  await strips()
- const manifest={flight:await flightStrip(),width,height,cols,rows,names,units:ids.map(descriptor)}
+ const manifest={originalCount:original.length,flight:await flightStrip(),width,height,cols,rows,names,units:ids.map(descriptor)}
  const html=fs.readFileSync(path.join(__dirname,'roster.html'),'utf8').replace('/*MANIFEST*/null',()=>JSON.stringify(manifest).replaceAll('<','\\u003c'))
  for(let i=0;i<names.length;i++)await proof(names[i],[0,2,slots.length][i])
  fs.writeFileSync(path.join(target,'roster.html'),html)
