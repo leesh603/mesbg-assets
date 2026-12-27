@@ -20,13 +20,27 @@ const WEATHER = {
 	"snow":["눈","이동 -1",0,0,1],"frost":["혹한","이동 -1",0,0,1],"mud":["진창","이동 -1",0,0,1]
 }
 const HORDES = {"warg":"와르그 습격","cavalry":"기병대","swarm":"대군","reinforce":"증원","ambush":"매복"}
-var blocks = {}
+# tile set, pits, high ground, fires
+const FLOOR = {
+	"amon_sul":[1,2,7,1],"isengard":[1,4,4,2],"hornburg":[1,2,6,0],"orthanc":[2,4,3,1],"helms_deep":[1,3,7,0],"pelennor":[0,3,5,2],
+	"minas_morgul":[2,5,3,0],"barad_dur":[2,4,3,4],"black_gate":[2,3,4,3],"mirkwood":[0,3,3,0],"erebor":[1,2,7,1],"erebor_hall":[1,5,3,2],
+	"dale":[0,2,5,2],"dol_guldur":[2,4,3,1],"angband":[2,4,3,4],"lothlorien":[0,1,5,0],"gorgoroth":[2,3,4,4],"gondolin":[3,3,6,0]
+}
+const RISE = 12 # height of a raised tile on screen
+var blocks = {} # -1 marks a pit: it stops walking but not sight
+var pits = {}
+var hills = {}
+var fires = {}
+var theme = 0
 var woods = {}
 var size = Vector2i(17,11)
 var sky = "clear"
 
 func clear():
 	blocks.clear()
+	pits.clear()
+	hills.clear()
+	fires.clear()
 	woods.clear()
 	sky = "clear"
 
@@ -48,6 +62,32 @@ func build(key,map,keep,modifier="clear"):
 						if not connected(keep):
 							blocks.erase(c)
 				c = RULES.neighbours(c)[rng.randi_range(0,5)]
+	var set = FLOOR.get(map,FLOOR.amon_sul)
+	theme = set[0]
+	for i in set[1]:
+		var c = Vector2i(rng.randi_range(3,13),rng.randi_range(1,size.y-2))
+		for step in rng.randi_range(1,2):
+			if inside(c) and c not in keep and c not in blocks and c not in woods:
+				blocks[c] = -1
+				if connected(keep):
+					pits[c] = true
+				else:
+					blocks.erase(c)
+			c = RULES.neighbours(c)[rng.randi_range(0,5)]
+	var left = set[2]
+	for tries in 40:
+		if left<=0:
+			break
+		var c = Vector2i(rng.randi_range(3,13),rng.randi_range(0,size.y-1))
+		for step in rng.randi_range(2,4):
+			if inside(c) and c not in keep and c not in blocks and c not in woods and c not in hills:
+				hills[c] = true
+				left -= 1
+			c = RULES.neighbours(c)[rng.randi_range(0,5)]
+	for i in set[3]:
+		var c = Vector2i(rng.randi_range(4,12),rng.randi_range(0,size.y-1))
+		if c not in keep and c not in blocks and c not in woods and c not in hills:
+			fires[c] = true
 
 func inside(c):
 	return c.x>=0 and c.y>=0 and c.x<size.x and c.y<size.y
@@ -65,7 +105,9 @@ func connected(keep):
 	return seen.size()+blocks.size()==size.x*size.y
 
 func cost(c,u):
-	return 2 if c in woods and not "flying" in u.traits and not "ranger" in u.traits else 1
+	if "flying" in u.traits:
+		return 1
+	return 2 if c in woods and not "ranger" in u.traits or c in fires or c in hills and not "hill" in u.perks else 1
 
 # Hexes between two fighters. Rocks and walls block; the ends never do.
 func sight(a,b):
@@ -86,7 +128,7 @@ func sight(a,b):
 			x = -y-z
 		elif dy>dz:
 			y = -x-z
-		if Vector2i(int(x)+(int(y)>>1),int(y)) in blocks:
+		if Vector2i(int(x)+(int(y)>>1),int(y)) in blocks and blocks[Vector2i(int(x)+(int(y)>>1),int(y))]>=0:
 			return false
 	return true
 
@@ -119,7 +161,7 @@ func apply(u):
 
 func draw(g,row,front):
 	for c in woods if front else blocks:
-		if c.y==row:
+		if c.y==row and (front or blocks[c]>=0):
 			cell(g,c,(woods[c]+4) if front else blocks[c])
 	if not front:
 		for c in woods:

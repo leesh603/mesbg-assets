@@ -63,6 +63,8 @@ var alert = ""
 var journey = preload("res://journey.gd").new()
 var company = preload("res://company.gd").new()
 var chronicle = preload("res://chronicle.gd").new()
+var perks = preload("res://perks.gd").new()
+var later = false # specialties put off until after the next battle
 var goal_met = false
 var notes = []
 var strength = [0,0]
@@ -115,12 +117,13 @@ func refresh():
 	company.setup(self)
 	journey.setup(self)
 	chronicle.setup(self)
+	perks.r = self
 	job = journey.job()
 	map = COURT if job.map=="amon_sul" else load("res://expedition/%s.jpg"%job.map)
 
 func open_map():
 	refresh()
-	screen = "finale" if state.cleared>=70 else ("reward" if state.loot else ("stop" if state.stop else "map"))
+	screen = "finale" if state.cleared>=70 else ("reward" if state.loot else ("perk" if perks.waiting()>=0 and not later else ("stop" if state.stop else "map")))
 
 func pay():
 	return int(job.reward)+10*int("numenor_map" in state.relics)+10*int("palantir" in state.relics)
@@ -424,6 +427,7 @@ func start():
 				u[stat]+=1
 			u.relics = state.relics
 			company.outfit(u,u.member)
+			perks.apply(u,u.member)
 			company.bind(u,allies)
 			company.add(u,{f=int(state.grit),courage=int(state.grit),d=int(state.grit>1)})
 			if "crown_west" in state.relics:
@@ -493,8 +497,22 @@ func start():
 				eagle.member = {tactic="free"}
 				break
 	g.prepare()
+	g.spirit[0] += g.units.filter(func(u):return "zeal" in u.perks).size()
 	g.expect(g.units.map(func(u):return u.id)+job.ids)
 	save()
+
+const DOORS = [5,1,9,3,7,0,10,2,8,4,6]
+
+# Where the next wave will step onto the field. A tile somebody stands on stays shut.
+func arrivals():
+	var out = []
+	var room = FRONT.size()-alive(true).size()
+	for y in DOORS:
+		if out.size()>=mini(room,pending.size()):
+			break
+		if not g.occupant(Vector2i(16,y)):
+			out.append(Vector2i(16,y))
+	return out
 
 # The next enemy in line, or a returning rival.
 func muster(c):
@@ -585,6 +603,7 @@ func fight():
 func finish(win):
 	if g.outcome:
 		return
+	later = false
 	g.outcome = "승리" if win else "패배"
 	ended = g.clock
 	g.sound(preload("res://victory.wav") if win else preload("res://defeat.wav"),-4)
@@ -715,7 +734,7 @@ func round_end():
 		if not blast or g.clock-blast.at>1 or (boss.w<=6 and boss.hp*2<=boss.w):
 			threaten(good.filter(func(u):return u.hp>0))
 	# Reinforcements replace losses. Append only at round boundaries.
-	for y in [5,1,9,3,7,0,10,2,8,4,6]:
+	for y in DOORS:
 		if not pending or alive(true).size()>=FRONT.size():
 			break
 		var c = Vector2i(16,y)

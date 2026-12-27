@@ -32,6 +32,16 @@ The 18 maps are backgrounds. Bosses, missions and the 25 relics use simplified t
 
 Twelve one-use items live in `game/supplies.gd` (eight to a bag, 2 action points each). `game/glow.gd` with `spells.png` and `vignette.png` holds spell effects, scorch marks and weather; `python3 last-band/spells.py` redraws both sheets.
 
+## Combat rules added on top of the duel
+
+* `game/arts.gd`: one weapon art per fighter, chosen from weapon, mount and body (`pick`). Costs action points and, for the strong ones, spirit shared by the side. `throw()` is the only push routine: the preview, the computer and the blow all use it.
+* `game/terrain.gd` places pits, high ground and fires per map (`FLOOR`). A pit sits in `blocks` with the value -1: it stops walking, not sight. `battle.pos()` lifts raised tiles.
+* `battle.grip()`: leaving an enemy's side costs two more points. `pincer()`: a companion straight across adds a die and a blow. `hold_off()`: wait until the end of the round; `serial` restores the order.
+* `expedition.arrivals()`: tiles of the next wave, shown a round ahead and shut by standing on them.
+* `game/perks.gd`: specialties, one of three at each rank (troops) or after 2, 6, 14 and 26 battles (heroes).
+
+`python3 last-band/tiles.py` and `icons.py` redraw the floor tiles and the art icons.
+
 ## Loading
 
 The web pack holds everything except the 74 character sheets in `game/field`. `node last-band/pages.cjs OUT` writes those as lossless WebP to `OUT/field`, and `game/sheets.gd` fetches a sheet the first time somebody on it is needed. A release must publish `field/` beside `index.pck`. Battles wait on the deployment screen until their sheets are in. Desktop builds read the same sheets from the pack.

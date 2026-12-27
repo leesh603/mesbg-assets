@@ -64,6 +64,12 @@ var valor = preload("res://valor.gd").new()
 var floats = []
 var glow = preload("res://glow.gd").new()
 var supplies = preload("res://supplies.gd").new()
+var arts = preload("res://arts.gd").new()
+var spirit = [2,1] # shared by a side, spent on weapon arts
+var arting = false # the weapon art is being aimed
+var stamp = "" # art carried by the coming blow
+var art_cell = ZERO # where a walking fighter will use his art
+var trap = null # braced spearman waiting on the route
 var using = "" # item being aimed
 var fuse = 0.0 # seconds before a spent turn ends by itself
 var memo = [] # steps that can still be taken back
@@ -111,6 +117,8 @@ func _exit_tree():
 	run.company.r = null
 	run.chronicle.r = null
 	run.recruits.r = null
+	run.perks.r = null
+	arts.g = null
 	if hud:
 		hud.menu.road.m = null
 
@@ -125,6 +133,7 @@ func _ready():
 	valor.g = self
 	glow.g = self
 	supplies.g = self
+	arts.g = self
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	for i in 5:
 		var voice = AudioStreamPlayer.new()
@@ -232,6 +241,7 @@ func make_unit(id,cell):
 	u.order_at = -5.0
 	valor.ready(u)
 	valor.caps(u)
+	arts.ready(u)
 	land.apply(u)
 	units.append(u)
 	return u
@@ -262,6 +272,9 @@ func prepare():
 	history = []
 	memo = []
 	using = ""
+	spirit = [2,1]
+	stamp = ""
+	trap = null
 	glow.clear()
 	valor.pair_up()
 	freeze = 0.0
@@ -277,6 +290,8 @@ func begin():
 	current.feat = true
 	current.spree = false
 	current.guard = false
+	current.brace = false
+	current.sly = false
 	current.charge = false
 	if current.caster and current.will<=0:
 		current.bow = false
@@ -288,6 +303,10 @@ func begin():
 		current.shaken = false
 		ap = maxi(2,ap-3)
 		say(current,"공포",RED)
+	if current.stun:
+		current.stun = false
+		ap = maxi(2,ap-3)
+		say(current,"행동점 -3",RED)
 	current.rally = 0
 	boost = false
 	memo = []
@@ -306,13 +325,22 @@ func clear_selection():
 	intent = -1
 	danger = {}
 	using = ""
+	arting = false
+	art_cell = ZERO
 	loss = 0
 
 func next_turn():
 	fuse = 0
 	for i in units.size()+1:
-		index = (index+1)%units.size()
-		if index == 0:
+		var wrap = index+1>=units.size()
+		index = 0 if wrap else index+1
+		if wrap:
+			# Everyone who held back returns to his own place in the order.
+			units.sort_custom(func(a,b):return a.serial<b.serial)
+			for u in units:
+				u.waited = false
+			arts.stir(false)
+			arts.stir(true)
 			if run.active:
 				run.round_end()
 				if outcome:
@@ -332,6 +360,13 @@ func next_turn():
 				if outcome:
 					return
 				continue
+			if u.cell in land.fires:
+				arts.scorch(u)
+				check_end()
+				if outcome:
+					return
+				if u.hp<=0:
+					continue
 			begin()
 			if nerve:
 				ap = maxi(2,ap-3)
@@ -340,7 +375,30 @@ func next_turn():
 			return
 
 func pos(c):
-	return ORIGIN + PITCH*Vector2(c.x+0.5*(c.y%2),c.y)
+	return ORIGIN + PITCH*Vector2(c.x+0.5*(c.y%2),c.y) - Vector2(0,land.RISE if c in land.hills else 0)
+
+# Give up the turn for now and act last this round.
+func hold_off():
+	if phase!="ready" or current.evil or current.waited or current.moved or ap<current.budget or index==units.size()-1:
+		return false
+	current.waited = true
+	current.rally += maxi(0,ap-current.budget)
+	units.remove_at(index)
+	units.append(current)
+	index -= 1
+	say(current,"대기",PALE)
+	next_turn()
+	return true
+
+func clear_picks():
+	target = null
+	inspect = null
+	route = []
+	focus = ZERO
+	danger = {}
+	using = ""
+	arting = false
+	loss = 0
 
 func occupant(c):
 	for u in units:
@@ -357,9 +415,22 @@ func rebuild():
 	if not current.evil and not auto:
 		watch_threat()
 	for u in units:
+		u.high = 0
+		u.flank = 0
 		u.cover = u.cell in land.woods or (u.bow and "cloak" in u.relics)
 
-# Cheapest walk to every tile within a budget. Woods cost two points.
+# Enemies hold whoever stands beside them: stepping away costs two points more.
+func grip(u):
+	var out = {}
+	if "flying" in u.traits or u.sly or "free" in u.perks:
+		return out
+	for v in units:
+		if v.hp>0 and v.evil!=u.evil and not v.shaken and not v.stun and not (u.mm>=60 and v.mm<50):
+			for n in RULES.neighbours(v.cell):
+				out[n] = true
+	return out
+
+# Cheapest walk to every tile within a budget. Woods and high ground cost two points.
 func roam(u,limit):
 	var ways = {u.cell:[]}
 	var price = {u.cell:0}
@@ -367,6 +438,7 @@ func roam(u,limit):
 	for other in units:
 		if other.hp>0 and other!=u:
 			held[other.cell] = true
+	var held_fast = grip(u)
 	var steps = []
 	for i in limit+1:
 		steps.append([])
@@ -378,7 +450,7 @@ func roam(u,limit):
 			for n in RULES.neighbours(c):
 				if n.x<0 or n.x>=BOARD.x or n.y<0 or n.y>=BOARD.y or n in held or n in land.blocks:
 					continue
-				var v = d+land.cost(n,u)
+				var v = d+land.cost(n,u)+(2 if c in held_fast else 0)
 				if v<=limit and v<price.get(n,99):
 					price[n] = v
 					ways[n] = ways[c]+[n]
@@ -489,13 +561,14 @@ func hurt(v,by,n):
 		valor.undo(v)
 		if by.evil!=v.evil:
 			by.kills += 1
+			arts.stir(by.evil,1+int("reap" in by.perks))
 			if run.active:
 				run.felled(by,v,{})
 
 # Tiles a loser may give ground to: away from the winner, free and open.
 func exits(cell,from,leaving=null):
 	return RULES.neighbours(cell).filter(func(c):
-		if RULES.distance(c,from)<2 or c.x<0 or c.x>=BOARD.x or c.y<0 or c.y>=BOARD.y or c in land.blocks:
+		if RULES.distance(c,from)<2 or c.x<0 or c.x>=BOARD.x or c.y<0 or c.y>=BOARD.y or c in land.blocks or c in land.fires:
 			return false
 		var who = occupant(c)
 		return not who or who==leaving)
@@ -521,10 +594,22 @@ func backed(u,cell):
 # Position decides a duel: spears behind, companions beside, no way out.
 func size_up(a,b,stand):
 	var close = RULES.distance(stand,b.cell)<2
+	var climb = int(stand in land.hills)-int(b.cell in land.hills)
+	a.high = 1+int("hill" in a.perks) if climb>0 else 0
+	b.high = 1+int("hill" in b.perks) if climb<0 else 0
+	a.flank = int(close and (a.sly or pincer(a,b,stand)!=null))
+	b.flank = 0
 	a.backed = backed(a,stand) if close else 0
 	b.backed = backed(b,b.cell) if close else 0
 	b.caught = close and b.hold<=0 and exits(b.cell,stand,a if stand!=a.cell else null).is_empty()
 	a.caught = close and a.hold<=0 and exits(stand,b.cell,a if stand!=a.cell else null).is_empty()
+
+# A companion straight across from the attacker.
+func pincer(a,b,stand):
+	var round = RULES.neighbours(b.cell)
+	var k = round.find(stand)
+	var v = occupant(round[arts.ACROSS[k]]) if k>=0 else null
+	return v if v and v!=a and v.evil==a.evil and not v.stun else null
 
 func show_cutin(u,text):
 	u.order_at = clock
@@ -533,7 +618,7 @@ func show_cutin(u,text):
 
 # ---- direct control: drag the fighter onto a tile or an enemy
 func can_order(p):
-	if using or outcome or showcase_index>=0 or side>=0:
+	if using or arting or outcome or showcase_index>=0 or side>=0:
 		return false
 	var at = field.board_point(p)
 	if run.screen=="deploy":
@@ -614,7 +699,26 @@ func use_item(c):
 	rebuild()
 	check_end()
 
+func use_art(c):
+	if phase!="ready":
+		return
+	var stand = arts.cells(current).get(c,ZERO)
+	if stand==ZERO:
+		return
+	if stand!=current.cell:
+		var walk = paths[stand]
+		clear_selection()
+		art_cell = c
+		move_to(walk)
+		return
+	arts.use(current,c)
+
 func move_to(steps):
+	trap = null
+	var met = arts.ambush(current,steps)
+	if met:
+		steps = steps.slice(0,met[0]+1)
+		trap = met[1]
 	memo.append({cell=current.cell,ap=ap,moved=current.moved,charge=current.charge,facing=current.facing,marks=run.marked.size()})
 	current.moved = true
 	if "mounted" in current.traits and steps.size()>=3:
@@ -624,6 +728,8 @@ func move_to(steps):
 	phase = "walk"
 	elapsed = 0
 	ap -= spent[steps.back()]
+	if trap:
+		memo = []
 
 func strike():
 	var extra = 0
@@ -636,11 +742,16 @@ func strike():
 	memo = []
 	field.look((pos(current.cell)+pos(target.cell))/2)
 	size_up(current,target,current.cell)
+	current.sly = false
 	result = RULES.attack(current,target,boost,extra,roster[team[faction]].f)
 	# The rules update cells at contact. Keep the blow on its original mark.
 	result.launch = pos(current.cell)
 	result.impact = pos(target.cell)
 	result.assist = []
+	if current.flank and not result.ranged:
+		var mate = pincer(current,target,current.cell)
+		if mate:
+			result.assist.append(mate.serial)
 	if not result.ranged:
 		for lead in [current,target]:
 			if not lead.backed:continue
@@ -709,6 +820,9 @@ func check_end():
 # Worth of striking a target from here: expected wounds and kills against what comes back.
 func appraise(u):
 	var shoot = current.bow and RULES.distance(current.cell,u.cell)>1
+	size_up(current,u,current.cell)
+	current.high = 0
+	current.flank = 0
 	var win = RULES.chance(current,u,0,0,0,shoot,RULES.charged(current,u))
 	var bite = (7.0-RULES.threshold_for(current,u,shoot,current.charge))/6
 	var swings = float(current.a+int(current.charge))
@@ -723,6 +837,7 @@ func appraise(u):
 
 func decide():
 	var best = INF
+	art_cell = ZERO
 	var foes = units.filter(func(v):return v.hp>0 and v.evil!=current.evil)
 	var best_path = []
 	var keen = valor.can_act(current) and (not current.evil or cycle>1)
@@ -751,11 +866,15 @@ func decide():
 					# A stand that closes the ring doubles every blow.
 					if not u.caught and exits(u.cell,c,current).is_empty():
 						score -= 9*worth.win*worth.bite*current.a
+					if pincer(current,u,c):
+						score -= 5*worth.bite+2*(1-worth.win)
 				elif d>1:
 					for v in foes:
 						if RULES.distance(c,v.cell)<=2:
 							score += 5
-				score -= 2*int(c in land.woods)
+				score -= 2*int(c in land.woods)+2.5*int(c in land.hills and u.cell not in land.hills)
+			if c in land.fires:
+				score += 12
 			if run.active and c in run.warning and not current.evil:
 				score += 70 if current.hp<2 else 14
 			if score<best and d>1 and d<=current.reach and not land.sight(c,u.cell):
@@ -798,6 +917,19 @@ func decide():
 				use_feat()
 				elapsed = -.24
 				return
+	# A weapon art when it promises more than the plain blow.
+	var blow = appraise(target).value if ready else 0.0
+	var art = arts.best(current,blow) if order!="hold" or ready else {cell=ZERO}
+	if art.cell!=ZERO:
+		boost = false
+		target = null
+		if art.stand!=current.cell:
+			var walk = paths[art.stand]
+			art_cell = art.cell
+			move_to(walk)
+		else:
+			arts.use(current,art.cell)
+		return
 	boost = current.m>0 and target!=null
 	if best_path.size()>0:
 		move_to(best_path)
@@ -900,6 +1032,28 @@ func _process(delta):
 		"walk":
 			if elapsed>=pace()*(path.size()-1):
 				current.cell = path.back()
+				if not "flying" in current.traits:
+					for c in path.slice(1):
+						if c in land.fires:
+							memo = []
+							arts.scorch(current)
+				if current.hp<=0:
+					check_end()
+					if not outcome:
+						next_turn()
+					return
+				if trap:
+					arts.meet(trap,current)
+					trap = null
+					art_cell = ZERO
+					return
+				if art_cell!=ZERO:
+					var c = art_cell
+					art_cell = ZERO
+					rebuild()
+					if arts.cells(current).get(c,ZERO)==current.cell:
+						arts.use(current,c)
+						return
 				if run.active:
 					run.check()
 					if memo and memo.back().marks!=run.marked.size():
@@ -913,6 +1067,17 @@ func _process(delta):
 				else:
 					# A last step can still be taken back for a moment.
 					fuse = 1.4 if ap==0 and not feat_ready(current) else 0.0
+					phase = "ready"
+					clear_selection()
+					rebuild()
+		"art":
+			if elapsed>.62:
+				check_end()
+				if outcome:
+					return
+				if current.hp<=0 or arts.over or ap<=0:
+					next_turn()
+				else:
 					phase = "ready"
 					clear_selection()
 					rebuild()
@@ -957,6 +1122,7 @@ func contact():
 	var dead = victim.hp==0
 	if dead:
 		striker.kills += 1
+		arts.stir(striker.evil,1+int("reap" in striker.perks))
 		victim.died = clock
 		valor.undo(victim)
 		if striker.hunt or RULES.marked(striker,victim,"killMight"):
@@ -980,6 +1146,11 @@ func contact():
 		glow.flash(Color("fff0c0"),.16)
 	if result.damage and big:
 		glow.scar(victim.cell,"crack")
+	if stamp in ["smash","pin"] and not result.counter and not result.missed and not dead:
+		victim.stun = true
+		victim.brace = false
+		say(victim,"기절" if stamp=="smash" else "제압",RED)
+	stamp = ""
 	victim.slide = {}
 	if not result.ranged and not dead:
 		striker.won += 1
@@ -1042,6 +1213,10 @@ func choose(i):
 func hex(c,tint,alpha,border,width=1.0):
 	ground.hex(pos(c),tint,alpha,border,width)
 
+var view_box = Rect2() # how the map picture lies on the board
+var view_shade = Color.WHITE
+var view_picture
+
 func paint_ground(on):
 	var picture = run.map if run.active or run.faction>=0 else MAPS[arena]
 	var wide = maxf(hud.R-hud.L,(hud.B-hud.T)*picture.get_width()/picture.get_height())
@@ -1051,6 +1226,9 @@ func paint_ground(on):
 	if run.trial>=0:
 		shade = Color(.79,.81,.88)
 	var box = Rect2(640-wide/2,360-tall/2,wide,tall)
+	view_box = box
+	view_shade = shade
+	view_picture = picture
 	on.draw_texture_rect(picture,box,false,shade)
 	on.draw_texture_rect(glow.DARK,box.intersection(field.camera.affine_inverse()*Rect2(hud.L,hud.T,hud.R-hud.L,hud.B-hud.T)),false)
 
@@ -1075,7 +1253,7 @@ func paint_tiles():
 	if run.screen!="deploy" and phase == "ready" and not current.evil and not auto:
 		for c in paths:
 			var tint = GREEN if spent[c]<=ap-3 else PALE
-			var loud = 5 if intent==0 else 1 # the move button lights up reachable ground
+			var loud = 2.4
 			hex(c,tint,(.035 if tint==GREEN else .008)*loud,.055*loud)
 		for c in danger:
 			if c not in land.blocks:
@@ -1088,11 +1266,20 @@ func paint_tiles():
 			hex(c,GOLD,0.13,0.5,2)
 		if using:
 			paint_aim()
+		if arting:
+			var open = arts.cells(current)
+			for c in open:
+				hex(c,GOLD,.24 if c==focus else .10,1 if c==focus else .7,3 if c==focus else 2)
+				if c==focus and open[c]!=current.cell:
+					hex(open[c],GOLD,.14,.7,2)
 		for u in units:
 			if u.hp>0 and u.evil and RULES.distance(u.cell,current.cell)<=current.reach and ap>=3 and land.sight(current.cell,u.cell):
 				hex(u.cell,RED,.30 if intent==1 else .12,1 if intent==1 else .62,3 if intent==1 else 2)
 		if target:
 			hex(target.cell,RED,.2,1,3)
+	if run.active and run.screen=="":
+		for c in run.arrivals():
+			hex(c,RED,.10+.06*sin(clock*4),.55,2)
 	if phase!="walk":
 		hex(current.cell,GOLD,.1+.045*sin(clock*4),.88,2)
 	if run.screen=="deploy" and dragging and focus in cells:
@@ -1128,6 +1315,14 @@ func paint_board():
 				actor_status(u)
 	if playable() and route and not run.screen:
 		draw_route()
+	if arting and focus!=ZERO and phase=="ready":
+		draw_push()
+	if run.active and run.screen=="":
+		for c in run.arrivals():
+			var p = pos(c)+Vector2(-sin(clock*5)*3,0)
+			for k in 2:
+				var x = p.x-7+k*11
+				draw_colored_polygon(PackedVector2Array([Vector2(x+8,p.y-10),Vector2(x+13,p.y-10),Vector2(x+4,p.y),Vector2(x+13,p.y+10),Vector2(x+8,p.y+10),Vector2(x-1,p.y)]),RED)
 	glow.draw(true)
 	draw_floats()
 	if phase in ["strike","hit"]:
@@ -1146,6 +1341,38 @@ func paint_aim():
 		for c in supplies.area(current,using,focus):
 			if c not in land.blocks:
 				hex(c,RED if foe else GREEN,.34,1,2)
+
+# Where a push would send its target, and what waits there.
+func draw_push():
+	var v = occupant(focus)
+	var stand = arts.cells(current).get(focus,ZERO)
+	if stand==ZERO:
+		return
+	if current.skill=="charge" and v:
+		push_arrow(pos(stand),pos(arts.beyond(stand,v)),GOLD)
+	var t = arts.outlook(current,focus,stand)
+	if not t or t[1]=="firm":
+		return
+	var end = pos(t[3]) if t.size()>3 else (pos(t[0].back()) if t[0] else pos(focus))
+	push_arrow(pos(focus),end,RED if t[1] in ["fall","hit","fire"] else GOLD)
+	var word = arts.WORDS.get(t[1],"")
+	if word:
+		outlined(word,end+Vector2(0,-26+sin(clock*6)*2),RED)
+
+func push_arrow(a,b,tint):
+	if a.distance_to(b)<4:
+		return
+	var dir = a.direction_to(b)
+	var wing = dir.orthogonal()
+	var tip = b-dir*4
+	for k in [[9,Color(.06,.04,.02)],[5,tint]]:
+		draw_line(a+dir*14,tip-dir*12,k[1],k[0])
+		var r = k[0]*.5
+		draw_colored_polygon(PackedVector2Array([tip+dir*(4+r),tip-dir*(13+r*.4)+wing*(9+r),tip-dir*(13+r*.4)-wing*(9+r)]),k[1])
+
+func outlined(text,at,tint):
+	draw_string_outline(FONT,at-Vector2(60,0),text,HORIZONTAL_ALIGNMENT_CENTER,120,20,7,Color("0b0906e6"))
+	draw_string(FONT,at-Vector2(60,0),text,HORIZONTAL_ALIGNMENT_CENTER,120,20,tint)
 
 # The planned walk: a moving dashed arrow and the fighter waiting at its end.
 func draw_route():
@@ -1395,6 +1622,11 @@ func actor(u):
 				var x = -face*(44+(j*29)%23+fmod(clock*240+j*37,26))
 				pixel_streak(center+Vector2(x,y),center+Vector2(x-face*(18+j%3*7),y),Color(PALE,.34),1)
 		frame = GIANT.walk_frame(self,u.art,step)
+	elif phase=="art" and (u==current and arts.info(u)[3]=="foe" or u==current and u.skill=="sweep" or clock-u.get("lunge_at",-9.0)<.6):
+		var t = (elapsed if u==current else clock-u.lunge_at)+.22
+		frame = attack_frame(u.art,t,false)
+		if not u.slide:
+			center = center.lerp(arts.at,lunge(t)*.9)
 	elif u==current and phase in ["strike","hit"]:
 		var t = elapsed if phase=="strike" else elapsed+CONTACT
 		frame = attack_frame(u.art,t,result.ranged)
@@ -1410,7 +1642,7 @@ func actor(u):
 		idle = frame==0
 		breath = int(fmod(clock*.62+u.serial*.37,1.0)<.42) if idle else 0
 	var order_age = clock-u.order_at
-	var giving_order = order_age>=0 and order_age<.86 and (phase=="ready" or u!=current and u!=target)
+	var giving_order = order_age>=0 and order_age<.86 and (phase in ["ready","art"] or u!=current and u!=target)
 	if giving_order:
 		frame = signals.frame(self,u.art,order_age)
 		idle = false
@@ -1428,6 +1660,13 @@ func actor(u):
 		center += center.direction_to(aim)*12*sin(PI*clampf((t-.16)/.45,0,1))
 		idle = false
 		breath = 0
+	# Whoever was pushed, thrown or leapt slides to his new tile.
+	if u.slide and u!=victim and clock-u.slide.at<.3:
+		var k = smoothstep(0,.28,clock-u.slide.at)
+		center = u.slide.from.lerp(center,k)-Vector2(0,sin(PI*k)*(34 if u==current or current.skill=="hurl" else 4))
+		shadow = u.slide.from.lerp(shadow,k)
+		if u!=current:
+			frame = 3
 	if u==victim and not result.missed and elapsed<.42:
 		# Thrown back at once, then pulled upright. Everything trembles while held.
 		var far = 15.0 if result.damage else 6.0
@@ -1495,6 +1734,12 @@ func actor_status(u):
 		label("빈틈",shadow.x-42,center.y-height(u)-7,18,GOLD if fmod(clock,.7)<.45 else PALE,84)
 	if u.guard:
 		draw_texture_rect_region(hud.ACTIONS,Rect2(shadow.x+20,shadow.y-6,24,24),Rect2(48,0,24,24))
+	if u.brace:
+		draw_texture_rect_region(arts.SHEET,Rect2(shadow.x+20,shadow.y-6,24,24),Rect2(24,0,24,24))
+	if u.stun:
+		for j in 3:
+			var a = clock*4+j*TAU/3
+			draw_rect(Rect2((Vector2(center.x,center.y-height(u)-4)+Vector2(cos(a)*13,sin(a)*4)-Vector2(2,2)).round(),Vector2(5,5)),GOLD)
 	if u==current and phase=="ready":
 		var v = center-Vector2(0,(height(u)+6)+sin(clock*4)*2)
 		draw_colored_polygon(PackedVector2Array([v+Vector2(-7,-9),v+Vector2(7,-9),v]),GOLD)
@@ -1522,6 +1767,13 @@ func collapse(u,ground):
 		u.died=clock
 	var face=-1 if u.push.x>0 else (1 if u.push.x<0 else u.facing)
 	var giant=heavy(u.art) or u.mm>=60
+	if u.fell:
+		var k = clampf((age-.16)/.5,0,1)
+		var drop = u.slide.from.lerp(ground,smoothstep(0,.18,age))+Vector2(0,30*k*k)
+		if k<1:
+			pose(u.art,3,drop,face,Color(1-k*.8,1-k*.8,1-k*.75,1-smoothstep(.55,1,k)),GIANT.scale_for(self,u.art)*(1-.45*k),face*k*1.1,0,self)
+		u.seen={frame=3,at=drop,shadow=drop,face=face,turn=0.0}
+		return
 	var flying=GIANT.flies(self,u.art)
 	var stop=.38 if giant or flying else .245
 	var impact=clampf(age/stop,0,1)
@@ -1639,6 +1891,20 @@ func tap(p):
 		return
 	p = field.board_point(p)
 	var nearest = cell_at(p)
+	if arting:
+		var open = arts.cells(current)
+		if nearest not in open:
+			for u in units: # a tap on the body counts for its tile
+				if u.hp>0 and u.cell in open and Rect2(pos(u.cell)-Vector2(22,height(u)),Vector2(44,height(u))).has_point(p):
+					nearest = u.cell
+		if nearest==focus and focus in open:
+			use_art(focus)
+		elif nearest in open:
+			focus = nearest
+			sound(preload("res://ui_select.wav"),-10)
+		else:
+			clear_selection()
+		return
 	if using:
 		if nearest==focus and focus in supplies.cells(current,using):
 			use_item(focus)

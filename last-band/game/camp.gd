@@ -18,6 +18,7 @@ var index = 0
 var toast = 0.0
 var drawn = ""
 var art_cache = {}
+var rule_page = 0
 var shelf = 0 # shop side of the gear screen: gear or one-use items
 var road = preload("res://road.gd").new()
 
@@ -307,7 +308,7 @@ func shop():
 	var pts = r.recruits.total(q,"points")
 	var opening = s.get("draft",false)
 	text("원정대 결성" if opening else "병력 영입",34,135,28,GOLD)
-	text("영웅 최대 1명  ·  병사는 수량 선택" if opening else "승리할 때마다 새 후보가 찾아옵니다",265,134,20,TEAL)
+	text("영웅 최대 1명  ·  병사는 수량 선택" if opening else "승전마다 후보 교체",265,134,20,TEAL)
 	button(Rect2(913,97,337,57),"후보 교체  %d금"%r.recruits.cost(),"reroll_units")
 	for i in shop.ids.size():
 		var id = shop.ids[i]
@@ -329,9 +330,9 @@ func shop():
 			text("%d명"%n,x+200,y+154,20,TEXT,104)
 			button(Rect2(x+304,y+117,78,55),"+","adjust",[id,1])
 		buttons.append([Rect2(x,y,398,114),"adjust",[id,-1 if n else 1]])
-	if not shop.ids:text("후보를 모두 영입했습니다",0,360,24,GRAY,1280)
+	if not shop.ids:text("후보 없음",0,360,24,GRAY,1280)
 	text("선택  %d금   ·   잔액  %d금   ·   추가  %d pt"%[bill,s.gold-bill,pts],40,609,22,GOLD)
-	text("출전 한도를 넘는 병력은 예비대로 합류합니다",40,655,18,GRAY)
+	text("출전 한도 초과 시 예비대 합류",40,655,18,GRAY)
 	button(Rect2(865,577,385,96),"원정대 결성" if opening else "영입 확정","confirm_hire",null,true,not q.is_empty())
 
 const TONES = [TEXT,Color("8fd0f0"),GOLD,Color("ff9d5c")]
@@ -366,11 +367,13 @@ func member():
 	stats.budget = clampi(roundi(stats.move/45.0),5,9)
 	stats.bow = stats.shootRange>0
 	stats.reach = clampi(roundi(stats.shootRange/160.0),3,8) if stats.bow else 1
-	for key in ["veil","calm","edge","tough","reroll","chain","aimed"]:
+	stats.perks = []
+	for key in ["veil","calm","edge","tough","reroll","chain","aimed","hold"]:
 		stats[key] = 0
 	stats.pull = 3
 	stats.bane = {}
 	c.outfit(stats,u)
+	r.perks.apply(stats,u)
 	var rank = r.rank_of(u)
 	stats.f += int(rank>=2)-int(u.hurt)
 	stats.d += int(rank>=2)
@@ -407,7 +410,7 @@ func member():
 		fold(g.valor.describe(act),356,y+57,438,17,TEAL)
 		var pals = g.valor.lore.bonds.filter(func(b):return kin(u.id,b[0]) or kin(u.id,b[1]))
 		if pals:
-			text("유대   "+", ".join(pals.map(func(b):return b[2])),356,y+110,h.fit("유대   "+", ".join(pals.map(func(b):return b[2])),438,17),TEXT)
+			text("유대   "+", ".join(pals.map(func(b):return b[2])),356,y+80,h.fit("유대   "+", ".join(pals.map(func(b):return b[2])),438,17),TEXT)
 	else:
 		var q = c.QUIRKS[u.quirk]
 		text("특성",356,y,17,GRAY)
@@ -424,6 +427,19 @@ func member():
 		text(r.data.veterancy[rank-1].name if rank else "신병",420,y+68,20,GOLD if rank else GRAY)
 		if rank:
 			fold("결투 주사위 +1"+("  ·  결투 · 방어 +1" if rank>1 else "")+("  ·  상처 +1" if rank>2 else ""),534,y+68,260,16,TEAL)
+	# The weapon art he carries, and the specialties he has earned.
+	stats.kit = g.companies.kit(g.SHOWCASE.find(u.id))
+	stats.caster = u.id=="saruman"
+	var art = g.arts.LIST[g.arts.pick(stats)]
+	h.draw_texture_rect_region(g.arts.SHEET,Rect2(350,424,36,36),Rect2(g.arts.ORDER.find(g.arts.pick(stats))*24,0,24,24))
+	text(art[0],394,449,19,GOLD)
+	text(art[5],534,449,h.fit(art[5],262,16),TEAL)
+	var owed = r.perks.owed(u)
+	var names = "  ·  ".join(u.get("perks",[]).map(func(id):return r.perks.LIST[id][0]))
+	text("특기",356,486,17,GRAY)
+	text(names if names else "없음",420,486,h.fit(names,370 if owed<1 else 220,18),GOLD if names else GRAY)
+	if owed>0:
+		button(Rect2(654,462,142,36),"선택  %d"%owed,"specialize",null,true)
 	h.draw_line(Vector2(354,500),Vector2(794,500),LINE,1)
 	text("자동 전투",356,526,17,GRAY)
 	for k in 5:
@@ -634,6 +650,18 @@ func handle(action,arg):
 		"duel": r.skirmish(0,2,r.TRIALS.LIST.size()+1)
 		"trial_menu","honours","rules","finale","factions": r.screen = action
 		"again": r.chronicle.again()
+		"perk":
+			r.perks.take(s.army[arg[0]],arg[1])
+			g.sound(preload("res://reward_select.wav"),-4)
+			if r.screen=="perk":
+				r.open_map()
+		"later":
+			r.later = true
+			r.open_map()
+		"specialize":
+			r.later = false
+			r.screen = "perk"
+		"rulepage": rule_page = arg
 		"trial": r.skirmish(0,2,arg)
 		"music":
 			s.music = (int(s.get("music",2))+1)%3

@@ -129,6 +129,7 @@ func verify():
 	verify_journey(game)
 	verify_company(game)
 	verify_control(game)
+	verify_arts(game)
 	verify_chronicle(game)
 	verify_factions(game)
 	game.queue_free()
@@ -260,6 +261,7 @@ func verify_journey(g):
 	var seen = {}
 	var step = 0
 	while r.state.cleared<70:
+		r.later = true
 		r.open_map()
 		step += 1
 		assert(step<400 and r.screen=="map")
@@ -464,11 +466,147 @@ func verify_control(g):
 	assert(g.index==1)
 	print("PASS drag orders, take back, ",used," items, detail window, camera, keys")
 
+# Weapon arts, pushes, hazards, high ground, grip, waiting, pincers, arrivals and specialties.
+func verify_arts(g):
+	var A = g.arts
+	var R = g.RULES
+	var kinds = {}
+	for id in g.SHOWCASE:
+		var u = g.roster[id].duplicate()
+		u.kit = g.companies.kit(g.SHOWCASE.find(id))
+		u.caster = false
+		u.bow = u.shootRange>0
+		var k = A.pick(u)
+		assert(A.LIST.has(k))
+		kinds[k] = kinds.get(k,0)+1
+	assert(kinds.size()==A.ORDER.size())
+	for k in 6:
+		var c = Vector2i(6,5)
+		assert(R.neighbours(R.neighbours(c)[k])[A.ACROSS[k]]==c)
+	var duel = func(mine,theirs,there=Vector2i(8,5)):
+		g.reset()
+		g.land.clear()
+		g.units.clear()
+		var a = g.make_unit(mine,Vector2i(7,5))
+		var b = g.make_unit(theirs,there)
+		a.evil = false
+		b.evil = true
+		g.make_unit("moria_goblin",Vector2i(15,1)).evil = true
+		g.make_unit("gondor_archer",Vector2i(1,9)).evil = false
+		g.prepare()
+		return [a,b]
+	# a shield throws a soldier into a pit, a hero only takes wounds
+	var p = duel.call("warrior_minas_tirith","orc_sword")
+	g.land.pits[Vector2i(9,5)] = true
+	g.land.blocks[Vector2i(9,5)] = -1
+	assert(p[0].skill=="bash" and A.outlook(p[0],Vector2i(8,5),p[0].cell)[1]=="fall")
+	assert(g.land.sight(Vector2i(7,5),Vector2i(12,5)))
+	var ap = g.ap
+	g.hud.act(0)
+	assert(g.arting and g.focus==Vector2i(8,5))
+	g.hud.act(0)
+	assert(p[1].hp==0 and p[1].fell and g.ap==ap-3 and g.spirit[0]==4)
+	g._process(1.0)
+	assert(g.phase=="ready" and g.current==p[0])
+	p = duel.call("warrior_minas_tirith","orc_captain")
+	g.land.pits[Vector2i(9,5)] = true
+	g.land.blocks[Vector2i(9,5)] = -1
+	var hp = p[1].hp
+	A.use(p[0],Vector2i(8,5))
+	assert(p[1].hp==maxi(0,hp-2) and p[1].cell==Vector2i(8,5) or not p[1].hero)
+	# pushed along open ground, into a wall, into a comrade
+	p = duel.call("warrior_minas_tirith","orc_sword")
+	A.use(p[0],Vector2i(8,5))
+	assert(p[1].cell==Vector2i(9,5) and g.spirit[0]==2)
+	p = duel.call("warrior_minas_tirith","orc_sword")
+	g.land.blocks[Vector2i(9,5)] = 0
+	assert(A.outlook(p[0],Vector2i(8,5),p[0].cell)[1]=="hit")
+	A.use(p[0],Vector2i(8,5))
+	assert(p[1].cell==Vector2i(8,5) and g.spirit[0]>=3)
+	# leaving an enemy's side costs two more; slipping away does not
+	p = duel.call("warrior_minas_tirith","orc_sword")
+	assert(g.spent[Vector2i(6,5)]==3)
+	p[0].sly = true
+	g.rebuild()
+	assert(g.spent[Vector2i(6,5)]==1)
+	# height and pincer
+	p = duel.call("warrior_minas_tirith","orc_sword")
+	g.land.hills[Vector2i(7,5)] = true
+	g.units[3].cell = Vector2i(9,5)
+	g.size_up(p[0],p[1],p[0].cell)
+	assert(p[0].high==1 and p[1].high==0 and p[0].flank==1 and R.blows(p[0],p[1],false)>=p[0].a+1)
+	var plain = R.chance(p[0],p[1],0,0,0,false)
+	p[0].high = 0
+	p[0].flank = 0
+	assert(R.chance(p[0],p[1],0,0,0,false)<plain)
+	assert(g.pos(Vector2i(7,5)).y==g.ORIGIN.y+5*g.PITCH.y-g.land.RISE and g.cell_at(g.pos(Vector2i(7,5)))==Vector2i(7,5))
+	# a braced spear stops whoever walks up
+	p = duel.call("warrior_minas_tirith","rohan_spear",Vector2i(10,5))
+	p[1].evil = true
+	p[1].brace = true
+	g.rebuild()
+	var walk = g.paths[Vector2i(9,5)]
+	g.move_to(walk)
+	assert(g.trap==p[1])
+	while g.phase=="walk":
+		g._process(.1)
+	assert(g.phase=="art" and not p[1].brace)
+	# waiting puts the turn at the end of the round and the order returns after it
+	p = duel.call("warrior_minas_tirith","orc_sword",Vector2i(12,5))
+	assert(g.hold_off() and g.units.back()==p[0] and g.current==p[1])
+	g.next_turn(); g.next_turn(); g.next_turn()
+	assert(g.current==p[0] and not g.hold_off())
+	g.next_turn()
+	assert(g.cycle==2 and g.units[0]==p[0] and not p[0].waited)
+	# every art can be used and hands the turn on
+	var foes = {"cheer":"","brace":"","slip":""}
+	for id in ["warrior_minas_tirith","rohan_spear","uruk_berserker","orc_twohanded","glorfindel_foot","gondor_archer","rohan_rider","cave_troll","saruman","rohan_banner","warg","beorn"]:
+		var far = A.pick(g.make_unit(id,Vector2i(0,0))) in ["pin","leap"]
+		p = duel.call(id,"orc_sword",Vector2i(10,5) if far else Vector2i(8,5))
+		g.spirit = [6,6]
+		var open = A.cells(p[0])
+		assert(open.size()>=1)
+		g.focus = open.keys()[0]
+		g.arting = true
+		g.use_art(g.focus)
+		for i in 40:
+			g._process(.1)
+			if g.current!=p[0]:
+				break
+		assert(g.phase=="ready" or g.outcome or g.current!=p[0])
+	# arrivals are shown where they come, and a guarded door stays shut
+	legacy_party(g.run)
+	g.run.state.sound = false
+	g.run.refresh()
+	g.run.camp()
+	g.run.start()
+	g.run.fight()
+	g.run.pending = ["orc_sword","orc_sword"]
+	var shown = g.run.arrivals()
+	assert(shown.size()==2 and shown[0]==Vector2i(16,5))
+	g.units[0].cell = shown[0]
+	assert(shown[0] not in g.run.arrivals())
+	# specialties: three on offer, stable, applied in battle
+	var P = g.run.perks
+	var m = g.run.state.army[0]
+	m.battles = 7
+	assert(P.owed(m)==2 and P.waiting()==0)
+	var three = P.offer(m)
+	assert(three.size()==3 and P.offer(m)==three)
+	P.take(m,three[0])
+	assert(P.owed(m)==1 and m.perks.size()==1)
+	m.perks = ["vigor","free","craft"]
+	g.run.camp()
+	g.run.start()
+	assert(g.units[0].w==g.roster[m.id].w+1 and "free" in g.units[0].perks and A.price(g.units[0])==A.info(g.units[0])[1]-1)
+	print("PASS weapon arts ",kinds)
+
 # Honours, the battle of the day, the end of the road, the second round, threat counts and sheets.
 func verify_chronicle(g):
 	var r = g.run
 	var L = r.chronicle
 	r.file = "user://qa-chronicle.json"
+	r.state = {}
 	legacy_party(r)
 	r.state.sound = false
 	r.refresh()

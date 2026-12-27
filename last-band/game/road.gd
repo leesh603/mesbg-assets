@@ -8,7 +8,7 @@ const TEAL = Color("85d6cb")
 const RED = Color("f58667")
 const LINE = Color("796440")
 const INK = Color("111515f4")
-const SCREENS = ["title","map","reward","stop"]
+const SCREENS = ["title","map","reward","stop","perk"]
 var m # menu (camp.gd): text, button and portrait helpers
 var h
 var g
@@ -28,6 +28,7 @@ func draw(menu):
 		"map": map()
 		"reward": reward()
 		"stop": stop()
+		"perk": specialty()
 
 func mark(kind,c,size=2,tint=Color.WHITE):
 	var w = 24*size
@@ -213,6 +214,40 @@ func reward():
 	for i in n:
 		offer(Rect2(640-(n*352-24)/2.0+i*352,176,328,350),s.loot[i],"take",i)
 	m.button(Rect2(490,578,300,68),"건너뛰기","skip")
+
+# One fighter, three specialties.
+func specialty():
+	var i = r.perks.waiting()
+	if i<0:
+		r.open_map()
+		return
+	var u = s.army[i]
+	var base = g.roster[u.id]
+	backdrop(r.job.map,.62)
+	header("특기")
+	h.plate(Rect2(40,112,330,560),GOLD,INK)
+	for k in 9:
+		h.draw_rect(Rect2(48,430-k*26,314,26),Color(1,.8,.4,.012*(9-k)))
+	m.portrait(u.id,Vector2(205,330),272,300)
+	m.text(base.name,40,540,h.fit(base.name,300,25),GOLD,330)
+	m.text("영웅" if base.hero else (r.data.veterancy[r.rank_of(u)-1].name if r.rank_of(u) else "신병"),40,572,19,TEAL,330)
+	var have = u.get("perks",[])
+	m.text("  ·  ".join(have.map(func(id):return r.perks.LIST[id][0])),48,612,h.fit("  ·  ".join(have.map(func(id):return r.perks.LIST[id][0])),300,18),TEXT,314)
+	m.text("%d전"%u.battles,40,646,18,GRAY,330)
+	var list = r.perks.offer(u)
+	for k in list.size():
+		var e = r.perks.LIST[list[k]]
+		var late = smoothstep(k*.07,.24+k*.07,g.clock-h.wiped-.12)
+		var box = Rect2(400,112+k*164+(1-late)*40,840,150)
+		h.plate(box,LINE,INK)
+		h.draw_rect(Rect2(box.position+Vector2(8,8),Vector2(10,134)),Color(GOLD,.55))
+		m.text(e[0],box.position.x+42,box.position.y+62,30,GOLD)
+		m.text(e[1],box.position.x+42,box.position.y+106,22,TEAL)
+		m.button(Rect2(box.end.x-210,box.position.y+36,186,78),"선택","perk",[i,list[k]],true)
+	m.button(Rect2(970,612,270,60),"나중에","later")
+	var rest = s.army.filter(func(w):return r.perks.owed(w)>0).size()
+	if rest>1:
+		m.text("대기 %d명"%rest,400,650,20,GRAY)
 
 func stop():
 	var st = s.stop

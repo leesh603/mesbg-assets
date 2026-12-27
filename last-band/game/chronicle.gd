@@ -213,23 +213,39 @@ func record_day(won):
 const RULES_PAGE = [
 	[["결투","공격 수만큼 주사위  ·  최고값 비교"],["동률","결투 수치가 높은 쪽 승"],["힘 · 방어","아래 부상 굴림표"],["공격","결투 주사위 · 타격 횟수"],["사격","명중 굴림  →  부상 굴림"],
 	["위력","결투 최고값 +1"],["의지","마법 · 영웅 행동 비용"],["운명","피해 1당 4+ 로 막음"],["용기","5 미만  ·  공포 유발 적에게 결투 -1"]],
-	[["방어 태세","방어 주사위 2배  ·  반격 없음"],["포위","퇴로 없는 적 타격 2배"],["창 지원","인접 창병  ·  결투 주사위 +1"],["돌진","기마 이동 후 공격  ·  주사위 · 타격 +1"],["수풀","이동 2  ·  피사격 명중 -1"],
-	["붕괴","절반 전사  ·  적 도주 · 아군 동요"],["부상","전사 시 발생  ·  결투 -1  ·  야영 회복"],["군기","전투 패배 시 -1  ·  0이면 막 처음"],["숙련","경험으로 결투 · 방어 · 상처 상승"]]
+	[["방어 태세","방어 주사위 2배  ·  반격 없음"],["협공","적 반대편에 아군  ·  주사위 · 타격 +1"],["포위","퇴로 없는 적 타격 2배"],["창 지원","인접 창병  ·  결투 주사위 +1"],["돌진","기마 이동 후 공격  ·  주사위 · 타격 +1"],
+	["교전 이탈","적 옆 칸에서 나갈 때 행동점 +2"],["대기","라운드 마지막에 행동"],["붕괴","절반 전사  ·  적 도주 · 아군 동요"],["부상","전사 시 발생  ·  결투 -1  ·  야영 회복"]],
+	[["고지","행동점 2  ·  결투 주사위 +1  ·  사격 명중 +1"],["구덩이","밀리면 추락  ·  병사 즉사 · 영웅과 괴수 피해 2"],["불길","진입 · 차례 시작 시 화상"],["수풀","행동점 2  ·  피사격 명중 -1"],["바위 · 폐허","통행 · 시야 차단"],
+	["충돌","밀려서 부딪히면 양쪽 피해"],["증원","붉은 표식 칸에 등장  ·  점거 시 차단"],["기세","처치 · 추락 · 충돌 +1  ·  라운드마다 +1"],["특기","병사 숙련 상승 · 영웅 2, 6, 14, 26전"]]
 ]
 
 func rules(m):
 	var h = m.h
 	m.text("규칙",38,143,30,m.GOLD)
+	for k in 2:
+		m.button(Rect2(150+k*162,106,152,48),["기본","기술 · 지형"][k],"rulepage",k,m.rule_page==k)
+	if m.rule_page==1:
+		table(m,Rect2(32,170,600,392),RULES_PAGE[2],118)
+		h.plate(Rect2(648,170,600,518),m.LINE,m.INK)
+		var A = m.g.arts
+		for i in A.ORDER.size():
+			var e = A.LIST[A.ORDER[i]]
+			var y = 178+i*42
+			h.draw_texture_rect_region(A.SHEET,Rect2(660,y,36,36),Rect2(i*24,0,24,24))
+			m.text(e[0],706,y+25,18,m.GOLD)
+			m.text(e[5],824,y+25,h.fit(e[5],310,16),m.TEXT)
+			for n in e[1]+e[2]:
+				h.gem(Vector2(1160+n*14,y+19),7,h.GREEN if n<e[1] else Color("ff9b4a"))
+		h.plate(Rect2(32,572,600,116),m.LINE,m.INK)
+		h.gem(Vector2(60,612),9,h.GREEN)
+		m.text("행동점",80,619,18,m.TEXT)
+		h.gem(Vector2(210,612),9,Color("ff9b4a"))
+		m.text("기세   아군 공용  ·  최대 %d"%A.MOST,230,619,18,m.TEXT)
+		m.text("기술은 무기에 따라 결정",54,660,18,m.GRAY)
+		return
 	for side in 2:
-		var x = 32+side*616
-		h.plate(Rect2(x,164,600,392),m.LINE,m.INK)
-		for i in 9:
-			var row = RULES_PAGE[side][i]
-			m.text(row[0],x+22,203+i*41,20,m.GOLD)
-			m.text(row[1],x+142,203+i*41,h.fit(row[1],440,18),m.TEXT)
-			if i:
-				h.draw_rect(Rect2(x+20,176+i*41,560,1),Color(m.LINE,.35))
-	h.plate(Rect2(32,570,1216,118),m.LINE,m.INK)
+		table(m,Rect2(32+side*616,170,600,392),RULES_PAGE[side],142)
+	h.plate(Rect2(32,572,1216,116),m.LINE,m.INK)
 	m.text("부상 굴림",54,612,21,m.GOLD)
 	m.text("힘 - 방어",54,658,18,m.GRAY)
 	for i in 5:
@@ -241,6 +257,15 @@ func rules(m):
 				var on = k+1>=[3,4,5,6][i]
 				h.die(Rect2(x+14+k*30,628,26,26),k+1,on,m.TEAL if on else Color("33383a"))
 	m.text("성공 눈",1040,612,18,m.TEAL)
+
+func table(m,box,rows,indent):
+	m.h.plate(box,m.LINE,m.INK)
+	for i in rows.size():
+		var y = box.position.y+38+i*41
+		m.text(rows[i][0],box.position.x+22,y,m.h.fit(rows[i][0],indent-30,20),m.GOLD)
+		m.text(rows[i][1],box.position.x+indent,y,m.h.fit(rows[i][1],box.size.x-indent-18,18),m.TEXT)
+		if i:
+			m.h.draw_rect(Rect2(box.position.x+20,y-27,box.size.x-40,1),Color(m.LINE,.35))
 
 func honours(m):
 	var h = m.h

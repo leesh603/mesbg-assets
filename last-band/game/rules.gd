@@ -23,14 +23,14 @@ static func wound(s,d):
 
 # Cover and foul weather each make a shot one harder.
 static func aim(a,b):
-	return clampi(int(a.shootValue)+int(b.cover or b.veil>0)+int(a.foul),2,6)
+	return clampi(int(a.shootValue)+int(b.cover or b.veil>0)+int(a.foul)+int(b.high>0)-int(a.high>0),2,6)
 
 static func charged(a,b):
 	return a.charge and b.mm<=32 and not b.guard
 
 # Extra duel dice from charging, rank, support and hero acts.
 static func dice(a,b,extra,lead):
-	return int(a.a)+extra+int(lead and charged(a,b))+int(a.rank>=1)+int(a.reroll>0)+a.backed
+	return int(a.a)+extra+int(lead and charged(a,b))+int(a.rank>=1)+int(a.reroll>0)+a.backed+int(a.high)+int(a.flank)
 
 static func scared(a,b):
 	return "terror" in b.traits and not "terror" in a.traits and a.calm<=0 and a.courage<5
@@ -76,7 +76,7 @@ static func ward(u):
 
 # A surrounded fighter cannot give ground and takes twice the blows.
 static func blows(striker,victim,charge):
-	return (int(striker.a)+int(charge))*(2 if victim.caught else 1)
+	return (int(striker.a)+int(charge)*(1+int("ram" in striker.perks))+int(striker.flank)*(1+int("pincer" in striker.perks)))*(2 if victim.caught else 1)
 
 static func keen(a,b,ranged):
 	return marked(a,b,"shotReroll" if ranged else "reroll")>0
@@ -87,7 +87,7 @@ static func attack(a,b,boost,extra,ally_f):
 	var left = mini(6,best_roll(int(a.a) if ranged else dice(a,b,extra,true))+int(boost))
 	if ranged and left<need and a.aimed>0:
 		left = mini(6,best_roll(a.a)+int(boost))
-	var right = need if ranged else best_roll(b.a*(2 if b.guard else 1)+int(b.rank>=1)+int(b.reroll>0)+b.backed)
+	var right = need if ranged else best_roll(b.a*(2 if b.guard else 1)+int(b.rank>=1)+int(b.reroll>0)+b.backed+int(b.high))
 	var fight = max(skill(a,b),ally_f) if extra else skill(a,b)
 	var wins = left>=need if ranged else left>right
 	if not ranged and left==right:
@@ -143,8 +143,8 @@ static func chance(a,b,boost,extra,ally_f,ranged,charge=false):
 	if ranged:
 		var miss = pow((aim(a,b)-1.0-int(boost))/6,a.a+extra)
 		return 1.0-miss*(miss if a.aimed>0 else 1.0)
-	var n = int(a.a)+extra+int(a.rank>=1)+int(charge)+int(a.reroll>0)+a.backed
-	var defence = b.a*(2 if b.guard else 1)+int(b.rank>=1)+int(b.reroll>0)+b.backed
+	var n = int(a.a)+extra+int(a.rank>=1)+int(charge)+int(a.reroll>0)+a.backed+int(a.high)+int(a.flank)
+	var defence = b.a*(2 if b.guard else 1)+int(b.rank>=1)+int(b.reroll>0)+b.backed+int(b.high)
 	var fight = max(skill(a,b),ally_f) if extra else skill(a,b)
 	var tie = 0.5 if fight==skill(b,a) else float(fight>skill(b,a))
 	var p = 0.0

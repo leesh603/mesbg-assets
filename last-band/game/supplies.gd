@@ -116,6 +116,8 @@ func use(u,id,c):
 		"master_flame":
 			F.at_cell(F.BLAST,c,1.9)
 			F.scar(c,"scorch")
+			if c not in g.land.hills and c not in g.land.woods:
+				g.land.fires[c] = true
 			F.flash(Color("ff9a3a"),.28)
 			for q in area(u,id,c):
 				var w = g.occupant(q)

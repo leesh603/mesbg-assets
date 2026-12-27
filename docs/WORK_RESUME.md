@@ -256,3 +256,13 @@ Checked: test.gd, check-gallery.gd, check-trials.gd, check-motion.gd, run-test.g
 
 ### Expedition draft and rotating recruitment
 Imported the AI campaign starting purse (600), recruitment eligibility, rarity and map affinity. No automatic party. Pending drafts and quantities persist. Existing armies continue untouched. Recruits use two hero slots, four troop types, reroll costs and faction weighting. Verified check-recruitment.gd, test.gd, Web export and simulated 844x390 Chromium touch draft, hiring, reroll and reload. Includes the branch's on-demand field WebPs in deployment. Next check long-run balance with actual randomized recruits and device storage on iOS.
+
+## last-band weapon arts, hazards and specialties · 2026-12-27
+
+Work branch `last-warband-sprites`, after 91e195ce. No sprite pixels changed. Rules are listed in last-band/README.md.
+
+* New: `arts.gd` + `arts.png` (`icons.py`), `perks.gd`, `tiles.png` (`tiles.py`). Changed: `battle.gd` (phase "art", `use_art`, grip, pincer, waiting, falls), `rules.gd` (height, pincer), `terrain.gd` (`FLOOR`), `hud.gd` (art button in the old move slot, spirit gauge, wait button), rules page, member screen, specialty screen in `road.gd`.
+* Moving has no button any more; tapping or dragging to a tile moves. Key 1 is the weapon art, W waits.
+* Models: zone of control and weapon skills from Battle Brothers, pushes into hazards and shown arrivals from Into the Breach, pincer attacks and high ground from Triangle Strategy, shared points from Wartales.
+
+Checked: test.gd (every art, pushes, pits, grip, height, pincer, brace, waiting, arrivals, specialties), check-gallery.gd, check-trials.gd, check-motion.gd, run-test style campaigns on two seeds with specialties (113 and 133 battles for 70 stages with automatic play), web export by touch in Chromium at 915x412. No real phone. Not deployed.

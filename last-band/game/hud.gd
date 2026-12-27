@@ -17,7 +17,7 @@ const WILL = Color("c39bf0")
 const EDGE = Color("837257")
 const FILL = Color("101625f6")
 const COST = [1,3,2]
-const HINT_MOVE = "이동 위치 선택"
+const SLOT = [1,0,2,3,4,5] # the blow comes first, then the weapon art
 const HINT_FIGHT = "공격 대상 선택"
 const PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}
 
@@ -52,10 +52,11 @@ func mission(): return Rect2(L+10,T+8,218,60)
 func top_button(i): return Rect2(R-10-(3-i)*80+4,T+8,76,60)
 func card(): return Rect2(L+10,B-112,344,104)
 func leader_button(): return Rect2(L+10,B-170,344,52)
-func action(i): return Rect2(367+i*82,B-94,79,86)
+func action(i): return Rect2(367+SLOT[i]*82,B-94,79,86)
 func dock(): return Rect2(360,B-122,500,122)
 func forecast(): return Rect2(868,B-112,maxf(234,minf(R-1112,310)),104)
-func end_button(): return Rect2(R-168,B-94,158,86)
+func end_button(): return Rect2(R-104,B-94,94,86)
+func wait_button(): return Rect2(R-168,B-94,60,86)
 func undo_button(): return Rect2(R-168,B-152,158,52)
 func tray_box():
 	var rows = maxi(1,ceili(g.supplies.held().size()/6.0))
@@ -66,9 +67,9 @@ func tray_cell(i): return Rect2(367+(i%6)*82,tray_box().position.y+6+int(i/6)*80
 func covers(p):
 	if p.y<T+84 and (mission().grow(6).has_point(p) or p.x>top_button(-1).position.x-8):
 		return true
-	if card().has_point(p) or dock().has_point(p) or end_button().has_point(p):
+	if card().has_point(p) or dock().has_point(p) or end_button().has_point(p) or wait_button().has_point(p):
 		return true
-	return g.memo and undo_button().has_point(p) or tray and tray_box().has_point(p) or (g.target or g.focus!=g.ZERO or g.intent==4) and forecast().grow(4).has_point(p)
+	return g.memo and undo_button().has_point(p) or tray and tray_box().has_point(p) or (g.target or g.focus!=g.ZERO or g.intent==4 or g.arting) and Rect2(forecast().position-Vector2(0,58),forecast().size+Vector2(0,58)).grow(4).has_point(p)
 
 # A held button sinks.
 func sunk(r):
@@ -499,46 +500,56 @@ func traits(u):
 # What is acting on this fighter right now.
 func states(u):
 	var out = []
-	for e in [[u.guard,"방어 태세",GREEN],[u.shaken,"공포  행동점 -3",RED],[u.reroll>0,"결투 주사위 +1",GREEN],[u.hold>0,"밀림 면역",GREEN],[u.calm>0,"공포 면역",GREEN],
+	for e in [[u.guard,"방어 태세",GREEN],[u.brace,"창벽",GREEN],[u.sly,"은밀",GREEN],[u.stun,"다음 행동점 -3",RED],[u.cell in g.land.hills,"고지",GREEN],[u.shaken,"공포  행동점 -3",RED],[u.reroll>0,"결투 주사위 +1",GREEN],[u.hold>0,"밀림 면역",GREEN],[u.calm>0,"공포 면역",GREEN],
 		[u.veil>0,"피사격 명중 -1",GREEN],[u.aimed>0,"명중 재굴림",GREEN],[u.chain>0,"처치 시 추가 공격",GREEN],[u.tie>0,"유대  결투 +1",GREEN],[u.cover,"수풀 엄폐",GREEN],
 		[u.edge>0,"부상 1회 재굴림",GREEN],[u.tough>0,"피격 부상 -1",GREEN],[u.safe,"부상 방지",GREEN],[u.get("stout",0)>0,"완강  1회 피해 최대 %d"%u.get("stout",0),GREEN],[u.get("open",false),"빈틈  방어 -2",RED],[u.foul>0,"명중 -%d"%u.foul,RED],[u.rank>0,"숙련 %d"%u.rank,GOLD]]:
 		if e[0]:
 			out.append([e[1],e[2]])
 	return out
 
-func close_box(): return Rect2(808,560,252,64)
-func book_box(): return Rect2(540,560,252,64)
+func close_box(): return Rect2(808,606,252,60)
+func book_box(): return Rect2(540,606,252,60)
 
 func draw_sheet():
 	var u = sheet
 	shade()
-	plate(Rect2(200,80,880,560),RED if u.evil else GOLD,Color("12100df8"))
-	draw_rect(Rect2(212,92,300,536),Color("20241ff0"))
+	plate(Rect2(200,40,880,640),RED if u.evil else GOLD,Color("12100df8"))
+	draw_rect(Rect2(212,52,300,616),Color("20241ff0"))
 	menu.h = self
 	menu.g = g
-	draw_rect(Rect2(212,470,300,158),Color("151914"))
-	draw_set_transform(Vector2(362,520),0,Vector2(1,.24))
+	draw_rect(Rect2(212,482,300,186),Color("151914"))
+	draw_set_transform(Vector2(362,532),0,Vector2(1,.24))
 	draw_circle(Vector2.ZERO,118,Color(0,0,0,.4))
 	draw_set_transform(Vector2.ZERO)
-	menu.portrait(u.id,Vector2(362,344),366,290)
-	write(u.name,540,134,fit(u.name,520,29),GOLD)
-	bar(Rect2(540,150,440,14),u.hp,u.w,RED if u.evil else BLUE)
-	write("%d/%d"%[u.hp,u.w],990,164,21,PALE)
+	menu.portrait(u.id,Vector2(362,356),366,290)
+	write(u.name,540,94,fit(u.name,520,29),GOLD)
+	bar(Rect2(540,110,440,14),u.hp,u.w,RED if u.evil else BLUE)
+	write("%d/%d"%[u.hp,u.w],990,124,21,PALE)
 	var cells = [["결투","f"],["힘","s"],["방어","d"],["공격","a"],["용기","courage"],["이동","budget"],["위력","m"],["의지","will"],["운명","t"]]
 	for i in 9:
-		var at = Vector2(540+(i%5)*104,202+int(i/5)*58)
+		var at = Vector2(540+(i%5)*104,160+int(i/5)*56)
 		write(cells[i][0],at.x,at.y,18,DIM)
 		write(int(u[cells[i][1]]),at.x,at.y+29,25,stat(u,cells[i][1]) if cells[i][1]!="budget" else PALE)
-	write("  ·  ".join(traits(u)),540,326,fit("  ·  ".join(traits(u)),520,19),TEAL)
-	draw_line(Vector2(540,342),Vector2(1060,342),EDGE,1)
-	var y = 372
+	write("  ·  ".join(traits(u)),540,280,fit("  ·  ".join(traits(u)),520,19),TEAL)
+	draw_line(Vector2(540,295),Vector2(1060,295),EDGE,1)
+	var art = g.arts.info(u)
+	draw_texture_rect_region(g.arts.SHEET,Rect2(540,304,48,48),Rect2(g.arts.ORDER.find(u.skill)*24,0,24,24))
+	write(art[0],600,324,20,GOLD)
+	write("행동점 %d%s"%[g.arts.price(u),"  ·  기세 %d"%art[2] if art[2] else ""],860,324,17,DIM,200,HORIZONTAL_ALIGNMENT_RIGHT)
+	write(art[5],600,347,fit(art[5],460,17),PALE)
+	var y = 380
 	if u.hero:
 		write(u.act.name,540,y,fit(u.act.name,420,21),GOLD)
 		var price = "무료" if u.act.cost==0 else ("위력" if u.act.resource=="might" else "의지")+" %d"%u.act.cost
 		write(price,860,y,18,DIM,200,HORIZONTAL_ALIGNMENT_RIGHT)
 		y += 27
 		write(g.valor.describe(u.act),540,y,fit(g.valor.describe(u.act),520,18),PALE)
-		y += 38
+		y += 32
+	if u.perks:
+		var names = "  ·  ".join(u.perks.map(func(id):return g.run.perks.LIST[id][0]))
+		write("특기",540,y,17,DIM)
+		write(names,590,y,fit(names,470,18),GOLD)
+		y += 30
 	var list = states(u)
 	if not list:
 		write("상태 이상 없음",540,y,18,DIM)
@@ -547,7 +558,7 @@ func draw_sheet():
 	if u.get("member") is Dictionary and u.member.get("gear"):
 		for i in u.member.gear.size():
 			var id = u.member.gear[i]
-			var box = Rect2(540,448+i*54,48,48)
+			var box = Rect2(540,494+i*54,48,48)
 			plate(box,GOLD,Color("0a0e10"))
 			draw_texture_rect(menu.texture("res://gear/%s.png"%id),box.grow(-3),false)
 			write(g.run.company.label(id),box.end.x+12,box.position.y+20,18,GOLD)
@@ -560,7 +571,7 @@ func press_sheet(p):
 	if book_box().has_point(p) and not sheet.token:
 		g.run.screen = ""
 		g.open_stage(sheet.art,false)
-	elif close_box().grow(8).has_point(p) or not Rect2(200,80,880,560).has_point(p):
+	elif close_box().grow(8).has_point(p) or not Rect2(200,40,880,640).has_point(p):
 		g.run.screen = ""
 
 func draw_actions():
@@ -571,6 +582,9 @@ func draw_actions():
 		after -= g.cost_to(g.target)+3
 	elif g.using:
 		after -= g.supplies.PRICE_AP
+	elif g.arting:
+		var stand = g.arts.cells(g.current).get(g.focus,g.current.cell) if g.focus!=g.ZERO else g.current.cell
+		after -= g.arts.price(g.current)+int(g.spent.get(stand,0))
 	elif g.focus!=g.ZERO:
 		after -= g.spent[g.focus]
 	var d = dock()
@@ -580,13 +594,19 @@ func draw_actions():
 	for j in most:
 		var spent = j>=after and j<ap
 		gem(Vector2(d.position.x+88+j*(22 if most<12 else 17),d.position.y+16),12 if most<12 else 9,GOLD if spent else GREEN,j<ap and (not spent or fmod(g.clock,.8)<.5))
-	if after<ap:
-		write("%d점 남음"%maxi(after,0),d.position.x,d.position.y+22,18,GOLD if after>=0 else RED,d.size.x-14,HORIZONTAL_ALIGNMENT_RIGHT)
+	# The side's shared spirit; the part an aimed art would use blinks.
+	var use = g.arts.spirit(g.current) if g.arting else 0
+	write("기세",d.end.x-176,d.position.y+22,18,DIM)
+	for j in g.arts.MOST:
+		var full = j<g.spirit[0]
+		var going = full and j>=g.spirit[0]-use
+		gem(Vector2(d.end.x-124+j*21,d.position.y+16),12 if full else 9,Color("ff9b4a"),full and (not going or fmod(g.clock,.8)<.5))
 	var ready = g.feat_ready(g.current)
 	var stock = g.supplies.total()
 	for i in 6:
-		var on = [ap>=1,ap>=3,ap>=2,g.current.m>0,ready,stock>0 and ap>=g.supplies.PRICE_AP][i]
-		var lit = [g.focus!=g.ZERO and not g.using,near,false,g.boost,g.intent==4,tray or g.using!=""][i]
+		var art = g.arts.info(g.current)
+		var on = [g.arts.can(g.current),ap>=3,ap>=2,g.current.m>0,ready,stock>0 and ap>=g.supplies.PRICE_AP][i]
+		var lit = [g.arting,near,false,g.boost,g.intent==4,tray or g.using!=""][i]
 		var r = knob(action(i),GOLD if lit else EDGE,Color("4a3417") if lit else (Color("1a2133") if on else Color("10131c")),on)
 		var icon = 3 if i==1 and g.current.bow else (i+1 if i>=3 else i)
 		if g.current.caster and g.current.bow and i==1:
@@ -594,11 +614,19 @@ func draw_actions():
 			g.FX.glow(self,center,21,BLUE)
 			gem(center,15,BLUE,false)
 			gem(center,6,PALE)
+		elif i==0:
+			draw_texture_rect_region(g.arts.SHEET,Rect2(r.position+Vector2(15,4),Vector2(48,48)),Rect2(g.arts.ORDER.find(g.current.skill)*24,0,24,24),Color.WHITE if on else Color(.42,.40,.40,.75))
 		else:
 			draw_texture_rect_region(ACTIONS,Rect2(r.position+Vector2(15,4),Vector2(48,48)),Rect2(icon*24,0,24,24),Color.WHITE if on else Color(.42,.40,.40,.75))
-		write(["이동",("마법" if g.current.caster else "사격") if g.current.bow else "공격","방어","위력","영웅","소모품"][i],r.position.x,r.position.y+68,18,(GOLD if lit else PALE) if on else Color("766d5e"),r.size.x)
+		write([g.arts.SHORT.get(g.current.skill,art[0]),("마법" if g.current.caster else "사격") if g.current.bow else "공격","방어","위력","영웅","소모품"][i],r.position.x,r.position.y+68,18,(GOLD if lit else PALE) if on else Color("766d5e"),r.size.x)
 		var foot = r.position.y+76
-		if i<3:
+		if i==0:
+			var n = g.arts.price(g.current)
+			var z = g.arts.spirit(g.current)
+			var x = r.get_center().x-((n+z)*13-13)/2.0
+			for k in n+z:
+				gem(Vector2(x+k*13,foot),6,(GREEN if k<n else Color("ff9b4a")) if on else Color("6d6452"))
+		elif i<3:
 			cost(COST[i],r.get_center().x+(COST[i]-1)*8,foot,GREEN if on else Color("6d6452"))
 		elif i==4:
 			if g.current.hero and g.current.feat and g.current.act.cost:
@@ -614,6 +642,9 @@ func draw_actions():
 	var e = knob(end_button(),GOLD if ap==0 else EDGE,Color("6b4d22") if ap==0 or not can_do_more() else FILL)
 	if g.fuse>0:
 		draw_rect(Rect2(e.position+Vector2(8,e.size.y-12),Vector2((e.size.x-16)*g.fuse/1.4,5)),GOLD)
+	var q = knob(wait_button())
+	var hold = not g.current.waited and not g.current.moved and ap>=g.current.budget and g.index<g.units.size()-1
+	write("대기",q.position.x,q.position.y+52,20,PALE if hold else Color("6f6a5e"),q.size.x)
 	write("차례",e.position.x,e.position.y+40,23,PALE,e.size.x)
 	write("종료",e.position.x,e.position.y+69,23,PALE,e.size.x)
 	if g.memo:
@@ -643,6 +674,9 @@ func draw_forecast():
 		return
 	if g.using:
 		draw_item(r)
+		return
+	if g.arting:
+		draw_art(r)
 		return
 	if g.target:
 		var price = g.cost_to(g.target)+3
@@ -690,12 +724,17 @@ func factors(o):
 	if not o.shoot:
 		if b.caught: out.append("포위")
 		if a.caught: out.append("역포위")
+		if a.flank: out.append("협공")
 		if a.backed: out.append("창 지원")
 		if b.backed: out.append("적 창 지원")
+		if a.high: out.append("고지")
+		if b.high: out.append("적 고지")
 		if a.tie: out.append("유대")
 		if RULES.scared(a,b): out.append("공포")
-	elif b.cover or b.veil>0:
-		out.append("엄폐")
+	else:
+		if b.cover or b.veil>0: out.append("엄폐")
+		if a.high: out.append("고지")
+		if b.high: out.append("적 고지")
 	return out
 
 func draw_item(r):
@@ -714,6 +753,45 @@ func draw_item(r):
 		write("사용",b.position.x,b.position.y+29,21,Color("fff6df"),b.size.x)
 	else:
 		write("대상 선택" if any else "대상 없음",b.position.x,b.position.y+29,19,GOLD if any else RED,b.size.x)
+
+# The weapon art: what it does, and what will come of it on the chosen enemy.
+func draw_art(r):
+	var u = g.current
+	var art = g.arts.info(u)
+	r = Rect2(r.position-Vector2(0,58),r.size+Vector2(0,58))
+	plate(r,GOLD,Color("1a2133f8"))
+	write(art[0],r.position.x+12,r.position.y+30,21,GOLD)
+	var rows = art[5].split("  ·  ")
+	for i in rows.size():
+		write(rows[i],r.position.x+12,r.position.y+55+i*21,fit(rows[i],r.size.x-24,17),PALE)
+	var b = Rect2(Vector2(r.position.x+8,r.end.y-52),Vector2(r.size.x-16,44))
+	var open = g.arts.cells(u)
+	if g.focus in open:
+		var stand = open[g.focus]
+		var v = g.occupant(g.focus)
+		var word = ""
+		var tint = GOLD
+		var t = g.arts.outlook(u,g.focus,stand)
+		if t:
+			word = "밀림 면역" if t[1]=="firm" else ({"fall":"추락  "+("즉사" if g.arts.dies(v) else "피해 2"),"hit":"충돌 피해","fire":"화상 피해","edge":"","":"%d칸 밀침"%t[0].size()}[t[1]])
+			tint = DIM if t[1]=="firm" else (RED if t[1] in ["fall","hit","fire"] else GOLD)
+		elif art[3]=="foe":
+			var shoot = u.skill=="pin"
+			g.size_up(u,v,stand)
+			if u.skill=="leap":
+				u.flank = 1
+			word = ("명중 " if shoot else "승률 ")+percent(RULES.chance(u,v,0,0,0,shoot))
+			tint = GREEN
+		elif u.skill=="sweep":
+			word = "대상 %d명"%g.arts.around(u,u.cell).size()
+		if word:
+			outlined(word,r.position.x,r.position.y-10,21,tint,r.size.x)
+		b = knob(b,GOLD,Color("a87831"))
+		write("사용",b.position.x,b.position.y+30,21,Color("fff6df"),b.size.x)
+	else:
+		plate(b)
+		var why = "행동점 부족" if g.ap<g.arts.price(u) else ("기세 부족" if not g.arts.can(u) else ("대상 선택" if open else "대상 없음"))
+		write(why,b.position.x,b.position.y+29,19,GOLD if open else RED,b.size.x)
 
 func draw_act(r):
 	var act = g.current.act
@@ -940,8 +1018,16 @@ func press(p):
 			g.use_item(g.focus)
 			tray = false
 		return true
-	if hit(end_button(),p):
+	if hit(wait_button(),p,1):
+		if not g.hold_off():
+			g.note("대기 불가")
+		return true
+	if hit(end_button(),p,3):
 		g.next_turn()
+		return true
+	if g.arting and hit(Rect2(forecast().position-Vector2(0,58),forecast().size+Vector2(0,58)),p):
+		if g.focus in g.arts.cells(g.current):
+			g.use_art(g.focus)
 		return true
 	if g.intent==4 and hit(Rect2(forecast().position-Vector2(0,58),forecast().size+Vector2(0,58)),p):
 		if g.feat_ready(g.current):
@@ -972,7 +1058,7 @@ func key(code):
 	if g.run.screen or g.outcome or g.showcase_index>=0:
 		return
 	if code==KEY_ESCAPE:
-		if g.target or g.focus!=g.ZERO or g.using:
+		if g.target or g.focus!=g.ZERO or g.using or g.arting:
 			g.cancel_order()
 		else:
 			g.run.screen = "pause"
@@ -980,6 +1066,11 @@ func key(code):
 		return
 	elif code>=KEY_1 and code<=KEY_6:
 		act(code-KEY_1)
+	elif code in [KEY_ENTER,KEY_KP_ENTER] and g.arting:
+		if g.focus in g.arts.cells(g.current):
+			g.use_art(g.focus)
+	elif code==KEY_W:
+		g.hold_off()
 	elif code in [KEY_ENTER,KEY_KP_ENTER] and g.using:
 		if g.focus in g.supplies.cells(g.current,g.using):
 			g.use_item(g.focus)
@@ -998,15 +1089,22 @@ func act(i):
 		g.clear_selection()
 		tray = open
 		return
-	if i<3 and g.ap<COST[i]:
+	if i==0:
+		if g.arting and g.focus in g.arts.cells(g.current):
+			g.use_art(g.focus)
+			return
+		var aim = g.target.cell if g.target else g.ZERO
+		var was = g.arting
+		g.clear_selection()
+		g.arting = not was
+		if g.arting:
+			var open = g.arts.cells(g.current)
+			if aim in open:
+				g.focus = aim
+			elif open.size()==1:
+				g.focus = open.keys()[0]
+	elif i<3 and g.ap<COST[i]:
 		g.note("행동점 부족")
-	elif i==0:
-		if g.focus!=g.ZERO:
-			g.confirm()
-		else:
-			g.clear_selection()
-			g.intent = 0
-			g.note(HINT_MOVE)
 	elif i==1:
 		if g.target:
 			g.confirm()
