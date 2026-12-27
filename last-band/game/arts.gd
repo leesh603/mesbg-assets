@@ -59,6 +59,8 @@ func ready(u):
 	u.stun = false
 	u.high = 0
 	u.flank = 0
+	u.wall = 0
+	u.lit = 0
 	u.waited = false
 	u.fell = false
 	u.perks = []
@@ -98,9 +100,12 @@ func throw(v,k,steps,leaving=null):
 		var who = g.occupant(n)
 		if who==leaving:
 			who = null
-		if n in g.land.blocks or who:
+		var wall = g.run.siege.on and (g.run.siege.solid(n) or g.run.siege.walls.get(n,"") in ["wall","gate"] and not g.run.siege.high(c))
+		if n in g.land.blocks or who or wall:
 			return [road,"hit",who,n]
 		road.append(n)
+		if g.run.siege.high(c) and not g.run.siege.high(n) and not "flying" in v.traits:
+			return [road,"drop",null]
 		c = n
 		if n in g.land.fires and not "flying" in v.traits:
 			return [road,"fire",null]
@@ -108,7 +113,7 @@ func throw(v,k,steps,leaving=null):
 
 func dies(v): return not v.hero and v.mm<60 and not v.get("stout",0)
 
-const WORDS = {"fall":"추락","hit":"충돌","fire":"화상","edge":"","":""}
+const WORDS = {"fall":"추락","hit":"충돌","fire":"화상","drop":"추락","edge":"","":""}
 
 func push(v,by,k,steps):
 	if firm(v):
@@ -138,6 +143,11 @@ func push(v,by,k,steps):
 			g.supplies.strike(v,by,5)
 			if t[2] and t[2].hp>0:
 				g.supplies.strike(t[2],by,5)
+		"drop":
+			g.say(v,"추락",g.RED)
+			stir(by.evil)
+			g.glow.at_unit(g.glow.QUAKE,v,.9)
+			g.hurt(v,by,1)
 		"fire": scorch(v,by)
 
 func scorch(v,by=null):
@@ -390,6 +400,8 @@ func best(u,rival):
 						worth -= 9
 					elif t[1]=="fall":
 						worth += (13 if dies(v) else 8)*rank
+					elif t[1]=="drop":
+						worth += (9 if v.hp<2 else 4.5)*rank
 					elif t[1]=="hit":
 						worth += 3.4*rank+(0 if not t[2] else (3.0 if t[2].evil!=u.evil else -4.0))
 					elif t[1]=="fire":

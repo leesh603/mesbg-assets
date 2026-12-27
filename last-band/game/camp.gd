@@ -8,6 +8,8 @@ const RED = Color("f58667")
 const LINE = Color("796440")
 const INK = Color("111515f4")
 const SKY = preload("res://forest.png")
+const PREP = preload("res://prep.gd")
+const FORTS = preload("res://forts.gd")
 var h
 var g
 var r
@@ -90,7 +92,7 @@ func background():
 	if r.screen=="camp":
 		button(Rect2(1010,13,240,58),"메인 메뉴","title")
 	else:
-		button(Rect2(1082,13,168,58),"돌아가기","title" if s.get("draft",false) or r.screen in ["settings","new","factions","trial_menu","saga_menu","honours","rules"] else "camp")
+		button(Rect2(1082,13,168,58),"돌아가기","title" if s.get("draft",false) or r.screen in ["settings","new","factions","trial_menu","saga_menu","fort_menu","honours","rules"] else "camp")
 
 func draw(hud):
 	h = hud
@@ -99,11 +101,20 @@ func draw(hud):
 	s = r.state
 	buttons.clear()
 	drawn = r.screen
-	if drawn=="deploy":
+	if drawn=="deploy" and r.siege.on:
+		PREP.draw(self)
+	elif drawn=="deploy":
 		h.plate(Rect2(24,18,742,70))
 		text("출전 배치",46,63,28,GOLD)
 		text(r.GOALS[r.job.mission] if r.active else (r.TRIALS.entry(r,r.trial).name if r.trial>=0 else r.FACTIONS[r.faction].name+"  VS  "+r.FACTIONS[r.opponent].name),242,62,21)
 		text("%d명"%r.alive(false).size(),636,62,22,TEAL)
+		var x = 24.0
+		for evil in [false,true]:
+			var rule = g.legion.words(evil)
+			if rule:
+				h.plate(Rect2(x,94,h.span(rule,17)+28,34))
+				text(rule,x+14,117,17,h.RED if evil else TEAL)
+				x += h.span(rule,17)+36
 		button(Rect2(24,619,170,76),"뒤로" if r.active else "메뉴","map" if r.active else (r.lobby() if r.trial>=0 else "title"))
 		h.plate(Rect2(212,619,656,76))
 		text("선택",240,667,21,TEAL)
@@ -137,6 +148,7 @@ func draw(hud):
 			"factions": factions()
 			"trial_menu": r.TRIALS.menu(self)
 			"saga_menu": r.sagas.menu(self)
+			"fort_menu": FORTS.menu(self)
 			"honours": r.chronicle.honours(self)
 			"rules": r.chronicle.rules(self)
 			"relics": relics()
@@ -652,7 +664,7 @@ func music_label():
 	return "음악   "+["꺼짐","작게","켜짐"][int(s.get("music",2))]
 
 func settings():
-	h.plate(Rect2(248,145,784,430),LINE,INK)
+	h.plate(Rect2(248,145,784,430 if r.screen=="new" else 500),LINE,INK)
 	if r.screen=="new":
 		text("기존 원정 초기화",248,309,30,GOLD,784)
 		button(Rect2(304,400,320,80),"취소","title")
@@ -665,6 +677,7 @@ func settings():
 	button(Rect2(645,340,342,70),"전투 속도   ×%d"%g.speed,"speed")
 	button(Rect2(289,440,342,70),"흔들림 · 진동   "+("켜짐" if s.shake else "꺼짐"),"shake")
 	button(Rect2(645,440,342,70),music_label(),"music")
+	button(Rect2(289,540,698,70),"새 원정","new")
 
 func press(p):
 	if drawn!=r.screen:
@@ -676,7 +689,9 @@ func press(p):
 			g.sound(preload("res://ui_select.wav"),-10)
 			handle(b[1],b[2])
 			return
-	if r.screen=="deploy":
+	if r.screen=="deploy" and r.siege.on:
+		PREP.tap(self,g.cell_at(g.field.board_point(p)))
+	elif r.screen=="deploy":
 		r.place(g.cell_at(g.field.board_point(p)))
 
 func handle(action,arg):
@@ -694,7 +709,7 @@ func handle(action,arg):
 			sides[arg[0]] = all[posmod(all.find(sides[arg[0]])+arg[1],all.size())]
 		"reroll": seeds[arg] = randi()%100000
 		"duel": r.skirmish(0,2,r.TRIALS.LIST.size()+1)
-		"trial_menu","saga_menu","honours","rules","finale","factions": r.screen = action
+		"trial_menu","saga_menu","fort_menu","honours","rules","finale","factions": r.screen = action
 		"again": r.chronicle.again()
 		"perk":
 			r.perks.take(s.army[arg[0]],arg[1])
@@ -709,6 +724,8 @@ func handle(action,arg):
 			r.screen = "perk"
 		"rulepage": rule_page = arg
 		"trial": r.skirmish(0,2,arg)
+		"fort": r.hold_fort(arg)
+		"prep": PREP.handle(self,arg)
 		"might":
 			s.might = not s.get("might",true)
 			r.save()

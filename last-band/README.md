@@ -49,6 +49,14 @@ Twelve one-use items live in `game/supplies.gd` (eight to a bag, 2 action points
 * Two-handed weapons -1 in the duel and +1 to wound, elven blades favoured in even duels, lances +1 to wound on the charge, a charge doubles the blows, a banner within two tiles adds a die.
 * `game/sagas.gd`: twelve story battles with their own goal, loss condition, waves and three honours. Trial numbers from `FIRST` on. `godot --headless --path last-band/game --script ../check-sagas.gd -- 16` measures how often the computer wins each one.
 
+## Strongholds and warbands
+
+* `game/siege.gd` puts a rampart with a gate across column 6 and the keep behind column 0. The enemy walks the cheapest road to the keep (`flow`), over the wall, through the gate or through a barricade. Whoever arrives costs the keep durability. Waves are lists of warbands, captain first. Between waves the deployment screen returns as the preparation screen (`prep.gd`): works, men and repairs, all paid with supply.
+* `game/forts.gd` lists six standing defences. Every fifth wave brings a lord, the tenth completes a defence, later ones go on. Trial numbers from `siege.FIRST` on.
+* In the expedition a `defense` stage is a three-wave stronghold. The fourth battle of each chapter always is one. Devices from the shop arrive as free works and reserves can be called up.
+* `game/legion.gd`: heroes lead warbands by rank (5, 4, 3 or 2 soldiers). Moves, marches and resolve reach the captain's own band. When he falls his men test courage: enemies may run, ours waver. Four of one people earn that people's army rule on either side (`company.TIES`).
+* `python3 last-band/walls.py` draws walls.png and cuts works.png from the shop drawings. `check-siege.gd -- 8` measures how many waves automatic play survives.
+
 `python3 last-band/tiles.py` and `icons.py` redraw the floor tiles and the art icons.
 
 ## Loading

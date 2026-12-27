@@ -156,7 +156,7 @@ func deploy():
 	traps=[]
 	for id in s.support:
 		for c in g.run.ALLY+g.cells:
-			if c.x>5 or c in g.land.blocks or g.occupant(c) or c==g.run.cart:continue
+			if c.x>g.run.edge() or g.run.siege.on and c in g.run.siege.walls or c in g.land.blocks or g.occupant(c) or c==g.run.cart:continue
 			var u=g.make_unit(id,c)
 			u.evil=false
 			u.guest=true

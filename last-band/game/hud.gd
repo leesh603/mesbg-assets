@@ -335,7 +335,7 @@ func draw_curtain():
 	var tale = g.run.sagas.now()
 	if tale and not g.outcome:
 		tell(tale)
-	if not g.run.active or g.outcome:
+	if not g.run.active or g.outcome or g.run.siege.on:
 		return
 	var age = g.clock-g.run.curtain
 	var boss = g.run.boss
@@ -450,7 +450,7 @@ func draw_order():
 				draw_rect(Rect2(r.get_center().x-8+j*2,r.end.y+12+j*2,16-j*4,2),GOLD)
 	slots = fresh
 	var row = order()
-	if row and row.back().unit==last_alive():
+	if row and row.back().unit==last_alive() and absf(fresh[row.back().unit.serial]-row.back().rect.position.x)<3:
 		# A die marks where the next priority roll comes.
 		var x = minf(fresh[row.back().unit.serial]+row.back().w+10,top_button(-1).position.x-34)
 		die(Rect2(x,T+18,26,26),5,true,GOLD)
@@ -471,12 +471,29 @@ func draw_corner():
 	if g.run.active:
 		title = g.run.goal()
 		left+=g.run.pending.size()
-	write(title,m.position.x+14,m.position.y+27,fit(title,165,20),GOLD)
-	for offset in [27,20]:
-		draw_rect(Rect2(m.end.x-offset,m.position.y+13,4,14),DIM)
+	if g.run.siege.on:
+		var S = g.run.siege
+		write(S.goal(),m.position.x+14,m.position.y+27,20,GOLD)
+		write("적 %d"%(left+S.queue.size()),m.position.x+14,m.position.y+27,18,RED,m.size.x-52,HORIZONTAL_ALIGNMENT_RIGHT)
+		var at = m.position.x+14
+		for e in [["성채",S.keep],["성문",S.gate]]:
+			write(e[0],at,m.position.y+50,17,DIM)
+			at += span(e[0],17)+5
+			write(e[1],at,m.position.y+51,20,PALE if e[1]>3 else RED)
+			at += span(e[1],20)+16
+		write("%dR"%g.cycle,m.position.x+14,m.position.y+50,17,DIM,m.size.x-28,HORIZONTAL_ALIGNMENT_RIGHT)
+		for offset in [27,20]:
+			draw_rect(Rect2(m.end.x-offset,m.position.y+13,4,14),DIM)
+		title = ""
+	if title:
+		write(title,m.position.x+14,m.position.y+27,fit(title,165,20),GOLD)
+	if title:
+		for offset in [27,20]:
+			draw_rect(Rect2(m.end.x-offset,m.position.y+13,4,14),DIM)
 	var tale = g.run.sagas.now()
-	write("%d / %d라운드"%[g.cycle,tale.win[1]] if tale and tale.win[0]=="hold" else "%d라운드"%g.cycle,m.position.x+14,m.position.y+50,18,PALE)
-	write("남은 적 %d"%left,m.position.x+14,m.position.y+50,18,RED,m.size.x-28,HORIZONTAL_ALIGNMENT_RIGHT)
+	if title:
+		write("%d / %d라운드"%[g.cycle,tale.win[1]] if tale and tale.win[0]=="hold" else "%d라운드"%g.cycle,m.position.x+14,m.position.y+50,18,PALE)
+		write("남은 적 %d"%left,m.position.x+14,m.position.y+50,18,RED,m.size.x-28,HORIZONTAL_ALIGNMENT_RIGHT)
 	var sky = g.land.weather()
 	if g.land.sky!="clear":
 		var chip = Rect2(m.position.x,m.end.y+5,m.size.x,32)
@@ -557,6 +574,13 @@ func traits(u):
 		out.append("랜스")
 	if "shield" in u.weapon:
 		out.append("방패")
+	if u.hero:
+		var t = g.legion.tier(u)
+		out.push_front("%s  전투단 %d/%d"%[t[1],g.legion.band(u).size(),t[2]])
+	if not u.hero:
+		var lord = g.legion.lead(u)
+		if lord:
+			out.push_front("전투단 "+lord.name.split("(")[0])
 	if not out:
 		out.append({"infantry":"보병","hero":"영웅","archer":"궁병","support":"지원","monster":"괴수","beast":"야수"}.get(u.role,"보병"))
 	return out
@@ -564,7 +588,7 @@ func traits(u):
 # What is acting on this fighter right now.
 func states(u):
 	var out = []
-	for e in [[u.bound>0,"마비",RED],[u.foe>=0,"일대일",GOLD],[u.bulwark>0,"피격 부상 6+",GREEN],[u.van>0,"다음 라운드 선행동",GREEN],[u.shielded>0,"마법 저항 +1",GREEN],[u.guard,"방어 태세",GREEN],[u.brace,"창벽",GREEN],[u.sly,"은밀",GREEN],[u.stun,"다음 행동점 -3",RED],[u.cell in g.land.hills,"고지",GREEN],[u.shaken,"공포  행동점 -3",RED],[u.reroll>0,"결투 주사위 +1",GREEN],[u.hold>0,"밀림 면역",GREEN],[u.calm>0,"공포 면역",GREEN],
+	for e in [[u.bound>0,"마비",RED],[u.foe>=0,"일대일",GOLD],[u.bulwark>0,"피격 부상 6+",GREEN],[u.van>0,"다음 라운드 선행동",GREEN],[u.shielded>0,"마법 저항 +1",GREEN],[u.guard,"방어 태세",GREEN],[u.brace,"창벽",GREEN],[u.sly,"은밀",GREEN],[u.stun,"다음 행동점 -3",RED],[u.cell in g.land.hills,"고지",GREEN],[g.run.siege.high(u.cell),"성벽  방어 +1 · 엄폐",GREEN],[u.shaken,"공포  행동점 -3",RED],[u.reroll>0,"결투 주사위 +1",GREEN],[u.hold>0,"밀림 면역",GREEN],[u.calm>0,"공포 면역",GREEN],
 		[u.veil>0,"피사격 명중 -1",GREEN],[u.aimed>0,"명중 재굴림",GREEN],[u.chain>0,"처치 시 추가 공격",GREEN],[u.tie>0,"유대  결투 +1",GREEN],[u.cover,"수풀 엄폐",GREEN],
 		[u.edge>0,"부상 1회 재굴림",GREEN],[u.tough>0,"피격 부상 -1",GREEN],[u.safe,"부상 방지",GREEN],[u.get("stout",0)>0,"완강  1회 피해 최대 %d"%u.get("stout",0),GREEN],[u.get("open",false),"빈틈  방어 -2",RED],[u.foul>0,"명중 -%d"%u.foul,RED],[u.rank>0,"숙련 %d"%u.rank,GOLD]]:
 		if e[0]:
@@ -832,12 +856,15 @@ func factors(o):
 		if a.flank: out.append("협공")
 		if a.backed: out.append("창 지원")
 		if b.backed: out.append("적 창 지원")
-		if a.high: out.append("고지")
-		if b.high: out.append("적 고지")
+		if b.wall: out.append("적 성벽")
+		elif b.high: out.append("적 고지")
+		if a.wall: out.append("성벽")
+		elif a.high: out.append("고지")
 		if a.tie: out.append("유대")
 		if RULES.scared(a,b): out.append("공포")
 	else:
 		if b.cover or b.veil>0: out.append("엄폐")
+		if a.lit: out.append("불화살")
 		if a.high: out.append("고지")
 		if b.high: out.append("적 고지")
 	return out
@@ -878,8 +905,8 @@ func draw_art(r):
 		var tint = GOLD
 		var t = g.arts.outlook(u,g.focus,stand)
 		if t:
-			word = "밀림 면역" if t[1]=="firm" else ({"fall":"추락  "+("즉사" if g.arts.dies(v) else "피해 2"),"hit":"충돌 피해","fire":"화상 피해","edge":"","":"%d칸 밀침"%t[0].size()}[t[1]])
-			tint = DIM if t[1]=="firm" else (RED if t[1] in ["fall","hit","fire"] else GOLD)
+			word = "밀림 면역" if t[1]=="firm" else ({"fall":"추락  "+("즉사" if g.arts.dies(v) else "피해 2"),"drop":"추락  피해 1","hit":"충돌 피해","fire":"화상 피해","edge":"","":"%d칸 밀침"%t[0].size()}[t[1]])
+			tint = DIM if t[1]=="firm" else (RED if t[1] in ["fall","hit","fire","drop"] else GOLD)
 		elif art[3]=="foe":
 			var shoot = u.skill=="pin"
 			g.size_up(u,v,stand)
@@ -950,8 +977,8 @@ func draw_spell(r):
 	var foe = v if v and v.evil!=u.evil else null
 	var line = "성공 "+percent(g.magic.odds(g.spell,g.dicing,foe))
 	var t = g.magic.outlook(u,g.spell,v) if foe else []
-	if t and t[1] in ["fall","hit","fire"]:
-		line += "  ·  "+{"fall":"추락","hit":"충돌","fire":"화상"}[t[1]]
+	if t and t[1] in ["fall","hit","fire","drop"]:
+		line += "  ·  "+{"fall":"추락","hit":"충돌","fire":"화상","drop":"추락"}[t[1]]
 	elif foe and g.magic.ward(foe):
 		line += "  ·  저항 %d개"%g.magic.ward(foe)
 	write(line,r.position.x+8,dice_button(0).end.y+22,fit(line,r.size.x-16,18),GOLD if foe else DIM,r.size.x-16)
@@ -1143,7 +1170,7 @@ func draw_outcome():
 	plate(Rect2(652,366,235,76))
 	var next = "진영 선택" if g.run.faction>=0 else "다른 전장"
 	if g.run.trial>=0 and g.run.lobby()!="factions":
-		next = "역사 전투" if g.run.sagas.now() else "시련의 장"
+		next = "요새 방어" if g.run.siege.on else ("역사 전투" if g.run.sagas.now() else "시련의 장")
 	if g.run.active:
 		next = ("원정 완수" if g.run.state.cleared==70 else "전리품") if win else ("원정 지도" if g.run.retreat else "다시 도전")
 	write(next,392,413,24,Color("fff6df"),235)

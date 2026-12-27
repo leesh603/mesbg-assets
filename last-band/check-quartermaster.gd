@@ -51,6 +51,9 @@ func verify():
 	for i in s.army.size():s.army[i].field=i==3
 	d.purchase("allies",0)
 	d.purchase("devices",0)
+	for n in s.road.cols[int(s.road.col)]:
+		n.mission="annihilation"
+	r.refresh()
 	r.start()
 	assert(g.units.filter(func(u):return u.get("guest",false)).size()==2)
 	r.fight()

@@ -54,7 +54,7 @@ const LIST = [
 ]
 var r
 
-func now(): return LIST[r.trial-FIRST] if r.trial>=FIRST else null
+func now(): return LIST[r.trial-FIRST] if r.trial>=FIRST and r.trial<200 else null
 
 func called(id):
 	return r.g.roster[id].name.split("(")[0]

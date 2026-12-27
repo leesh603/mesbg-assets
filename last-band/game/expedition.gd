@@ -6,17 +6,16 @@ const PRICES = [60,100,180,300]
 const LEVELS = ["easy","normal","hard","despair"]
 const TITLES = ["쉬움","보통","어려움","절망"]
 const TASKS = {
-	"defense":"방어선 사수", "annihilation":"적 전멸", "hold":"거점 점령",
+	"defense":"요새 방어", "annihilation":"적 전멸", "hold":"거점 점령",
 	"purge":"소굴 파괴", "survive":"5라운드 생존", "commander":"적장 처치",
 	"breakthrough":"방어선 돌파","rescue":"포로 구출","escort":"수레 호송","scouting":"정찰"
 }
 const GOALS = {
-	"defense":"적 2명 진입 전 섬멸", "annihilation":"모든 적 처치", "hold":"거점 우세 3회",
+	"defense":"3웨이브 방어  ·  성채 사수", "annihilation":"모든 적 처치", "hold":"거점 우세 3회",
 	"purge":"고블린 소굴 2곳 파괴", "survive":"5라운드까지 생존", "commander":"적장 전원 처치",
 	"breakthrough":"동쪽 끝에 아군 2명", "rescue":"포로 확보 후 3라운드", "escort":"수레 인접 호위로 동진", "scouting":"정찰 지점 3곳 방문"
 }
 const PROPS = {
-	"defense":preload("res://expedition/terr_barricade.webp"),
 	"hold":preload("res://expedition/terr_brazier.webp"),
 	"purge":preload("res://expedition/terr_orc_camp.webp"),
 	"rescue":preload("res://expedition/terr_cage.webp"),
@@ -33,6 +32,7 @@ const TRIALS = preload("res://trials.gd")
 const COURT = preload("res://court.png")
 var trial = -1
 var sagas = preload("res://sagas.gd").new()
+var siege = preload("res://siege.gd").new()
 var custom = {} # chosen faction battle
 var faction = -1
 var opponent = 2
@@ -121,6 +121,8 @@ func refresh():
 	journey.setup(self)
 	chronicle.setup(self)
 	sagas.r = self
+	siege.r = self
+	siege.g = g
 	perks.r = self
 	job = journey.job()
 	map = battlefield(job.map)
@@ -209,14 +211,18 @@ func skirmish(player,enemy,challenge=-1):
 
 # The page this battle was chosen from.
 func lobby():
-	return "saga_menu" if trial>=sagas.FIRST else ("factions" if trial>TRIALS.LIST.size() or trial<0 else "trial_menu")
+	return "fort_menu" if trial>=siege.FIRST else "saga_menu" if trial>=sagas.FIRST else ("factions" if trial>TRIALS.LIST.size() or trial<0 else "trial_menu")
 
 func record_trial():
 	ended = g.clock
 	var won = g.outcome=="승리"
 	g.sound(preload("res://victory.wav") if won else preload("res://defeat.wav"),-4)
 	notes = []
-	if trial>=sagas.FIRST:
+	if trial>=siege.FIRST:
+		state.legacy.forts = state.legacy.get("forts",{})
+		state.legacy.forts[siege.fort.name] = maxi(siege.best(siege.fort.name),siege.wave-1)
+		notes.append(["%d웨이브 방어   ·   최고 %d"%[siege.wave-1,siege.best(siege.fort.name)],won])
+	elif trial>=sagas.FIRST:
 		if won:
 			sagas.record()
 	elif won and trial>TRIALS.LIST.size():
@@ -379,7 +385,6 @@ func start():
 	notes = []
 	company.open()
 	match job.mission:
-		"defense": marked = [Vector2i(2,5)]
 		"hold": marked = [Vector2i(8,5)]
 		"rescue": marked = [Vector2i(11,5)]
 		"purge": marked = [Vector2i(12,2),Vector2i(12,8)]
@@ -388,13 +393,25 @@ func start():
 		"breakthrough":
 			for y in g.BOARD.y:
 				marked.append(Vector2i(16,y))
+	var walled = job.mission=="defense"
 	var keep = ALLY+FRONT+marked
+	if walled:
+		keep += siege.ground_of()
 	for y in g.BOARD.y:
 		keep.append(Vector2i(16,y))
 	if job.mission=="escort":
 		for x in range(2,17):
 			keep.append(Vector2i(x,5))
 	g.land.build("%s/%d/%s"%[job.mission,job.n,job.get("twist","")],job.map,keep,"clear" if "phial" in state.relics and job.modifier in ["fog","dark","eclipse"] else job.modifier)
+	if walled:
+		siege.fort = null
+		siege.gate_max = 12
+		siege.supply = 8+journey.chapter()
+		siege.raise(job.map)
+		siege.stock = {}
+		for kind in state.devices:
+			var k = "oil" if kind=="barrel" else kind
+			siege.stock[k] = siege.stock.get(k,0)+1
 	allies = state.army.filter(func(u):return u.field)
 	var occupied = []
 	var cells = []
@@ -423,57 +440,13 @@ func start():
 	if rival:
 		pending.insert(mini(1+leaders.size(),pending.size()),"rival")
 	strength = [allies.size(),pending.size()]
+	if walled:
+		siege.waves = siege.split(pending)
+		pending = []
 	g.units.clear()
 	for i in maxi(allies.size(),mini(FRONT.size(),pending.size())):
 		if i<allies.size():
-			var u = g.make_unit(allies[i].id,cells[i])
-			u.member = allies[i]
-			u.evil = false
-			u.facing = 1
-			u.rank = rank_of(u.member)
-			for stat in u.member.drills:
-				u[stat]+=1
-			u.relics = state.relics
-			company.outfit(u,u.member)
-			perks.apply(u,u.member)
-			company.bind(u,allies)
-			company.add(u,{f=int(state.grit),courage=int(state.grit),d=int(state.grit>1)})
-			if "crown_west" in state.relics:
-				u.courage += 1
-			if "second_breakfast" in state.relics:
-				u.t += 1
-			if "warbanner" in state.relics and u.hero:
-				u.edge += 1
-			if "silmaril" in state.relics and u.hero:
-				u.m += 1
-				u.will += 1
-				u.t += 1
-			for b in state.next:
-				if b.side=="good":
-					company.add(u,{b.stat:int(b.n)})
-			if u.member.hurt:
-				u.f = maxi(1,u.f-1)
-			if "banner" in state.relics and "gondor" in u.faction and not u.hero:
-				u.d += 1
-			if "mithril" in state.relics and u.hero:
-				u.w += 1
-			u.hp = int(u.w)
-			if "eagle_feather" in state.relics:
-				u.budget += 1
-			if "quiver" in state.relics and u.bow:
-				u.reach += 1
-			if "horseshoe" in state.relics and "mounted" in u.traits:
-				u.budget+=1
-			if u.bow and "elven_feather" in state.relics:
-				u.shootValue = maxi(2,u.shootValue-1)
-			if u.rank>=2:
-				u.d+=1
-				u.f+=1
-			if u.rank>=3:
-				u.w+=1
-				u.hp+=1
-				u.a+=int(not u.bow)
-			g.valor.caps(u)
+			field_member(allies[i],cells[i])
 		if i<FRONT.size() and pending:
 			var enemy = muster(FRONT[i])
 			enemy.leader = i<leaders.size()
@@ -505,11 +478,98 @@ func start():
 				eagle.member = {tactic="free"}
 				break
 	depot.deploy()
+	if walled:
+		siege.arrange(g.units.duplicate())
 	g.prepare()
+	if walled:
+		siege.prepare()
 	g.spirit[0] += g.units.filter(func(u):return "zeal" in u.perks).size()
 	var evolving=allies.map(func(m):return depot.evolution(m)).filter(func(e):return not e.is_empty()).map(func(e):return e.target)
 	g.expect(g.units.map(func(u):return u.id)+job.ids+evolving)
 	save()
+
+# The last column the player may set his fighters on.
+func edge(): return siege.LINE if siege.on else 5
+
+# A stronghold held for as many waves as it stands.
+func hold_fort(i):
+	var e = siege.FORTS[i]
+	trial = siege.FIRST+i
+	faction = 0
+	active = false
+	ended = -1
+	notes = []
+	cart = g.ZERO
+	pending = []
+	map = load("res://expedition/%s.jpg"%e.map)
+	g.team = [e.army[0],e.foe.boss[0]]
+	g.land.build("fort"+e.name,e.map,siege.ground_of(),e.weather)
+	siege.fort = e
+	siege.gate_max = 14
+	siege.supply = 12
+	siege.stock = {}
+	siege.waves = []
+	siege.raise(e.map)
+	g.units.clear()
+	for id in e.army:
+		var u = g.make_unit(id,g.ZERO)
+		u.evil = false
+		u.facing = 1
+	siege.arrange(g.units.duplicate())
+	g.prepare()
+	siege.prepare()
+
+# One of the band takes the field with everything he has earned and carries.
+func field_member(m,c):
+	var u = g.make_unit(m.id,c)
+	u.member = m
+	u.evil = false
+	u.facing = 1
+	u.rank = rank_of(u.member)
+	for stat in u.member.drills:
+		u[stat]+=1
+	u.relics = state.relics
+	company.outfit(u,u.member)
+	perks.apply(u,u.member)
+	company.bind(u,allies)
+	company.add(u,{f=int(state.grit),courage=int(state.grit),d=int(state.grit>1)})
+	if "crown_west" in state.relics:
+		u.courage += 1
+	if "second_breakfast" in state.relics:
+		u.t += 1
+	if "warbanner" in state.relics and u.hero:
+		u.edge += 1
+	if "silmaril" in state.relics and u.hero:
+		u.m += 1
+		u.will += 1
+		u.t += 1
+	for b in state.next:
+		if b.side=="good":
+			company.add(u,{b.stat:int(b.n)})
+	if u.member.hurt:
+		u.f = maxi(1,u.f-1)
+	if "banner" in state.relics and "gondor" in u.faction and not u.hero:
+		u.d += 1
+	if "mithril" in state.relics and u.hero:
+		u.w += 1
+	u.hp = int(u.w)
+	if "eagle_feather" in state.relics:
+		u.budget += 1
+	if "quiver" in state.relics and u.bow:
+		u.reach += 1
+	if "horseshoe" in state.relics and "mounted" in u.traits:
+		u.budget+=1
+	if u.bow and "elven_feather" in state.relics:
+		u.shootValue = maxi(2,u.shootValue-1)
+	if u.rank>=2:
+		u.d+=1
+		u.f+=1
+	if u.rank>=3:
+		u.w+=1
+		u.hp+=1
+		u.a+=int(not u.bow)
+	g.valor.caps(u)
+	return u
 
 const DOORS = [5,1,9,3,7,0,10,2,8,4,6]
 
@@ -567,6 +627,8 @@ func order(u):
 	return u.member.get("tactic","free") if u.has("member") else "free"
 
 func broken(evil):
+	if siege.on:
+		return siege.broken(evil)
 	var left = alive(evil).size()+(pending.size() if evil else 0)
 	return left*(3 if evil else 2)<=strength[int(evil)]
 
@@ -581,7 +643,7 @@ func felled(killer,victim,res):
 
 # Dropping a fighter on another during deployment trades their places.
 func swap(u,c):
-	if c not in g.cells or c.x>5 or c==cart or c in g.land.blocks or c==u.cell:
+	if c not in g.cells or c.x>edge() or c==cart or c in g.land.blocks or c==u.cell or siege.on and (siege.works.has(c) or siege.toll(c,u)>9 if c in siege.walls else siege.works.has(c)):
 		return
 	var other = g.occupant(c)
 	if other:
@@ -592,15 +654,22 @@ func swap(u,c):
 	g.sound(preload("res://base_contact.wav"),-6)
 
 func place(c):
-	if c not in g.cells or c.x>5 or c==cart or c in g.land.blocks:
+	if c not in g.cells or c.x>edge() or c==cart or c in g.land.blocks or siege.on and siege.works.has(c):
 		return
 	var unit = g.occupant(c)
 	if unit:
 		g.current = unit
-	else:
+	elif not siege.on or c not in siege.walls or siege.toll(c,g.current)<9:
 		g.current.cell = c
 
 func fight():
+	if siege.on:
+		if active and siege.wave==1:
+			depot.begin()
+			depot.traps = []
+		siege.march()
+		save()
+		return
 	if active:depot.begin()
 	for u in g.units:
 		if active and not u.evil:
@@ -616,6 +685,10 @@ func finish(win):
 	if g.outcome:
 		return
 	later = false
+	if siege.on:
+		for kind in siege.stock:
+			for i in siege.stock[kind]:
+				state.devices.append(kind)
 	g.outcome = "승리" if win else "패배"
 	ended = g.clock
 	g.sound(preload("res://victory.wav") if win else preload("res://defeat.wav"),-4)
@@ -677,6 +750,9 @@ func near(group,c):
 	return group.filter(func(u):return g.RULES.distance(u.cell,c)<=1).size()
 
 func check():
+	if siege.on:
+		siege.check()
+		return
 	var good = alive(false)
 	var bad = alive(true)
 	if not good:
@@ -707,14 +783,11 @@ func check():
 
 func round_end():
 	check()
-	if g.outcome:
+	if g.halted():
 		return
 	var good = alive(false)
 	var bad = alive(true)
 	match job.mission:
-		"defense":
-			if near(bad,marked[0])>=2:
-				finish(false)
 		"hold","rescue":
 			var friends = near(good,marked[0])
 			var enemies = near(bad,marked[0])
@@ -747,6 +820,9 @@ func round_end():
 				u.will += 1
 	if "narya" in state.relics and patient.hp<patient.w:
 		patient.hp+=1
+	if siege.on:
+		siege.round_end()
+		return
 	if boss and boss.hp>0:
 		if warning:
 			release()
@@ -851,6 +927,6 @@ func goal():
 		"hold","rescue": return "%s  %d/3"%[TASKS[job.mission],progress]
 		"scouting": return "정찰  %d/3"%(3-marked.size())
 		"purge": return "소굴 파괴  %d/2"%(2-marked.size())
-		"defense": return "방어선  %d/2"%near(alive(true),marked[0])
+		"defense": return siege.goal()
 		"survive": return "생존  %d/5"%g.cycle
 	return TASKS[job.mission]

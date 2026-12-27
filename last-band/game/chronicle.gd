@@ -219,11 +219,31 @@ const RULES_PAGE = [
 	["충돌","밀려서 부딪히면 양쪽 피해"],["증원","붉은 표식 칸에 등장  ·  점거 시 차단"],["기세","처치 · 추락 · 충돌 +1  ·  라운드마다 +1"],["특기","병사 숙련 상승 · 영웅 2, 6, 14, 26전"]]
 ]
 
+const FORT_PAGE = [["성채","적이 도달하면 내구 감소  ·  0이면 패배"],["성문","아군만 통과  ·  파괴 시 개방"],["성벽","방어 +1 · 엄폐  ·  적은 행동점 5로 등반"],["보급","처치 · 웨이브 종료 시 획득"],["정비","웨이브 사이  ·  시설 · 병력 · 수리"],
+	["전투단","영웅 1명과 병사  ·  영웅 행동 공유"],["와해","대장 전사 시 용기 판정  ·  실패 시 도주 · 동요"],["군단 규칙","같은 세력 4명 이상  ·  적에게도 적용"],["장치","발리스타 · 연노 옆 칸에 아군 필요"]]
+
 func rules(m):
 	var h = m.h
 	m.text("규칙",38,143,30,m.GOLD)
-	for k in 3:
-		m.button(Rect2(150+k*172,106,162,48),["기본","기술 · 지형","영웅 · 마법"][k],"rulepage",k,m.rule_page==k)
+	for k in 4:
+		m.button(Rect2(150+k*172,106,162,48),["기본","기술 · 지형","영웅 · 마법","요새 · 전투단"][k],"rulepage",k,m.rule_page==k)
+	if m.rule_page==3:
+		table(m,Rect2(32,170,600,392),FORT_PAGE,132)
+		var S = r.siege
+		h.plate(Rect2(648,170,600,518),m.LINE,m.INK)
+		for i in S.ORDER.size():
+			var e = S.KINDS[S.ORDER[i]]
+			var y = 176+i*72
+			h.draw_texture_rect_region(S.WORKS,Rect2(664,y,64,64),Rect2(i*72,0,72,72))
+			m.text(e[0],744,y+28,21,m.GOLD)
+			m.text("보급 %d"%e[1],648,y+28,18,m.TEAL,580,HORIZONTAL_ALIGNMENT_RIGHT)
+			m.text(e[4],744,y+55,h.fit(e[4],486,18),m.TEXT)
+		h.plate(Rect2(32,572,600,116),m.LINE,m.INK)
+		var tiers = m.g.legion.TIERS
+		for i in 4:
+			m.text(tiers[i][1],54+i*142,612,21,m.GOLD)
+			m.text("병사 %d명"%tiers[i][2],54+i*142,650,18,m.TEXT)
+		return
 	if m.rule_page==2:
 		var D = m.g.deeds.LIST
 		table(m,Rect2(32,170,560,392),D.keys().map(func(id):return D[id]),150)

@@ -282,3 +282,7 @@ Merged current weapon arts and music. Fixed opposing brace stalemate, all 12 mat
 
 ### Painted campaign grounds
 18 locations mapped to 9 painted backgrounds, 16 terrain props and 4 chasms. terrain.py now writes the legacy preview only. Field shader lifts armour edges on company pages. Replaced 10 poses each for orc_tracker and orc_sword2. pack-field + check-art passed all 510, test.gd all 12 matchups (existing shutdown resource warnings), Web export and Chromium deployment view and tracker gallery verified. Next compare more infantry silhouettes on phone and review busy woodland layouts.
+### Strongholds, warbands and army rules (Claude)
+- The game now reads as a tabletop skirmish turned into a defence: rampart, gate and keep (siege.gd), six standing defences (forts.gd, screen `fort_menu`), preparations between waves (prep.gd), warbands and army rules for both sides (legion.gd). Expedition `defense` stages are three-wave strongholds, one guaranteed per chapter in the fourth battle. New expedition moved from the title to the settings screen.
+- Checked: test.gd 14 PASS lines, all check-*.gd, check-siege.gd, run-test.gd on two seeds (149 and 222 battles for 70 stages with automatic play), web export by emulated touch in Chromium at 915x412 (place works, call men, fight, automatic play through three waves). No real phone. Not deployed.
+- Automatic play usually falls at wave 4 to 8, in Helm's Deep at 7 to 16. No person has played ten waves yet.

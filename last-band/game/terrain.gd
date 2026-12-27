@@ -36,8 +36,11 @@ var chasm = 0
 var woods = {}
 var size = Vector2i(17,11)
 var sky = "clear"
+var siege # the rampart across the board, when there is one
 
 func clear():
+	if siege:
+		siege.on = false
 	blocks.clear()
 	pits.clear()
 	hills.clear()
@@ -107,6 +110,11 @@ func connected(keep):
 	return seen.size()+blocks.size()==size.x*size.y
 
 func cost(c,u):
+	if siege.on:
+		if siege.solid(c):
+			return 99
+		if c in siege.walls:
+			return siege.toll(c,u)
 	if "flying" in u.traits:
 		return 1
 	return 2 if c in woods and not "ranger" in u.traits or c in fires or c in hills and not "hill" in u.perks else 1
@@ -161,7 +169,11 @@ func apply(u):
 	if not "flying" in u.traits:
 		u.budget = maxi(4,u.budget-w[4])
 
+func tall(c): return c in hills or siege.high(c)
+
 func draw(g,row,front):
+	if siege.on:
+		siege.draw_row(row,front)
 	for c in woods if front else blocks:
 		if c.y==row and (front or blocks[c]>=0):
 			cell(g,c,(woods[c]+4) if front else blocks[c])

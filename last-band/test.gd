@@ -182,6 +182,12 @@ func legacy_party(r):
 	for id in ["glorfindel_foot","warrior_minas_tirith","gondor_archer","warrior_minas_tirith","gondor_archer"]:
 		r.enlist(id)
 
+# The same battle without a stronghold around it.
+func open_field(r):
+	for n in r.state.road.cols[int(r.state.road.col)]:
+		n.mission = "annihilation"
+	r.refresh()
+
 func verify_campaign(g):
 	var r = g.run
 	legacy_party(r)
@@ -195,6 +201,7 @@ func verify_campaign(g):
 	assert(r.points()==225 and r.state.gold==15)
 	r.toggle(5)
 	assert(r.points()==216)
+	open_field(r)
 	r.start()
 	assert(r.job.ids.size()==5 and r.allies.size()==5)
 	assert(g.units.all(func(u):return u.cell in g.cells and g.occupant(u.cell)==u))
@@ -204,6 +211,7 @@ func verify_campaign(g):
 	r.finish(false)
 	assert(r.state.cleared==0 and r.state.gold==15 and r.state.morale==2)
 	r.camp()
+	open_field(r)
 	r.start()
 	r.fight()
 	r.job.goal = ""
@@ -719,6 +727,7 @@ func verify_arts(g):
 	g.run.state.sound = false
 	g.run.refresh()
 	g.run.camp()
+	open_field(g.run)
 	g.run.start()
 	g.run.fight()
 	g.run.pending = ["orc_sword","orc_sword"]
@@ -805,6 +814,7 @@ func verify_chronicle(g):
 	var troops = r.state.army.size()
 	L.again()
 	assert(r.state.tour==1 and r.state.cleared==0 and r.state.army.size()==troops and r.screen=="camp")
+	open_field(r)
 	r.start()
 	assert(r.pending.size()+g.units.filter(func(u):return u.evil).size()>=r.data.stages.normal[0].ids.size())
 	var purse = r.data.gold+L.PURSE*r.state.legacy.won.size()

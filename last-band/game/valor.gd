@@ -232,7 +232,7 @@ func steady(u):
 
 # Past half losses every ordinary fighter tests before acting. Enemies run, ours hesitate.
 func falter(u):
-	if not g.run.active or not g.run.broken(u.evil) or u.leader or steady(u):
+	if g.run.faction<0 and not g.run.active or not g.run.broken(u.evil) or u.leader or steady(u):
 		return ""
 	return "도주" if u.evil else "동요"
 

@@ -18,6 +18,10 @@ const TIES = {
 	"lothlorien":["매의 눈","궁수 명중 +1",{shootValue=-1},"bow"],"rivendell":["엘베레스의 축복","용기 +1  ·  힘 +1",{courage=1,s=1}],
 	"shire":["작은 발걸음","용기 +1  ·  이동 +1",{courage=1,budget=1}],"dead":["맹세의 군대","결투 +1  ·  용기 +2",{f=1,courage=2}],
 	"numenor":["왕족의 핏줄","결투 +1  ·  용기 +1",{f=1,courage=1}],"arnor":["북방의 유산","결투 +1",{f=1}],
+	"doriath":["매의 눈","궁수 명중 +1",{shootValue=-1},"bow"],"mirkwood":["매의 눈","궁수 명중 +1",{shootValue=-1},"bow"],
+	"mordor":["사우론의 의지","용기 +1",{courage=1}],"isengard":["흰 손의 규율","용기 +2",{courage=2}],"moria":["어둠의 무리","이동 +1",{budget=1}],
+	"gundabad":["북방의 증오","용기 +1",{courage=1}],"harad":["독화살","사격 힘 +1",{pull=1},"bow"],"easterling":["황금 방진","방어 +1",{d=1}],
+	"dol_guldur":["그림자 숲","이동 +1",{budget=1}],"dunland":["오랜 원한","용기 +1",{courage=1}],"umbar":["약탈","이동 +1",{budget=1}],"angband":["옛 어둠","용기 +1",{courage=1}],
 	"dale":["용살자의 후예","궁수 명중 +1",{shootValue=-1},"bow"],"fangorn":["나무의 인내","상처 +1",{w=1}],"ent":["나무의 인내","상처 +1",{w=1}]
 }
 const TIE = ["군심 결속","용기 +2",{courage=2}]

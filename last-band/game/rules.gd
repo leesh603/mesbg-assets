@@ -50,7 +50,7 @@ static func bane(a,b):
 	return cut
 
 static func threshold_for(a,b,shoot,charge):
-	var base = wound(a.pull if shoot else a.s,b.d+int(b.guard and shoot))
+	var base = wound(a.pull+a.lit if shoot else a.s,b.d+int(b.guard and shoot)+b.wall)
 	if shoot:
 		if a.first_shot and "arrow" in a.relics and ("monster" in b.traits or b.mm>=60):
 			base-=2

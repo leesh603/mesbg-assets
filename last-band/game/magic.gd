@@ -87,7 +87,7 @@ func march(u,v):
 	for k in 6:
 		var t = g.arts.throw(v,k,2)
 		var end = t[0].back() if t[0] else v.cell
-		var worth = {"fall":30,"fire":18,"hit":4}.get(t[1],0)-RULES.distance(end,u.cell)*.5+t[0].size()
+		var worth = {"fall":30,"fire":18,"drop":14,"hit":4}.get(t[1],0)-RULES.distance(end,u.cell)*.5+t[0].size()
 		if worth>top:
 			top = worth
 			best = k
@@ -264,7 +264,7 @@ func think(u):
 				"bind": worth = (1.5+v.f*.45+v.a)*rank*(1.0 if v.hero or v.mm>=50 else .45)
 				"command","blast":
 					var t = outlook(u,id,v)
-					worth = {"fall":12.0 if g.arts.dies(v) else 8.0,"hit":3.0,"fire":3.5}.get(t[1],.6)*rank+(2.4*rank if id=="blast" else 0.0)
+					worth = {"fall":12.0 if g.arts.dies(v) else 8.0,"hit":3.0,"drop":4.5,"fire":3.5}.get(t[1],.6)*rank+(2.4*rank if id=="blast" else 0.0)
 				"dart": worth = 4.2*rank*(1.5 if v.hp<=1 else 1.0)
 				"chill": worth = 5.0*rank*(1.5 if v.hp<=1 else 1.0)
 				"flame": worth = 3.4*rank*(1.4 if v.hp<=1 else 1.0)

@@ -66,6 +66,8 @@ var supplies = preload("res://supplies.gd").new()
 var arts = preload("res://arts.gd").new()
 var deeds = preload("res://deeds.gd").new()
 var magic = preload("res://magic.gd").new()
+var legion = preload("res://legion.gd").new()
+var ram = ZERO # gate or barricade a walking enemy will strike
 var spell = "" # spell being aimed
 var dicing = 1 # dice of Will the player will throw
 var ask = {} # a hero may still turn the dice: {u,n}
@@ -128,6 +130,11 @@ func _exit_tree():
 	arts.g = null
 	deeds.g = null
 	magic.g = null
+	legion.g = null
+	run.siege.g = null
+	run.siege.r = null
+	run.sagas.r = null
+	land.siege = null
 	if hud:
 		hud.menu.road.m = null
 
@@ -148,6 +155,9 @@ func _ready():
 	arts.g = self
 	deeds.g = self
 	magic.g = self
+	legion.g = self
+	run.siege.g = self
+	land.siege = run.siege
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	for i in 5:
 		var voice = AudioStreamPlayer.new()
@@ -254,6 +264,7 @@ func make_unit(id,cell):
 	arts.ready(u)
 	deeds.ready(u)
 	magic.ready(u)
+	legion.ready(u)
 	land.apply(u)
 	units.append(u)
 	return u
@@ -292,7 +303,11 @@ func prepare():
 	van = null
 	trap = null
 	glow.clear()
+	ram = ZERO
 	valor.pair_up()
+	legion.muster()
+	if not run.active:
+		run.strength = [units.filter(func(u):return not u.evil).size(),units.filter(func(u):return u.evil).size()]
 	freeze = 0.0
 	drag = 0.0
 	timer = 0
@@ -302,6 +317,7 @@ func prepare():
 
 func begin():
 	current = units[index]
+	run.siege.maps = {}
 	valor.undo(current)
 	current.feat = true
 	current.spree = false
@@ -375,9 +391,9 @@ func line_up():
 		var bold = [calls.filter(func(u):return not u.evil),calls.filter(func(u):return u.evil)]
 		var turn = randi_range(0,1) if bold[0] and bold[1] else int(not bold[0])
 		van = bold[turn][0]
-		var near = circle(van,3).filter(func(v):return v!=van)
+		var near = legion.heed(van)
 		near.sort_custom(func(a,b):return RULES.distance(a.cell,van.cell)<RULES.distance(b.cell,van.cell))
-		order = [van]+near.slice(0,3)
+		order = [van]+near.slice(0,5)
 		for u in order:
 			ranks[turn].erase(u)
 			glow.at_unit(glow.BLESS,u)
@@ -403,15 +419,22 @@ func next_turn():
 			arts.stir(true)
 			if run.active:
 				run.round_end()
-				if outcome:
+				if halted():
 					return
+			elif run.siege.on:
+				run.siege.round_end()
 			elif run.sagas.now():
 				run.sagas.round_end()
-				if outcome:
+				if halted():
 					return
 			cycle += 1
 			line_up()
 			hud.round_at = clock
+			if run.siege.on:
+				run.siege.volley()
+				check_end()
+				if halted():
+					return
 		var u = units[index]
 		if u.hp > 0:
 			var nerve = valor.falter(u)
@@ -422,13 +445,13 @@ func next_turn():
 				say(u,nerve,PALE)
 				valor.undo(u)
 				check_end()
-				if outcome:
+				if halted():
 					return
 				continue
 			if u.cell in land.fires:
 				arts.scorch(u)
 				check_end()
-				if outcome:
+				if halted():
 					return
 				if u.hp<=0:
 					continue
@@ -439,8 +462,10 @@ func next_turn():
 				rebuild()
 			return
 
+func ground_at(c): return ORIGIN + PITCH*Vector2(c.x+0.5*(c.y%2),c.y)
+
 func pos(c):
-	return ORIGIN + PITCH*Vector2(c.x+0.5*(c.y%2),c.y) - Vector2(0,land.RISE if c in land.hills else 0)
+	return ground_at(c)-Vector2(0,land.RISE if c in land.hills else (run.siege.RISE if run.siege.high(c) else 0))
 
 # Give up the turn for now and act last this round.
 func hold_off():
@@ -483,7 +508,7 @@ func rebuild():
 	for u in units:
 		u.high = 0
 		u.flank = 0
-		u.cover = u.cell in land.woods or (u.bow and "cloak" in u.relics)
+		u.cover = u.cell in land.woods or run.siege.high(u.cell) or (u.bow and "cloak" in u.relics)
 
 # Enemies hold whoever stands beside them: stepping away costs two points more.
 func grip(u):
@@ -514,7 +539,7 @@ func roam(u,limit):
 			if price[c]!=d:
 				continue
 			for n in RULES.neighbours(c):
-				if n.x<0 or n.x>=BOARD.x or n.y<0 or n.y>=BOARD.y or n in held or n in land.blocks:
+				if n.x<0 or n.x>=BOARD.x or n.y<0 or n.y>=BOARD.y or n in held or n in land.blocks or run.siege.on and run.siege.solid(n):
 					continue
 				var v = d+land.cost(n,u)+(2 if c in held_fast else 0)
 				if v<=limit and v<price.get(n,99):
@@ -628,6 +653,7 @@ func hurt(v,by,n):
 	if v.hp==0:
 		v.died = clock
 		valor.undo(v)
+		legion.fall(v)
 		if by.evil!=v.evil:
 			deeds.ended(by,v)
 			by.kills += 1
@@ -638,7 +664,7 @@ func hurt(v,by,n):
 # Tiles a loser may give ground to: away from the winner, free and open.
 func exits(cell,from,leaving=null):
 	return RULES.neighbours(cell).filter(func(c):
-		if RULES.distance(c,from)<2 or c.x<0 or c.x>=BOARD.x or c.y<0 or c.y>=BOARD.y or c in land.blocks or c in land.fires:
+		if RULES.distance(c,from)<2 or c.x<0 or c.x>=BOARD.x or c.y<0 or c.y>=BOARD.y or c in land.blocks or c in land.fires or run.siege.on and not run.siege.yields(cell,c):
 			return false
 		var who = occupant(c)
 		return not who or who==leaving)
@@ -664,7 +690,10 @@ func backed(u,cell):
 # Position decides a duel: spears behind, companions beside, no way out.
 func size_up(a,b,stand):
 	var close = RULES.distance(stand,b.cell)<2
-	var climb = int(stand in land.hills)-int(b.cell in land.hills)
+	var climb = int(land.tall(stand))-int(land.tall(b.cell))
+	b.wall = int(climb<0 and run.siege.high(b.cell))
+	a.wall = int(climb>0 and run.siege.high(stand))
+	a.lit = int(run.siege.lit(stand))
 	a.high = 1+int("hill" in a.perks) if climb>0 else 0
 	b.high = 1+int("hill" in b.perks) if climb<0 else 0
 	a.flank = int(close and (a.sly or pincer(a,b,stand)!=null))
@@ -699,7 +728,7 @@ func can_order(p):
 	var at = field.board_point(p)
 	if run.screen=="deploy":
 		var u = occupant(cell_at(at))
-		return u!=null and not u.evil and p.y<600
+		return u!=null and not u.evil and p.y<(580 if run.siege.on else 600) and not run.siege.placing
 	if run.screen or phase!="ready" or current.evil or auto or hud.covers(p):
 		return false
 	return cell_at(at)==current.cell or Rect2(pos(current.cell)-Vector2(24,height(current)),Vector2(48,height(current)+12)).has_point(at)
@@ -803,6 +832,14 @@ func move_to(steps):
 	if met:
 		steps = steps.slice(0,met[0]+1)
 		trap = met[1]
+	var snag = run.siege.trip(current,steps)
+	if snag>=0:
+		steps = steps.slice(0,snag+1)
+		target = null
+		ram = ZERO
+		art_cell = ZERO
+		if trap and snag<met[0]:
+			trap = null
 	memo.append({cell=current.cell,ap=ap,moved=current.moved,charge=current.charge,facing=current.facing,marks=run.marked.size()})
 	current.moved = true
 	if "mounted" in current.traits and steps.size()>=3:
@@ -971,7 +1008,12 @@ func note(text):
 	message = text
 	timer = 2.15
 
+func halted(): return outcome!="" or run.screen=="deploy"
+
 func check_end():
+	if run.siege.on:
+		run.siege.check()
+		return
 	if run.active:
 		run.check()
 		return
@@ -1007,6 +1049,12 @@ func appraise(u):
 func decide():
 	if magic.think(current):
 		return
+	if run.siege.on and current.evil and not current.bound:
+		var way = run.siege.dash(current)
+		if way:
+			target = null
+			move_to(way)
+			return
 	if run.sagas.now() and not current.moved:
 		var way = run.sagas.steer(current)
 		if way:
@@ -1037,6 +1085,10 @@ func decide():
 		for c in paths:
 			var d = RULES.distance(c,u.cell)
 			var score = maxi(0,d-current.reach)*20+spent[c]*.7+prize
+			if run.siege.on:
+				if not current.evil and c.x>run.siege.LINE and not "mounted" in current.traits:
+					score += 60
+				score -= 4*int(run.siege.high(c) and not run.siege.high(u.cell))
 			if spent[c]+3>ap:
 				score += 10
 			elif worth and d<=current.reach:
@@ -1065,10 +1117,22 @@ func decide():
 	var stand = best_path.back() if best_path else current.cell
 	var ready = target and (spent[stand]+3<=ap and RULES.distance(stand,target.cell)<=current.reach and land.sight(stand,target.cell))
 	var goal = target.cell if target else current.cell
-	if run.active and run.job.mission=="defense" and current.evil and not current.bow and (not ready or best>10):
-		goal = run.marked[0]
-		ready = ready and RULES.distance(current.cell,goal)<=1
-	if not ready:
+	if not ready and run.siege.on:
+		target = null
+		if current.evil:
+			var way = run.siege.advance(current)
+			best_path = way[0]
+			var stop = best_path.back() if best_path else current.cell
+			if way[1]!=ZERO and spent[stop]+3<=ap and not current.bound:
+				ram = way[1]
+				if not best_path:
+					var c = ram
+					ram = ZERO
+					run.siege.batter(current,c)
+					return
+		else:
+			best_path = run.siege.post(current)
+	elif not ready:
 		if order=="hold":
 			goal = current.cell
 		elif order=="guard":
@@ -1183,6 +1247,10 @@ func _process(delta):
 	flash.queue_redraw()
 	hud.queue_redraw()
 	music(pick_tune())
+	if auto and run.siege.on and run.screen=="deploy" and run.siege.wave>1 and clock-run.siege.since>.8:
+		run.siege.steward()
+		run.fight()
+		return
 	if run.screen or outcome or side>=0 or showcase_index>=0:
 		return
 	timer -= delta
@@ -1220,9 +1288,24 @@ func _process(delta):
 							arts.scorch(current)
 				if current.hp<=0:
 					check_end()
-					if not outcome:
+					if not halted():
 						next_turn()
 					return
+				if run.siege.on and current.evil:
+					if current.cell in run.siege.works and run.siege.trip(current,[current.cell])==0:
+						run.siege.spring(current)
+						return
+					if current.cell.x==0:
+						run.siege.plunder(current)
+						check_end()
+						if not halted():
+							next_turn()
+						return
+					if ram!=ZERO:
+						var c = ram
+						ram = ZERO
+						run.siege.batter(current,c)
+						return
 				if trap:
 					arts.meet(trap,current)
 					trap = null
@@ -1239,15 +1322,15 @@ func _process(delta):
 					run.depot.trigger(current)
 					run.check()
 					if current.hp<=0 or (target and target.hp<=0):
-						if not outcome:next_turn()
+						if not halted():next_turn()
 						return
 					if memo and memo.back().marks!=run.marked.size():
 						memo = [] # a captured point cannot be handed back
-					if outcome:
+					if halted():
 						return
 				elif run.sagas.now():
 					check_end()
-					if outcome:
+					if halted():
 						return
 				if target:
 					strike()
@@ -1265,7 +1348,7 @@ func _process(delta):
 		"art":
 			if elapsed>.62:
 				check_end()
-				if outcome:
+				if halted():
 					return
 				if current.hp<=0 or arts.over or ap<=0:
 					next_turn()
@@ -1285,7 +1368,7 @@ func _process(delta):
 		"hit":
 			if elapsed>HIT:
 				check_end()
-				if outcome:
+				if halted():
 					return
 				var won = target.hp<=0 and not result.counter
 				if current.hp>0 and (current.again>0 or won and current.chain>0 and not current.spree):
@@ -1318,6 +1401,7 @@ func contact():
 		victim.died = clock
 		valor.undo(victim)
 		deeds.ended(striker,victim)
+		legion.fall(victim)
 		if striker.hunt or RULES.marked(striker,victim,"killMight"):
 			striker.m = mini(striker.m+1,int(striker.m0))
 			say(striker,"위력 +1",GOLD)
@@ -1430,7 +1514,7 @@ func paint_tiles():
 		if c not in land.blocks:
 			hex(c,PALE,0,.075)
 	if run.active:
-		if run.job.mission in ["defense","hold","rescue","escort"]:
+		if run.job.mission in ["hold","rescue","escort"]:
 			for c in RULES.neighbours(run.marked[0]):
 				if c in cells:
 					hex(c,GOLD,.12,.56,1.5)
@@ -1439,9 +1523,18 @@ func paint_tiles():
 		for c in run.warning:
 			if c in cells:
 				hex(c,RED,.42,.96,3)
-	if run.screen=="deploy":
+	if run.siege.on:
+		run.siege.paint()
+	if run.screen in ["","deploy"] and (run.active or run.faction>=0):
+		var who = inspect if inspect else current
+		var lord = legion.lead(who)
+		if lord:
+			for u in [lord]+legion.band(lord):
+				if u!=current:
+					hex(u.cell,GOLD if not u.evil else RED,.05,.62 if u==lord else .4,2 if u==lord else 1.5)
+	if run.screen=="deploy" and not run.siege.placing:
 		for c in cells:
-			if c.x<=5 and c!=run.cart and c not in land.blocks:
+			if c.x<=run.edge() and c!=run.cart and c not in land.blocks:
 				hex(c,BLUE,.08,.36)
 	if run.screen!="deploy" and phase == "ready" and not current.evil and not auto:
 		for c in paths:
@@ -1484,7 +1577,7 @@ func paint_tiles():
 	if phase!="walk":
 		hex(current.cell,GOLD,.1+.045*sin(clock*4),.88,2)
 	if run.screen=="deploy" and dragging and focus in cells:
-		hex(focus,GOLD if focus.x<=5 and focus not in land.blocks else RED,.35,1,3)
+		hex(focus,GOLD if focus.x<=run.edge() and focus not in land.blocks else RED,.35,1,3)
 
 func paint_board():
 	glow.ground()
@@ -1524,6 +1617,8 @@ func paint_board():
 			for k in 2:
 				var x = p.x-7+k*11
 				draw_colored_polygon(PackedVector2Array([Vector2(x+8,p.y-10),Vector2(x+13,p.y-10),Vector2(x+4,p.y),Vector2(x+13,p.y+10),Vector2(x+8,p.y+10),Vector2(x-1,p.y)]),RED)
+	if run.siege.on:
+		run.siege.draw_marks()
 	glow.draw(true)
 	draw_floats()
 	if phase in ["strike","hit"]:
@@ -1561,7 +1656,7 @@ func draw_push():
 	if spell:
 		var t = magic.outlook(current,spell,v) if v and v!=current else []
 		if t:
-			push_arrow(pos(focus),pos(t[3]) if t.size()>3 else (pos(t[0].back()) if t[0] else pos(focus)),RED if t[1] in ["fall","hit","fire"] else GOLD)
+			push_arrow(pos(focus),pos(t[3]) if t.size()>3 else (pos(t[0].back()) if t[0] else pos(focus)),RED if t[1] in ["fall","hit","fire","drop"] else GOLD)
 		return
 	var stand = arts.cells(current).get(focus,ZERO)
 	if stand==ZERO:
@@ -1572,7 +1667,7 @@ func draw_push():
 	if not t or t[1]=="firm":
 		return
 	var end = pos(t[3]) if t.size()>3 else (pos(t[0].back()) if t[0] else pos(focus))
-	push_arrow(pos(focus),end,RED if t[1] in ["fall","hit","fire"] else GOLD)
+	push_arrow(pos(focus),end,RED if t[1] in ["fall","hit","fire","drop"] else GOLD)
 	var word = arts.WORDS.get(t[1],"")
 	if word:
 		outlined(word,end+Vector2(0,-26+sin(clock*6)*2),RED)

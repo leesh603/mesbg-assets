@@ -99,5 +99,5 @@ func title(h,m,g,s):
 	var fresh = s.get("draft",false)
 	m.button(Rect2(60,284,412,80),"원정 시작" if fresh else ("원정 완수" if s.cleared>=70 else "원정 계속"),"finale" if s.cleared>=70 else "camp",null,true)
 	for i in 8:
-		m.button(Rect2(60+i%2*211,376+int(i/2)*72,201,64),["역사 전투","진영 전투","시련의 장","도트 도감","업적","규칙","새 원정","설정"][i],["saga_menu","quick","trial_menu","gallery","honours","rules","new","settings"][i],null,i==0)
+		m.button(Rect2(60+i%2*211,376+int(i/2)*72,201,64),["요새 방어","역사 전투","진영 전투","시련의 장","도트 도감","규칙","업적","설정"][i],["fort_menu","saga_menu","quick","trial_menu","gallery","rules","honours","settings"][i],null,i==0)
 	h.outlined("%s%d막    ·    %s    ·    %d / 70전"%[m.r.chronicle.label(),m.r.journey.chapter()+1,m.r.job.name,s.cleared],60,690,20,SUN,412)

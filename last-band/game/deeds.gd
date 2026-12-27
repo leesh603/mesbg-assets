@@ -7,10 +7,10 @@ const LIST = {
 	"defence":["영웅의 수비","다음 차례까지 피격 부상 6+"],
 	"strength":["영웅의 힘","힘 +D3"],
 	"challenge":["영웅의 도전","인접한 적 영웅과 2라운드 일대일  ·  승자 위력 +D3"],
-	"march":["영웅의 행군","행동점 +1  ·  주변 3칸 아군 행동점 +2"],
+	"march":["영웅의 행군","행동점 +1  ·  전투단 행동점 +2"],
 	"shoot":["영웅의 사격","사격 2회"],
-	"move":["영웅의 이동","다음 라운드 주변 3칸 아군 3명과 선행동"],
-	"resolve":["영웅의 결의","주변 3칸 아군 마법 저항 +1"]
+	"move":["영웅의 이동","다음 라운드 전투단과 선행동"],
+	"resolve":["영웅의 결의","전투단 마법 저항 +1"]
 }
 var g
 
@@ -79,17 +79,16 @@ func perform(u,id):
 			g.say(u,"힘 +%d"%n,g.GREEN)
 		"march":
 			g.ap += 1
-			for v in g.circle(u,3):
-				if v!=u:
-					v.rally += 2
-					g.glow.at_unit(g.glow.BLESS,v)
-					g.say(v,"행동점 +2",g.GREEN)
+			for v in g.legion.heed(u):
+				v.rally += 2
+				g.glow.at_unit(g.glow.BLESS,v)
+				g.say(v,"행동점 +2",g.GREEN)
 		"shoot": u.again += 1
 		"move":
 			u.van = 1
 			g.say(u,"선행동",g.GREEN)
 		"resolve":
-			for v in g.circle(u,3):
+			for v in [u]+g.legion.heed(u):
 				V.lend(u,v,"shielded",1)
 				g.glow.at_unit(g.glow.WARD,v)
 		"challenge":
