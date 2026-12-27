@@ -209,7 +209,8 @@ func menu(m):
 		h.draw_texture_rect_region(bg,Rect2(box.position+Vector2(4,4),Vector2(290,92)),part,Color(1.1,1.1,1.12))
 		for k in 2:
 			var id = (e.win[1] if e.win[0]=="slay" else e.enemy[0]) if k else (e.lose[0] if e.lose and e.lose[0] not in ["frodo","merry","bilbo"] else e.army[0])
-			m.portrait(id,box.position+Vector2(226 if k else 66,50),88,120)
+			var at = box.position+Vector2(226 if k else 66,91)
+			m.stand(id,at,1.06,Rect2(at-Vector2(62,87),Vector2(124,92)))
 		m.text(e.name,box.position.x+14,box.position.y+121,h.fit(e.name,206,21),m.GOLD)
 		m.text(e.when,box.position.x,box.position.y+153,15,m.GRAY,284,HORIZONTAL_ALIGNMENT_RIGHT)
 		m.text(goal(e),box.position.x+14,box.position.y+154,h.fit(goal(e),162,18),m.TEXT)

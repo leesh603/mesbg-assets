@@ -238,7 +238,7 @@ func panel():
 			break
 		var box = Rect2(x+22+(i%4)*87,366+int(i/4)*84,81,78)
 		h.plate(box,Color("825249"),Color("291b18"))
-		m.portrait(id,box.get_center()-Vector2(0,3),62,72)
+		m.stand(id,Vector2(box.get_center().x,box.end.y-8),.84,box.grow(-4))
 		if ids[id]>1:
 			h.outlined("×%d"%ids[id],box.position.x,box.end.y-8,16,TEXT,box.size.x-8,HORIZONTAL_ALIGNMENT_RIGHT)
 		i += 1
@@ -262,9 +262,9 @@ func offer(box,item,action,arg,state=""):
 	h.draw_rect(Rect2(box.position+Vector2(14,14),Vector2(box.size.x-28,166)),Color("0a0e10"))
 	match item.kind:
 		"relic": h.draw_texture_rect(m.texture("res://relics/relic_%s.png"%item.id),Rect2(c-Vector2(70,70),Vector2(140,140)),false)
-		"troop": m.portrait(item.id,c,142,240)
+		"troop": m.stand(item.id,c+Vector2(0,74),1.75,Rect2(box.position+Vector2(14,14),Vector2(box.size.x-28,166)))
 		"drill":
-			m.portrait(s.army[int(item.who)].id,c-Vector2(34,0),130,150)
+			m.stand(s.army[int(item.who)].id,c+Vector2(-34,74),1.65,Rect2(box.position+Vector2(14,14),Vector2(box.size.x-28,166)))
 			mark("drill",c+Vector2(66,24),2.5)
 		"room": mark("trade",c,5)
 		"item":

@@ -339,7 +339,7 @@ func finale(m,over=false):
 		h.draw_set_transform(Vector2(x,436),0,Vector2(1,.2))
 		h.draw_circle(Vector2.ZERO,50,Color(0,0,0,.5))
 		h.draw_set_transform(Vector2.ZERO)
-		m.portrait(line[i].id,c,132,138)
+		m.stand(line[i].id,c+Vector2(0,64),1.6,Rect2(c-Vector2(70,86),Vector2(140,160)),false)
 		h.outlined(g.roster[line[i].id].name,x-70,474,h.fit(g.roster[line[i].id].name,138,18),m.GOLD if i==0 else m.TEXT,140)
 		h.outlined("%d 처치"%int(line[i].kills),x-70,499,18,m.TEAL,140)
 	h.plate(Rect2(190,522,900,66),m.LINE,m.INK)

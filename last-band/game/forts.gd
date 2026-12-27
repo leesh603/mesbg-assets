@@ -54,8 +54,9 @@ static func menu(m):
 		h.draw_texture_rect_region(bg,view,Rect2(size.x*.12,size.y*.28,size.x*.76,size.x*.76*150/386),Color(1.1,1.1,1.12))
 		var ramp = S.STONE.get(e.map,0)
 		h.draw_texture_rect_region(S.SHEET,Rect2(view.position+Vector2(145,40),Vector2(96,110)),Rect2(96*2,ramp*120,96,110))
-		m.portrait(e.army[0],view.position+Vector2(72,84),118,126)
-		m.portrait(e.foe.boss[0],view.position+Vector2(312,84),118,126)
+		for k in 2:
+			var at = view.position+Vector2(312 if k else 72,142)
+			m.stand(e.foe.boss[0] if k else e.army[0],at,1.5,Rect2(at-Vector2(72,142),Vector2(144,150)))
 		m.text(e.name,box.position.x+16,box.position.y+190,25,m.GOLD)
 		m.text(e.when,box.position.x,box.position.y+189,16,m.GRAY,378,HORIZONTAL_ALIGNMENT_RIGHT)
 		m.text("%s  대  %s"%[e.people,e.rival],box.position.x+16,box.position.y+229,19,m.TEXT)

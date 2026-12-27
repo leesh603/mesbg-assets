@@ -61,6 +61,30 @@ func portrait(id,c,size,limit=999):
 		h.draw_texture_rect_region(g.sheet(art),Rect2(-g.FOOT,g.FRAME),g.region(art,0))
 		h.draw_set_transform(Vector2.ZERO)
 
+# Side by side everybody is drawn to one measure, as on the field: a man is a man's height whatever
+# he carries, dwarves and hobbits stay short, and what is too large for the frame is brought down to it.
+# base is where the feet stand, k the size of a man, box cuts off lances and cloaks that stick out.
+# Short folk are lifted a little on a card, or a hobbit would be lost in it.
+const SHORT = {"shire":1.2,"dwarf":1.08,"iron_hills":1.08,"erebor":1.08,"moria":1.08}
+
+func stand(id,base,k,box,cut=true):
+	var art = g.SHOWCASE.find(id)
+	if art<0:
+		return
+	waiting(art,box.get_center(),box.size.y*.6)
+	var u = g.roster[id]
+	var f = k*g.GIANT.scale_for(g,art)
+	if g.mounted(art):
+		f = k*minf(1.0,g.GIANT.scale_for(g,art))*.9
+	elif u.mm>=50 or u.role in ["monster","beast"] or g.GIANT.scale_for(g,art)>1.35:
+		f = minf(f,minf(box.size.x*1.04/g.companies.width(art),(base.y-box.position.y)*.97/g.HEIGHTS[art]))
+	else:
+		f *= SHORT.get(u.faction,1.0)
+	var all = Rect2((base-g.FOOT*f).round(),g.FRAME*f)
+	var part = all.intersection(box) if cut else all
+	if part.has_area():
+		h.draw_texture_rect_region(g.sheet(art),part,Rect2(g.region(art,0).position+(part.position-all.position)/f,part.size/f))
+
 func art_of(id):
 	var u = g.roster[id].duplicate()
 	u.kit = g.companies.kit(g.SHOWCASE.find(id))
@@ -205,7 +229,7 @@ func card(box,id,sub,price,action,arg,lit=false):
 		y += 3
 	h.plate(box,GOLD if h.sunk(box) or (not g.field.touch and box.has_point(h.hover)) else (TEAL if lit else LINE),Color("152427ed") if lit else INK)
 	h.draw_rect(Rect2(x+6,y+6,91,box.size.y-12),Color("193033") if lit else Color("242523"))
-	portrait(id,Vector2(x+52,box.get_center().y),box.size.y-20,88)
+	stand(id,Vector2(x+51,box.end.y-9),.98*(box.size.y-12)/85.0,Rect2(x+6,y+6,91,box.size.y-12))
 	text(u.name,x+111,y+37,h.fit(u.name,box.size.x-126,21))
 	text(sub,x+111,y+70,h.fit(sub,box.size.x-205,17),TEAL if lit else GRAY)
 	h.write(price,x+box.size.x-95,y+71,18,GOLD,80,HORIZONTAL_ALIGNMENT_RIGHT)
@@ -291,7 +315,7 @@ func camp():
 			h.draw_set_transform(c+Vector2(0,69 if i else 84),0,Vector2(1,.23))
 			h.draw_circle(Vector2.ZERO,54,Color("00000094"))
 			h.draw_set_transform(Vector2.ZERO)
-			portrait(field[i].id,c,138 if i else 172,142)
+			stand(field[i].id,c+Vector2(0,69 if i else 84),1.72 if i else 2.05,Rect2(c-Vector2(74,96),Vector2(148,200)),false)
 	if not complete:
 		var last = r.data.stages[s.difficulty][r.journey.chapter()*5+4]
 		for col in 7:
@@ -365,7 +389,7 @@ func factions():
 		for i in ids.size():
 			var cell = 562.0/ids.size()
 			var c = Vector2(x+17+cell*(i+.5),350)
-			portrait(ids[i],c,137 if i==0 else 108,minf(cell+8,150))
+			stand(ids[i],Vector2(c.x,418 if i==0 else 408),1.62 if i==0 else 1.32,Rect2(c.x-cell*.62,240,cell*1.24,200),false)
 			if force.count(ids[i])>1:
 				h.outlined("×%d"%force.count(ids[i]),c.x-47,462,19,TEXT,94)
 		button(Rect2(x+12,494,84,66),"<","house",[side,-1])
@@ -390,7 +414,8 @@ func shop():
 		var y = 169+int(i/3)*196
 		var box = Rect2(x,y,398,185)
 		h.plate(box,GOLD if n else LINE,Color("263733") if n else INK)
-		portrait(id,Vector2(x+62,y+92),128,115)
+		h.draw_rect(Rect2(x+6,y+6,112,130),Color("0c1013a8"))
+		stand(id,Vector2(x+61,y+132),1.42,Rect2(x+6,y+6,112,130))
 		text(u.name,x+124,y+37,h.fit(u.name,260,22),GOLD if u.hero else TEXT)
 		text(("%s · %s"%[g.companies.FACTIONS.get(u.faction,u.faction),"영웅" if u.hero else "병사"]),x+124,y+68,17,TEAL)
 		# The weapon art is what a recruit adds to the band.
@@ -601,7 +626,7 @@ func ladder(u):
 		var now = g.roster[u.id]
 		var box = Rect2(842,160+k*174,396,166)
 		h.plate(box,GOLD if ready else LINE,Color("171b1c"))
-		portrait(id,box.position+Vector2(66,82),130,112)
+		stand(id,box.position+Vector2(66,150),1.5,Rect2(box.position+Vector2(6,6),Vector2(120,154)))
 		text(t.name,box.position.x+134,box.position.y+34,h.fit(t.name,250,20),GOLD)
 		var gains = []
 		for key in ["f","s","d","a","w","courage"]:
@@ -642,7 +667,7 @@ func gear():
 		var i = heroes[first+k]
 		var box = Rect2(30+k*88,163,82,70)
 		h.plate(box,GOLD if i==index else LINE,Color("33260f") if i==index else INK)
-		portrait(s.army[i].id,box.get_center(),66,74)
+		stand(s.army[i].id,Vector2(box.get_center().x,box.end.y-6),.76,box.grow(-4))
 		buttons.append([box,"wearer",i])
 	var u = s.army[index]
 	if shelf==2:
@@ -988,7 +1013,8 @@ func contracts():
 		h.plate(Rect2(x,244,w,407),LINE,Color("111515d0"))
 		if allies:
 			for j in item.ids.size():
-				portrait(item.ids[j],Vector2(x+w/2+(j-(item.ids.size()-1)*.5)*127,364),158,180)
+				var c = Vector2(x+w/2+(j-(item.ids.size()-1)*.5)*127,440)
+				stand(item.ids[j],c,1.8,Rect2(c-Vector2(90,182),Vector2(180,190)),false)
 		else:
 			h.draw_texture_rect(texture("res://market/trap_"+item.type+".png"),Rect2(x+w/2-66,293,132,132),false)
 		text(item.label,x,486,23,GOLD,w)
