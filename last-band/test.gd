@@ -237,7 +237,7 @@ func verify_campaign(g):
 	assert(r.points()==216)
 	open_field(r)
 	r.start()
-	assert(r.job.ids.size()==5 and r.allies.size()==5)
+	assert(r.job.ids.size() in range(8,13) and r.job.ids.any(func(id):return g.roster[id].hero) and r.allies.size()==5)
 	assert(g.units.all(func(u):return u.cell in g.cells and g.occupant(u.cell)==u))
 	r.place(Vector2i(1,2))
 	r.fight()
@@ -249,12 +249,13 @@ func verify_campaign(g):
 	r.start()
 	r.fight()
 	r.job.goal = ""
+	r.pending.clear()
 	for u in g.units:
 		if u.evil:
 			u.hp=0
 	r.check()
 	r.check()
-	assert(r.state.gold==83+r.prize and r.prize==r.PRIZE[r.mark] and r.state.cleared==1 and r.state.loot.size()==3 and int(r.state.road.col)==1)
+	assert(r.state.gold==15+r.last_reward and r.last_reward==66+r.prize and r.prize==r.PRIZE[r.mark] and r.state.cleared==1 and r.state.loot.size()==3 and int(r.state.road.col)==1)
 	assert(r.state.army[1].xp==6 and r.state.army[5].xp==0)
 	var loaded = load("res://expedition.gd").new()
 	loaded.file = r.file
@@ -317,7 +318,7 @@ func verify_journey(g):
 			seen[r.state.stop.kind] = true
 			r.open_map()
 			assert(r.screen=="stop")
-			r.state.gold = 500
+			r.state.gold = 5000
 			if r.state.stop.kind=="event":
 				j.choose(randi()%2)
 				assert(r.state.stop.text)
@@ -905,6 +906,7 @@ func verify_arts(g):
 	open_field(g.run)
 	g.run.start()
 	g.run.fight()
+	for u in g.units.filter(func(v):return v.evil).slice(4):u.hp = 0
 	g.run.pending = ["orc_sword","orc_sword"]
 	var shown = g.run.arrivals()
 	assert(shown.size()==2 and shown[0]==Vector2i(16,5))

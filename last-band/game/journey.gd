@@ -120,6 +120,7 @@ func job():
 	var way = s.road
 	var stage = mini(chapter()*5+int(s.cleared)%5,69)
 	var out = r.data.stages[s.difficulty][stage].duplicate()
+	out.reward = roundi((66+2.2*stage)*r.EDGE[s.difficulty].pay)
 	if at_stop() or s.cleared>=70:
 		return out
 	var here = node()
@@ -129,39 +130,96 @@ func job():
 	out.elite = here.kind=="elite"
 	out.rival = here.get("rival")
 	if out.elite:
-		var more = out.ids.duplicate()
-		more.shuffle()
-		out.ids = out.ids+more.slice(0,maxi(2,roundi(out.ids.size()*.25)))
 		out.reward = roundi(out.reward*1.5)
-	if chapter()>1 and not out.boss:
-		# Heroes grow with the road; so do the hosts against them.
-		out.ids = out.ids+out.ids.slice(0,roundi(out.ids.size()*.2))
 	if not here.has("goal"):
 		here.goal = r.company.goals(out).pick_random()
 	out.goal = here.goal
 	if s.get("tour",0):
-		var more = out.ids.duplicate()
-		more.shuffle()
-		out.ids = out.ids+more.slice(0,roundi(out.ids.size()*.3*mini(2,int(s.tour))))
 		out.reward = roundi(out.reward*1.25)
-	out.ids = levy(out.ids,(out.bossAll if out.bossAll else [])+[out.boss],float(r.EDGE[s.difficulty].host)*(1-.1*int(s.grit)))
+	raise(out,stage)
 	return out
 
-# The host grows or shrinks by its rank and file; lords always come.
-func levy(ids,lords,scale):
-	ids = ids.duplicate()
-	var want = roundi(ids.size()*scale)
-	var i = ids.size()-1
-	while ids.size()>maxi(want,4) and i>=0:
-		if ids[i] not in lords:
-			ids.remove_at(i)
-		i -= 1
-	var plain = ids.filter(func(id):return id not in lords)
-	i = 0
-	while ids.size()<want and plain:
-		ids.append(plain[i%plain.size()])
-		i += 1
-	return ids
+# ---- the host: worth so much, led by captains, with better men the further the road goes
+# What a band is usually allowed at a stage, and what the host is worth against it.
+const ROOM = [[0,300],[5,450],[10,550],[20,650],[40,800],[70,1000]]
+const WEIGHT = [[0,.85],[4,1.25],[8,1.75],[20,1.6],[40,1.34],[70,1.2]]
+const ODD = ["gollum","morgul_rat","crebain_swarm","bat_swarm","goblin_scribe","bill_ferny","great_beast_gorgoroth","watcher_in_the_water","mumakil","balrog"]
+
+static func along(table,at):
+	for i in range(1,table.size()):
+		if at<=table[i][0]:
+			return lerpf(table[i-1][1],table[i][1],inverse_lerp(table[i-1][0],table[i][0],at))
+	return float(table.back()[1])
+
+func cost(id): return int(r.g.roster[id].points)
+
+func worth(ids): return ids.reduce(func(sum,id):return sum+cost(id),0)
+
+# A band that buys itself more room meets more of the enemy, but only half as many.
+func target(stage):
+	var room = along(ROOM,stage)
+	room += .5*maxf(0,r.limit_points()-room)
+	return room*along(WEIGHT,stage)*float(r.EDGE[s.difficulty].host)*(1-.1*int(s.grit))
+
+func raise(out,stage):
+	var lords = out.bossAll.duplicate() if out.bossAll else ([out.boss] if out.boss else []) # some ride in threes
+	var way = s.road
+	var dice = RandomNumberGenerator.new() # the same road always shows the same host
+	dice.seed = hash([stage,int(way.seed) if way.has("seed") else 0,out.get("twist","")])
+	var goal = target(stage)*(1.25 if out.get("elite",false) else 1.0)*(1+.3*mini(2,int(s.get("tour",0))))
+	if lords:
+		goal *= .55
+	var ids = out.ids.filter(func(id):return id not in lords)
+	var most = mini(22,11+stage/2)+int(out.get("elite",false))*2
+	most += {"easy":-2,"normal":0,"hard":2,"despair":5}[s.difficulty]
+	# Too many of them, or worth too much for this level: the cheapest or the dearest stay at home.
+	while ids.size()>most:
+		ids.erase(ids.reduce(func(a,b):return a if cost(a)<=cost(b) else b))
+	while worth(ids)>goal*1.1 and ids.size()>4:
+		ids.erase(ids.reduce(func(a,b):return a if cost(a)>=cost(b) else b))
+	var count = {}
+	for id in ids:
+		var f = r.g.roster[id].faction
+		count[f] = count.get(f,0)+1
+	var kin = count.keys()
+	kin.sort_custom(func(a,b):return count[a]>count[b])
+	kin = kin.slice(0,2)
+	var all = r.g.roster.keys().filter(func(id):return r.g.roster[id].side=="evil" and r.g.roster[id].faction in kin and id not in ODD and cost(id)>0)
+	# Captains first: they bring Might and heroic actions.
+	var captains = all.filter(func(id):return r.g.roster[id].hero and int(r.g.roster[id].mm)<60 and id not in lords)
+	var led = ids.filter(func(id):return r.g.roster[id].hero).size()
+	for n in range(led,(1 if goal>=110 else 0)+int(goal>=360)+int(goal>=850)):
+		var fit = captains.filter(func(id):return id not in ids and cost(id)<=maxf(48,goal*.22))
+		if not fit:
+			break
+		fit.sort_custom(func(a,b):return cost(a)>cost(b))
+		ids.append(fit[dice.randi()%mini(4,fit.size())])
+	# Then soldiers, and better ones in place of the poorest once the ranks are full.
+	var finest = 15 if stage<4 else (46 if stage<8 else 100)
+	var men = all.filter(func(id):return not r.g.roster[id].hero and cost(id)<=finest)
+	for turn in 160:
+		var gap = goal-worth(ids)
+		if gap<4 or not men:
+			break
+		var out_ = ""
+		if ids.size()>=most:
+			var plain = ids.filter(func(id):return not r.g.roster[id].hero)
+			if not plain:
+				break
+			out_ = plain.reduce(func(a,b):return a if cost(a)<=cost(b) else b)
+		var floor_ = cost(out_) if out_ else 0
+		var big = ids.filter(func(id):return int(r.g.roster[id].mm)>=50).size()
+		var fit = men.filter(func(id):return cost(id)>floor_ and cost(id)-floor_<=gap+4 and (cost(id)<=22 or big<1+stage/14+{"hard":1,"despair":2}.get(s.difficulty,0)))
+		if not fit:
+			break
+		if out_:
+			ids.erase(out_)
+		ids.append(fit[dice.randi()%fit.size()])
+	# Whoever leads stands among the first.
+	ids.sort_custom(func(a,b):return int(r.g.roster[a].hero)*100+dice_of(a)>int(r.g.roster[b].hero)*100+dice_of(b))
+	out.ids = lords+ids
+
+func dice_of(id): return hash(id+str(int(s.road.seed) if s.road.has("seed") else 0))%97
 
 func advance():
 	var road = s.road
@@ -329,7 +387,7 @@ func stall():
 		out.append({kind="gear",id=ware,cost=int(r.company.price(ware)*.7)})
 	out.append({kind="troop",id=recruit(),cost=12})
 	var lesson = offer("drill")
-	lesson.cost = 25
+	lesson.cost = 45
 	out.append(lesson)
 	var pack = offer("item")
 	pack.cost = 30

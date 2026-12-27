@@ -271,6 +271,7 @@ func make_unit(id,cell):
 	u.rise_at = -9.0
 	u.watch = false # arrow on the string for whoever comes into range
 	u.rip = false # this blow is judged by strength against strength
+	u.held = 0 # rounds spent waiting for the line
 	u.raised = false # the shield is up for this one blow only
 	u.facing = -1 if u.evil else 1
 	u.serial = units.size()
@@ -1326,11 +1327,21 @@ func decide():
 		var way = land.field(goal,current)
 		var near = way.get(current.cell,999)
 		best_path = []
+		var wary = current.evil and mass()
+		var steady_ = near+(lonely(current.cell) if wary else 0.0)
 		for c in paths:
 			var d = way.get(c,999)+4*int(omens.hot(c))+((70 if current.hp<2 else 3) if run.active and c in run.warning and not current.evil else 0)
-			if d<near:
+			if wary:
+				# No one walks alone into reach of several blades: the line closes up first.
+				d += lonely(c)
+				if d<steady_:
+					steady_ = d
+					best_path = paths[c]
+			elif d<near:
 				near = d
 				best_path = paths[c]
+		if wary:
+			current.held = 0 if best_path else current.held+1
 		target = null
 	if keen:
 		var helps = current.act.select.split(":")[0] in ["ally","foe"]
@@ -1369,6 +1380,25 @@ func decide():
 		if not arts.take_aim(current):
 			current.guard = ap>=2 and not current.bound
 		next_turn()
+
+# ---- the enemy advances as a line. Two rounds of waiting are enough, and nobody waits while arrows fall.
+func mass():
+	if run.siege.on or run.sagas.now() or current.bow or current.held>=2 or run.active and run.job.mission in ["survive","hold","rescue","breakthrough"]:
+		return false
+	return units.filter(func(v):return v.hp>0 and not v.evil and v.bow).size()<=3
+
+func lonely(c):
+	var blades = 0
+	var mates = 0
+	for v in units:
+		if v.hp<=0 or v==current:
+			continue
+		var d = RULES.distance(v.cell,c)
+		if v.evil:
+			mates += int(d<=2)
+		elif not v.down and d<=maxi(2,int(v.budget)-3+1):
+			blades += 1
+	return 1.3*maxi(0,blades-1-mates)
 
 func can_zoom():
 	return run.screen in ["","deploy"] and not outcome and side<0 and showcase_index<0

@@ -191,7 +191,7 @@ func ended(winner,loser):
 
 # With enemies about to come within reach, a lord may call his guard forward.
 func plan(u):
-	if u.hero and u.evil and u.m>=2 and can(u,"move") and g.circle(u,3).size()>=3 and g.valor.foes(u,5) and randf()<.15:
+	if u.hero and u.evil and u.m>=2 and can(u,"move") and g.circle(u,3).size()>=3 and g.valor.foes(u,5) and randf()<.15*bold(u):
 		perform(u,"move")
 
 # ---- what the player wants of his heroes when the battle runs by itself: 1 preferred, 0 as they see fit, -1 never
@@ -235,35 +235,38 @@ func apt(u,id,target,walks):
 		"defence": return u.hp<=ceili(u.w/2.0) or g.arts.around(u,u.cell).size()>1
 	return false
 
+# Enemy heroes grow bolder with the level. In automatic play ours stay as they are.
+func bold(u): return g.run.EDGE[g.run.state.difficulty].bold if u.evil and g.run.active else 1.0
+
 # The computer keeps a point for the dice and spends the rest where it tells.
 func think(u,target,walks):
 	if not u.hero or u.m<spare(u)+cost(u) and u.gift<1 or not target:
 		return false
 	var shoot = u.bow and g.RULES.distance(u.cell,target.cell)>1 and not walks
 	if walks:
-		if willing(u,"charge") and g.legion.heed(u).filter(func(v):return g.units.find(v)>g.index and not v.bow).size()>=2 and randf()<.4:
+		if willing(u,"charge") and g.legion.heed(u).filter(func(v):return g.units.find(v)>g.index and not v.bow).size()>=2 and randf()<.4*bold(u):
 			perform(u,"charge")
 			return true
 		return false
 	if shoot:
 		for id in ["shoot","accuracy"]:
-			if willing(u,id) and u.again==0 and randf()<.35:
+			if willing(u,id) and u.again==0 and randf()<.35*bold(u):
 				perform(u,id)
 				return true
 		return false
-	if willing(u,"challenge") and target.hero and target==rival(u) and u.f>=target.f and randf()<.35:
+	if willing(u,"challenge") and target.hero and target==rival(u) and u.f>=target.f and randf()<.35*bold(u):
 		perform(u,"challenge")
 		return true
-	if willing(u,"strike") and g.RULES.skill(target,u)>=g.RULES.skill(u,target) and target.f>=4 and randf()<.6:
+	if willing(u,"strike") and g.RULES.skill(target,u)>=g.RULES.skill(u,target) and target.f>=4 and randf()<.6*bold(u):
 		perform(u,"strike")
 		return true
-	if willing(u,"strength") and g.RULES.threshold_for(u,target,false,false)>=5 and randf()<.45:
+	if willing(u,"strength") and g.RULES.threshold_for(u,target,false,false)>=5 and randf()<.45*bold(u):
 		perform(u,"strength")
 		return true
-	if willing(u,"combat") and target.hp<=1 and randf()<.45:
+	if willing(u,"combat") and target.hp<=1 and randf()<.45*bold(u):
 		perform(u,"combat")
 		return true
-	if willing(u,"defence") and u.hp<=1 and g.arts.around(u,u.cell).size()>1 and randf()<.6:
+	if willing(u,"defence") and u.hp<=1 and g.arts.around(u,u.cell).size()>1 and randf()<.6*bold(u):
 		perform(u,"defence")
 		return true
 	return false

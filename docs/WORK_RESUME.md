@@ -438,3 +438,9 @@ Reviewed all 46 Rohan release strips at board size and their larger versions aga
 Passed pack-lances --check, check-art including all 104 indexed entries, check-motion, check-gallery, check-quartermaster, check-charge, check-shield, 15 test.gd checks (known Godot exit resource warnings), check-web-art (5100 cells), 11 changed atlas pages pixel matched. Chromium touch emulation 960×540 compared with Dáin. Last pass after the flag correction repeated motion, gallery, export, web and both Guthláf views. No physical phone test.
 
 Next Mordor 46. Temporary working material in /tmp/w13, catalog assembled from the 41 wave 4 entries plus five earlier drawings. Compare orc_tracker against the corrected user sheet, preserve rigid lance anchors on morgul_knight and black_numenorean_mounted and check the large monsters against infantry. Use art/reference/STYLE.md. Never change the two original Glorfindel sheets. Keep the user’s mounted Dáin as first visual reference and reject smooth glossy 3D work.
+
+### Difficulty (Claude)
+The user found the released game far too easy. Causes: 24 points of orcs against a band of 232 in the first battle, hardly any enemy hero, commander missions won in round one (the captain stood in the front rank), survive after five rounds, breakthrough with two men, 40,000 idle gold late.
+- Host by worth (journey.target, raise), captains in nearly every battle, veterans, tighter pay, drills 60 + 40 per lesson, commander behind his men with two more wounds, seven rounds to survive, half the band through, four points to scout.
+- An elite host used to change between map and battle; it is seeded now.
+- check-host.gd is new, README "Difficulty" has the numbers. Not deployed yet.

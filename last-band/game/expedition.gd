@@ -3,18 +3,19 @@ extends RefCounted
 # Save the camp, never a half-resolved action. Re-entry restarts the encounter.
 const DRILLS = {f="fight",s="strength",d="defence",a="attacks",w="wounds"}
 const LEVELS = ["easy","normal","hard","despair"]
-# What sets the levels apart beyond the stage tables: size of the host, how early its veterans come, wounds of its lords, Fate of the heroes.
-const EDGE = {"easy":{host=.72,tier=-1,lord=-1,fate=1},"normal":{host=1.0,tier=0,lord=0,fate=0},"hard":{host=1.05,tier=1,lord=1,fate=0},"despair":{host=1.25,tier=3,lord=3,fate=0}}
+# What sets the levels apart beyond the stage tables: worth of the host, how early its veterans come, wounds of its lords, Fate of the heroes,
+# what a victory pays and how readily enemy heroes spend their Might.
+const EDGE = {"easy":{host=.62,tier=-1,lord=-1,fate=1,pay=1.1,bold=.8},"normal":{host=1.0,tier=0,lord=0,fate=0,pay=1.0,bold=1.3},"hard":{host=1.22,tier=1,lord=1,fate=0,pay=.95,bold=1.7},"despair":{host=1.75,tier=3,lord=3,fate=0,pay=.9,bold=2.2}}
 const TITLES = ["쉬움","보통","어려움","절망"]
 const TASKS = {
 	"defense":"요새 방어", "annihilation":"적 전멸", "hold":"거점 점령",
-	"purge":"소굴 파괴", "survive":"5라운드 생존", "commander":"적장 처치",
+	"purge":"소굴 파괴", "survive":"7라운드 생존", "commander":"적장 처치",
 	"breakthrough":"방어선 돌파","rescue":"포로 구출","escort":"수레 호송","scouting":"정찰"
 }
 const GOALS = {
 	"defense":"3웨이브 방어  ·  성채 사수", "annihilation":"모든 적 처치", "hold":"거점 우세 3회",
-	"purge":"고블린 소굴 2곳 파괴", "survive":"5라운드까지 생존", "commander":"적장 전원 처치",
-	"breakthrough":"동쪽 끝에 아군 2명", "rescue":"포로 확보 후 3라운드", "escort":"수레 인접 호위로 동진", "scouting":"정찰 지점 3곳 방문"
+	"purge":"고블린 소굴 2곳 파괴", "survive":"7라운드까지 생존", "commander":"적장 전원 처치",
+	"breakthrough":"동쪽 끝에 아군 절반", "rescue":"포로 확보 후 3라운드", "escort":"수레 인접 호위로 동진", "scouting":"정찰 지점 4곳 방문"
 }
 const PROPS = {
 	"hold":preload("res://expedition/terr_brazier.webp"),
@@ -299,7 +300,7 @@ func enlist(id):
 	company.dress(state.army.back())
 
 func drill_cost(member):
-	return 40+member.drills.size()*25
+	return 60+member.drills.size()*40
 
 func train(member,stat):
 	if stat not in DRILLS or member.drills.count(stat)>=data.caps[DRILLS[stat]]:
@@ -547,7 +548,7 @@ func start():
 		"hold": marked = [Vector2i(8,5)]
 		"rescue": marked = [Vector2i(11,5)]
 		"purge": marked = [Vector2i(12,2),Vector2i(12,8)]
-		"scouting": marked = [Vector2i(7,2),Vector2i(8,9),Vector2i(13,5)]
+		"scouting": marked = [Vector2i(8,1),Vector2i(9,9),Vector2i(13,5),Vector2i(15,8)]
 		"escort": marked = [cart]
 		"breakthrough":
 			for y in g.BOARD.y:
@@ -591,7 +592,10 @@ func start():
 	pending = job.ids.duplicate()
 	var leaders = job.bossAll if job.boss else []
 	if job.mission=="commander" and not leaders:
-		leaders = ["uruk_captain" if job.n>8 else "orc_captain"]
+		# Every captain of the host has to fall.
+		leaders = job.ids.filter(func(id):return g.roster[id].hero)
+		if not leaders:
+			leaders = ["uruk_captain" if job.n>8 else "orc_captain"]
 	for id in leaders:
 		pending.erase(id)
 	pending = leaders+pending
@@ -620,6 +624,20 @@ func start():
 				boss.a = mini(5,int(boss.a))+2*mini(2,int(state.tour))
 				boss.d += mini(2,int(state.tour))
 				boss.hp = boss.w
+	# Captains with a price on their heads stand behind their men and do not fall to one blow.
+	if job.mission=="commander" and not job.boss:
+		var rear = [Vector2i(15,6),Vector2i(14,4),Vector2i(14,9)]
+		for u in g.units.filter(func(v):return v.evil and v.leader):
+			u.w += 2
+			u.hp = int(u.w)
+			for c in rear:
+				var other = g.occupant(c)
+				if c in g.cells and c not in g.land.blocks and (not other or not other.leader):
+					if other:
+						other.cell = u.cell
+					u.cell = c
+					rear.erase(c)
+					break
 	# Lords on foot command from behind their line.
 	if boss and boss.mm<60:
 		for c in [Vector2i(14,4),Vector2i(13,7),Vector2i(12,4)]:
@@ -754,22 +772,23 @@ func muster(c):
 	u.evil = true
 	u.facing = -1
 	# Veterans fill the ranks as the road goes on.
-	var tier = maxi(0,int(state.cleared)/12+EDGE[state.difficulty].tier)
+	var tier = maxi(0,int(state.cleared)/11+EDGE[state.difficulty].tier)
 	var tour = mini(3,int(state.tour))
 	if not u.hero and u.mm<60:
 		u.f += int(tier>=1)+int(tier>=3)+2*tour
 		u.courage += int(tier>=2)
 		u.d += int(tier>=2)+tour
 		u.s += int(tier>=4)+tour
-		u.w += tour
-		u.a += tour
+		# Ours are drilled along the way; so are theirs.
+		u.w += int(tier>=2)+int(tier>=5)+tour
+		u.a += int(tier>=3)+int(tier>=6)+tour
 		u.hp = int(u.w)
 	elif u.hero:
-		u.m += int(tier>=2)
-		u.f += tour
+		u.m = maxi(int(u.m),1)+int(tier>=2) # no captain comes without a point of Might
+		u.f += int(tier>=4)+tour
 		u.d += tour
 		u.a += tour
-		u.w += 2*tour
+		u.w += int(tier>=2)+int(tier>=5)+2*tour
 		u.hp = int(u.w)
 		g.valor.caps(u)
 	elif tour:
@@ -901,6 +920,7 @@ func finish(win):
 	save()
 
 # Who is still standing, how soon it was over, whether the captain and the heroes live and the extra task was done.
+const LAST = 7 # rounds to hold out
 const PATIENT = ["hold","rescue","survive","escort"]
 
 func judge():
@@ -961,7 +981,7 @@ func check():
 		g.glow.flash(Color("ff3a1a"),.3)
 		g.shake = 9.0 if state.get("shake",true) else 0.0
 		g.say(boss,"공격 +1",g.RED)
-	elif job.mission=="breakthrough" and good.filter(func(u):return u.cell.x>=16).size()>=mini(2,good.size()):
+	elif job.mission=="breakthrough" and good.filter(func(u):return u.cell.x>=16).size()>=mini(ceili(strength[0]/2.0),good.size()):
 		finish(true)
 
 func round_end():
@@ -982,7 +1002,7 @@ func round_end():
 			if progress>=3:
 				finish(true)
 		"survive":
-			if g.cycle>=5:
+			if g.cycle>=LAST:
 				finish(true)
 		"escort":
 			if near(good,cart)>0 and not near(bad,cart):
@@ -1108,8 +1128,8 @@ func release():
 func goal():
 	match job.mission:
 		"hold","rescue": return "%s  %d/3"%[TASKS[job.mission],progress]
-		"scouting": return "정찰  %d/3"%(3-marked.size())
+		"scouting": return "정찰  %d/4"%(4-marked.size())
 		"purge": return "소굴 파괴  %d/2"%(2-marked.size())
 		"defense": return siege.goal()
-		"survive": return "생존  %d/5"%g.cycle
+		"survive": return "생존  %d/%d"%[g.cycle,LAST]
 	return TASKS[job.mission]
