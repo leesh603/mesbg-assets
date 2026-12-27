@@ -8,8 +8,8 @@ const TYRANT = "witchking_fellbeast"
 const WATCHER = "watcher_in_the_water"
 
 static func scale_for(g,art):
-	if art==12:return 1.48
-	if art==13:return 1.34
+	if art==12:return 1.69
+	if art==13:return 1.57
 	if art<g.ORIGINAL.size():return 1.0
 	return g.companies.rows[art-g.ORIGINAL.size()].scale
 

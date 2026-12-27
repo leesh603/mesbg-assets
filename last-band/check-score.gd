@@ -12,6 +12,8 @@ func check():
 		r.screen = key
 		assert(g.warband_score() == {"title":"01-embers","camp":"01-embers","map":"05-silver","gear":"06-basalt","trial_menu":"03-iron","reward":"04-ashes","finale":"04-ashes"}[key])
 	r.screen = "deploy"
+	r.faction = 0
+	assert(g.warband_score()=="07-muster")
 	r.faction = 1
 	assert(g.warband_score()=="02-riders")
 	r.faction = 2

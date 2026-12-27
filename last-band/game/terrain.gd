@@ -32,6 +32,7 @@ var pits = {}
 var hills = {}
 var fires = {}
 var theme = 0
+var arena_id = ""
 var chasm = 0
 var woods = {}
 var size = Vector2i(17,11)
@@ -39,6 +40,7 @@ var sky = "clear"
 var siege # the rampart across the board, when there is one
 
 func clear():
+	arena_id = ""
 	if siege:
 		siege.on = false
 	blocks.clear()
@@ -51,6 +53,7 @@ func clear():
 func build(key,map,keep,modifier="clear"):
 	clear()
 	sky = modifier
+	arena_id = map
 	var rng = RandomNumberGenerator.new()
 	rng.seed = hash(key)
 	var look = LOOKS.get(map,LOOKS.amon_sul)

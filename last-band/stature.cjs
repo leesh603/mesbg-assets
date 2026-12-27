@@ -55,16 +55,18 @@ const tall={
   rhosgobel_rabbit:56,witchking_fellbeast:90,nazgul_fellbeast:87,fellbeast:84
 }
 const scale={
-  balrog:1.98,gothmog_balrog:1.81,mumakil:2.04,great_beast_gorgoroth:1.51,
-  smaug:1.96,ancalagon:2.21,glaurung:2.02,scatha:1.63,cave_drake:1.39,
-  stone_giant:1.94,war_troll:1.48,cave_troll:1.34,hill_troll:1.25,stone_troll:1.4,
-  goblin_king:1.32,buhrdur:1.42,mountain_troll:1.54,olog_hai:1.52,troll_shaman:1.29,
-  isengard_troll:1.4,half_troll:1.12,ent:1.71,quickbeam:1.51,leaflock:1.57,
-  beechbone:1.62,huorn:1.48,beorn_bear:1.32,shelob:1.43,ungoliant:1.68,
-  spider_queen:1.24,carcharoth:1.25,draugluin:1.21,sauron_wolf:1.26,huan:1.14,
-  witchking_fellbeast:2.68,nazgul_fellbeast:1.57,fellbeast:1.48,gulavhar:1.54,
-  great_eagle:1.34,gwaihir:1.48,landroval:1.32,meneldor:1.26,thorondor:1.66,
-  watcher_in_the_water:1.83,morgoth:1.36,melkor:1.49,sauron:1.16,khandish_chariot:1.21
+  balrog:2.26,gothmog_balrog:2.06,mumakil:2.59,great_beast_gorgoroth:2.1,
+  smaug:2.64,ancalagon:3,glaurung:2.46,scatha:2.16,cave_drake:1.83,
+  stone_giant:2.21,war_troll:1.69,cave_troll:1.57,hill_troll:1.42,stone_troll:1.6,
+  goblin_king:1.5,buhrdur:1.62,mountain_troll:1.76,olog_hai:1.73,troll_shaman:1.47,
+  isengard_troll:1.6,half_troll:1.28,ent:1.95,quickbeam:1.72,leaflock:1.79,
+  beechbone:1.85,huorn:1.69,beorn_bear:1.5,shelob:1.63,ungoliant:1.92,
+  spider_queen:1.41,carcharoth:1.42,draugluin:1.38,sauron_wolf:1.44,huan:1.3,
+  witchking_fellbeast:2.68,nazgul_fellbeast:2.35,fellbeast:2.14,gulavhar:1.76,
+  great_eagle:1.95,gwaihir:2.15,landroval:2.02,meneldor:1.82,thorondor:2.5,
+  watcher_in_the_water:2.09,morgoth:1.36,melkor:1.49,sauron:1.16,khandish_chariot:1.21
+,
+  warg:1.12,wild_warg:1.09,wild_warg_alpha:1.24,mirkwood_spider:1.17,bat_swarm:1.14,crebain_swarm:1.15,thuringwethil:1.23
 }
 // Remeasure the full painted height where the weapon is carried upright.
 // Otherwise the spear tip silently takes height away from the rider.

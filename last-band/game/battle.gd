@@ -951,14 +951,27 @@ func answer(yes):
 	ask = {}
 	settle_dice(not yes)
 
+var recent_sound = {}
+
 func sound(stream,loud=0.0):
 	if not run.state.get("sound",true):
 		return
-	var voice = voices.pop_front()
+	var now = Time.get_ticks_msec()
+	if now-recent_sound.get(stream,-500)<85:
+		return
+	recent_sound[stream] = now
+	var active = 0
+	var voice = voices.front()
+	for v in voices:
+		if v.playing:
+			active += 1
+		else:
+			voice = v
+	voices.erase(voice)
 	voices.append(voice)
 	voice.stream = stream
-	voice.volume_db = loud - (7 if run.state.get("quiet",false) else 0)
-	voice.pitch_scale = 1.0+.05*sin(clock*37.0) # repeated blows never sound identical
+	voice.volume_db = loud - 3 - minf(5,active*1.4) - (7 if run.state.get("quiet",false) else 0)
+	voice.pitch_scale = 1.0+.022*sin(clock*37.0) # repeated blows never sound identical
 	voice.play()
 
 var tune = ""
@@ -987,14 +1000,18 @@ func warband_score():
 	if run.screen in ["","deploy","pause","log","sheet"]:
 		if outcome:
 			return "04-ashes"
+		if run.trial>=0 and land.arena_id in ["barad_dur","helms_deep","hornburg","pelennor"]:
+			return "07-muster"
 		if run.trial>=0 or (run.active and run.boss):
 			return "03-iron"
 		if run.active and run.job:
 			match run.job.map:
 				"erebor","erebor_hall","dale": return "06-basalt"
 				"lothlorien","mirkwood","gondolin": return "05-silver"
-				"helms_deep","hornburg","pelennor": return "02-riders"
+				"helms_deep","hornburg","pelennor": return "07-muster"
 				_: return "03-iron"
+		if run.faction==0:
+			return "07-muster"
 		if run.faction>=0:
 			return "02-riders" if run.faction<=1 else "03-iron"
 	match run.screen:
@@ -1829,7 +1846,14 @@ func heavy(art):
 	return art in [12,13] or companies.kit(art) in companies.HEAVY
 
 func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self):
-	on.draw_set_transform(center.round(),turn,Vector2(face,1)*zoom)
+	if breath:
+		# Pivot at the feet, never split the weapon at waist level.
+		var weight = .48 if mounted(art) or heavy(art) else 1.0
+		var lean = sin(breath)*.027*weight
+		var rise = 1.0+sin(breath+.93)*.019*weight
+		on.draw_set_transform_matrix(Transform2D(Vector2(face,0)*zoom,Vector2(face*lean,rise)*zoom,center.round()))
+	else:
+		on.draw_set_transform(center.round(),turn,Vector2(face,1)*zoom)
 	var still = showcase_index>=0 and pose_idx>=0
 	if frame==9:
 		if signals.has_fall(art):
@@ -1851,15 +1875,7 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self):
 		frame = GIANT.wave(clock,frame)
 	var cell = region(art,frame).position
 	var atlas = sheet(art)
-	if breath and art!=1 and not mounted(art) and not heavy(art) and not GIANT.flies(self,art) and SHOWCASE[art]!=GIANT.WATCHER:
-		# Shoulders sink one pixel. The painted frame itself is untouched.
-		var waist = FOOT.y-floorf(HEIGHTS[art]*.46)
-		on.draw_texture_rect_region(atlas,Rect2(-FOOT+Vector2(0,waist),Vector2(FRAME.x,FRAME.y-waist)),Rect2(cell+Vector2(0,waist),Vector2(FRAME.x,FRAME.y-waist)),tint)
-		on.draw_texture_rect_region(atlas,Rect2(-FOOT+Vector2(0,breath),Vector2(FRAME.x,waist)),Rect2(cell,Vector2(FRAME.x,waist)),tint)
-	else:
-		on.draw_texture_rect_region(atlas,Rect2(-FOOT,FRAME),Rect2(cell,FRAME),tint)
-	if art==1:
-		GIANT.sword(on,clock,frame,still,tint)
+	on.draw_texture_rect_region(atlas,Rect2(-FOOT,FRAME),Rect2(cell,FRAME),tint)
 	on.draw_set_transform(Vector2.ZERO)
 
 func body(on,u,frame,at,face,tint,turn=0.0,breath=0):
@@ -1955,8 +1971,9 @@ func actor(u):
 		else:
 			center.x -= face*4*smoothstep(.17,.22,t)*(1-smoothstep(.22,.45,t))
 	else:
-		idle = frame==0
-		breath = int(fmod(clock*.62+u.serial*.37,1.0)<.42) if idle else 0
+		idle = true
+		if not GIANT.flies(self,u.art) and u.id!=GIANT.WATCHER:
+			breath = clock*(2.5+.11*(u.serial%7))+u.serial*2.4
 	var order_age = clock-u.order_at
 	var giving_order = order_age>=0 and order_age<.86 and (phase in ["ready","art"] or u!=current and u!=target)
 	if giving_order:
