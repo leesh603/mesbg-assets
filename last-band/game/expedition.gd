@@ -5,7 +5,7 @@ const DRILLS = {f="fight",s="strength",d="defence",a="attacks",w="wounds"}
 const LEVELS = ["easy","normal","hard","despair"]
 # What sets the levels apart beyond the stage tables: worth of the host, how early its veterans come, wounds of its lords, Fate of the heroes,
 # what a victory pays and how readily enemy heroes spend their Might.
-const EDGE = {"easy":{mend=1,host=.58,tier=-1,lord=-1,fate=1,pay=1.1,bold=.8},"normal":{host=.88,tier=0,lord=0,fate=0,pay=1.0,bold=1.3},"hard":{host=1.0,tier=1,lord=1,fate=0,pay=.95,bold=1.7},"despair":{host=1.3,tier=3,lord=3,fate=0,pay=.9,bold=2.2}}
+const EDGE = {"easy":{mend=1,host=.58,tier=-1,lord=-1,fate=1,pay=1.1,bold=.8},"normal":{host=.88,tier=0,lord=0,fate=0,pay=1.0,bold=1.3},"hard":{host=1.0,tier=1,lord=1,fate=0,pay=.95,bold=1.7},"despair":{host=1.2,tier=3,lord=3,fate=0,pay=.9,bold=2.2}}
 const TITLES = ["쉬움","보통","어려움","절망"]
 const TASKS = {
 	"defense":"요새 방어", "annihilation":"적 전멸", "hold":"거점 점령",
@@ -792,7 +792,7 @@ func muster(c):
 	u.facing = -1
 	company.shape_any(u)
 	# Veterans fill the ranks as the road goes on.
-	var tier = maxi(0,int(state.cleared)/11+EDGE[state.difficulty].tier)
+	var tier = maxi(0,int(state.cleared)/11+mini(EDGE[state.difficulty].tier,1+int(state.cleared)/4))
 	var tour = mini(3,int(state.tour))
 	if not u.hero and u.mm<60:
 		u.f += int(tier>=1)+int(tier>=3)+2*tour

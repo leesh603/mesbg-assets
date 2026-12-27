@@ -108,7 +108,7 @@ Difficulty: `journey.target()` says what the enemy host is worth at a stage: the
 
 Wounds and death: `scar` is what a fighter still lacks, `full` what he has when whole. Wounds stay until he rests with the reserve, is treated for gold, camps or a chapter lord falls. Whoever lies on the field at the end is dead (`expedition.toll()`): he leaves `state.army` for `state.graves` and his gear goes back to the store. A mounted soldier loses his horse instead, a bandage keeps a man. Ways back (`journey.raise_dead()`): the relics Elessar (first death of each chapter) and Miruvor (a hero on 4+), four road events drawn only while somebody is dead, and the spoils of lords and picked hosts. Leaving a battle costs a flag; the living come home. With nobody left, 120 gold raises a new band, less ends the expedition (`fold()`). Ents come after stage 10 and one at a time per 25 stages.
 
-Measured with whole roads played by the machine (it drafts at random, heals, hires, leaves a lost field): normal cleared 3 of 9, median end at stage 14; hard 0 of 9, median 4. A person plays better than that.
+Measured with whole roads played by the machine (it drafts at random, heals, hires, leaves a lost field): normal cleared 3 of 9, median end at stage 14; easy 4 of 5; hard 0 of 16, median 4, best 18; despair 0 of 7, median 5, best 8 (its veterans arrive over the first stages). A person plays better than that.
 
 Builds: every soldier has a `build` (`company.BUILDS`): sturdy 힘 +1 and 13% larger, slight 이동 +1 and 12% smaller, tall 용기 +1, solid 방어 +1 이동 -1, or plain. `u.size` scales the drawing only. Heroes and monsters keep theirs; other armies get theirs from a seed, so a field always shows the same men.
 

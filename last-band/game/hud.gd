@@ -1269,7 +1269,7 @@ func draw_turn():
 	var e = metal(end_button()) if done else knob(end_button())
 	var ink = INKED if done else PALE
 	glyph("next",e.position+Vector2(26,12),Color("5a3a12") if done else Color.WHITE,3)
-	royal("차례 종료",e.position.x,e.position.y+80,17,ink,e.size.x)
+	royal("턴 종료",e.position.x,e.position.y+80,17,ink,e.size.x)
 	if g.fuse>0:
 		draw_rect(Rect2(e.position+Vector2(8,e.size.y-10),Vector2((e.size.x-16)*g.fuse/1.4,4)),INKED)
 	if g.memo:
