@@ -25,3 +25,44 @@ orc_sword2	reviewed	0d078b48258d3eda50ae6479db4ebca4646d9fe83bdac498bf45d2d2d8d2
 uruk_scout	reviewed	b88d69d76a3b044f61ff97f4d3beac26d142e7262114836ccf5790b170a66b98	올리브색 두건의 흰 손 표식과 등 화살통. 갈고리 칼 끝과 휘두르는 팔 확인.
 cave_troll	reviewed	61115eed8baf1c4ec05d4297cb6d7ae1fcd96392d4415b44739025e063f1a3be	낮게 쥔 돌망치와 쇠사슬. 준비와 타격에서 양손이 자루에 닿는지, 팔과 어깨가 이어지는지 확인.
 olog_hai	reviewed	334d8b487d0b6e44b9c5e2efd7d46dda3783f3c68e10a7fda8bdbfc13edf52c1	철제 안면 가리개와 가시 어깨 갑옷. 한 손 철퇴를 뻗는 팔과 반대편 주먹, 회수 확인.
+dol_amroth_knight	reviewed	1bf24622c4c9d6e9eab805b6fe2f1b78c5c0bafbb5d2d49731ad14beaad1a0c6	날개 투구와 백마의 금테 마의. 창을 뻗거나 거둘 때와 낙마 자세에 백조 방패가 보이도록 교체.
+gondor_knight	reviewed	3bf09acfd8327ec0c577ac017922ee3ff7db5060333cbf2dab3c1f9cd67666a0	흑마와 흰 나무 마의. 몸을 숙인 돌격 컷에서 전면 방패 복원, 접힌 뒷발과 뻗은 앞발 확인.
+imrahil_mounted	reviewed	d4b84161e872eb7dbec711c33f5e610e854095ed10e73488f31f39c608779db7	투구 없이 갈색 머리, 백조 방패와 줄무늬 창. 준비·돌격·집결을 교체해 기수와 백마 비율 점검.
+aragorn_mounted	reviewed	0f7a375af5c663bf5286daa8c0b623f47c046e5ef13fdf2233647c7292af0b4b	초록 여행 망토와 장식 없는 갈색 말. 찌르기 직전 검을 드는 팔과 피격 때 말의 앞굽 확인.
+aragorn_blackgate_mounted	reviewed	ee3efc7d9d1da23ea7a5b6c2b3c79f9880351ba1a8c80e71810aeb18fe5fee47	흑마의 나무 문양과 붉은 망토. 돌격 시 검을 잡은 손, 무너질 때 땅을 짚는 칼끝 확인.
+boromir_mounted	reviewed	077de6ae92cbe5eefb4201744eaf14f11a765a1030d368bf696d6df59ca14542	짙은 청색 망토와 원형 나무 방패. 피격·방어 및 검을 치켜든 컷에서 방패 빠짐 수정.
+faramir_mounted	reviewed	cca40996b945e5ea9697dc6aa3d7172ff3a8b97d95dd6dbb344b21807e0d4cae	기마 궁수의 등 화살통과 녹색 망토. 말의 목 가까이 몸을 낮추는 방어와 검의 각도 확인.
+cirion_mounted	reviewed	68cab7ce9e576e096de46c7403081acb46d1f5613c3b82a935e4bf4d8922ef1a	백발과 백마, 짙은 청회색 마의. 검을 뒤로 당길 때 손과 어깨, 집결 시 들린 앞발 확인.
+earnur_mounted	reviewed	28e99aed91d898ababe39bde91d204a7171f97acbfbaddddfca38aed7b7f50a0	금빛 투구, 흰 망토와 별 방패. 방어 컷에서 큰 방패로 몸을 가리도록 교체하고 장검 확인.
+isildur_mounted	reviewed	6c7e766e69522d08f26b63cf50b5b80b9e0bb6198e26dad6749772d5faded93c	흰 날개와 황금 갑주, 청색 나무 문장 마의. 찌를 때 팔과 방패 위치, 말의 두 보폭 확인.
+imrahil	reviewed	bbc4c16f8354e285b14e30566087daec822fa8ba1c0b94b5b2cb5a1a0b6029a9	은색 견갑과 파란 백조 방패. 몸을 앞으로 기울인 방어와 찌르기, 무릎 꿇은 자세 확인.
+aragorn_blackgate	reviewed	5e3f63baa566fb804c983c81e430254bb337df98e6cd8254f29e99deff4de984	검은 갑주와 붉은 망토. 머리 위로 검을 올린 양팔에서 전방 찌르기로 이어지는 궤적 확인.
+cirion	reviewed	110a23b563a5b18da9e95678080628e06323116004862f6d47196c96c7d4ff72	백발에 섭정의 회색 예복. 짧은 검과 집결 때 반대손에 드는 두루마리 확인.
+earnur	reviewed	d40100109410338cafb922ff1374069cb5450dcfb1974c6cb28d57107f9219cb	황금 투구 끝과 별이 박힌 청색 방패. 검을 머리 위로 들고 전진할 때 어깨 확인.
+isildur	reviewed	b8f4ac1c5c74efccb8c591406989014a7d9d951bd9d9e51d5b7d0fefb8627151	흰 깃 날개와 금색 판금, 나무 방패. 양 보폭에서 검과 다리가 분리되고 피격 때 방패를 높임.
+blackroot_archer	reviewed	fc0890b718d6b3068a5f6c2758d01847f9960166eadf78aafde3d51de0817439	짙은 녹색 두건. 한쪽 무릎을 대고 시위를 당긴 뒤 놓는 손과 낮게 유지하는 활 확인.
+damrod	reviewed	1c2fef5125b38e1d017d3f785fd3f9d309791a287aff05ad9890546f2cef2c84	두건 없는 갈색 머리, 갈색 가죽옷과 망토. 서서 사선으로 올려 쏘는 팔과 집결 자세 확인.
+anborn	reviewed	31e3dd38306a4b24657d258b4af0b9f61ffd1343c510111ddb031ab864ba2840	밝은 테 두건과 쇠사슬 갑옷. 두 달리기 컷에서 활을 몸 바깥으로 옮기고 손목 연결 확인.
+duinhir	reviewed	f0c0f0df24e6b77b1874b4648f308239a84801abc217ad18c0381bc11e4aa487	수염과 녹갈색 망토. 긴 활 아래쪽 끝과 무릎이 겹치지 않는지, 쓰러지며 활을 짚는 자세 확인.
+duilin	reviewed	f226197aae664e2a1119d8a314bec3f192f694c04990af21e9ba1eeff40439f0	회색 망토와 검은 깃 화살통. 조준 후 뒤로 여는 손과 피격 때 벌리는 팔 확인.
+citadel_guard_bow	reviewed	6fa41f4ce1c751b084b336bebdc1e4484061ce68c532d17f72fab4bf19cd9d63	백색 날개 투구와 진회색 망토. 쇠장갑이 활을 받치는 방향과 발사 뒤 시위 확인.
+osgiliath_bow	reviewed	229ee6ef17be6d086d19acf2c75372f09dfbe87cbb2866291e6c0a5c93c74519	금색 코가리개와 해진 갈색 망토. 이동 중 활 위치, 발사 시 뒤로 뺀 팔꿈치 확인.
+mablung	reviewed	e3ceeb09c2f16090db77d46009ae8d17043b95f6f47c51d3c525f10fe7dab45e	깃 달린 두건과 황금 팔보호대. 단검으로 찌르는 컷과 별도 활 시트의 장전·당김·발사·회수 자세를 구별.
+numenorean_captain	reviewed	3ef3b8e44de739fbcbb5b2b14a8ffdee32a4b4e5a06ec601478e80214a4304da	붉은 망토, 금색 투구와 나무 방패. 칼을 들고 몸을 밀어 넣는 동작의 팔꿈치 확인.
+numenorean_warrior	reviewed	553d48697811eb56be0b4203c3dff278ea63e885fe1d6e6b4366acb234112c6f	청색 판갑, 은색 날개와 뾰족한 방패. 검이 낮은 방어에서 수평 찌르기로 나오는 손 확인.
+numenorean_spearman	reviewed	609083e42e8b36657a469a5c2f825d37184c9c66efa19c52b7c619c70473c712	별이 둥글게 배치된 방패와 장창. 창대를 수평으로 돌릴 때 손과 방패의 앞뒤 확인.
+angbor	reviewed	6f9e3b023ef4fe8ae32bfa476aa1cc89f0facc0851291290be58aa305cdc22c4	갈색 털가죽과 짙은 녹색 망토. 대검을 어깨 옆에서 양손으로 잡고 뻗는 동작 확인.
+dervorin	reviewed	55e000c3824cb4c0e89d828b71cb47c7eb41f22ba9d7a9d7b3356d329676c7e7	붉은 투구 술과 망토, 검은 나무 방패. 달릴 때 술 방향과 피격 때 뒤로 젖히는 몸 확인.
+dol_amroth_man_at_arms	reviewed	dec715b2f19c477e2ba3dd92fb3a4b0ee278520bde58c6bebd8966e28bc1276a	작은 날개 투구, 백조 문장과 창. 창을 준비하는 손과 찌른 뒤 창끝의 높이 확인.
+derufin	reviewed	06f47c13a4aeaef110cf3485e96154148c5ab11d26615f83da33eadf4cf49282	흑회색 두건과 짧은 어깨 망토. 단검을 든 손과 가슴 앞에 당긴 반대손 확인.
+hirgon	reviewed	4a2b572e4982b69f551f3aa45bdd553eb376f08349d1f369d1fe5ca914d65491	녹색 전령복과 붉은 화살. 집결 때 검은 내리고 화살 든 팔만 올리는 자세 확인.
+pippin_citadel	reviewed	7c0861e96641adfc766cf353941de57e8cfe5e7f0ad437d254b5cf523d0327c4	호빗 키와 맨발, 날개 투구. 달리는 양발과 작은 검, 낮게 앉을 때 방패 확인.
+ingold	reviewed	b68124d62c5fe2fe2daf13c462b5237bd195a93c9f149eda9d82baa4353aa640	금색 능선 투구와 은테 방패. 검을 치켜든 팔과 피격 때 기울인 방패 확인.
+osgiliath_spearshield	reviewed	5d04347f13ef91bfafb94e8638c68ac12468536ec6e05f5a66ebd8660642284b	찢어진 망토와 흰 나무 방패. 한손 창을 허리 높이에서 뻗은 뒤 낮추는 각도 확인.
+beregond	reviewed	e92b9a54ff49ec2ae10653e3a1c4346a885c627dedc85c699e6c5a44839b6292	짧은 은색 투구 날개와 검은 망토. 발을 모으는 프레임과 방패 위로 검을 내미는 손 확인.
+denethor	reviewed	eafa5213d34dd46d608cb73b6a5a166cc28f30edeaf3beb70ebbb2407b1fe920	흰 머리와 털깃 긴 예복. 홀을 뻗는 팔과 집결 때 높이 든 홀 끝 확인.
+hurin	reviewed	5b387a8b253699161fe5d8c7eeef67cd5f61c13d0e2055378a077468193604eb	회색 머리와 허리 열쇠. 짧은 철퇴를 치켜들고 내리찍은 뒤 낮게 유지하는 손 확인.
+irolas	reviewed	2ececb7ba94e978243025ff79f12919da5accc4c9a041b5dfefefb28129bd386	긴 흰 술 투구와 검은 방패. 세워 든 검과 찌른 후 낮추는 손, 숙일 때 술 방향 확인.
+forlong	reviewed	4a3c0fd575e3a2ee9563b8981b815fe239dce64fc963c6637b24ba3dc5c5454e	흰 수염, 두꺼운 녹색 옷과 등 방패. 도끼를 양손으로 어깨 앞에 당겼다가 내리는 궤적 확인.
+madril	reviewed	f2015575fe553b4088c290a865f2057d02d717839ab5a0cd3d510045c8c4bfa4	초록 망토에 화살통. 멈추라는 신호를 보내는 손바닥과 반대쪽 검을 뻗는 팔 확인.
+hirluin	reviewed	108297606e831aa3083fd50458e905d6bd6aed7a78a2ea22d312e8381580a1ee	금발과 녹색 나무 방패. 질주 때 머리카락과 망토, 검을 휘두를 때의 손 확인.

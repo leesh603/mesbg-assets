@@ -1,6 +1,8 @@
 extends Node2D
 
 const FONT = preload("res://Galmuri11-Bold.ttf")
+const MABLUNG_BOW = preload("res://mablung-bow.png")
+const BOW_COLUMNS = {5:0, 2:1, 6:2, 0:3, 4:4}
 const BAND = preload("res://band.png")
 const BOARD = Vector2i(17,11)
 const PITCH = Vector2(66,42)
@@ -1901,7 +1903,7 @@ func mounted(art):
 func heavy(art):
 	return art in [12,13] or companies.kit(art) in companies.HEAVY
 
-func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self):
+func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, shooting=false):
 	if breath:
 		# Pivot at the feet, never split the weapon at waist level.
 		var weight = .48 if mounted(art) or heavy(art) else 1.0
@@ -1929,17 +1931,25 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self):
 		return
 	if SHOWCASE[art]==GIANT.WATCHER and not still:
 		frame = GIANT.wave(clock,frame)
+	# Mablung carries both weapons. The regular atlas contains his sword cycle.
+	if shooting and SHOWCASE[art]=="mablung" and frame in BOW_COLUMNS:
+		var col = BOW_COLUMNS[frame]
+		on.draw_texture_rect_region(MABLUNG_BOW,Rect2(-FOOT,FRAME),Rect2(Vector2(col*FRAME.x,0),FRAME),tint)
+		on.draw_set_transform(Vector2.ZERO)
+		return
 	var cell = region(art,frame).position
 	var atlas = sheet(art)
 	on.draw_texture_rect_region(atlas,Rect2(-FOOT,FRAME),Rect2(cell,FRAME),tint)
 	on.draw_set_transform(Vector2.ZERO)
 
-func body(on,u,frame,at,face,tint,turn=0.0,breath=0):
-	pose(u.art,frame,at,face,tint,GIANT.scale_for(self,u.art),turn,breath,on)
+func body(on,u,frame,at,face,tint,turn=0.0,breath=0,shooting=false):
+	pose(u.art,frame,at,face,tint,GIANT.scale_for(self,u.art),turn,breath,on,shooting)
 
 # Hold the anticipation on a heavy weapon. Contact still lands on the
 # same simulation tick for every weapon, independent of playback speed.
 func attack_frame(art,t,ranged):
+	if ranged and SHOWCASE[art]=="mablung" and t<.055:
+		return 4 # Bring the bow forward before nocking the arrow.
 	if art>=ORIGINAL.size():
 		return GIANT.attack(art,t,ranged,self)
 	if heavy(art):
@@ -2101,7 +2111,8 @@ func actor(u):
 			if delta.y>0 and delta.y<height(u)*.78 and absf(delta.x)<height(u)*.52:
 				tint.a=.53
 				break
-	body(self,u,frame,center,face,tint,turn,breath)
+	var shooting = u==current and phase in ["strike","hit"] and result.ranged and not giving_order
+	body(self,u,frame,center,face,tint,turn,breath,shooting)
 	if giving_order:
 		signals.accent(self,u.art,center,face,height(u),order_age)
 
@@ -2608,7 +2619,8 @@ func draw_stage():
 	var above = clampf(((355 if winged_king else 455)-v.y)/53,0,1) if flies else 0.0
 	draw_circle(Vector2.ZERO,(111 if art==MOUNTED else 102)*(1.0-above*.48),Color(0,0,0,.68-above*.34))
 	draw_set_transform(Vector2.ZERO)
-	pose(art,frame,v,1,Color.WHITE,zoom)
+	var shooting = bow and pose_idx<0 and not special_only and order_time<0 and t>=0 and t<.80
+	pose(art,frame,v,1,Color.WHITE,zoom,0,0,self,shooting)
 	if pose_idx<0 and order_time>=0:
 		base = Transform2D(0,Vector2(zoom,zoom),0,v)
 		draw_set_transform_matrix(base)

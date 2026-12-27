@@ -12,6 +12,12 @@ func verify():
 	for art in g.SHOWCASE.size():
 		var id=g.SHOWCASE[art]
 		var unit=g.roster[id]
+		if id=="mablung":
+			assert(g.MABLUNG_BOW.get_size()==Vector2(g.FRAME.x*5,g.FRAME.y))
+			var cycle = []
+			for t in [0.0,.1,.22,.4,.7]:
+				cycle.append(g.BOW_COLUMNS[g.attack_frame(art,t,true)])
+			assert(cycle==[4,0,1,2,3])
 		assert(g.open_link("?unit="+id+"&pose=special"))
 		assert(g.showcase_index==art and g.special_only)
 		g.stage_input(g.CLOSE.get_center())
