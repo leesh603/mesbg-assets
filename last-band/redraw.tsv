@@ -400,16 +400,16 @@ gwaihir	eagle	hero	talons	reviewed	a8d6631a5dee22355b035aa3780c1315d1aae282593f0
 landroval	eagle	hero	talons	reviewed	b2818cdfd3e7902bb154606c6cd14e6893ab50d3628c44e1ebf4330c8c6e34df	reviewed
 meneldor	eagle	hero	talons	reviewed	64141bae2b8770555a9a99af67acbbe2d52a3eace3520490c0ec43703d0bd0de	reviewed
 thorondor	eagle	hero	talons	reviewed	606f1067a3493336b4042ab2aa2fedbf1593cc4ea8866b58ea235ecc799b8510	reviewed
-easterling_phalanx	easterling	infantry	pike	pending		pending
-easterling_swordshield	easterling	infantry	sword_shield	pending		pending
-easterling_kataphrakt	easterling	cavalry	lance	pending		pending
-easterling_warlord	easterling	hero	pike	pending		pending
-amdur	easterling	hero	sword	pending		pending
-easterling_priest	easterling	support	dagger	pending		pending
-easterling_archer	easterling	infantry	bow	pending		pending
-variag_warrior	easterling	infantry	sword_shield	pending		pending
-khandish_warrior	easterling	infantry	mace	pending		pending
-easterling_mounted_archer	easterling	cavalry	bow	pending		pending
+easterling_phalanx	easterling	infantry	pike	reviewed	1e1b7670994b0113b02791e51008f19a000ed450df82f40045eb4c7f32297a25	reviewed
+easterling_swordshield	easterling	infantry	sword_shield	reviewed	542bb24cb97fcf9db9c4c6cc57f98c014cfd84f3fcc617014c19d0ca91db60af	reviewed
+easterling_kataphrakt	easterling	cavalry	lance	reviewed	81d769c780e25366c25075140cd8d5d16155e35dc891cf10217b64477f7dca42	reviewed
+easterling_warlord	easterling	hero	pike	reviewed	bed166b1f4a17e2f6010e7dff34df1fea1e61fa300be3e18473f5d1bbe8d9e0a	reviewed
+amdur	easterling	hero	sword	reviewed	2fcc241e3def178f460e814b58c7bb24baae09a4c2b566d885005e776d0acb0c	reviewed
+easterling_priest	easterling	support	dagger	reviewed	1c356fa68472be2df9a4e655931da14409687373c0a4c2c7674ccba472310393	reviewed
+easterling_archer	easterling	infantry	bow	reviewed	1b6d70366cd11e1fa9ea8201c04fabaf72c065e458718faca8bf810e1f468577	reviewed
+variag_warrior	easterling	infantry	sword_shield	reviewed	fc45138784c5be27dfee91389837d5b28227895799c70f2dfadcbcef3c99f319	reviewed
+khandish_warrior	easterling	infantry	mace	reviewed	11fa7a6eb0d16944a4e15d0446a43fff5e00bb54c2f347ed4ae19a317240b8d9	reviewed
+easterling_mounted_archer	easterling	cavalry	bow	reviewed	4190753a843226bdec2744b78c07e6225389369d8079bd143d0060247b5f5ebe	reviewed
 ent	ent	monster	none	pending		pending
 quickbeam	ent	monster	none	pending		pending
 leaflock	ent	monster	club	pending		pending
@@ -484,11 +484,11 @@ anarion_mounted	numenor	hero	sword	pending		pending
 tom_bombadil	other	hero	sword	pending		pending
 goldberry	other	hero	sword	pending		pending
 rhosgobel_rabbit	other	support	claws	pending		pending
-dragon_knight	rhun	cavalry	lance	pending		pending
-khandish_horseman	rhun	cavalry	axe	pending		pending
-khandish_chieftain	rhun	hero	axe	pending		pending
-khandish_chariot	rhun	monster	lance	pending		pending
-variag_horseman	rhun	cavalry	spear	pending		pending
+dragon_knight	rhun	cavalry	lance	reviewed	9d3e54262402242c464788128a42f4ccfa01482988d00a324ea3e8eb1d9fdd0d	reviewed
+khandish_horseman	rhun	cavalry	axe	reviewed	271c942cf80bf6551bde4ddc5552d995739f789d990ad38a495ca13c0100be27	reviewed
+khandish_chieftain	rhun	hero	axe	reviewed	50e6b51604062d558394d19d42456382413be388d154c3e8cfff73180991461d	reviewed
+khandish_chariot	rhun	monster	lance	reviewed	a8d2f870e409dda23816a6dc2281e305624d96f22a2fe79f0ddb436706afdb46	reviewed
+variag_horseman	rhun	cavalry	spear	reviewed	cbd8f64ced24a9ef2548def5ff60fc382e5f88520fffb0a3c231d5ff66d217af	reviewed
 frodo	shire	hero	dagger	pending		pending
 hobbit_shirriff	shire	infantry	pitchfork	pending		pending
 hobbit_bounder	shire	infantry	bow	pending		pending
@@ -503,9 +503,9 @@ bandobras	shire	hero	club	pending		pending
 hobbit_militia	shire	infantry	club	pending		pending
 lobelia	shire	hero	umbrella	pending		pending
 will_whitfoot	shire	hero	umbrella	pending		pending
-dalamyr	umbar	hero	twohanded	pending		pending
-corsair_bosun	umbar	infantry	sword	pending		pending
-corsair_crossbowman	umbar	infantry	crossbow	pending		pending
-sangarunya	umbar	hero	sword	pending		pending
-corsair_captain	umbar	hero	sword	pending		pending
+dalamyr	umbar	hero	twohanded	reviewed	9ee129f74db013df9627be3aea62e9df6fab29f96d8e05cdc41112925a8ce9e6	reviewed
+corsair_bosun	umbar	infantry	sword	reviewed	567d708cb60f11ef6454c36d418977fe3978a600453310595d1157909233192e	reviewed
+corsair_crossbowman	umbar	infantry	crossbow	reviewed	80312c6899250da6ae673157bbe0e640a4225330b3e7ce2c4d652c4c11228f94	reviewed
+sangarunya	umbar	hero	sword	reviewed	a6d463d6c8fb0c85872e466b2a2ce348486e0ec98e325cbf6aa72fbc8ea44bda	reviewed
+corsair_captain	umbar	hero	sword	reviewed	2995c378e9d0835c4928cfee08079c44af04da144cb8ac304c830fcefe39f83a	reviewed
 huan	valinor	beast	none	pending		pending

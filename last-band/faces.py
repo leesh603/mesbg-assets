@@ -62,6 +62,18 @@ def head(cell, tall, kit, mounted, heavy):
 
 # Banners and axes held right above the head, corrected by eye.
 BY_EYE = {
+    'sangarunya': (68, 29, 36),
+    'corsair_bosun': (68, 37, 36),
+    'variag_horseman': (68, 13, 36),
+    'khandish_chariot': (48, 20, 32),
+    'khandish_chieftain': (68, 14, 36),
+    'khandish_horseman': (65, 19, 37),
+    'dragon_knight': (62, 12, 38),
+    'easterling_mounted_archer': (63, 13, 39),
+    'variag_warrior': (68, 34, 36),
+    'amdur': (63, 24, 36),
+    'easterling_warlord': (68, 14, 36),
+    'easterling_kataphrakt': (63, 13, 39),
     'camel_rider': (71, 28, 36),
     'mahud_raider': (73, 37, 33),
     'far_harad_chieftain': (68, 35, 38),

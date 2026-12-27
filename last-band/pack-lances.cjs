@@ -12,6 +12,7 @@ const weapons = {
   ash: [96,16,11], light: [106,36,5], guard: [106,34,7], pike: [106,33,5]
 }
 const loadout = {
+  dragon_knight:'guard', variag_horseman:'light', easterling_kataphrakt:'pike',
   arnor_knight:'guard',
   celegorm_mounted:'light',
   elf_knight:'light', elven_lancer:'guard',
@@ -23,6 +24,18 @@ const loadout = {
   eorl_the_young:'light', eorl_the_young_mounted:'guard', eomund:'pike'
 }
 const grips = {
+  dragon_knight: [
+    [69,55,-34],[77,59,-30],[77,55,0],[66,49,-16],[80,66,12],
+    [52,25,-17],[86,67,21],[68,57,-27],[52,10,-5],[78,87,20]
+  ],
+  variag_horseman: [
+    [74,62,-32],[77,64,-30],[81,62,0],[66,55,-16],[78,73,15],
+    [55,26,-18],[84,73,24],[73,61,-30],[51,10,-5],[77,87,20]
+  ],
+  easterling_kataphrakt: [
+    [74,56,-29],[76,58,-23],[78,58,0],[67,44,-18],[79,67,14],
+    [52,26,-18],[78,70,20],[70,61,-30],[56,9,-4],[76,85,22]
+  ],
   arnor_knight: [
     [73,55,-37],[75,60,-26],[82,58,0],[72,43,-18],[78,64,15],
     [71,39,-8],[83,57,22],[77,58,-29],[51,8,-4],[78,76,30]

@@ -399,3 +399,23 @@ mahud_blowpipe	reviewed	4c684409141661fa1856dd4d7607f245c68327124c28b7cac440b911
 far_harad_chieftain	reviewed	97bee28a94573d56217443c78eedc0eb8a54068fb90020b0098beb177073cf0e	열 자세 재작화. 흰 깃 장식과 나무 가면. 마름모꼴 방패를 높이 들고 창을 세우는 동작 확인.
 mahud_raider	reviewed	e36cfd0e80b62508a326a2b290c7491940612cc8904cdb6c9a5affec9eabf4f3	열 자세 재작화. 줄무늬 목창과 이빨 목걸이. 몸을 낮춰 창을 뒤로 빼고 돌진한 뒤 나팔로 신호.
 camel_rider	reviewed	f9e53ff42d82fe4b09f774da342015cb7fcd05f0dcea1a97e5f8438ada0c31df	열 자세 재작화. 붉은 갈색 두건과 갈색 안장. 방어, 준비, 회수, 쓰러짐에서 깃발이 빠진 네 자세 교체.
+easterling_phalanx	reviewed	1e1b7670994b0113b02791e51008f19a000ed450df82f40045eb4c7f32297a25	열 자세 재작화. 방패를 들고 긴 창을 수평으로 찌르는 자세와 방어할 때의 창날 확인.
+easterling_swordshield	reviewed	542bb24cb97fcf9db9c4c6cc57f98c014cfd84f3fcc617014c19d0ca91db60af	열 자세 재작화. 검은 망토와 금테 방패. 방패를 들어 막고 곡도로 베는 자세 확인.
+easterling_kataphrakt	reviewed	81d769c780e25366c25075140cd8d5d16155e35dc891cf10217b64477f7dca42	열 자세 재작화. 금빛 마갑과 붉은 깃. 열 자세의 주먹 위치와 창의 각도를 따로 잡고 돌격 자세 교체.
+easterling_warlord	reviewed	bed166b1f4a17e2f6010e7dff34df1fea1e61fa300be3e18473f5d1bbe8d9e0a	열 자세 재작화. 구부러진 금색 뿔과 털가죽, 양손 찌르기와 용 깃발 확인.
+amdur	reviewed	2fcc241e3def178f460e814b58c7bb24baae09a4c2b566d885005e776d0acb0c	열 자세 재작화. 날개 달린 투구와 쌍곡도. 달리기 두 자세와 피격, 베기 마무리의 양손과 칼날을 교체.
+easterling_priest	reviewed	1c356fa68472be2df9a4e655931da14409687373c0a4c2c7674ccba472310393	열 자세 재작화. 전투 사제의 지팡이와 두건, 무릎을 굽힐 때 무기 위치 확인.
+easterling_archer	reviewed	1b6d70366cd11e1fa9ea8201c04fabaf72c065e458718faca8bf810e1f468577	열 자세 재작화. 흰 화살깃과 곡궁. 조준하고 화살을 놓는 손과 화살통 확인.
+variag_warrior	reviewed	fc45138784c5be27dfee91389837d5b28227895799c70f2dfadcbcef3c99f319	열 자세 재작화. 모피와 금속 장구. 공격 전후의 손 위치와 다리를 굽힌 방어 자세 확인.
+khandish_warrior	reviewed	11fa7a6eb0d16944a4e15d0446a43fff5e00bb54c2f347ed4ae19a317240b8d9	열 자세 재작화. 푸른 망토와 가시 철퇴. 대기와 타격, 달리기에서 철퇴가 같은 팔에 오도록 세 자세 교체.
+easterling_mounted_archer	reviewed	4190753a843226bdec2744b78c07e6225389369d8079bd143d0060247b5f5ebe	열 자세 재작화. 붉은 술과 밤색 말. 시위를 놓고도 활을 앞으로 뻗고 있는 자세로 교체.
+dragon_knight	reviewed	9d3e54262402242c464788128a42f4ccfa01482988d00a324ea3e8eb1d9fdd0d	열 자세 재작화. 녹색 마의와 금색 용 방패. 열 자세의 창과 손 위치를 맞추고 돌격 자세 교체.
+khandish_horseman	reviewed	271c942cf80bf6551bde4ddc5552d995739f789d990ad38a495ca13c0100be27	열 자세 재작화. 기마병의 공격과 피격 동작, 마구와 등자 위치 확인.
+khandish_chieftain	reviewed	50e6b51604062d558394d19d42456382413be388d154c3e8cfff73180991461d	열 자세 재작화. 흰 뿔 투구와 모피 망토. 초승달 도끼를 앞으로 뻗는 공격 교체.
+khandish_chariot	reviewed	a8d2f870e409dda23816a6dc2281e305624d96f22a2fe79f0ddb436706afdb46	열 자세 재작화. 붉은 쌍두마차. 달릴 때 창이 사라지던 자세와 말이 세 마리였던 방어 자세 교체.
+variag_horseman	reviewed	cbd8f64ced24a9ef2548def5ff60fc382e5f88520fffb0a3c231d5ff66d217af	열 자세 재작화. 작은 원형 방패와 백색 모피. 돌격 자세 교체 후 열 자세의 가벼운 창의 각도와 손 위치를 맞춤.
+dalamyr	reviewed	9ee129f74db013df9627be3aea62e9df6fab29f96d8e05cdc41112925a8ce9e6	열 자세 재작화. 금빛 뱀 지팡이와 자주색 두건. 내려치기와 쓰러지는 자세의 윤곽 확인.
+corsair_bosun	reviewed	567d708cb60f11ef6454c36d418977fe3978a600453310595d1157909233192e	열 자세 재작화. 닻 문양과 금빛 갈고리. 공격과 방어, 지휘 동작에서 갈고리를 든 팔 교체.
+corsair_crossbowman	reviewed	80312c6899250da6ae673157bbe0e640a4225330b3e7ce2c4d652c4c11228f94	열 자세 재작화. 얼굴을 가리는 붉은 천과 쇠뇌. 장전과 어깨에 받쳐 쏘는 자세 확인.
+sangarunya	reviewed	a6d463d6c8fb0c85872e466b2a2ce348486e0ec98e325cbf6aa72fbc8ea44bda	열 자세 재작화. 금테 붉은 외투와 두건. 방어와 공격 동작의 곡도 손잡이와 팔 교체.
+corsair_captain	reviewed	2995c378e9d0835c4928cfee08079c44af04da144cb8ac304c830fcefe39f83a	열 자세 재작화. 얼굴을 두른 천과 굽은 칼. 베기와 지휘 자세의 칼날 확인.
