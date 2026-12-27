@@ -273,3 +273,4 @@ Checked: test.gd (every art, pushes, pits, grip, height, pincer, brace, waiting,
 - Next publication of the weapon arts build should include score/ alongside index.html and index.pck. The separate music release keeps the currently published combat rules.
 ### Campaign progression, supply and battle poses
 import.cjs compiles progression.json from original tables. 3 hero evolutions (100 kills), 63 base mount links, 75 promotion entries with aliases, 28 troop mounts, dedicated stable and saddle slot, buyback, ally and device screens. Adjacent foes trigger a low guard, stationary archers aim when targeting. Verified test.gd, check-quartermaster.gd, check-recruitment.gd, Web export and 844x390 Chromium touch market. Next review long campaigns and actual devices. Traps use the central hex line. Fallen cavalry remount in camp.
+Merged current weapon arts and music. Fixed opposing brace stalemate, all 12 matchups pass. Godot reports resource leaks on test shutdown.

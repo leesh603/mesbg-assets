@@ -350,6 +350,9 @@ func best(u,rival):
 	var foes = g.units.filter(func(v):return v.hp>0 and v.evil!=u.evil)
 	match id:
 		"brace":
+			# Opposing spear lines must periodically close instead of bracing forever.
+			if g.cycle % 3 == 0:
+				return out
 			if rival<=0 and foes.any(func(v):return not v.bow and RULES.distance(v.cell,u.cell) in range(2,7)):
 				out = {value=1.0,cell=u.cell,stand=u.cell}
 			return out
