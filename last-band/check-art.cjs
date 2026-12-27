@@ -6,6 +6,10 @@ const {PNG} = require('pngjs')
 const assert = require('node:assert/strict')
 const {width,height,slots,special,density,detailPath} = require('./field-poses.cjs')
 const details = require('./game/details.json')
+const {histogram} = require('./sprite-palette.cjs')
+const indexed = new Set(fs.readFileSync(__dirname+'/art/indexed.txt','utf8').trim().split(/\s+/))
+const palettes = new Map()
+for(const id of indexed)assert(Object.hasOwn(details,id),'Missing indexed detail '+id)
 const hash = file=>createHash('sha256').update(fs.readFileSync(__dirname+'/'+file)).digest('hex')
 assert.equal(hash('art/reference/dain_boar.png'),'78fb3e7382be22ca595efa7288cf062200801be7784b4a2b0f14080f01639554','Restore the approved Dáin style master')
 assert.equal(hash('art/reference/glorfindel.png'),'dd4138aa41e9ac83624d63b74253bec3c1baff9d2fc414043d278e3506d89cf8','Restore the proportion reference')
@@ -26,11 +30,14 @@ const N=48
 
 function check(src,sx,sy,index,k,width,height){
   const id=order[index], left=sx*width, top=sy*height
+  const palette=palettes.get(id)
   let x0=width, y0=height, x1=-1, y1=-1
   const mask=Buffer.alloc(width*height)
   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
     const i=4*((top+y)*src.width+left+x)
     if(!src.data[i+3])continue
+    if(palette && (src.data[i+3]!==255 || !palette.has(src.data.readUIntBE(i,3))))
+      throw Error(id+' has partial alpha or off-palette colour in pose '+k+' at '+[x,y])
     x0=Math.min(x0,x); x1=Math.max(x1,x)
     y0=Math.min(y0,y); y1=Math.max(y1,y)
     mask[y*width+x]=1
@@ -73,6 +80,12 @@ for(const [i,id] of order.entries()){
   if(scale>1){
     const hd=read(detailPath(id)), w=width*scale, h=height*scale
     assert(hd.width===w*10&&hd.height===h,id+' detailed strip size')
+    if(indexed.has(id)){
+      const colors=histogram(hd.data)
+      const lance=fs.existsSync(__dirname+'/art/lances/'+id+'-hd.png')
+      assert(colors.size<=(lance?40:32),id+' palette expanded to '+colors.size)
+      palettes.set(id,colors)
+    }
     for(let k=0;k<10;k++)check(hd,k,0,i,k,w,h)
   }
   if(scale===1||Object.hasOwn(details,id)){
@@ -87,6 +100,7 @@ for(const [name,slot] of [['actions',8],['fallen',9]]){
 }
 if(!proof)assert.deepEqual(stats,Array(slots.length).fill(order.length).concat([order.length-special.size,order.length-special.size]))
 console.log('PASS',comparisons.length,'characters, counts by pose',stats.join(' / '),'independent of colour and margin')
+console.log('PASS',palettes.size,'indexed strips share colours with the field at all ten poses')
 
 function count(x){
   x-=(x>>>1)&0x55555555

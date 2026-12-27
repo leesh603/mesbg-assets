@@ -3,7 +3,8 @@
 // The game and the roster both consume these baked sprites.
 const fs = require('node:fs')
 const {PNG} = require('pngjs')
-const {width:w,height:h,slots} = require('./field-poses.cjs')
+const {paletteFor,indexPixels} = require('./sprite-palette.cjs')
+const {width,height,slots} = require('./field-poses.cjs')
 const folder = __dirname+'/art/'
 const read = id => PNG.sync.read(fs.readFileSync(folder+'lances/'+id+'.png'))
 // Length, grip distance from butt, maximum thickness in game pixels.
@@ -87,11 +88,18 @@ const grips = {
   ]
 }
 function equip(tile,lance,[length,pivot,thickness],[gx,gy,degrees]){
+  // Keep the grip and weapon dimensions in world pixels. Sample the original
+  // lance separately for each atlas, including the close-up views.
+  const {width:w,height:h}=tile
+  const density=h/height
+  gx*=density
+  gy*=density
   if(!tile.data[(gy*w+gx)*4+3])throw Error('Missing grip '+[gx,gy])
   const c = Math.cos(degrees*Math.PI/180), s = Math.sin(degrees*Math.PI/180)
   // Paint behind the fingers between -3 and +3.
-  for(let y=-84;y<=84;y++)for(let x=-84;x<=84;x++){
-    const u=x*c+y*s, v=-x*s+y*c
+  const r=Math.ceil(Math.hypot(Math.max(pivot,length-pivot),thickness/2)*density)
+  for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){
+    const u=(x*c+y*s)/density, v=(-x*s+y*c)/density
     if(Math.abs(u)<3 || u< -pivot || u>=length-pivot || Math.abs(v)>=thickness/2)continue
     const ix=Math.floor((u+pivot)*lance.width/length), iy=Math.floor((v+thickness/2)*lance.height/thickness)
     if(ix>=lance.width || iy>=lance.height)continue
@@ -106,12 +114,16 @@ function equip(tile,lance,[length,pivot,thickness],[gx,gy,degrees]){
 }
 for(const [id,anchors] of Object.entries(grips)){
   const riders=read(id), weapon=read(loadout[id])
-  if(riders.width!==w*anchors.length || riders.height!==h)throw Error(id)
-  function save(kind,first,count){
+  const detailed=fs.existsSync(folder+'lances/'+id+'-hd.png')
+  if(detailed)indexPixels(weapon.data,paletteFor(weapon.data,8))
+  if(riders.width!==width*anchors.length || riders.height!==height)throw Error(id)
+  function save(kind,first,count,source=riders){
+    const {height:h}=source,w=width*h/height
+    if(source.width!==w*anchors.length)throw Error('Bad rider strip: '+id)
     const sheet=new PNG({width:w*count,height:h})
     for(let i=0;i<count;i++){
       const tile=new PNG({width:w,height:h})
-      PNG.bitblt(riders,tile,(first+i)*w,0,w,h,0,0)
+      PNG.bitblt(source,tile,(first+i)*w,0,w,h,0,0)
       equip(tile,weapon,weapons[loadout[id]],anchors[first+i])
       const column = id==='rohan_rider' && [1,7].includes(i) ? 8-i : i
       PNG.bitblt(tile,sheet,0,0,w,h,column*w,0)
@@ -130,7 +142,7 @@ for(const [id,anchors] of Object.entries(grips)){
       }
       return
     }
-    const path=folder+kind+'/'+id+'.png'
+    const path=(kind==='details'?__dirname+'/game/':folder)+kind+'/'+id+'.png'
     if(process.argv.includes('--check')){
       if(!PNG.sync.read(fs.readFileSync(path)).data.equals(sheet.data))throw Error('Stale lance in '+path)
     }else fs.writeFileSync(path,PNG.sync.write(sheet))
@@ -138,4 +150,9 @@ for(const [id,anchors] of Object.entries(grips)){
   save('individual',0,slots.length)
   save('signals',8,1)
   save('defeat',9,1)
+  if(detailed){
+    const hd=read(id+'-hd')
+    if(hd.height!==2*height)throw Error('Bad close-up height: '+id)
+    save('details',0,anchors.length,hd)
+  }
 }
