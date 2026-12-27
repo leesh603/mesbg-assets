@@ -16,6 +16,7 @@ func play():
 	var args = OS.get_cmdline_user_args()
 	var times = int(args[0]) if args else 1
 	rules(g)
+	sortie(g)
 	for i in S.FORTS.size():
 		var e = S.FORTS[i]
 		var reached = []
@@ -50,6 +51,41 @@ func play():
 		print("%-10s 웨이브 %s  평균 %.1f라운드  성채 함락 %d  성문 파괴 %d  침입 %d"%([e.name,reached,rounds/float(times)]+fell))
 	print("PASS strongholds")
 	quit()
+
+# On automatic nobody stays caged: with the odds in their favour the men leave by the gate or over the wall,
+# also when archers fill the rampart, and against a stronger host they hold it.
+func sortie(g):
+	var r = g.run
+	var S = r.siege
+	r.hold_fort(0)
+	g.units.clear()
+	for e in [["rohan_spear",Vector2i(5,6)],["rohan_swordshield",Vector2i(5,7)],["rohan_rider",Vector2i(3,6)],["rohan_archer",Vector2i(6,6)],["rohan_archer",Vector2i(6,7)],["rohan_archer",Vector2i(6,8)]]:
+		var u = g.make_unit(e[0],e[1])
+		u.evil = false
+		g.units.append(u)
+	var foe = g.make_unit("orc_warrior" if g.roster.has("orc_warrior") else "goblin_warrior" if g.roster.has("goblin_warrior") else "uruk_swordshield",Vector2i(12,6))
+	foe.evil = true
+	g.units.append(foe)
+	S.queue = []
+	S.wave = 1
+	r.screen = ""
+	assert(S.nerve()==2)
+	for i in 3:
+		g.current = g.units[i]
+		g.ap = 6
+		g.rebuild()
+		var way = S.post(g.current)
+		assert(way and S.road(foe.cell,g.current)[way.back()]<S.road(foe.cell,g.current)[g.current.cell])
+	for i in 9:
+		var v = g.make_unit("uruk_swordshield",Vector2i(13,i))
+		v.evil = true
+		g.units.append(v)
+	assert(S.nerve()==0)
+	g.current = g.units[1]
+	g.rebuild()
+	var way = S.post(g.current)
+	assert(not way or way.back().x<=S.LINE)
+	assert(S.risk(Vector2i(9,5),g.current,0)>30 and S.risk(Vector2i(9,5),g.current,2)==0)
 
 func rules(g):
 	var r = g.run

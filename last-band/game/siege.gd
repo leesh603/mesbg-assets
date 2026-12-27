@@ -736,11 +736,68 @@ func steward():
 	arrange(g.units.duplicate())
 	g.current = g.units[0]
 
-# Automatic defenders stay on or behind the wall and go where the line is thin.
+# How far automatic defenders dare to go. 0 hold the wall, 1 strike in front of it, 2 hunt down what is left.
+func nerve():
+	var foes = alive(true)
+	if foes.any(func(v):return v.cell.x<LINE):
+		return 0 # those inside come first
+	var ours = strength(alive(false))
+	var theirs = strength(foes)
+	if not queue and ours>=theirs*1.25:
+		return 2
+	return int(ours>=theirs)
+
+func strength(list): return list.reduce(func(sum,u):return sum+(6.0+g.roster[u.id].points)*(.4+.6*u.hp/maxf(1,u.w)),0.0)
+
+func marksman(u): return u.bow and u.mm<50 and not "mounted" in u.traits
+
+# What it costs to stand outside: nothing for the hunt, a little more with every step in a sally, too much otherwise.
+func risk(c,u,mood):
+	if c.x<=LINE or mood==2:
+		return 0
+	if mood==1 and not marksman(u):
+		return maxi(0,c.x-LINE-2)*(2 if "mounted" in u.traits else 4)
+	return 22 if "mounted" in u.traits else 60
+
+# Walking distance to a tile for a defender. Comrades fill the rampart, so a free way over the next stretch is worth a detour.
+func road(goal,u):
+	var full = {}
+	for v in g.units:
+		if v.hp>0 and not is_same(v,u) and v.cell!=goal:
+			full[v.cell] = 5
+	var far = {goal:0}
+	var ring = [goal]
+	while ring:
+		var next = []
+		for c in ring:
+			var d = far[c]+g.land.cost(c,u)+int(full.get(c,0))
+			for n in RULES.neighbours(c):
+				if g.land.inside(n) and n not in g.land.blocks and d<far.get(n,999):
+					far[n] = d
+					next.append(n)
+		ring = next
+	return far
+
+# Automatic defenders go where the line is thin. When the odds are fair they come out to meet the enemy:
+# foot over the wall, riders and giants by the gate, archers only for the hunt.
 func post(u):
+	var mood = nerve()
+	var out = 0 if mood==0 else (99 if mood==2 else (0 if marksman(u) else 4))
+	var foes = alive(true)
+	if out and foes and foes.all(func(v):return v.cell.x>LINE):
+		foes.sort_custom(func(a,b):return RULES.distance(a.cell,u.cell)<RULES.distance(b.cell,u.cell))
+		var goal = foes[0].cell
+		if mood==2 or goal.x<=LINE+out+3 or u.mm>=50 or "mounted" in u.traits:
+			var way = road(goal,u)
+			var near = way.get(u.cell,999)
+			var best = []
+			for c in g.paths:
+				if c.x<=LINE+out and c not in g.land.fires and way.get(c,999)<near:
+					near = way[c]
+					best = g.paths[c]
+			return best
 	var best = []
 	var top = -INF
-	var foes = alive(true)
 	for c in g.paths:
 		if c.x>LINE or c in g.land.fires:
 			continue

@@ -529,6 +529,7 @@ func line_up():
 func next_turn():
 	fuse = 0
 	current.rush = 0
+	current.auto = false
 	if current.bound==2:
 		current.bound = 0
 	for i in units.size()+1:
@@ -1303,6 +1304,7 @@ func decide():
 	var best_path = []
 	var keen = valor.can_act(current) and (not current.evil or cycle>1) and deeds.taste(current,"own")>=0
 	var order = run.order(current) if run.active and not current.evil else "free"
+	var nerve = run.siege.nerve() if run.siege.on and not current.evil else 0
 	target = null
 	for u in units:
 		if u.hp<=0 or u.evil==current.evil or deeds.barred(current,u):
@@ -1323,8 +1325,8 @@ func decide():
 			var far = reach_at(c)
 			var score = maxi(0,d-far)*20+spent[c]*.7+prize
 			if run.siege.on:
-				if not current.evil and c.x>run.siege.LINE and not "mounted" in current.traits:
-					score += 60
+				if not current.evil:
+					score += run.siege.risk(c,current,nerve)
 				score -= 4*int(run.siege.high(c) and not run.siege.high(u.cell))
 			if spent[c]+3>ap:
 				score += 10
@@ -1485,16 +1487,19 @@ var rushing = false
 func playable():
 	return phase=="ready" and not current.evil and not hands_off() and not outcome
 
-# Everything is left to the machine, or just this one fighter.
+# Everything is left to the machine, or just this one fighter for the turn he is taking.
 func hands_off(u=null):
-	return auto or bool((u if u else current).get("auto",false))
+	return auto or (u==null or is_same(u,current)) and bool(current.get("auto",false))
 
+# All he has slain, earlier battles included.
+func slain(u):
+	var before = int(u.member.get("kills",0)) if u.get("member") is Dictionary else 0
+	return before+(0 if u.get("settled",false) else int(u.get("kills",0)))
+
+# One turn only: at once if it is his, otherwise when it comes.
 func entrust(u):
 	u.auto = not u.get("auto",false)
-	if run.active and u.has("member") and u.member.has("xp"):
-		u.member.auto = u.auto # kept for the battles to come
-		run.save()
-	if u==current and phase=="ready":
+	if is_same(u,current) and phase=="ready":
 		clear_selection()
 		elapsed = 0
 	sound(preload("res://ui_select.wav"),-8)

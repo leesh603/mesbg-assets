@@ -112,7 +112,9 @@ Measured with whole roads played by the machine (it drafts at random, heals, hir
 
 Builds: every soldier has a `build` (`company.BUILDS`): sturdy 힘 +1 and 7% larger, slight 이동 +1 and 6% smaller (the user found 13% awkward; keep within 5–8%), tall 용기 +1, solid 방어 +1 이동 -1, or plain. `u.size` scales the drawing only. Heroes and monsters keep theirs; other armies get theirs from a seed, so a field always shows the same men.
 
-Automatic play is for everybody (top button) or for single fighters: `u.auto`, kept on the member. `battle.hands_off(u)` answers for both, `entrust(u)` switches. The switch is on the unit card, on the fighter's page and in the list under 자동 전투 (camp and pause).
+Automatic play is for everybody (top button) or for one fighter for one turn: `u.auto`, set by the 자동 button on the unit card (`battle.entrust(u)`). It works at once if it is his turn, otherwise when his turn comes, and `next_turn()` clears it. `battle.hands_off(u)` answers for both. There is no lasting switch per fighter. `battle.slain(u)` counts what he has killed, earlier battles included; shown on the card, in the profile and on the fighter's page.
+
+Automatic defenders of a wall leave it when the odds are fair (`siege.nerve()`: 0 hold, 1 strike up to four tiles out, 2 hunt what is left), foot over the wall, riders and giants by the gate. `siege.road()` counts comrades on the rampart as a detour, not as a wall.
 
 Portraits: the turn strip, the unit card and the reports show `game/heads.png`, one 60 px head per fighter cut by `faces.py` from the double-size drawings at the squares in `game/faces.json`. It is part of the pack, so a portrait never waits for a sheet and never shows an older one. After a redraw: `dump-idle.gd`, then `python3 faces.py /tmp/idle.png /tmp/idle.json game/faces.json game/heads.png [id] [id=x,y,size]` (middle of the head and side of the square). Head and collar only, creatures too.
 

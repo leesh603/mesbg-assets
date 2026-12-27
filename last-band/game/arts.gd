@@ -325,6 +325,7 @@ func use(u,c):
 			loud = 0
 			F.at_unit(F.SMOKE,u)
 		"cheer":
+			u.cheered = g.cycle
 			u.order_at = g.clock
 			loud = 0
 			g.foley.horn(u,-7)
@@ -457,11 +458,17 @@ func weigh(u,rival):
 			# Opposing spear lines must periodically close instead of bracing forever.
 			if g.cycle % 3 == 0:
 				return out
+			# Nobody lowers a spear behind a wall while the enemy stands outside.
+			if not u.evil and g.run.siege.on and u.cell.x<g.run.siege.LINE and foes.all(func(v):return v.cell.x>g.run.siege.LINE):
+				return out
 			if rival<=0 and foes.any(func(v):return not v.bow and RULES.distance(v.cell,u.cell) in range(2,7)):
 				out = {value=1.0,cell=u.cell,stand=u.cell}
 			return out
 		"cheer":
 			var n = g.circle(u,2).size()-1
+			# Our own captains go with their men: no cheering twice running, nor with the enemy out of reach.
+			if not u.evil and (g.cycle-int(u.get("cheered",-9))<2 or not foes.any(func(v):return RULES.distance(v.cell,u.cell)<=6)):
+				return out
 			if n*1.7>maxf(rival,1.5):
 				out = {value=n*1.7,cell=u.cell,stand=u.cell}
 			return out

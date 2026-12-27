@@ -56,6 +56,7 @@ func battle(won):
 		for u in g.units:
 			if not u.evil and not u.get("guest",false):
 				u.member.kills = int(u.member.get("kills",0))+u.kills
+				u.settled = true
 				s.tally.lost += int(u.hp<=0)
 	if won:
 		add("win")

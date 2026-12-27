@@ -93,7 +93,7 @@ func measure(size):
 func mission(): return Rect2(L+10,T+8,262 if g.run.siege.on else 218,60)
 func top_button(i): return Rect2(R-10-(3-i)*80+4,T+8,76,57)
 func card(): return Rect2(L+6,B-110,350,106)
-func auto_chip(): return Rect2(card().end.x-76,card().position.y+2,72,28)
+func auto_chip(): return Rect2(card().end.x-88,card().position.y+2,84,33)
 func leader_button(): return Rect2(L+10,B-172,344,52)
 # The blow comes first, then the weapon art; only casters have the magic button.
 func keys(): return [1,0,2,3,4,5] if g.current.spells else [1,0,2,4,5]
@@ -1002,10 +1002,10 @@ func draw_card():
 	var w = r.end.x-8-x
 	var room = w
 	if not u.evil and u.hp>0:
-		room -= 78
+		room -= 90
 		var on = u.get("auto",false)
 		var chip = knob(auto_chip(),GOLD if on else EDGE,Color("4a3417") if on else Color("1a2133"))
-		royal("자동",chip.position.x,chip.position.y+21,16,GOLD if on else DIM,chip.size.x)
+		royal("자동",chip.position.x,chip.position.y+24,19,GOLD if on else PALE,chip.size.x)
 	write(u.name,x+glide,r.position.y+29,fit(u.name,room,21),PALE)
 	bar(Rect2(x,r.position.y+37,w-50,12),u.hp,u.w,tint,g.loss if u==g.target and g.phase=="ready" else 0)
 	write("%d/%d"%[u.hp,u.w],x,r.position.y+49,20,PALE,w,HORIZONTAL_ALIGNMENT_RIGHT)
@@ -1019,8 +1019,13 @@ func draw_card():
 			var c = x+j*w/4.0
 			glyph(stock[j][0],Vector2(c-4,r.position.y+78),Color.WHITE if stock[j][1]>0 else Color(.45,.45,.45))
 			write(int(stock[j][1]),c+27,r.position.y+101,22,stock[j][2] if stock[j][1]>0 else DIM)
-	else:
-		write(joined(traits(u),w,18),x,r.position.y+99,18,TEAL)
+	var felled = g.slain(u)
+	var last = x+3*w/4.0
+	if u.hero or felled:
+		glyph("skull",Vector2(last-4,r.position.y+78),Color.WHITE if felled else Color(.45,.45,.45))
+		write(felled,last+27,r.position.y+101,22,PALE if felled else DIM)
+	if not u.hero:
+		write(joined(traits(u),last-x-10 if felled else w,18),x,r.position.y+99,18,TEAL)
 
 const TEAL = Color("85d6cb")
 const TRAITS = {"mounted":"기마","spear":"창","pike":"장창","terror":"공포 유발","flying":"비행","monster":"괴수","ranger":"레인저","banner":"군기","fearless":"불굴"}
@@ -1085,6 +1090,11 @@ func draw_sheet():
 		draw_circle(Vector2.ZERO,clampf(scale*g.companies.width(form)*.42,60,112),Color(0,0,0,.45))
 		draw_set_transform(Vector2.ZERO)
 	menu.portrait(u.id,Vector2(217,516-tall*.48),340,216)
+	if u.serial!=-9 or u.get("member") is Dictionary:
+		slot(Rect2(104,602,226,50),Color("3d372d"),Color("16161a"))
+		glyph("skull",Vector2(118,615))
+		write("처치",146,635,20,DIM)
+		write(g.slain(u),104,637,28,GOLD,214,HORIZONTAL_ALIGNMENT_RIGHT)
 	var x = 362.0
 	var w = 400.0
 	write(u.name,x,92,fit(u.name,w,28),GOLD)
@@ -1118,8 +1128,16 @@ func draw_sheet():
 	var art = g.arts.info(u)
 	draw_texture_rect_region(g.arts.SHEET,Rect2(x,258,48,48),Rect2(g.arts.ORDER.find(u.skill)*24,0,24,24))
 	write(art[0],x+58,278,20,GOLD)
-	write(art[5],x+58,303,fit(art[5],w-58,18),PALE)
 	var y = 336.0
+	var words = str(art[5]).split("  ·  ")
+	if span(art[5],18)>w-58 and words.size()>1: # two lines rather than running under the parchment
+		var half = ceili(words.size()/2.0)
+		for k in 2:
+			var line = "  ·  ".join(words.slice(k*half,(k+1)*half))
+			write(line,x+58,300+k*22,fit(line,w-58,17),PALE)
+		y += 14
+	else:
+		write(art[5],x+58,303,fit(art[5],w-58,18),PALE)
 	if u.hero:
 		write(u.act.name,x,y,fit(u.act.name,w-70,20),GOLD)
 		write("무료" if u.act.cost==0 else ("위력" if u.act.resource=="might" else "의지")+" %d"%u.act.cost,x,y,18,DIM,w,HORIZONTAL_ALIGNMENT_RIGHT)
@@ -1909,7 +1927,7 @@ func press(p):
 		g.show_threat = not g.show_threat
 		return true
 	var who = g.inspect if g.inspect else g.current
-	if not who.evil and who.hp>0 and auto_chip().grow_individual(6,8,4,2).has_point(p):
+	if not who.evil and who.hp>0 and auto_chip().grow_individual(10,18,8,6).has_point(p):
 		g.entrust(who)
 		return true
 	if g.can_deploy() and hit(leader_button(),p,0):
