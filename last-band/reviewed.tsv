@@ -223,3 +223,33 @@ ecthelion	reviewed	6ea2ea96fb86ed5e59ae725904f02d717a3b47f5be950f5140be06aba851a
 ecthelion_mounted	reviewed	6c84ed452db916c2ba2cfd61545751a73b61dd8939a73b5860b1d1e888621692	도보형의 푸른 깃과 금빛 물결을 백마 장식과 연결. 칼을 뒤로 당길 때 팔꿈치, 돌진 때 목 너머로 들어간 방패와 백마 갈기 확인.
 turgon	reviewed	568af900aa354d10c3138fadccb6d1f3b2a8d96cec22bed7320f9220f79a7606	흰 망토 금빛 안감과 날개 달린 폐쇄형 투구, 양손 직검. 내딛는 발과 머리 뒤로 검을 당기는 자세, 무릎을 꿇고 짚는 칼 확인.
 turgon_mounted	reviewed	a82e1143d395ac78700a3c98ab14ccc937cae71ee051d5e315c25e42d3f72700	흰 말의 금색 마면과 도보형 날개 투구 대조. 고삐를 잡고 검을 내미는 자세와 뒷발에 체중을 싣는 동작, 무릎 꿇은 말의 흰 꼬리 확인.
+legolas	reviewed	4816dae829d66b4324ad4f5022b4e788dad93f2fbed9077fb1629697bb40289c	원래 무릎 사격 자세와 나무 활을 살리고 금갑옷이 섞인 초안을 폐기. 녹색 여행복과 흰 깃 화살통, 당긴 활시위와 발사 후 손 위치 대조.
+finrod_felagund	reviewed	c443239cea766811740e8140bca85d16d4d9588454b68bd106e6bf89b40ee52d	금발과 청금색 망토의 잎 무늬, 금빛 각반을 확인. 무릎이 겹치던 달리기를 앞발이 땅에 닿고 검을 앞에 두는 자세로 교체.
+finrod_felagund_mounted	reviewed	bd998adbe808c0d6a51048bd7c49115463eb2f9105ef49f9231472ffac0ccb3f	금발 금테와 청색 망토를 도보와 대조. 백마의 푸른 안장과 금빛 마면, 목을 스치며 검을 내리고 뒷다리를 모으는 자세 확인.
+celegorm	reviewed	a8e0ecedcfca15cd0fc85a5481c3668cf7d5726aaae90c303be88d5ceba4ae3a	초록 두건과 은색 팔보호대, 등 뒤의 활. 무릎을 꿇을 때 잘렸던 칼끝을 옆으로 향하게 다시 그림. 보병 사격 시 활을 드는 다섯 동작 대조.
+celegorm_mounted	reviewed	941b1ddd7d34defe0560170dbc5acc9c909e3f1bb6cdd7d99a6fd9d59b894780	같은 두건, 화살통, 흰 갈기와 녹색 안장. 열 개의 주먹 중심에 동일한 창 장착. 사격 전환 때 활을 당기는 별도 다섯 동작과 안장 위치 보정.
+thingol	reviewed	eb239550329a0818760a7d48ed5369fc4b10210844e93d39561cc3c7aa171ae4	은발과 은판 갑옷, 하늘색 망토의 흰 나무. 달릴 때 검을 뒤로 낮추는 긴 보폭을 다시 그리고 앞발과 뒷무릎 각도 확인.
+thingol_mounted	reviewed	40121cbb90bb8e160652e01fa02bac3677622060fb0acb3c09f7bc938b721dfa	백마의 은색 마면과 잎 무늬 안장. 도보의 긴 은발, 옅은 망토와 은검을 대조하고 찌르기와 쓰러질 때 검·고삐 분리 확인.
+elf_bow	reviewed	a3edfdd30da9720706f0019285253d0cf1506df9469e51010bf60c406eeff805	높은 금투구와 청색 망토에 장궁. 활 끝 높이에 따라 사격할 때 투구가 작아지던 문제와 손을 귀 옆에 당기는 자세 확인.
+fingolfin	reviewed	252f485df053bd0ef8f946f03f7d5dad03f27117912f402737e174bc074d25cf	검은 머리 위의 은띠, 파란 흉갑과 흰 별. 링길을 수평으로 들고 앞발부터 내딛는 달리기로 교체. 피격할 때 손과 갑옷의 연결 확인.
+fingolfin_mounted	reviewed	bd9b722efb3ef1bf3f6d9c122dffd209ad4699f5beefb943563e11b72db484f6	로칼로르의 크림색 갈기, 흰 마면과 청백색 장식. 도보형 별과 은띠, 몸을 숙여 검을 내미는 자세와 발굽의 앞뒤 구분 확인.
+feanor	reviewed	18cc7221364cc6e432aa65b6ef1eb1fd330d6adf84e5c24dd65353940e58186f	검은 머리와 날개 달린 금관, 암색 갑옷과 홍색 망토. 검신 중앙의 밝은 칼날과 가장자리에 붙은 불꽃이 무릎 꿇을 때까지 이어짐.
+feanor_mounted	reviewed	94396003177823a14a1cfbc92ee069a2215f5dc6d78ff3150fd0ac9a870ca30b	흑마의 주홍색 장식과 도보 금관, 달리는 두 장면의 말 다리 구분. 검을 뒤로 들고 회수할 때도 불길이 검신에 붙어 있음.
+gil_galad	reviewed	f7fb78e42143dba5ee2d8ea8efbcfda5cebbd6b5252d0114628cbfc19701c28c	백금색 판갑과 금색 머리띠. 아이글로스의 긴 은빛 잎 모양 창날과 금색 자루를 살리고 들어 올릴 때 몸 높이를 보정.
+gil_galad_mounted	reviewed	d5d4e970b6d967f009dbf4f99e22a03ed201aa7374c25085b3e2ccf6156b8691	도보와 같은 아이글로스 형태와 흰 망토. 백마의 금별과 기수가 한 손으로 마상에서 창을 뻗고 거두는 자세 확인.
+cirdan	reviewed	d57f37b2713f038702f90bc1b9c7cd6676630dfdd6c52a996215d772aa6fdfbc	흰 수염과 남청색 선원 망토, 은빛 어깨 별. 직검을 쥔 채 피격할 때 휘는 등과 내딛는 가죽 장화 확인.
+cirdan_mounted	reviewed	f365ab66b8196901a15232deaa10e894a5b654ba1e069f6a172fda1017b7339a	은검과 말꼬리를 보존하도록 흰 배경 제거 수정. 도보형의 수염과 파란 별 장식 안장을 대조하고 갈기와 고삐의 빈 공간 확인.
+mirkwood_sentinel	reviewed	fc9fafe1b4923d6a6bb98c13b5e1dbefcb903bcd787605c7ee94c5a76df34eff	녹색 잎 투구, 회색 팔보호대와 화살통. 두 손으로 창을 빼고 수평으로 찌르며 뒤로 젖힐 때 앞손을 지지점에 둠.
+silvan_archer	reviewed	65165ba797d7718e370fa41f8bf837a5ec725d5b00ae6fd2d25448ee31d1ac4a	금발을 덮은 작은 이끼색 두건과 회색 손목. 무릎 사격 높이와 시위를 놓고 팔을 유지하는 자세, 달리며 활을 낮출 때 무릎 간격 확인.
+palace_guard	reviewed	16797a6896ea74e50672aa07bef241ae5daa249dfefa0f0c4d3785685188e091	은색 날개 장식 폐쇄 투구와 검은 망토. 양손으로 둥근 날을 들어 올리고 베어 내린 뒤 회수할 때까지 곡률과 칼끝 확인.
+falathrim_archer	reviewed	1f8bbf00df8eacac482d7478b9ece74390c2972e809ae0bbedc12614d752ee08	밝은 금발, 청회색 망토와 은색 팔보호대. 활을 당기고 양발을 딛는 사격 세 장의 머리 높이를 맞춤. 발사 직후 손과 활시위 대조.
+nargothrond_ranger	reviewed	3ca54fb731cecf0f4f4c2bd9b520c9ac224b34e470ae5c5ef240c7014a4467f0	얼굴을 가리는 올리브 후드와 어두운 가죽, 갈색 깃 화살. 이동과 웅크리기, 활 끝이 올라가는 사격 중 몸 크기 조정.
+mirkwood_captain	reviewed	0059b8b1f457a90dc7761fdfb504505aa37d54965eeffd645138e5a84cfa7fd2	금실 잎사귀 망토와 묶은 갈색 머리. 얼굴 앞에 양손을 모은 상단 자세와 긴 검을 위로 당길 때의 팔꿈치, 하단 회수 대조.
+maglor	reviewed	504f62a3ccd491e761decd7b031c429118247cdc9e2d231bc4e61413dce32236	붉은 망토와 금관, 푸른 흉갑, 흰 갑옷자락. 낮게 벤 뒤 망토 뒤로 튀어나오던 빈손을 가슴 쪽에 모은 그림으로 교체.
+gwindor	reviewed	dd53e31c05a058c883efb22a7845cfc097fb740850fb5864f91e5951ef174e7f	흰 안감의 푸른 망토와 허리등, 긴 백발. 검을 든 팔이 바뀌지 않도록 기치 자세를 다시 그려 어깨 앞에 손목을 올림.
+celebrimbor	reviewed	13fc71f9c05e78c2b07256748b81b760754e6ff90b303893c8ef5ff70eba283a	백색 앞치마와 금색 테두리 망토, 짙은 남색 머리. 핑골핀과 비슷한 대기 자세를 폐기하고 가까운 손에 각진 금망치를 들고 다른 손으로 검을 찌르도록 열 자세 모두 재작화.
+earendil	reviewed	5902d15dedcbfadb94c7f70550a6979c845aa40684415487513a88c39523e7b6	금발과 이마 별, 파도와 흰 배를 수놓은 남색 망토. 몸을 숙이고 정면을 찌를 때 손목과 검, 무릎을 굽힌 발 확인.
+maeglin	reviewed	b7344f7cc5066ac85632e10a5ce18f449e7d4e4fb3baf52194dbf51769c0a6ae	얼굴을 감싸는 긴 검은 머리와 짙은 자주색 망토. 몸을 낮춘 채 양손으로 검을 쥐고 들어 올려 찌른 다음 옆으로 회수함.
+maeglin_mounted	reviewed	65ac06435809dcc5f058883e7010ade134c4dde91aced75b24102d8a662253bd	도보형의 검은 머리와 청동 테두리 장갑, 흑마의 마갑 구분. 말등에서 검을 뻗고 웅크리는 자세, 구보와 모은 발을 비교.
+eol	reviewed	5917f17f3dbfc4a1c090d31d9c2306dbd68d5956894415214c4334c499ef54b8	눈을 가린 머리카락, 먹빛 망토와 은색 철판 팔보호대. 낮은 양손 자세에서 검을 당기고 휘두를 때까지 어깨와 팔꿈치 연결 확인.
+galdor	reviewed	887397040dadeb941ac72bf11fb9537346a30137a8cd5a86e4eb1479044ba913	청색 수정 지팡이를 등에 고정하고 은빛 검을 사용. 뒤로 튀는 손과 짧아진 검을 두 차례 다시 그려 양손으로 칼자루를 모으는 찌르기로 바꿈.

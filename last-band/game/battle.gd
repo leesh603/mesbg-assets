@@ -2,6 +2,8 @@ extends Node2D
 
 const FONT = preload("res://Galmuri11-Bold.ttf")
 const BOW_POSES = {
+	"celegorm": preload("res://celegorm-bow.png"),
+	"celegorm_mounted": preload("res://celegorm_mounted-bow.png"),
 	"tauriel": preload("res://tauriel-bow.png"),
 	"mablung": preload("res://mablung-bow.png"),
 	"haldir": preload("res://haldir-bow.png")

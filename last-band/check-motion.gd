@@ -9,12 +9,14 @@ func verify():
 	g.set_process(false)
 	g.run.state.sound=false
 	var start=JSON.stringify(g.run.state)
+	for archer in ["mablung","haldir","tauriel","celegorm","celegorm_mounted"]:
+		assert(archer in g.BOW_POSES and g.roster[archer].shootRange>0)
 	for art in g.SHOWCASE.size():
 		var id=g.SHOWCASE[art]
 		var unit=g.roster[id]
 		if id in ["glorfindel_foot","glorfindel_mounted"]:
 			assert(g.DETAILED_POSES[id].get_size()==Vector2(g.FRAME.x*20,g.FRAME.y*2))
-		if id in ["mablung","haldir","tauriel"]:
+		if id in g.BOW_POSES:
 			assert(g.BOW_POSES[id].get_size()==Vector2(g.FRAME.x*5,g.FRAME.y))
 			var cycle = []
 			for t in [0.0,.1,.22,.4,.7]:
