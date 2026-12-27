@@ -12,7 +12,7 @@ func verify():
 	r.state.draft=false
 	r.state.sound=false
 	r.state.gold=5000
-	for id in ["aragorn","pippin","gandalf","rohan_spear","glorfindel_foot"]:r.enlist(id)
+	for id in ["aragorn","pippin","gandalf","rohan_spear","glorfindel_foot","dol_amroth_knight"]:r.enlist(id)
 	r.camp()
 	var d=r.depot
 	var s=r.state
@@ -48,7 +48,8 @@ func verify():
 	var fee=d.quote(soldier,"rohan_rider").fee
 	d.promote(soldier,"rohan_rider")
 	assert(soldier.id=="rohan_rider" and d.points(soldier)==pt and s.gold==cost-fee and s.stable.horse==0)
-	for i in s.army.size():s.army[i].field=i==3
+	var swan=s.army[5]
+	for i in s.army.size():s.army[i].field=i in [3,5]
 	d.purchase("allies",0)
 	d.purchase("devices",0)
 	for n in s.road.cols[int(s.road.col)]:
@@ -66,6 +67,10 @@ func verify():
 		if not u.evil and not u.get("guest",false):u.hp=0
 	r.finish(false)
 	assert(soldier.id=="rohan_spear" and soldier.lost_mount=="rohan_rider")
+	assert(swan.id=="dol_amroth_knight_foot" and swan.lost_mount=="dol_amroth_knight")
+	d.buy("horse")
+	d.promote(swan,"dol_amroth_knight")
+	assert(swan.id=="dol_amroth_knight" and not swan.has("lost_mount"))
 	d.buy("horse")
 	cost=s.gold
 	d.promote(soldier,"rohan_rider")

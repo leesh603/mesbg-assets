@@ -367,7 +367,7 @@ king_of_the_dead	dead	hero	sword	pending
 dead_soldier	dead	infantry	spear	pending
 dead_spearman	dead	infantry	spear	pending
 dol_amroth_swordshield	dol_amroth	infantry	sword_shield	pending
-dol_amroth_knight_foot	dol_amroth	infantry	sword_shield	pending
+dol_amroth_knight_foot	dol_amroth	infantry	sword_shield	reviewed	d9b700d1c65645a1b450beb0b9c19ac1c9ea2f8cff54b506a5d39117ca701224
 mirkwood_spider	dol_guldur	monster	none	pending
 necromancer	dol_guldur	hero	staff	pending
 bat_swarm	dol_guldur	monster	none	pending

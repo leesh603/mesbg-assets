@@ -3722,10 +3722,10 @@
  {
   "id": "dol_amroth_knight_foot",
   "kit": "prince",
-  "width": 60,
-  "height": 74,
-  "reach": 76,
-  "extent": 77,
+  "width": 56,
+  "height": 87,
+  "reach": 108,
+  "extent": 99,
   "scale": 1,
   "trail": "b2916b"
  },
