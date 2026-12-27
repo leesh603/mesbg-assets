@@ -416,18 +416,18 @@ leaflock	ent	monster	club	pending		pending
 beechbone	ent	monster	club	pending		pending
 smaug	erebor	monster	none	reviewed	037616b0b70127ef9f7213c22eb80afeaa5cb038f288739e2197179e963f48cf	reviewed
 huorn	fangorn	monster		pending		pending
-gundabad_warg_rider	gundabad	cavalry	spear	pending		pending
-bolg	gundabad	hero	mace	pending		pending
-azog	gundabad	hero	mace	pending		pending
-azog_warg_rider	gundabad	cavalry	mace	pending		pending
-hunter_orc	gundabad	infantry	bow	pending		pending
-gundabad_orc	gundabad	infantry	sword_shield	pending		pending
-azog_foot	gundabad	hero	mace	pending		pending
-stone_giant	gundabad	monster	club	pending		pending
-yazneg	gundabad	hero	spear	pending		pending
-fimbul	gundabad	hero	spear	pending		pending
-narzug	gundabad	hero	bow	pending		pending
-bolg_mounted	gundabad	hero	mace	pending		pending
+gundabad_warg_rider	gundabad	cavalry	spear	reviewed	06a593d3a34ccfc8a61a919bd9eb911d6e0cd86aad4a8a5061911cc89006e20a	reviewed
+bolg	gundabad	hero	mace	reviewed	9e12d962a2e12a169b6a87390d4ce06a378b7c620564d66964cf2384246e8f25	reviewed
+azog	gundabad	hero	mace	reviewed	632d550ccfb2103b08ff0ab856c953e5abf3f0acf630ad6f882cf2ba4a684aad	reviewed
+azog_warg_rider	gundabad	cavalry	mace	reviewed	38f43e563ae7c1a9fb2f96d5ba8bbbe9d722099fa9d85bcbbb0f2a8570533aab	reviewed
+hunter_orc	gundabad	infantry	bow	reviewed	94282e4198f05da8a98099bd6e66adfe217904b6875a71d4ed3cc07a9fee9680	reviewed
+gundabad_orc	gundabad	infantry	sword_shield	reviewed	2b3c0a587a8b6d7fd12bb8cecd9fbc6bdc672ffc39737275fe48cf5ed54db92e	reviewed
+azog_foot	gundabad	hero	mace	reviewed	0bf9af25e179e640ce997895ce59481e3120e29f27573d66c993136fee4a265d	reviewed
+stone_giant	gundabad	monster	club	reviewed	93a94b9b48ff1821e13320fd5e616d82946ce1f147a8cf0586ed28d19e603064	reviewed
+yazneg	gundabad	hero	spear	reviewed	ff648c76dca6d55ac2abff54a228db932d7fdc4a808dd6848fed618c2b910752	reviewed
+fimbul	gundabad	hero	spear	reviewed	4f4d49e302cf2644fdd90e91b63a0918bcda1e7b373884e172bfbf8f8e2cc6a3	reviewed
+narzug	gundabad	hero	bow	reviewed	a3195f55a88058dd3c4212acea1ada2ec44f23b509f2a0ef56ad2d6bd9ff9680	reviewed
+bolg_mounted	gundabad	hero	mace	reviewed	66d9c1d2a5baa9dc1aef9384495ff19e70ab5eb3314b47811fb99808975b91e6	reviewed
 haradrim_raider	harad	cavalry	spear	pending		pending
 haradrim_spearman	harad	infantry	spear	pending		pending
 haradrim_spear	harad	infantry	spear	pending		pending

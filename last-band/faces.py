@@ -62,6 +62,15 @@ def head(cell, tall, kit, mounted, heavy):
 
 # Banners and axes held right above the head, corrected by eye.
 BY_EYE = {
+    'fimbul': (64, 35, 36),
+    'yazneg': (67, 34, 36),
+    'stone_giant': (70, 8, 57),
+    'hunter_orc': (72, 40, 36),
+    'gundabad_warg_rider': (62, 26, 37),
+    'bolg_mounted': (68, 17, 36),
+    'bolg': (70, 25, 36),
+    'azog_warg_rider': (65, 15, 36),
+    'azog': (63, 19, 35),
     'arvedui_mounted': (64, 12, 40),
     'elendil_mounted': (64, 6, 40),
     'arnor_knight': (66, 11, 39),
@@ -73,7 +82,7 @@ BY_EYE = {
     'rohan_banner': (70, 36, 36), 'guthlaf': (68, 37, 36), 'guthlaf_mounted': (62, 36, 36), 'gamling': (68, 36, 38), 'gamling_mounted': (63, 33, 36),
     'orc_twohanded': (62, 39, 36), 'shagrat': (70, 34, 36), 'gothmog': (72, 40, 36), 'sauron': (72, 16, 46), 'kardush': (70, 40, 36),
     'golfimbul': (66, 30, 40), 'cave_drake': (78, 58, 46), 'thuringwethil': (68, 32, 42), 'dwarf_banner': (59, 45, 36), 'gulavhar': (75, 44, 40),
-    'halbarad': (89, 38, 36), 'halbarad_mounted': (70, 29, 38), 'beorn': (70, 28, 40), 'thrydan_mounted': (64, 22, 46), 'azog_foot': (71, 43, 36),
+    'halbarad': (89, 38, 36), 'halbarad_mounted': (70, 29, 38), 'beorn': (70, 28, 40), 'thrydan_mounted': (64, 22, 46), 'azog_foot': (65, 31, 36),
     'rhosgobel_rabbit': (48, 50, 60),
 }
 

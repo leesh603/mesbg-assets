@@ -35,3 +35,4 @@ node sprite-palette.cjs <유닛ID> <확대시트.png> <전장시트.png> <출력
 3. 일반 셀은 160×120, 확대 셀은 320×240이다. 발 기준선은 각각 114와 228이다. 같은 원화의 같은 자세를 동일한 월드 크기로 출력한다. 구형 band의 보행 열 순서를 확인한다.
 4. `node detail-index.cjs`로 확대 그림 목록을 갱신한다. `node check-art.cjs`로 원본 두 장의 고정값, 크기와 잘림을 확인한다. 그림체 통과 여부는 사람이 비교한 뒤에만 기록한다.
 5. 배포용 그림을 `node review-frames.cjs <web> <output.png> <id> …`로 확인한다. 같은 명령에서 첫 ID 앞에 `--style`을 넣으면 데인과 함께 두 배 크기로 볼 수 있다. `reviewed.tsv`에 개별 기록을 남긴다. 데인 기준 재검수는 `style-reviewed.tsv`에 ID와 배포용 WebP의 SHA-256을 탭으로 구분해 기록한다. `node redraw-ledger.cjs --verify <web> > redraw.tsv`로 집계한다.
+6. Godot에 변경된 전장 시트를 임포트하고 `godot --headless --path game --script ../dump-idle.gd`를 실행한다. `python3 faces.py /tmp/idle.png /tmp/idle.json game/faces.json`으로 얼굴 좌표를 계산한다. `node review-faces.cjs game/faces.json /tmp/portraits.png <id> …`로 턴 순서와 결과 화면의 초상화를 대기 자세 옆에서 확인한다. 깃대나 무기, 탈것이 얼굴을 가리면 `faces.py`의 `BY_EYE`에서 좌표를 조절하고 다시 계산한다. 별도 초상화를 쓰는 기존 band 캐릭터는 제외한다.

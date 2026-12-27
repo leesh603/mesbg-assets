@@ -320,3 +320,15 @@ arathorn_mounted
 halbarad_mounted
 arnor_knight
 arnor_ranger
+gundabad_warg_rider
+bolg
+azog
+azog_warg_rider
+hunter_orc
+gundabad_orc
+azog_foot
+stone_giant
+yazneg
+fimbul
+narzug
+bolg_mounted
