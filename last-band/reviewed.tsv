@@ -292,3 +292,21 @@ ironhills_crossbow	reviewed	b503b8a89a6ec341bd0b3073685125f3289c64d8ee573a357431
 witchking_fellbeast	reviewed	158f280ffefce5b334cdab916ffd51549cdda034d71084728bfb4646873cab9d	열 자세 재작화. 세로로 긴 왕관과 불붙은 은빛 검, 사슬 철퇴와 붉은 보석 흉갑. 별도 활공 컷까지 날갯짓 중 안장 높이를 맞추고 쓰러지는 자세를 추가.
 nazgul_fellbeast	reviewed	2dccd3939e08601d961fa4842b672b158146e4f634cb4ea0c57483d3574831e7	열 자세 재작화. 검은 두건과 은색 직검, 가죽 마구. 장갑형과 긴 목, 베이지 날개막, 활공 중 기수의 위치 대조.
 fellbeast	reviewed	e1b59f8bb73fa360cf2a83b3125fb6b104cac272343b6bb2a64165f3e8c8ada2	열 자세 재작화. 마구를 걷어낸 가슴의 연한 배판과 양쪽 발톱. 내려치는 날개 끝과 방어 중 접은 막, 바닥에 목을 누인 자세 확인.
+moria_goblin	reviewed	40951f2717d232736e45740e2a37cae5451f674a3845e8422259eb292d126cc2	열 자세 재작화. 갈색 두건, 귀와 어깨 철판. 짧은 톱니칼을 오른손에 쥔 채 낮게 뻗고 거두는 동작과 원본 표의 보폭 순서 확인.
+balrog	reviewed	cb67e61bc8e454e9b99582be316908c7f52ed3b30ceebfb526d3277bd4f301e8	열 자세 재작화. 검을 쥔 손이 뒤바뀌던 초안 전면 교체. 검은 날의 불길과 말린 채찍, 양 뿔과 막날개, 착지 때의 발끝 확인.
+orc_shaman	reviewed	6247bb4a810776400750509bb86acdbd502e5426e4bae58d6f665b6752c755d7	열 자세 재작화. 해골 지팡이와 붉은 천, 송곳니 목걸이. 두 손으로 지팡이를 앞세워 찌른 뒤 땅을 짚는 끝동작 확인.
+goblin_spear	reviewed	06d52d7ebc076e69e70a0a73dc3e25162abec4a1f7e91d4aafd82ae7eb8603aa	열 자세 재작화. 긴 귀와 어두운 털깃. 삼각 촉을 오른쪽으로 겨누고 내질렀다가 자루를 낮게 회수.
+goblin_shield	reviewed	12794605b38422261d30c5bfeb4fe068448812fe586e32ecb9c5c45c2d3797ae	열 자세 재작화. 구리 투구, 둥근 나무 방패의 철테와 중앙 장식. 찌를 때도 왼팔에 방패를 걸치고 집결 시 머리 위로 들어 올림.
+goblin_bow	reviewed	18a6f5f468c64d3bf855d02f78c8e2b90bc78a0a3da62a6e72b7808839a5c74b	열 자세 재작화. 자색 후드와 등 뒤 화살통. 활시위를 당길 때 손, 화살 방향과 놓은 뒤 빈 활 확인.
+goblin_prowler	reviewed	2a9def62c62bc743d65854f3963b846bd9859a2723cbb65c9f86b7147c5813a8	열 자세 재작화. 볏짚 망토, 쌍단검. 방어 자세에서 늘어난 칼날을 한 손 한 자루로 다시 그림.
+goblin_king	reviewed	5161fa229123d06e6b3872e4972d534c8522a97489ccdf974086892b5eed8912	열 자세 재작화. 금관, 붉은 망토와 뼈 몽둥이. 내려칠 때 팔이 바뀌어 타격만 다시 그림. 가시 견갑에서 손까지 연결 확인.
+goblin_shaman	reviewed	de175165ce8956ca8d93630130570aa5ab8367bb0df07c78d4a49d0425fa683f	열 자세 재작화. 주홍 자락, 뿔 달린 짐승 해골 지팡이. 한 발을 들고 지팡이를 흔드는 주문과 쓰러진 자세 확인.
+watcher_in_the_water	reviewed	7f412aecd5d0484a0735803762dc3b35d115284b096d9d53aeece2115d6e6586	열 자세 재작화. 보라색 촉수와 분홍 빨판, 청색 포말. 수면 중심을 고정하고 집결 때 세 가닥이 솟고 쓰러지면 물결만 남도록 두 그림 추가.
+goblin_mercenary	reviewed	41bd313dc41ed05ca724023b3ef2691598056ce665d692a674a3f172c95c88f5	열 자세 재작화. 붉은 두건과 어깨 가시. 날붙이를 징 박힌 몽둥이로 바꿔 팔을 크게 뒤로 뺐다가 낮게 내지름.
+gollum	reviewed	4cfbf728ad9b6b5542aee2599b26c2c2d7e783a7460b43b50fae89d15c3b6c52	열 자세 재작화. 굽은 등과 긴 손가락. 낮게 기어가는 보폭, 한 손으로 땅을 짚고 반대쪽 팔을 뻗는 자세와 양손을 드는 절규 확인.
+cave_drake	reviewed	36342e1cca88a630928182de03ac42d593aecb913648a53fed355e845746aec9	열 자세 재작화. 붉은 비늘, 뿔처럼 솟은 흰 가시와 말린 꼬리. 날개 없이 네 다리로 도약하고 턱을 벌려 물어뜯는 모습 확인.
+zagdush	reviewed	f2cbe94f06703ca0abf1f4c7ab143af88317e572bff5751f789558d95086710a	열 자세 재작화. 검은 강철 갑주, 붉은 천과 방패 문양. 짧고 넓은 외날 도끼칼, 집결 때 방패를 두드리는 자세 확인.
+goblin_drummer	reviewed	5ee96bade51047f04de5433790a867f95424743e7927299b12d62334ca3a9ae7	열 자세 재작화. 흰 해골 머리장식과 붉은 북. 북채를 양팔로 드는 준비, 내리치는 순간과 북 위로 엎어지는 자세 확인.
+durburz	reviewed	30f8cab489b5d83df05aa0d4ae436f8f5ad785a43ddeef47a740039f55498971	열 자세 재작화. 붉은 이마 보석과 뿔 투구. 대기 자세를 별도로 다시 그려 톱날검을 쥔 손 통일.
+goblin_scribe	reviewed	26f7e64cf0f17ba756fc3fa8cdb93740a7346310f60b17fa4f0075f18d04a845	열 자세 재작화. 등짐의 문서통과 깃펜. 공격 자세를 다시 그려 펜과 두루마리를 든 손을 고정. 봉인 문서 펼치기 확인.
+golfimbul	reviewed	4dd9e45c4d46521b0619113e8a067265b05e4c7f035b99e1c974543245c022fc	열 자세 재작화. 검은 깃 망토와 철판 갑옷. 두 손으로 잡은 긴 자루와 사슬 없는 가시철퇴 머리, 찍고 거두는 자세 확인.

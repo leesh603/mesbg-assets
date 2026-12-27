@@ -5,7 +5,7 @@ const path=require('node:path')
 const assert=require('node:assert/strict')
 const sharp=require('sharp')
 const {PNG}=require('pngjs')
-const {width,height,slots,special,density,detailPath}=require('./field-poses.cjs')
+const {width,height,slots,density,detailPath}=require('./field-poses.cjs')
 const source=require('./game/roster.json')
 const read=name=>PNG.sync.read(fs.readFileSync(path.join(__dirname,name+'.png')))
 const band=read('game/band')
@@ -57,13 +57,8 @@ async function main(dir){
     const sheet=index<0?read('art/individual/'+id):band
     const y=Math.max(0,index)*height
     for(let i=0;i<slots.length;i++)compare(sheet,i*width,y,data,i,id)
-    if(special.has(id)){
-      compare(sheet,(id==='watcher_in_the_water'?5:4)*width,y,data,8,id)
-      compare(sheet,3*width,y,data,9,id)
-    }else{
-      compare(read('art/signals/'+id),0,0,data,8,id)
-      compare(read('art/defeat/'+id),0,0,data,9,id)
-    }
+    compare(read('art/signals/'+id),0,0,data,8,id)
+    compare(read('art/defeat/'+id),0,0,data,9,id)
     total+=10
   }
   console.log('PASS',units.length,'Web entries and',total,'display cells agree with their registered drawings')

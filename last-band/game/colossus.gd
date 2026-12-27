@@ -150,16 +150,11 @@ static func breach(g,at,t):
 		var tail = (velocity+Vector2(0,age*1132))*.027
 		g.pixel_streak(point.round(),(point-tail).round(),Color(col,1-smoothstep(.28,.47,k)),2+i%3)
 
-# Lower the whole drawing through a fixed horizontal water line.
+# Three progressively shorter drawings sink into the same horizontal water line.
 static func sink(g,art,ground,face,age,tint):
-	var frame=3 if age<.20 else (7 if age<.42 else 4)
-	var scale=scale_for(g,art)
-	var dropped=roundf(g.HEIGHTS[art]*smoothstep(.20,.81,age))
-	var source=g.region(art,frame)
-	source.size.y=maxf(0,g.FOOT.y-dropped)
-	g.draw_set_transform(ground.round(),0,Vector2(face,1)*scale)
-	g.draw_texture_rect_region(g.sheet(art),Rect2(Vector2(-g.FOOT.x,-source.size.y),source.size),source,tint)
-	g.draw_set_transform(Vector2.ZERO)
+	# Finish on the painted whirlpool, keeping the waterline fixed.
+	var frame=3 if age<.20 else (6 if age<.38 else 9)
+	g.pose(art,frame,ground,face,tint,scale_for(g,art))
 	eddy(g,ground,124-age*72,age*10,tint.a)
 	breach(g,ground,age+.05)
 

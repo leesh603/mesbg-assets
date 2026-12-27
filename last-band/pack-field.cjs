@@ -4,7 +4,7 @@
 const fs=require('node:fs'),{PNG}=require('pngjs')
 const {createHash}=require('node:crypto')
 const {kit,kits}=require('./field-kits.cjs')
-const {slots,special,stripWidth,width:cellWidth,height:cellHeight,baseline}=require('./field-poses.cjs')
+const {slots,stripWidth,width:cellWidth,height:cellHeight,baseline}=require('./field-poses.cjs')
 const stature=require('./stature.cjs')
 const roster=require('./game/roster.json')
 const out=__dirname+'/game/field'
@@ -94,30 +94,27 @@ function slice(src,id,row){
   }
   return sizes
 }
-// Six compact sheets contain a separately painted command pose. The
-// watcher uses its own animated sequence instead.
+// Command and defeat each have six streamed pages for the entire roster.
 function packSupplement(folder,atlas,slot){
   const all=reference.concat(ids)
   let page,count=0
   const available=[]
   for(const [i,id] of all.entries()){
     if(i%100===0)page=new PNG({width:1600,height:1200})
-    if(!special.has(id)){
-      const f=__dirname+'/art/'+folder+'/'+id+'.png'
-      if(fs.existsSync(f)){
-        const tile=PNG.sync.read(fs.readFileSync(f))
-        if(tile.width!==160||tile.height!==120)throw Error('bad '+folder+' size '+id)
-        const pose=check(tile,id,slot)
-        PNG.bitblt(tile,page,0,0,160,120,i%10*160,Math.floor(i%100/10)*120)
-        count++
-        available.push([i,pose.height])
-      }else if(!proof)throw Error('missing '+folder+' pose '+id)
-    }
+    const f=__dirname+'/art/'+folder+'/'+id+'.png'
+    if(fs.existsSync(f)){
+      const tile=PNG.sync.read(fs.readFileSync(f))
+      if(tile.width!==160||tile.height!==120)throw Error('bad '+folder+' size '+id)
+      const pose=check(tile,id,slot)
+      PNG.bitblt(tile,page,0,0,160,120,i%10*160,Math.floor(i%100/10)*120)
+      count++
+      available.push([i,pose.height])
+    }else if(!proof)throw Error('missing '+folder+' pose '+id)
     if(i%100===99||i===all.length-1)
       fs.writeFileSync(out+'/'+atlas+Math.floor(i/100)+'.png',PNG.sync.write(page,{deflateLevel:8,filterType:0}))
   }
   fs.writeFileSync(out+'/'+folder+'.json',JSON.stringify(available)+'\n')
-  console.log(count,folder,'+',special.size,'animated creature')
+  console.log(count,folder)
 }
 function build(){
   verifyGlorfindel()

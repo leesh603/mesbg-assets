@@ -493,3 +493,8 @@ Next Moria, 18 pending including the layered Watcher. Keep moria_goblin in band 
 - User: too much English. Only Victory, Defeat, Battle and Round stay. `game/letters.ttf` is our own Hangul from letters.py. **After adding Korean words to buttons run `python3 letters.py`.**
 - Automatic muster fielded too many when several recruits were identical (dictionaries compare by value). Uses is_same now.
 - Hosts, pay and heal prices were rebalanced for permanent death. Not deployed yet.
+
+### Wave 16, Moria
+Wave 15 live, 42fd48c6 / 3fee2c1f, Pages 8879157182. Repainted 18 Moria fighters × 10 poses including the Watcher's independent raised tentacles and whirlpool. Fixed baseline, blade and quill hands, shield edges and guard poses. Reviewed the 180 release frames alongside Dáin. All 510 rows now require independent command and defeat drawings. 312/510 reviewed including two protected Glorfindel references, 198 pending.
+Verified ledger against web art, 5100 unique cells, lances, gallery, motion, test.gd (15 groups, existing exit resource warnings), host, quartermaster, sounds and touch Chromium at 960x540. Integrated faa0b423 (wounds, deaths, builds, facing, muster), rechecked gallery/motion, scars, builds, facing, muster, host, quartermaster, tests, re-export and Chromium Watcher / Goblin King. No hardware test.
+Next 28 Angmar entries. Preserve three reviewed flight units and both Glorfindels. witchking_foot_mace is on band.png with swapped columns.

@@ -51,5 +51,6 @@ func verify():
 			assert(game.pose_idx==idx%10)
 		game.stage_input(game.TOOLS.get_center()-Vector2(104,0))
 		assert(game.POSES[game.pose_idx]==9)
+	assert(available==game.SHOWCASE.size() and fallen==available)
 	print("PASS ",game.SHOWCASE.size()," gallery contact + special frames, ",available," command drawings, ",fallen," defeat drawings, 10-pose controls, cache bounds")
 	quit()

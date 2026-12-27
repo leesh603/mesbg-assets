@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const {createHash} = require('node:crypto')
 const {PNG} = require('pngjs')
 const assert = require('node:assert/strict')
-const {width,height,slots,special,density,detailPath} = require('./field-poses.cjs')
+const {width,height,slots,density,detailPath} = require('./field-poses.cjs')
 const details = require('./game/details.json')
 const {histogram} = require('./sprite-palette.cjs')
 const indexed = new Set(fs.readFileSync(__dirname+'/art/indexed.txt','utf8').trim().split(/\s+/))
@@ -42,7 +42,6 @@ function check(src,sx,sy,index,k,width,height){
     y0=Math.min(y0,y); y1=Math.max(y1,y)
     mask[y*width+x]=1
   }
-  if(x1<0&&special.has(id)&&k>=slots.length)return
   if(proof&&x1<0&&k>0)return
   assert(x1>=0,id+' has no pixels in pose '+k)
   assert(x0>0&&x1<width-1&&y0>0&&y1<height-1,id+' clipped in pose '+k)
@@ -98,7 +97,7 @@ for(const [name,slot] of [['actions',8],['fallen',9]]){
     if(density(order[i])===1||Object.hasOwn(details,order[i]))check(sheet,i%10,Math.floor(i%100/10),i,slot,width,height)
   }
 }
-if(!proof)assert.deepEqual(stats,Array(slots.length).fill(order.length).concat([order.length-special.size,order.length-special.size]))
+if(!proof)assert.deepEqual(stats,Array(slots.length+2).fill(order.length))
 console.log('PASS',comparisons.length,'characters, counts by pose',stats.join(' / '),'independent of colour and margin')
 console.log('PASS',palettes.size,'indexed strips share colours with the field at all ten poses')
 

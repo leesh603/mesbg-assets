@@ -83,7 +83,7 @@ func verify():
 		else:
 			assert(highest>0)
 		var salute=g.signals.frame(g,art,.44)
-		assert(salute==2 if id==g.GIANT.WATCHER else salute==8)
+		assert(salute==8)
 		assert(g.signals.frame(g,art,.92)==0)
 		assert(g.attack_frame(art,.82,unit.shootRange>0 or art==14)==0)
 		var count=g.GIANT.preview_strides(g,art)

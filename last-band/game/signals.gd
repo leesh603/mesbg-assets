@@ -63,7 +63,7 @@ func draw(on,art,tint,fallen=false):
 static func frame(g,art,t):
 	var id=g.SHOWCASE[art]
 	if id==g.GIANT.WATCHER:
-		return g.GIANT.attack(art,t,false,g)
+		return 5 if t<.27 else (8 if t<.54 else (3 if t<.68 else (6 if t<.80 else 0)))
 	var kit=g.companies.kit(art)
 	if g.heavy(art):
 		return 4 if t<.12 else (5 if t<.28 else (8 if t<.61 else (6 if t<.82 else 0)))

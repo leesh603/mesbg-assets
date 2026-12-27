@@ -7,7 +7,9 @@ const art=__dirname+'/art/individual/'
 const read=f=>PNG.sync.read(fs.readFileSync(f))
 const write=(file,image)=>fs.writeFileSync(file,PNG.sync.write(image,{filterType:0,deflateLevel:8}))
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
-const {slots,special,width,height:cellHeight,baseline,stripWidth}=require('./field-poses.cjs')
+const {slots,width,height:cellHeight,baseline,stripWidth}=require('./field-poses.cjs')
+// Preserve the hand-registered ten-pose water strip during old plate imports.
+const special = new Set(['watcher_in_the_water'])
 const latest=new Map()
 order.forEach(({ids},n)=>ids.forEach(id=>latest.set(id,n)))
 
@@ -309,7 +311,7 @@ for(const arg of process.argv.slice(3)){
 
 // Dedicated water choreography. The pivots share a fixed water line and
 // the exact same scale, including the dip below the surface on frame 7.
-if(process.argv.length<=3){
+if(process.env.IMPORT_LEGACY_TIDE==="1"){
   const {src,boxes,tag}=cut('tide',{cols:4,rows:2})
   const pitch=Math.max(...boxes.map(b=>(b.r+1-b.l)/147))
   ;[0,1,6,7,3,5,4,2].forEach((i,j)=>{

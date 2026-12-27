@@ -5,7 +5,7 @@ const sharp=require('sharp')
 const fs=require('node:fs')
 const path=require('node:path')
 const game=path.join(__dirname,'game')
-const {density,detailPath,slots,special,width,height}=require('./field-poses.cjs')
+const {density,detailPath,slots,width,height}=require('./field-poses.cjs')
 const read=name=>PNG.sync.read(fs.readFileSync(path.join(game,name+'.png')))
 const code=name=>fs.readFileSync(path.join(game,name+'.gd'),'utf8')
 const roster=require('./game/roster.json')
@@ -51,15 +51,9 @@ async function strips(){
    if(id==='witchking_foot_mace'){
      for(let k=0;k<8;k++)overlay(strip,k*width,0,k)
    }
-   if(special.has(id)){
-     // The interactive game layers motion and particles on these poses.
-     PNG.bitblt(src,strip,(id==='watcher_in_the_water'?5:4)*width,row,width,height,8*width,0)
-     PNG.bitblt(src,strip,3*width,row,width,height,9*width,0)
-   }else{
-     const x=i%10*width,y=Math.floor(i%100/10)*height
-     PNG.bitblt(orders,strip,x,y,width,height,8*width,0)
-     PNG.bitblt(falls,strip,x,y,width,height,9*width,0)
-   }
+   const x=i%10*width,y=Math.floor(i%100/10)*height
+   PNG.bitblt(orders,strip,x,y,width,height,8*width,0)
+   PNG.bitblt(falls,strip,x,y,width,height,9*width,0)
    const pixels=density(id)===2?read(detailPath(id)):strip
    if(pixels.width!==strip.width*density(id)||pixels.height!==height*density(id))throw Error('Pose dimensions: '+id)
    await sharp(pixels.data,{raw:{channels:4,width:pixels.width,height:pixels.height}})
@@ -71,10 +65,10 @@ async function proof(name,pose){
  const page=new PNG({width:cols*width,height:rows*height})
  let last='',src
  for(const [i,id] of ids.entries()){
-   const j=i-original.length, action=pose===slots.length&&!special.has(id)
+   const j=i-original.length, action=pose===slots.length
    const f=action?'field/actions'+Math.floor(i/100):j<0?'band':'field/page'+Math.floor(j/8)
    if(last!==f){src=read(f);last=f}
-   const col=action?i%10:pose===slots.length?(id==='watcher_in_the_water'?5:4):pose
+   const col=action?i%10:pose
    const row=action?Math.floor(i%100/10):j<0?i:j%8
    const x=i%cols*width,y=Math.floor(i/cols)*height
    PNG.bitblt(src,page,col*width,row*height,width,height,x,y)
