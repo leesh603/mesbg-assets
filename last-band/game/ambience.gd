@@ -23,7 +23,7 @@ func setup(g):
 		tracks.append(player)
 
 func local_score(g):
-	return not OS.has_feature("web") or g.run.screen in ["title","trial_menu"] or g.showcase_index>=0 or (g.run.trial>=0 and g.run.screen in ["","deploy","log","pause"])
+	return not OS.has_feature("web")
 
 func update(g,delta):
 	if not unlocked or not tracks:

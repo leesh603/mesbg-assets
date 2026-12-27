@@ -796,11 +796,35 @@ func music(name):
 func pick_tune():
 	if not run.state.get("music",2) or ambience.local_score(self):
 		return ""
-	if run.screen in ["","deploy","pause","log","sheet"] and (run.active or run.faction>=0):
+	return warband_score()
+
+func warband_score():
+	if showcase_index >= 0 and showcase_index < SHOWCASE.size():
+		match roster.get(SHOWCASE[showcase_index],{}).get("faction",""):
+			"elf","rivendell","lothlorien","mirkwood","doriath": return "05-silver"
+			"dwarf","erebor","iron_hills": return "06-basalt"
+			"rohan": return "02-riders"
+			"mordor","isengard","moria","angmar": return "03-iron"
+		return "01-embers"
+	if run.screen in ["","deploy","pause","log","sheet"]:
 		if outcome:
-			return "aftermath"
-		return "heroes-bosses" if run.boss and run.active else ("battle" if run.faction<0 or run.faction>1 else "rohan")
-	return "main"
+			return "04-ashes"
+		if run.trial>=0 or (run.active and run.boss):
+			return "03-iron"
+		if run.active and run.job:
+			match run.job.map:
+				"erebor","erebor_hall","dale": return "06-basalt"
+				"lothlorien","mirkwood","gondolin": return "05-silver"
+				"helms_deep","hornburg","pelennor": return "02-riders"
+				_: return "03-iron"
+		if run.faction>=0:
+			return "02-riders" if run.faction<=1 else "03-iron"
+	match run.screen:
+		"gear": return "06-basalt"
+		"map": return "05-silver"
+		"reward","finale": return "04-ashes"
+		"trial_menu": return "03-iron"
+	return "01-embers"
 
 func note(text):
 	message = text

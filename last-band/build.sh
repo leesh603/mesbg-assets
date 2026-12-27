@@ -10,6 +10,8 @@ node last-band/check-art.cjs
 out=${1:-/tmp/bandweb}
 mkdir -p "$out"
 out=$(realpath "$out")
+mkdir -p "$out/score"
+cp last-band/score/*.mp3 "$out/score/"
 cp last-band/game/manifest.webmanifest "$out/"
 node last-band/preview.cjs "$out"
 node last-band/roster.cjs "$out"
