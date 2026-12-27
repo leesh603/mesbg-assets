@@ -23,13 +23,6 @@ const descriptor=(id,i)=>{
  return [id,unit.name,factions[unit.faction],unit.mm,unit.side==='evil'?1:0,unit.hero?1:0,
    i<original.length?stature.scale(id):catalog[i-original.length].scale]
 }
-const flame=read('foot-fire')
-function overlay(page,x,y,col){
- for(let v=0;v<height;v++)for(let u=0;u<width;u++){
-   const rgba=flame.data.readUInt32BE(4*(v*flame.width+col*width+u))
-   if(rgba&255)page.data.writeUInt32BE(rgba,4*((y+v)*page.width+x+u))
- }
-}
 // Each modal requests just its own strip. The whole atlas would exceed
 // mobile texture limits. Preserve the exact pixels used by Godot.
 async function strips(){
@@ -48,9 +41,6 @@ async function strips(){
    const row=(j<0?i:j%8)*height
    const strip=new PNG({width:10*width,height})
    PNG.bitblt(src,strip,0,row,8*width,height,0,0)
-   if(id==='witchking_foot_mace'){
-     for(let k=0;k<8;k++)overlay(strip,k*width,0,k)
-   }
    const x=i%10*width,y=Math.floor(i%100/10)*height
    PNG.bitblt(orders,strip,x,y,width,height,8*width,0)
    PNG.bitblt(falls,strip,x,y,width,height,9*width,0)
@@ -72,7 +62,6 @@ async function proof(name,pose){
    const row=action?Math.floor(i%100/10):j<0?i:j%8
    const x=i%cols*width,y=Math.floor(i/cols)*height
    PNG.bitblt(src,page,col*width,row*height,width,height,x,y)
-   if(id==='witchking_foot_mace'&&!action)overlay(page,x,y,col)
  }
  const file='figures-'+name+'.webp'
  const out=await sharp(page.data,{raw:{channels:4,width:page.width,height:page.height}})

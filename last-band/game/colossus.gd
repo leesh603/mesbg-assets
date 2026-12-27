@@ -1,7 +1,6 @@
 extends RefCounted
 
 # Scale belongs to the combatant, not to the board or the HUD viewport.
-const ON_FOOT = preload("res://foot-fire.png")
 const TYRANT = "witchking_fellbeast"
 const FELL = [TYRANT, "nazgul_fellbeast", "fellbeast"]
 const GLIDE = 10
@@ -110,10 +109,6 @@ static func burn(on,clock,frame,tint):
 		var color=Color("ffdd80") if t<.35 else Color("ff852b")
 		color.a=(1.0-t)*tint.a
 		on.draw_rect(Rect2((p*2).round()*.5,Vector2(.7,1.2)),color)
-
-static func sword(on,clock,frame,still,tint):
-	var tick = 0 if still else int(clock/.083)%8
-	on.draw_texture_rect_region(ON_FOOT,Rect2(-80,-114,160,120),Rect2(frame*160,tick*120,160,120),tint)
 
 # The fixed waterline keeps the watcher anchored during its wind-up.
 static func wave(clock,frame):

@@ -9,7 +9,6 @@ const {width,height,slots,density,detailPath}=require('./field-poses.cjs')
 const source=require('./game/roster.json')
 const read=name=>PNG.sync.read(fs.readFileSync(path.join(__dirname,name+'.png')))
 const band=read('game/band')
-const flame=read('game/foot-fire')
 const original=JSON.parse(fs.readFileSync(path.join(__dirname,'game/battle.gd'),'utf8').match(/const ORIGINAL = (\[[^\]]+\])/)[1])
 
 function compare(image,x,y,pixels,frame,id,scale=1){
@@ -18,12 +17,7 @@ function compare(image,x,y,pixels,frame,id,scale=1){
   for(let v=0;v<h;v++)for(let u=0;u<w;u++){
     const p=((y+v)*image.width+x+u)*4
     const q=(v*w*10+frame*w+u)*4
-    let rgba=image.data.readUInt32BE(p)
-    // The original eight poses have an additional animated flame layer.
-    if(id==='witchking_foot_mace'&&frame<slots.length){
-      const fire=flame.data.readUInt32BE((v*flame.width+frame*width+u)*4)
-      if(fire&255)rgba=fire
-    }
+    const rgba=image.data.readUInt32BE(p)
     if(!(rgba&255)&&!pixels[q+3])continue
     if(pixels.readUInt32BE(q)!==rgba)throw Error(id+' mismatch in pose '+frame+' at '+u+','+v)
     count++
