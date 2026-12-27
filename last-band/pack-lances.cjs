@@ -9,9 +9,11 @@ const folder = __dirname+'/art/'
 const read = id => PNG.sync.read(fs.readFileSync(folder+'lances/'+id+'.png'))
 // Length, grip distance from butt, maximum thickness in game pixels.
 const weapons = {
+  dead_rider: [116,36,7],
   ash: [96,16,11], light: [106,36,5], guard: [106,34,7], pike: [106,33,5]
 }
 const loadout = {
+  dead_rider:'guard',
   dragon_knight:'guard', variag_horseman:'light', easterling_kataphrakt:'pike',
   arnor_knight:'guard',
   celegorm_mounted:'light',
@@ -24,6 +26,10 @@ const loadout = {
   eorl_the_young:'light', eorl_the_young_mounted:'guard', eomund:'pike'
 }
 const grips = {
+  dead_rider: [
+    [73,55,-35],[75,56,-26],[76,68,-9],[64,41,-22],[78,70,16],
+    [52,17,-10],[87,66,28],[76,56,-26],[55,8,-3],[76,74,26]
+  ],
   dragon_knight: [
     [69,55,-34],[77,59,-30],[77,55,0],[66,49,-16],[80,66,12],
     [52,25,-17],[86,67,21],[68,57,-27],[52,10,-5],[78,87,20]
@@ -132,6 +138,7 @@ function equip(tile,lance,[length,pivot,thickness],[gx,gy,degrees]){
 }
 for(const [id,anchors] of Object.entries(grips)){
   const riders=read(id), weapon=read(loadout[id])
+  const dimensions=weapons[id] || weapons[loadout[id]]
   const detailed=fs.existsSync(folder+'lances/'+id+'-hd.png')
   if(detailed)indexPixels(weapon.data,paletteFor(weapon.data,8))
   if(riders.width!==width*anchors.length || riders.height!==height)throw Error(id)
@@ -142,7 +149,7 @@ for(const [id,anchors] of Object.entries(grips)){
     for(let i=0;i<count;i++){
       const tile=new PNG({width:w,height:h})
       PNG.bitblt(source,tile,(first+i)*w,0,w,h,0,0)
-      equip(tile,weapon,weapons[loadout[id]],anchors[first+i])
+      equip(tile,weapon,dimensions,anchors[first+i])
       const column = id==='rohan_rider' && [1,7].includes(i) ? 8-i : i
       PNG.bitblt(tile,sheet,0,0,w,h,column*w,0)
     }

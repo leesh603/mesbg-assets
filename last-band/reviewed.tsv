@@ -438,3 +438,21 @@ dunlending_archer	reviewed	0a3dbfeaf3aea80cbac90b746b0c63c2261955c535cd95668989a
 dunlending_horseman	reviewed	c74a1b3cfb008ef47ca2c9f22935e52c136cd51790e077fa65fcf11fc34e9b5b	열 자세 재작화. 흰 이마의 밤색 말과 덧옷. 도끼를 휘두르는 동작 확인, 들어 올리는 신호 교체.
 wulf	reviewed	b60649d5efd2161431353457e03718ffc868c9f2e6de8e8b03bfaa972b839c46	열 자세 재작화. 진홍색 망토와 붉은 별 목제 방패. 검을 찌를 때와 무릎을 꿇을 때 손과 날 위치 확인.
 thrydan_mounted	reviewed	7f20fb067acfe871ec33d28a729571487c656c3e4cf146b474c45fde1aa27918	열 자세 재작화. 도보와 동일한 늑대 머리와 문신, 원형 방패, 손도끼. 밤색 말의 마구와 질주 확인.
+dead_rider	reviewed	b20f8ed86b6ea8272bb7e25fbfd40f9ea2fb855898266d1d09d55a937228a159	열 자세 재작화. 창을 분리한 기수 열 자세. 돌격의 주먹과 쓰러진 말 위 손을 재작화하고 창의 길이와 촉을 고정, 전장과 확대판 손잡이 좌표 확인.
+king_of_the_dead	reviewed	cea1aa5724ddeed35a0a04b9200790bd31a230f467247f38c0cb063a5381d21a	열 자세 재작화. 세 갈래 왕관 투구와 잿빛 녹색 망토. 지휘 때 검이 사라지지 않게 오른손을 들어 올린 자세로 교체.
+dead_soldier	reviewed	c07b56c81249fe5731fbbeb1c177b114b5cffa53810176d78466a19e0491cdf7	열 자세 재작화. 둥근 투구와 청동 테 방패. 피격 때 방패 뒤 손, 공격 준비 때 긴 투창을 들어 올리는 팔 교체.
+dead_spearman	reviewed	6aecd20342773cad4ea3151629195cfa716b7236a2a98fa1541529806b663467	열 자세 재작화. 첨두 투구와 옅은 녹색 잎 모양 창날. 양손 그립과 창끝을 낮춰 찌르는 자세, 검녹색 창기 확인.
+mirkwood_spider	reviewed	5cd67aaf61b6d11739c245841dcdac892d146660bf24df9294cb4fd4e1823edd	열 자세 재작화. 숯빛 배의 황토색 고사리 무늬와 겹송곳니. 앞다리를 들고 내달리는 모습과 접힌 다리 확인.
+necromancer	reviewed	0f80f71269ef8a1257e499332f8911e8eaf2fb93383b9ece55441f01d70e8655	열 자세 재작화. 흑자색 두건과 비취색 수정. 수정 분리 누락 복구, 지팡이를 계속 먼손에 잡고 앞손으로 주문을 펼친 후 거두는 두 자세 교체.
+bat_swarm	reviewed	582517efd895bdaf4f4ae88ca4b28eaae5c0f07a78509759deb7c67342d6e488	열 자세 재작화. 자줏빛 날개, 선두 한 마리와 두 마리의 무리. 활공과 날갯짓, 주저앉는 떼 확인.
+forsaken	reviewed	e4fa99478829eef2b4b88b2f2e54620c43c9b00cd5ee2a0147bd40d82ea2dc34	열 자세 재작화. 얼굴 없는 두건과 청회색 찢긴 옷자락. 앞손으로 검을 들어 올리는 지휘로 교체.
+castellan	reviewed	e83302ca05a4c39c0f95ae7ba3d0345ebcdea1d9fec5dcad63fd5bd316a42fca	열 자세 재작화. 검은 판금과 붉은 눈 방패. 방어와 패배에서 짧아진 날을 각각 방패 앞과 바닥을 따라 뻗은 검으로 교체.
+dungeon_keeper	reviewed	e00d213555db2e57615586fde50fd687e59e7fe2c8e3afad84ccad209c583b5b	열 자세 재작화. 철창 투구와 열쇠 꾸러미. 사슬 끝의 쇠고리가 앞으로 날아간 뒤 바닥에 닿는 경로 확인.
+spider_queen	reviewed	42433dfb286bdba8003e9fc357a93277530a6e3912d3047bbb72adb929273cff	열 자세 재작화. 진홍 보석의 금관, 등줄기와 금빛 발끝. 머크우드 거미보다 크게 조정한 몸, 공격과 웅크림 확인.
+ashrak	reviewed	974820729938dd1cca883440b4b3af7942b47d5970c216ec6128e90d3302b230	열 자세 재작화. 거미 장식과 송곳니 모양 쌍단검. 엇갈리게 두 손을 뻗고 웅크렸다가 양팔을 펼치는 동작 확인.
+forsaken_mounted	reviewed	d9c27a0cc6064e5e31862415271ca08bf03ba87a76f014efee427839de92a379	열 자세 재작화. 도보와 같은 두건과 회색 옷자락, 청동 마면. 말을 세울 때 검 든 손이 바뀌지 않게 지휘 자세 교체.
+ent	reviewed	3bb52c004c5a707776269ae39429c5478897e8a01f0585b0378a83cda74e13f0	열 자세 재작화. 두꺼운 참나무 줄기, 잎사귀 수염과 뿌리 발. 주먹을 뒤로 젖혔다가 치고 땅을 짚는 동작 확인.
+quickbeam	reviewed	7b3a77b35a19fd51009bd74a49dd27156b9545b5007c01975cd12dc8587b1a21	열 자세 재작화. 붉은 마가목 열매와 가는 줄기. 기존의 활을 없애고 가지 손을 앞으로 뻗어 아래로 쓸도록 교체.
+leaflock	reviewed	908def13b23503e5bf161f06d6dc497e33070afe5e8480eaa1e3970d39a74ff7	열 자세 재작화. 늘어진 버들잎과 굵은 팔. 주먹을 머리 위로 들어 올리고 긴 손으로 바닥을 짚는 동작 확인.
+beechbone	reviewed	e4be02a10abd9b7ffb589619bbf050f463325b1e0de91cab78805348002736b5	열 자세 재작화. 흰 너도밤나무 껍질과 옅은 잎. 가지 손가락을 벌려 할퀴고 주저앉아 잔가지를 늘어뜨리는 자세 확인.
+huorn	reviewed	d036bf80384a373e8e829f2f3c5343c17acffaf3c11838ccf0e11308054fe1e8	열 자세 재작화. 짙은 수관과 굽은 등. 지휘 때 뜬금없는 나뭇조각을 들던 모습 대신 두 가지 팔을 넓게 벌려 위협하는 자세로 교체.
