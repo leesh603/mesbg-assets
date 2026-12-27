@@ -13,6 +13,7 @@ const weapons = {
   ash: [96,16,11], light: [106,36,5], guard: [106,34,7], pike: [106,33,5]
 }
 const loadout = {
+  numenorean_knight:'guard',
   dead_rider:'guard',
   dragon_knight:'guard', variag_horseman:'light', easterling_kataphrakt:'pike',
   arnor_knight:'guard',
@@ -26,6 +27,10 @@ const loadout = {
   eorl_the_young:'light', eorl_the_young_mounted:'guard', eomund:'pike'
 }
 const grips = {
+  numenorean_knight: [
+    [73,63,-40],[76,66,-30],[84,64,0],[70,45,-22],[79,72,16],
+    [48,18,-11],[84,74,20],[73,62,-30],[54,8,-4],[80,100,9]
+  ],
   dead_rider: [
     [73,55,-35],[75,56,-26],[76,68,-9],[64,41,-22],[78,70,16],
     [52,17,-10],[87,66,28],[76,56,-26],[55,8,-3],[76,74,26]

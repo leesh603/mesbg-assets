@@ -8,6 +8,8 @@ func go():
 	root.add_child(g)
 	await process_frame
 	g.set_process(false)
+	# Keep a reproducible fight long enough for both control modes and the card checks.
+	seed(26)
 	var r = g.run
 	r.file = "user://check-entrust.json"
 	r.fresh()
@@ -66,19 +68,18 @@ func go():
 			g.answer(false)
 		else:
 			g._process(.1)
-		if g.outcome or waited>40:break
-	assert(alone>2 and waited>5)
+		if g.outcome or (alone>2 and waited>5):break
+	assert(alone>2 and waited>5 and not g.outcome)
 	# the chip on the card hands the fighter over and takes him back
-	if not g.outcome:
-		while not g.playable() and not g.outcome:
-			if g.phase in ["might","dare","shield"]:
-				g.elapsed = 9
-				g.answer(false)
-			g._process(.1)
-	if not g.outcome:
-		var u = g.current
-		g.inspect = null
-		assert(g.hud.press(g.hud.auto_chip().get_center()) and u.auto and u.member.auto and not g.playable())
-		assert(g.hud.press(g.hud.auto_chip().get_center()) and not u.auto and g.playable())
+	while not g.playable() and not g.outcome:
+		if g.phase in ["might","dare","shield"]:
+			g.elapsed = 9
+			g.answer(false)
+		g._process(.1)
+	assert(g.playable() and not g.outcome)
+	var u = g.current
+	g.inspect = null
+	assert(g.hud.press(g.hud.auto_chip().get_center()) and u.auto and u.member.auto and not g.playable())
+	assert(g.hud.press(g.hud.auto_chip().get_center()) and not u.auto and g.playable())
 	print("PASS single fighters on their own: %d turns alone, %d waited, saved, chip and list"%[alone,waited])
 	quit()
