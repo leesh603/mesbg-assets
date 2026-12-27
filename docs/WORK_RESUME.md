@@ -1,3 +1,9 @@
+# Last Warband web release — read first
+
+For the Godot game at `/warband/`, read **PUBLIC SITE NOW RUNS THIS BRANCH** and the latest release notes below before each build. Build `last-band/` from the current `last-warband-sprites` branch. Publish only the resulting `warband/` directory on `main`. Preserve `warband/fonts/ringbearer.zip` and check the remote heads before pushing.
+
+The older battlefield branch below belongs to a separate task. Reusing the old `web110` export would roll back the current game interface, rules and sounds.
+
 # Battlefield task — 2026-10-23
 
 Repository: `leesh603/mesbg-assets`. Branch: `feat/battlefield-motion-audio-20261022`.
@@ -420,3 +426,5 @@ Inspected 580 release poses across 57 Gondor entries and dol_amroth_knight_foot.
 
 Passed check-art, pack-lances --check, motion, gallery, shield, charge, omens, quartermaster and 15 test.gd checks. Known Godot shutdown warnings in test.gd and omens. Repeated motion and gallery after the last two replacements. Chromium touch at 960×540 via compare=dain on Gondor soldiers, heroes and Swan Knights, including both final spear units. No hardware mobile tests. check-web-art verified 5100 display cells and all 12 changed atlas pages matched pixel for pixel.
 Next review all 46 Rohan entries from /tmp/w12/ids. Candidate raw and p32 sheets are in /tmp/w12 with rider stride ordering corrected, no Rohan changes applied yet. Inspect mismatched detail or silhouettes against the mounted Dáin original and compare foot and mounted kits, especially Théoden, Grimbold and Guthláf. Check the eight mounted lancers after re-equipping at both scales. Keep existing custom motion layers. Recheck the remote heads before publishing.
+
+Wave 11 published from source 3edd09b7 to main 2ee88805. GitHub Pages deployment 8877711973 succeeded. Verified the 510 remote strips, archive and asset tree hashes and the unchanged font.
