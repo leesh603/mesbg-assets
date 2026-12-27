@@ -470,3 +470,8 @@ Reviewed 30 Isengard units at both sizes against the boar-mounted Dáin. Repaint
 Passed pack-lances, check-art (183 indexed plus three 11-cell flight sheets), motion, gallery, quartermaster, shield, charge, host, 15 test.gd checks with known shutdown resource warnings, check-web-art, 8 changed atlas pages pixel matched, Chromium touch 960×540 six comparisons. After the sound merge repeated the 47 stream test, motion, 15 test.gd checks, Web export and 3 touch cases including the armoured mount. No hardware tests.
 
 Next 67 elves prepared in /tmp/w15 excluding the two separately protected Glorfindel sheets. Compare both mounted and dismounted variants. Keep the four rigid lance anchors and all bow overlays.
+
+## Skill audio
+- Based on 0d397e8 / Pages be4fb81. Run node last-band/skill-sounds.cjs to regenerate 274 deterministic sounds. The same hero act shares a cue across equipment variants. The existing player pool handles skill audio and the resource cache retains at most 24 recent skills.
+- Godot 4.6.2 check-skills.gd passed for 274 cues, casting outcomes, mute and cache. All 15 test.gd PASS groups printed with the known resource warnings at exit. Web export included 274 imports. Local Chromium boot and music check passed.
+- Next check on physical speakers: compare warning and release for each boss, and skill legibility during automatic combat.

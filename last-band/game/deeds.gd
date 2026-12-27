@@ -93,7 +93,7 @@ func perform(u,id,free=false):
 				g.glow.at_unit(g.glow.RUSH,v)
 				g.say(v,"돌격",g.GREEN)
 			hasten(line)
-			g.sound(preload("res://cavalry_charge.wav") if "mounted" in u.traits else preload("res://war_horn.wav"),-3)
+			g.sound(preload("res://cavalry_charge.wav") if "mounted" in u.traits else preload("res://war_horn.wav"),-8)
 		"combat": V.lend(u,u,"chain",1)
 		"strike":
 			var n = mini(randi_range(1,3),maxi(0,10-int(u.f)))
@@ -132,7 +132,7 @@ func perform(u,id,free=false):
 			g.say(u,"집중",g.BLUE)
 		"challenge": dare(u,rival(u))
 	g.glow.burn(u,.9)
-	g.show_cutin(u,LIST[id][0])
+	g.show_cutin(u,LIST[id][0],"deed_"+id)
 	answer_back(u,id)
 	if u==g.current and g.phase=="ready":
 		g.rebuild()

@@ -1090,7 +1090,7 @@ func threaten(good):
 			for c in [near_one]+g.RULES.neighbours(near_one):
 				area[c] = true
 	warning = area.keys().filter(func(c):return c in g.cells and c not in g.land.blocks)
-	g.show_cutin(boss,power())
+	g.show_cutin(boss,power(),g.foley.boss_key(power(),true))
 
 func release():
 	blast = {cells=warning.duplicate(),at=g.clock,kind=power()}
@@ -1122,8 +1122,8 @@ func release():
 	if state.get("shake",true):
 		g.shake = 11.0
 		g.kick = Vector2.DOWN
-	g.sound(preload("res://cast.wav") if blast.kind in ["낙뢰","파동","독무"] else preload("res://axe_hit.wav"))
-	g.sound(preload("res://push.wav"),3)
+	g.foley.skill(g.foley.boss_key(blast.kind,false),-1)
+	g.sound(preload("res://push.wav"),-5)
 	check()
 
 func goal():

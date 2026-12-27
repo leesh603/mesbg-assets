@@ -713,7 +713,8 @@ func use_feat():
 		return
 	memo = []
 	glow.act(current,list)
-	show_cutin(current,current.act.name)
+	var act_key = valor.lore.heroes.get(current.id,"")
+	show_cutin(current,current.act.name,"hero_"+act_key if act_key else "deed_combat")
 	# Companions visibly answer allied orders, including ordinary troops
 	# with no hero action of their own. The game clock keeps running.
 	for ally in list:
@@ -817,10 +818,13 @@ func pincer(a,b,stand):
 	var v = occupant(round[arts.ACROSS[k]]) if k>=0 else null
 	return v if v and v!=a and v.evil==a.evil and not v.stun and not v.down else null
 
-func show_cutin(u,text):
+func show_cutin(u,text,cue=""):
 	u.order_at = clock
 	cutin = {unit=u,text=text,at=clock}
-	foley.horn(u)
+	if cue:
+		foley.skill(cue)
+	else:
+		foley.horn(u)
 
 # ---- direct control: drag the fighter onto a tile or an enemy
 func can_order(p):

@@ -254,6 +254,7 @@ func use(u,c):
 	stir(u.evil,-spirit(u))
 	at = g.pos(c)
 	u.spent_power = id
+	g.foley.skill("art_"+id,-5 if id in ["bash","blast","barge","brace","cheer"] else -3)
 	if v and v!=u:
 		u.facing = 1 if at.x>g.pos(u.cell).x else -1
 	over = info(u)[6]
@@ -284,8 +285,9 @@ func use(u,c):
 		"bash","hurl","blast":
 			var k = way(u.cell,v.cell)
 			F.at_unit(F.RUSH if id!="blast" else F.WARD,v,1.1)
-			g.sound(preload("res://push.wav"),3)
-			g.sound(preload("res://sword_shield.wav") if id=="bash" else (preload("res://cast.wav") if id=="blast" else preload("res://monster_hit.wav")))
+			g.sound(preload("res://push.wav"),-3)
+			if id!="blast":
+				g.sound(preload("res://sword_shield.wav") if id=="bash" else preload("res://monster_hit.wav"),-3)
 			if id=="blast":
 				g.foley.call_once("sorcery",-5,1.6)
 			if id=="hurl":
@@ -322,7 +324,6 @@ func use(u,c):
 			u.sly = true
 			loud = 0
 			F.at_unit(F.SMOKE,u)
-			g.sound(preload("res://cast.wav"),-8)
 		"cheer":
 			u.order_at = g.clock
 			loud = 0

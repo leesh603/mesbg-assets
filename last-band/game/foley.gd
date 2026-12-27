@@ -42,6 +42,35 @@ var last = {}
 var waiting = [] # [seconds left, voice, loudness, pitch]
 var beds = {}
 
+# Only keep recent abilities decoded. They share the existing voice pool and mute controls.
+const SKILL_LIMIT = 24
+const BOSS_SOUND = {"낙뢰":"bolt","화염":"fire","파동":"wave","급습":"dive","독무":"mist","강타":"maul"}
+var skills = {}
+
+func skill(key,db=-3.0):
+	if not g.run.state.get("sound",true):
+		return
+	var stream = skills.get(key)
+	if stream:
+		skills.erase(key)
+	else:
+		var path = "res://skill_audio/%s.wav"%key
+		if not ResourceLoader.exists(path):
+			return
+		stream = load(path)
+		if not stream:
+			return
+		if skills.size()>=SKILL_LIMIT:
+			var oldest = skills.keys()[0]
+			g.recent_sound.erase(skills[oldest])
+			skills.erase(oldest)
+	skills[key] = stream
+	g.sound(stream,db)
+
+func boss_key(kind,warning):
+	var key = BOSS_SOUND.get(kind,"maul")
+	return ("boss_warn_" if warning else "boss_hit_")+key
+
 func play(kind,loud=0.0,pitch=1.0):
 	var takes = TAKES[kind]
 	var i = (int(last.get(kind,-1))+1+Time.get_ticks_msec()%maxi(1,takes.size()-1))%takes.size()

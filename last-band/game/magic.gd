@@ -132,9 +132,9 @@ func cast(u,id,c,n):
 		roll += 1
 		g.say(u,"위력",g.GOLD)
 	var line = "%s   %s   시전 %d / %d+"%[u.name,e[0],roll,need]
-	g.sound(preload("res://cast.wav"))
 	g.clear_picks()
 	if roll<need:
+		g.foley.skill("spell_fail",-6)
 		g.say(u,e[0]+" 실패",g.PALE)
 		note(line+"   실패")
 		return false
@@ -147,10 +147,12 @@ func cast(u,id,c,n):
 			if answer>=roll:
 				if answer==6 and own>0:
 					v.will += 1
+				g.foley.skill("spell_resist")
 				g.say(v,"저항",g.BLUE)
 				g.glow.at_unit(g.glow.WARD,v)
 				note(line+"   저항 %d"%answer)
 				return false
+	g.foley.skill("spell_"+id)
 	note(line)
 	g.say(u,e[0],g.BLUE)
 	land(u,id,v)
@@ -221,7 +223,7 @@ func land(u,id,v):
 			v.hp = mini(int(v.w),v.hp+1)
 			F.at_unit(F.HEAL,v)
 			g.say(v,"+1",g.GREEN)
-			g.sound(preload("res://heal.wav"))
+			g.sound(preload("res://heal.wav"),-10)
 		"will":
 			v.will += 1
 			F.at_unit(F.BLESS,v)
