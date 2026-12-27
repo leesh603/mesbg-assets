@@ -8,12 +8,10 @@ const TAKES = {
 	"bow":[preload("res://field_audio/bow.wav")],
 	"claw":[preload("res://field_audio/claw_1.wav"),preload("res://field_audio/claw_2.wav"),preload("res://field_audio/claw_3.wav")],
 	"drawstring":[preload("res://field_audio/drawstring_1.wav"),preload("res://field_audio/drawstring_2.wav"),preload("res://field_audio/drawstring_3.wav")],
-	"dread":[preload("res://field_audio/dread.wav")],
 	"flame":[preload("res://field_audio/flame.wav")],
 	"flyby":[preload("res://field_audio/flyby_1.wav"),preload("res://field_audio/flyby_2.wav"),preload("res://field_audio/flyby_3.wav")],
 	"giant":[preload("res://field_audio/giant.wav")],
 	"horse":[preload("res://field_audio/horse.wav")],
-	"host":[preload("res://field_audio/host.wav")],
 	"lance":[preload("res://field_audio/lance_1.wav"),preload("res://field_audio/lance_2.wav"),preload("res://field_audio/lance_3.wav")],
 	"maul":[preload("res://field_audio/maul_1.wav"),preload("res://field_audio/maul_2.wav"),preload("res://field_audio/maul_3.wav")],
 	"rattle":[preload("res://field_audio/rattle_1.wav"),preload("res://field_audio/rattle_2.wav"),preload("res://field_audio/rattle_3.wav")],
@@ -99,7 +97,13 @@ func muster():
 	next_call.clear()
 	if not g.run.state.get("sound",true):
 		return
-	play("dread" if g.run.trial>=0 or g.run.siege.on or (g.run.active and g.run.boss) or g.run.faction in [2,3] else "host",-7)
+	# A horn of our own people, and drums under it when something great is at stake. No recorded crowd.
+	var ours = g.units.filter(func(u):return not u.evil and u.hp>0)
+	if g.run.siege.on or g.run.boss or g.run.trial>=0:
+		play("drums",-7)
+	if ours:
+		var h = HORNS[g.hud.people(ours[0])]
+		later(.35,h[0],-9,h[1])
 
 func horn(u,loud=-9.0):
 	var h = HORNS[g.hud.people(u)]

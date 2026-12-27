@@ -554,3 +554,7 @@ QA: lance grips, art 5100, 414 indexed strips, builds, motion, gallery, quarterm
 ### Fighters on their own, all portraits from the sheets (Claude)
 - User: automatic play per unit. `u.auto`, see README "Automatic play". check-entrust.gd.
 - The first nineteen (band.png) had older painted portraits that no longer matched their sprites (warg rider, goblin, orcs). They are in heads.png now, index = art number; portraits.png is gone.
+
+### Opening call and who leads the enemy (Claude)
+- User: the shouting at the start of a battle sounds wrong. `foley.muster()` now blows our own people's horn, with drums under it for bosses, trials and sieges. host.wav and dread.wav (crowd voices) are deleted.
+- User: Annatar turned up in the first stages. `journey.raise()` took any captain of the faction within the budget. Now `in_tale()`: LORDS never lead ordinary hosts, WAR_OF_RING / OLD_ENEMY captains stay in their own chapters, DEAREST caps their price before stages 5, 10, 15 and 20, and no person appears twice. check-host.gd covers it.

@@ -29,6 +29,8 @@ func go():
 			var ids = r.job.ids
 			assert(ids.size()>=4 and ids.size()<=36 and ids.all(func(id):return g.roster.has(id) and g.roster[id].side=="evil" or r.job.boss))
 			assert(J.job().ids==ids) # the same road shows the same host
+			# great lords keep to their own battles, and the first fights have small captains
+			assert(ids.all(func(id):return id==r.job.boss or r.job.boss and r.job.get("bossAll") and id in r.job.bossAll or id not in J.LORDS and (stage>=5 or r.job.boss or not g.roster[id].hero or J.cost(id)<=55)))
 			var e = J.worth(ids)
 			sum += e
 			if level!="easy":

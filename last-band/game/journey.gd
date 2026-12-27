@@ -145,6 +145,29 @@ const ROOM = [[0,300],[5,450],[10,550],[20,650],[40,800],[70,1000]]
 const WEIGHT = [[0,.5],[4,.62],[8,.85],[20,1.35],[40,1.8],[70,2.1]]
 const ODD = ["gollum","morgul_rat","crebain_swarm","bat_swarm","goblin_scribe","bill_ferny","great_beast_gorgoroth","watcher_in_the_water","mumakil","balrog"]
 
+# Who may lead a host, and when. Great lords have battles of their own and never turn up as somebody's captain.
+const LORDS = ["annatar","arpharazon","sauron_wolf","saruman","necromancer","goblin_king","carcharoth","witchking_foot","witchking_foot_mace","witchking_mounted","witchking_mounted_sheet","mouth_of_sauron","azog","azog_foot","azog_warg_rider"]
+const WAR_OF_RING = ["shagrat","gorbag","grishnakh","guritz","guritz_mounted","gothmog","ugluk","lurtz","mauhur","snaga","vrasku","sharku","kardush","targsh","ufthak","grima","orc_shaman","zagdush","durburz","suladan"]
+const ANGMAR = ["nazgul_mace","nazgul_sword","nazgul_sword_2","nazgul_mounted","betrayer","dark_marshal","dwimmerlaik","khamul","shadow_lord","tainted","undying","betrayer_mounted","dark_marshal_mounted","dwimmerlaik_mounted","khamul_mounted","shadow_lord_mounted","tainted_mounted","undying_mounted"]
+const OLD_ENEMY = ["golfimbul","bolg","bolg_mounted","fimbul","yazneg","narzug"]
+const DEAREST = [[5,55],[10,75],[15,100],[20,130]] # before this stage nobody dearer leads
+
+func in_tale(id,stage):
+	if id in LORDS:
+		return false
+	for d in DEAREST:
+		if stage<d[0] and cost(id)>d[1]:
+			return false
+	# Chapters 1-4 are the War of the Ring, 5-8 the years of the Lonely Mountain, the rest the First Age.
+	var age = 0 if stage<20 else (1 if stage<40 else 2)
+	if id in WAR_OF_RING:
+		return age==0 and (id!="grima" or stage>=5)
+	if id in OLD_ENEMY:
+		return age==1
+	if id in ANGMAR:
+		return age==1 or age==0 and stage>=10
+	return true
+
 static func along(table,at):
 	for i in range(1,table.size()):
 		if at<=table[i][0]:
@@ -186,10 +209,14 @@ func raise(out,stage):
 	kin = kin.slice(0,2)
 	var all = r.g.roster.keys().filter(func(id):return r.g.roster[id].side=="evil" and r.g.roster[id].faction in kin and id not in ODD and cost(id)>0)
 	# Captains first: they bring Might and heroic actions.
-	var captains = all.filter(func(id):return r.g.roster[id].hero and int(r.g.roster[id].mm)<60 and id not in lords)
+	var leaders = all.duplicate()
+	for f in ([] if stage<20 else (["gundabad","dol_guldur"] if stage<40 else ["angband"])): # the masters of that age lend their own
+		if f not in kin:
+			leaders += r.g.roster.keys().filter(func(id):return r.g.roster[id].side=="evil" and r.g.roster[id].faction==f and id not in ODD and cost(id)>0)
+	var captains = leaders.filter(func(id):return r.g.roster[id].hero and int(r.g.roster[id].mm)<60 and id not in lords and in_tale(id,stage))
 	var led = ids.filter(func(id):return r.g.roster[id].hero).size()
 	for n in range(led,(1 if goal>=110 else 0)+int(goal>=360)+int(goal>=850)):
-		var fit = captains.filter(func(id):return id not in ids and cost(id)<=maxf(48,goal*.22))
+		var fit = captains.filter(func(id):return id not in ids and cost(id)<=maxf(48,goal*.22) and not ids.any(func(o):return r.g.roster[id].unique and r.g.roster[o].unique==r.g.roster[id].unique))
 		if not fit:
 			break
 		fit.sort_custom(func(a,b):return cost(a)>cost(b))

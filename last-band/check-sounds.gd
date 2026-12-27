@@ -14,14 +14,14 @@ func check():
 			if "field_audio/" in stream.resource_path:
 				assert(stream.get_length() > .04 and stream.get_length() < 3)
 				count += 1
-	assert(count==47)
+	assert(count==45)
 	g.run.state.sound = true
-	g.run.faction = 1
+	g.run.skirmish(1,2)
+	f.muster() # a horn of our own, no shouting crowd
+	assert(f.waiting.size()==1 and f.waiting[0][1]==f.HORNS[g.hud.people(g.units[0])][0] and not f.last.has("drums"))
+	g.run.skirmish(0,1,2)
 	f.muster()
-	assert(f.last.has("host"))
-	g.run.faction = 2
-	f.muster()
-	assert(f.last.has("dread"))
+	assert(f.last.has("drums"))
 	f.cavalry({kit="wargRider",id="warg_rider"},true)
 	assert(f.last.has("howl") and not f.last.has("horse"))
 	f.cavalry({kit="rider",id="rohan_rider"},true)
@@ -45,7 +45,7 @@ func check():
 	var recent = g.recent_sound.duplicate()
 	f.play("shieldwall")
 	assert(recent==g.recent_sound)
-	print("PASS 47 streams, calls, mounts, misses, armour, creature, rotation and mute")
+	print("PASS 45 streams, calls, mounts, misses, armour, creature, rotation and mute")
 	for voice in g.voices: voice.stop()
 	g.free()
 	await create_timer(.45).timeout
