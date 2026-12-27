@@ -419,3 +419,22 @@ corsair_bosun	reviewed	567d708cb60f11ef6454c36d418977fe3978a600453310595d1157909
 corsair_crossbowman	reviewed	80312c6899250da6ae673157bbe0e640a4225330b3e7ce2c4d652c4c11228f94	열 자세 재작화. 얼굴을 가리는 붉은 천과 쇠뇌. 장전과 어깨에 받쳐 쏘는 자세 확인.
 sangarunya	reviewed	a6d463d6c8fb0c85872e466b2a2ce348486e0ec98e325cbf6aa72fbc8ea44bda	열 자세 재작화. 금테 붉은 외투와 두건. 방어와 공격 동작의 곡도 손잡이와 팔 교체.
 corsair_captain	reviewed	2995c378e9d0835c4928cfee08079c44af04da144cb8ac304c830fcefe39f83a	열 자세 재작화. 얼굴을 두른 천과 굽은 칼. 베기와 지휘 자세의 칼날 확인.
+beorning	reviewed	95381a2bc66412bfd4b13b540e1e8443de48a3a5b5493bd397be0a985875a6c0	열 자세 재작화. 옅은 자수 튜닉과 나무 방패. 도끼를 내밀어 찍고 방패를 두드리는 동작 확인.
+beorn	reviewed	f1bcf3aa7f1af73fc042727bf399605fab7df94a3059c6d57bb0f2b9b38c537c	열 자세 재작화. 곰가죽과 짙은 수염. 양손 도끼를 머리 위로 들어 올린 뒤 앞으로 뻗어 찍도록 공격 교체.
+grimbeorn	reviewed	06a531789a8ef2506baec5b681f2fe930d81151eee18a7085fad2088139bb8e5	열 자세 재작화. 수염 장식과 털옷. 부러진 도끼 자루와 칼처럼 보이던 날을 대기와 전투 불능에서 교체.
+beorn_bear	reviewed	ae2d07c412f5227546c9a0cae802f05a221895063c4c5e2f39b6d1f855371260	열 자세 재작화. 붉은 갈색 털과 앞발의 상아색 발톱. 네 발로 뻗는 질주와 두 발로 일어서는 포효 확인.
+butterbur	reviewed	9c461c67587d526a3e6825cb88b5c39f6c3a95d096ab2a060bb280a72131883c	열 자세 재작화. 가죽 앞치마와 걷어 올린 소매. 맥주잔을 내밀어 치고 머리 위로 올려 건배하는 동작 확인.
+bill_ferny	reviewed	60d8a6a650f0a4dd0456e065798597a8c6158ed40d58f56e8512ffc17d6d4702	열 자세 재작화. 헤진 회보라색 두건과 나무 몽둥이. 허리를 낮춰 후려치고 주저앉아 몽둥이를 놓는 자세 확인.
+esgaroth_archer	reviewed	d6b943b27e6ce226a33f4653f697d19e09ab9d4b9c5a71a418fd2eead4a96a65	열 자세 재작화. 주황색 목도리와 회색 덧옷. 발사 후에도 활을 들어 올린 자세로 교체.
+dale_warrior	reviewed	ec264f61b4fe352e3767f6064ad0ba778683a2c8aafbb84c8c06c8813fe285ab	열 자세 재작화. 청색 망토와 나뭇가지 원형 방패. 찌를 때 방패를 검 뒤로 보내는 자세 교체.
+dale_guard	reviewed	0a49c136397b83025c66f92a3ac7bbd6b0ac42ccab77c43993965667ada4f0a6	열 자세 재작화. 붉은 망토와 세 화살 방패. 지휘 때 검을 든 팔 교체.
+dunlending_warrior	reviewed	e001c624ca7c281ef16278a6dd762302f15154ee2bb54b5bd71c0371621ccd58	열 자세 재작화. 상투와 가시 방패. 짧은 검과 방패를 들어 올리는 함성 자세 확인.
+dunlending_huscarl	reviewed	48e8482228228b09759711a48c2535782b4eb74a0baaecb63c3a04fdba46aec7	열 자세 재작화. 흰 털가죽과 긴 도끼. 머리 위로 들기 다음 내려찍는 자세와 달릴 때 휘던 자루 교체.
+thrydan	reviewed	cd442a443af112ef7e8c0dad89a884ccedb4d4562a87d9b8215bd138589ccb46	열 자세 재작화. 늑대 가죽과 청색 문양 원형 방패. 팔의 푸른 문신과 도끼 확인.
+gorulf	reviewed	6f5920a74c43707f90093b4b79ce53460af8ba439ec5a63850276b6231489a7c	열 자세 재작화. 땋은 수염과 어깨 문신. 달리며 두 손으로 쥔 도끼 자루가 꺾인 자세 교체.
+dunlending_berserker	reviewed	2d75d9abaf2152575f1cecf4420944765431a27fe2cae4cdb8e745416e032ef7	열 자세 재작화. 어깨 소용돌이 문신과 양손 손도끼. 머리 위로 교차한 뒤 두 자루로 내려치는 자세 확인.
+dunlending_shaman	reviewed	f6fd45676f284bf5b802446878781eed883a4568034dd4b6930bb6a6c9b106d3	열 자세 재작화. 사슴뿔 두건과 해골 지팡이. 피격과 준비, 회수, 지휘 자세에서 양팔 위치 교체.
+dunlending_archer	reviewed	0a3dbfeaf3aea80cbac90b746b0c63c2261955c535cd95668989aacc54ba7667	열 자세 재작화. 청색 칠과 흰 털가죽. 피격 때 남는 손 제거, 시위를 놓은 자세 교체.
+dunlending_horseman	reviewed	c74a1b3cfb008ef47ca2c9f22935e52c136cd51790e077fa65fcf11fc34e9b5b	열 자세 재작화. 흰 이마의 밤색 말과 덧옷. 도끼를 휘두르는 동작 확인, 들어 올리는 신호 교체.
+wulf	reviewed	b60649d5efd2161431353457e03718ffc868c9f2e6de8e8b03bfaa972b839c46	열 자세 재작화. 진홍색 망토와 붉은 별 목제 방패. 검을 찌를 때와 무릎을 꿇을 때 손과 날 위치 확인.
+thrydan_mounted	reviewed	7f20fb067acfe871ec33d28a729571487c656c3e4cf146b474c45fde1aa27918	열 자세 재작화. 도보와 동일한 늑대 머리와 문신, 원형 방패, 손도끼. 밤색 말의 마구와 질주 확인.

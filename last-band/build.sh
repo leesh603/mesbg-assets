@@ -3,7 +3,6 @@ set -eu
 cd "$(dirname "$0")/.."
 timeout 10 node tools/work-session.cjs status
 node last-band/import.cjs
-node last-band/pack-art.cjs
 node last-band/preview/foot-fire.cjs
 node last-band/pack-lances.cjs --check
 node last-band/pack-field.cjs

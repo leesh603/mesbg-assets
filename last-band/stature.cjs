@@ -72,7 +72,7 @@ const scale={
   warg:1.12,wild_warg:1.09,wild_warg_alpha:1.24,mirkwood_spider:1.17,bat_swarm:1.14,crebain_swarm:1.15,thuringwethil:1.23
 }
 // Heights compared side by side on 27 December: these stood out from their own people.
-Object.assign(scale,{duinhir:1.08,eomer:0.96,eomer_foot:0.95,helm_hammerhand:0.95,orc_bow:1.06,werewolf:1.15,guritz:0.94,uruk_sapper:1.12,warg_alpha:1.3,ruffian:1.08,golfimbul:0.9,half_troll:1.1,witchking_fellbeast:2.55,nazgul_fellbeast:2.61,fellbeast:2.4,carcharoth:1.7,draugluin:1.5,malbeth:0.94,dale_warrior:1.12,dead_rider:1.08,dead_soldier:0.94,dead_spearman:1.2,forsaken:1.12,luthien:1.08,dunlending_warrior:1.2,easterling_warlord:0.84,narzug:1.1,gandalf:1.1,radagast:1.08,gandalf_white:1.06,melian:1.1,alatar:1.05,edain_warrior:1.1,elendur:1.1})
+Object.assign(scale,{duinhir:1.08,eomer:0.96,eomer_foot:0.95,helm_hammerhand:0.95,orc_bow:1.06,werewolf:1.15,guritz:0.94,uruk_sapper:1.12,warg_alpha:1.3,ruffian:1.08,golfimbul:0.9,half_troll:1.1,witchking_fellbeast:2.55,nazgul_fellbeast:2.61,fellbeast:2.4,carcharoth:1.7,draugluin:1.5,malbeth:0.94,dead_rider:1.08,dead_soldier:0.94,dead_spearman:1.2,forsaken:1.12,luthien:1.08,easterling_warlord:0.84,narzug:1.1,gandalf:1.1,radagast:1.08,gandalf_white:1.06,melian:1.1,alatar:1.05,edain_warrior:1.1,elendur:1.1})
 // Remeasure the full painted height where the weapon is carried upright.
 // Otherwise the spear tip silently takes height away from the rider.
 const raisedWeapons={
