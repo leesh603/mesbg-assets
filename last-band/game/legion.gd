@@ -57,7 +57,7 @@ func form(evil):
 
 # Whom a captain's order reaches: his warband within earshot, or anyone near when he leads nobody.
 func heed(hero):
-	var mine = band(hero).filter(func(u):return RULES.distance(u.cell,hero.cell)<=6)
+	var mine = band(hero).filter(func(u):return RULES.distance(u.cell,hero.cell)<=maxi(6,g.profile.top("voice",hero)+3))
 	return mine if mine else g.circle(hero,FAR).filter(func(u):return u!=hero)
 
 # The captain is down. His people test their courage on the spot.
@@ -70,7 +70,7 @@ func fall(hero):
 	g.say(hero,"전투단 와해",g.RED if not hero.evil else g.GOLD)
 	for u in mine:
 		u.captain = -1
-		if u.calm>0 or randi_range(1,6)+randi_range(1,6)+u.courage>=10 or u.leader:
+		if u.leader or g.valor.steady(u):
 			continue
 		if u.evil:
 			flee(u)

@@ -99,7 +99,7 @@ func yields(cell,c):
 		return u!=null and u.evil
 	return true
 
-func climber(u): return u.kit in ["spider","wolf"] and u.mm<50 or "spider" in u.id or "goblin" in u.id
+func climber(u): return u.get("hooks",{}).has("climb") or u.kit in ["spider","wolf"] and u.mm<50 or "spider" in u.id or "goblin" in u.id
 
 # What a rampart tile costs to enter.
 func toll(c,u):

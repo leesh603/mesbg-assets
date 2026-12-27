@@ -353,6 +353,7 @@ func shop():
 			button(Rect2(x+122,y+117,78,55),"-","adjust",[id,-1],false,n>0)
 			text("%d명"%n,x+200,y+154,20,TEXT,104)
 			button(Rect2(x+304,y+117,78,55),"+","adjust",[id,1])
+		button(Rect2(x+8,y+139,108,40),"프로필","profile",[id,null])
 		buttons.append([Rect2(x,y,398,114),"adjust",[id,-1 if n else 1]])
 	if not shop.ids:text("후보 없음",0,360,24,GRAY,1280)
 	text("선택  %d금   ·   잔액  %d금   ·   추가  %d pt"%[bill,s.gold-bill,pts],40,609,22,GOLD)
@@ -406,6 +407,7 @@ func member():
 	h.plate(Rect2(24,100,300,590),LINE,INK)
 	h.draw_texture_rect_region(r.map,Rect2(31,107,286,576),Rect2(345,0,357,720),Color(.44,.44,.46))
 	portrait(u.id,Vector2(174,336),220,276)
+	button(Rect2(196,110,118,48),"프로필","profile",[u.id,u])
 	var evo=r.depot.evolution(u)
 	if evo:
 		var title=g.roster[evo.target].name+" 진화"
@@ -725,6 +727,7 @@ func handle(action,arg):
 		"rulepage": rule_page = arg
 		"trial": r.skirmish(0,2,arg)
 		"fort": r.hold_fort(arg)
+		"profile": h.show_profile(arg[0],arg[1])
 		"prep": PREP.handle(self,arg)
 		"might":
 			s.might = not s.get("might",true)

@@ -36,7 +36,7 @@ func pick(u):
 		return "hurl"
 	if w=="staff":
 		return "blast"
-	if u.bow and u.shootRange>0:
+	if u.shootRange>0:
 		return "pin"
 	if "mounted" in u.traits:
 		return "charge"
@@ -119,6 +119,8 @@ func push(v,by,k,steps):
 	if firm(v):
 		g.say(v,"밀림 면역",g.PALE)
 		return
+	if g.profile.stands(v):
+		return
 	var t = throw(v,k,steps)
 	var start = g.pos(v.cell)
 	if t[0]:
@@ -173,8 +175,8 @@ func fits(u,v,c,far):
 	match u.skill:
 		"bash": return v.mm<60 or u.mm>=60
 		"hurl": return v.mm<50
-		"blast": return v.mm<60 and (d<2 or g.land.sight(c,v.cell))
-		"pin": return d>1 and g.land.sight(c,v.cell)
+		"blast": return v.mm<60 and (d<2 or g.sees(c,v))
+		"pin": return d>1 and g.sees(c,v)
 		"leap": return d>1 and landing(u,v)!=g.ZERO
 		"charge": return beyond(c,v)!=g.ZERO
 	return true
@@ -229,9 +231,8 @@ func brawl(a,b,blows):
 		g.say(b,"막음",g.PALE)
 		return 0
 	var n = 0
-	var need = RULES.threshold_for(a,b,false,false)
 	for i in blows:
-		n += int(randi_range(1,6)>=need)
+		n += int(randf()<RULES.bite(a,b,false,false))
 	for i in mini(n,int(b.t)):
 		b.t -= 1
 		n -= int(randi_range(1,6)>=4)

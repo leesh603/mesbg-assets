@@ -592,7 +592,7 @@ func muster(c):
 	u.evil = true
 	u.facing = -1
 	# Veterans fill the ranks as the road goes on.
-	var tier = int(state.cleared)/15
+	var tier = int(state.cleared)/12
 	var tour = mini(3,int(state.tour))
 	if not u.hero and u.mm<60:
 		u.f += int(tier>=1)+int(tier>=3)+2*tour
@@ -747,7 +747,7 @@ func alive(evil):
 	return g.units.filter(func(u):return u.hp>0 and u.evil==evil)
 
 func near(group,c):
-	return group.filter(func(u):return g.RULES.distance(u.cell,c)<=1).size()
+	return group.reduce(func(n,u):return n+(maxi(1,g.profile.top("mass",u)) if g.RULES.distance(u.cell,c)<=1 else 0),0)
 
 func check():
 	if siege.on:

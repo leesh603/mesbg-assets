@@ -50,7 +50,6 @@ func generate():
 		var own = randi()%3
 		var table = r.data.stages[s.difficulty][chapter()*5+fought(col)]
 		tasks.erase(table.mission)
-		tasks.erase("defense")
 		for i in n:
 			var links = []
 			if col==5:
@@ -65,7 +64,7 @@ func generate():
 				lanes.append({kind="boss",mission="commander",sky=table.modifier,links=[]})
 			else:
 				var strong = col>0 and i==(elite+col)%3 and (col!=1 or chapter()>0)
-				lanes.append({kind="elite" if strong else "battle",mission="defense" if col==4 else (table.mission if i==own else tasks[i]),
+				lanes.append({kind="elite" if strong else "battle",mission=table.mission if i==own else tasks[i],
 					sky=table.modifier if i==own else SKIES.pick_random(),links=links})
 		road.cols.append(lanes)
 	# Rivals still waiting on an abandoned road return to the pool first.
@@ -134,6 +133,9 @@ func job():
 		more.shuffle()
 		out.ids = out.ids+more.slice(0,maxi(2,roundi(out.ids.size()*.25)))
 		out.reward = roundi(out.reward*1.5)
+	if chapter()>1 and not out.boss:
+		# Heroes grow with the road; so do the hosts against them.
+		out.ids = out.ids+out.ids.slice(0,roundi(out.ids.size()*.2))
 	if not here.has("goal"):
 		here.goal = r.company.goals(out).pick_random()
 	out.goal = here.goal

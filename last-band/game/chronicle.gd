@@ -246,7 +246,8 @@ func rules(m):
 		return
 	if m.rule_page==2:
 		var D = m.g.deeds.LIST
-		table(m,Rect2(32,170,560,392),D.keys().map(func(id):return D[id]),150)
+		table(m,Rect2(32,170,560,518),D.keys().map(func(id):return D[id]),150)
+		m.text("영웅적 행동  위력 1     마법  행동점 2 · 교전 중 불가",848,137,17,m.GRAY)
 		var M = m.g.magic.LIST
 		h.plate(Rect2(608,170,640,518),m.LINE,m.INK)
 		for i in M.size():
@@ -255,10 +256,6 @@ func rules(m):
 			m.text(e[0],626,y,17,m.GOLD)
 			m.text("%d+"%e[1],790,y,17,h.WILL)
 			m.text(e[4],838,y,h.fit(e[4],396,16),m.TEXT)
-		h.plate(Rect2(32,572,560,116),m.LINE,m.INK)
-		m.text("영웅 행동   위력 1  ·  차례마다 각 1회",54,612,18,m.TEXT)
-		m.text("마법   행동점 2  ·  차례마다 1회  ·  교전 중 불가",54,640,18,m.TEXT)
-		m.text("양손 무기   결투 -1 · 부상 +1     군기   주변 2칸 주사위 +1",54,668,17,m.TEXT)
 		return
 	if m.rule_page==1:
 		table(m,Rect2(32,170,600,392),RULES_PAGE[2],118)

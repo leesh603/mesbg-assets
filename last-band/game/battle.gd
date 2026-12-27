@@ -67,6 +67,7 @@ var arts = preload("res://arts.gd").new()
 var deeds = preload("res://deeds.gd").new()
 var magic = preload("res://magic.gd").new()
 var legion = preload("res://legion.gd").new()
+var profile = preload("res://profile.gd").new()
 var ram = ZERO # gate or barricade a walking enemy will strike
 var spell = "" # spell being aimed
 var dicing = 1 # dice of Will the player will throw
@@ -131,6 +132,9 @@ func _exit_tree():
 	deeds.g = null
 	magic.g = null
 	legion.g = null
+	profile.g = null
+	profile.auras = []
+	RULES.book = null
 	run.siege.g = null
 	run.siege.r = null
 	run.sagas.r = null
@@ -156,6 +160,8 @@ func _ready():
 	deeds.g = self
 	magic.g = self
 	legion.g = self
+	profile.g = self
+	RULES.book = profile
 	run.siege.g = self
 	land.siege = run.siege
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -259,6 +265,7 @@ func make_unit(id,cell):
 	u.hit_at = -9.0
 	u.safe = false
 	u.order_at = -5.0
+	profile.ready(u)
 	valor.ready(u)
 	valor.caps(u)
 	arts.ready(u)
@@ -319,6 +326,8 @@ func begin():
 	current = units[index]
 	run.siege.maps = {}
 	valor.undo(current)
+	profile.stale = true
+	profile.wake(current)
 	current.feat = true
 	current.spree = false
 	current.guard = false
@@ -371,9 +380,13 @@ func clear_selection():
 # Both sides throw for priority; the winner's fighters lead the alternating order.
 # A heroic move puts its caller and those beside him ahead of everyone.
 func line_up():
-	toss = [randi_range(1,6),randi_range(1,6)]
-	while toss[0]==toss[1]:
-		toss = [randi_range(1,6),randi_range(1,6)]
+	toss = []
+	var wise = [0,0]
+	for u in units:
+		if u.hp>0 and u.hooks.has("lead"):
+			wise[int(u.evil)] = 1
+	while not toss or toss[0]==toss[1]:
+		toss = [mini(6,randi_range(1,6)+wise[0]),mini(6,randi_range(1,6)+wise[1])]
 	lead = int(toss[1]>toss[0])
 	van = null
 	var ranks = [[],[]]
@@ -405,6 +418,7 @@ func line_up():
 
 func next_turn():
 	fuse = 0
+	current.rush = 0
 	if current.bound==2:
 		current.bound = 0
 	for i in units.size()+1:
@@ -417,6 +431,10 @@ func next_turn():
 				u.waited = false
 			arts.stir(false)
 			arts.stir(true)
+			profile.round_end()
+			check_end()
+			if halted():
+				return
 			if run.active:
 				run.round_end()
 				if halted():
@@ -557,15 +575,21 @@ func cost_to(enemy):
 		var way = []
 		for c in paths:
 			var d = RULES.distance(c,enemy.cell)
-			if spent[c]<best and d<=current.reach and (d<2 or land.sight(c,enemy.cell)):
+			if spent[c]<best and d<=reach_at(c) and (d<2 or sees(c,enemy)):
 				best = spent[c]
 				way = paths[c]
 		quotes[enemy.serial] = [best,way]
 	route = quotes[enemy.serial][1]
 	return quotes[enemy.serial][0]
 
+# Stones are thrown from a standing start.
+func reach_at(c): return 1 if current.toss and (c!=current.cell or current.moved) else int(current.reach)
+
+func sees(c,enemy):
+	return (land.sight(c,enemy.cell) or profile.has(current,"farsee")) and not profile.veiled(enemy,c)
+
 func hidden(enemy):
-	return RULES.distance(current.cell,enemy.cell)<=current.reach and not land.sight(current.cell,enemy.cell)
+	return RULES.distance(current.cell,enemy.cell)<=reach_at(current.cell) and not sees(current.cell,enemy)
 
 # Every tile within a distance, kept because the board never changes shape.
 var discs = {}
@@ -579,7 +603,7 @@ func disc(c,far):
 func strike_zone(u):
 	var zone = {}
 	for c in roam(u,maxi(0,u.budget-3))[0]:
-		for q in disc(c,int(u.reach)):
+		for q in disc(c,1 if u.toss and c!=u.cell else int(u.reach)):
 			zone[q] = true
 	return zone
 
@@ -650,8 +674,11 @@ func hurt(v,by,n):
 	v.hit_at = clock
 	v.push = pos(by.cell).direction_to(pos(v.cell)) if by!=v else Vector2.RIGHT
 	say(v,"-%d"%n,RED)
-	if v.hp==0:
+	if v.hp>0:
+		profile.hurt(v)
+	if v.hp==0 and not v.fled:
 		v.died = clock
+		profile.fell(v)
 		valor.undo(v)
 		legion.fall(v)
 		if by.evil!=v.evil:
@@ -702,8 +729,8 @@ func size_up(a,b,stand):
 	b.backed = backed(b,b.cell) if close else 0
 	a.standard = int(close and under_banner(a,stand))
 	b.standard = int(close and under_banner(b,b.cell))
-	b.caught = close and b.hold<=0 and exits(b.cell,stand,a if stand!=a.cell else null).is_empty()
-	a.caught = close and a.hold<=0 and exits(stand,b.cell,a if stand!=a.cell else null).is_empty()
+	b.caught = close and b.hold<=0 and not profile.has(b,"slip") and exits(b.cell,stand,a if stand!=a.cell else null).is_empty()
+	a.caught = close and a.hold<=0 and not profile.has(a,"slip") and exits(stand,b.cell,a if stand!=a.cell else null).is_empty()
 
 # A banner within two tiles lends one more die.
 func under_banner(u,cell):
@@ -842,7 +869,7 @@ func move_to(steps):
 			trap = null
 	memo.append({cell=current.cell,ap=ap,moved=current.moved,charge=current.charge,facing=current.facing,marks=run.marked.size()})
 	current.moved = true
-	if "mounted" in current.traits and steps.size()>=3:
+	if "mounted" in current.traits and steps.size()>=(2 if profile.has(current,"rein") else 3):
 		current.charge = true
 		sound(preload("res://cavalry_charge.wav"))
 	path = [current.cell]+steps
@@ -931,7 +958,7 @@ func worth_might(u,n):
 	return n==1 and randf()<(.6 if last else .85) or n==2 and (u.hp<=1 or u.leader) and randf()<.6
 
 func spend(u,n):
-	u.m -= n
+	profile.pay(u,n)
 	say(u,"위력 -%d"%n,GOLD)
 	glow.at_unit(glow.MIGHT,u,.9)
 	if result.step=="wound":
@@ -942,6 +969,13 @@ func spend(u,n):
 		RULES.lift(result,n)
 
 func answer(yes):
+	if phase=="dare":
+		deeds.reply(ask.by,ask.u,yes)
+		ask = {}
+		phase = "ready"
+		elapsed = -.4
+		rebuild()
+		return
 	if phase!="might":
 		return
 	result.seen = true
@@ -1052,13 +1086,13 @@ func appraise(u):
 	current.flank = 0
 	var win = RULES.chance(current,u,0,0,0,shoot,RULES.charged(current,u))
 	var rush = not shoot and RULES.charged(current,u)
-	var bite = (7.0-RULES.threshold_for(current,u,shoot,rush))/6
+	var bite = RULES.bite(current,u,shoot,rush)*maxi(1,profile.top("blow",current,u,shoot))
 	var swings = float(current.a if shoot else RULES.blows(current,u,rush))
 	var dealt = win*minf(u.hp,swings*bite)
-	var kill = win*(1-pow(1-bite,swings)) if u.hp<=1 else (win*pow(bite,u.hp) if swings>=u.hp else 0.0)
+	var kill = win*(1-pow(1-minf(bite,1),swings)) if u.hp<=1 else (win*pow(minf(bite,1),u.hp) if swings>=u.hp else 0.0)
 	var back = 0.0
 	if not shoot and not u.guard:
-		var sting = (7.0-RULES.threshold_for(u,current,false,false))/6
+		var sting = RULES.bite(u,current,false,false)
 		back = (1-win)*minf(current.hp,u.a*sting)
 	var rank = 1.6 if u.hero or u.leader else 1.0
 	return {value=(dealt*5+kill*9)*rank-back*(5 if current.hero else 3),win=win,bite=bite}
@@ -1097,18 +1131,19 @@ func decide():
 			"weak": prize += u.hp*4+u.d
 			"strong": prize -= 12*int(u.hero)+8*int(u.mm>=50)+u.f
 			"hold": prize += 60*int(RULES.distance(current.cell,u.cell)>current.reach+3)
-		var near = RULES.distance(current.cell,u.cell)<=current.reach+ap-3
+		var near = RULES.distance(current.cell,u.cell)<=reach_at(ZERO)+ap-3 or RULES.distance(current.cell,u.cell)<=current.reach
 		var worth = appraise(u) if near else null
 		for c in paths:
 			var d = RULES.distance(c,u.cell)
-			var score = maxi(0,d-current.reach)*20+spent[c]*.7+prize
+			var far = reach_at(c)
+			var score = maxi(0,d-far)*20+spent[c]*.7+prize
 			if run.siege.on:
 				if not current.evil and c.x>run.siege.LINE and not "mounted" in current.traits:
 					score += 60
 				score -= 4*int(run.siege.high(c) and not run.siege.high(u.cell))
 			if spent[c]+3>ap:
 				score += 10
-			elif worth and d<=current.reach:
+			elif worth and d<=far:
 				score -= worth.value
 				if d==1:
 					# A stand that closes the ring doubles every blow.
@@ -1125,14 +1160,14 @@ func decide():
 				score += 12
 			if run.active and c in run.warning and not current.evil:
 				score += 70 if current.hp<2 else 14
-			if score<best and d>1 and d<=current.reach and not land.sight(c,u.cell):
+			if score<best and d>1 and d<=far and not sees(c,u):
 				score += 40
 			if score<best:
 				best = score
 				target = u
 				best_path = paths[c]
 	var stand = best_path.back() if best_path else current.cell
-	var ready = target and (spent[stand]+3<=ap and RULES.distance(stand,target.cell)<=current.reach and land.sight(stand,target.cell))
+	var ready = target and (spent[stand]+3<=ap and RULES.distance(stand,target.cell)<=reach_at(stand) and (RULES.distance(stand,target.cell)<2 or sees(stand,target)))
 	var goal = target.cell if target else current.cell
 	if not ready and run.siege.on:
 		target = null
@@ -1189,7 +1224,7 @@ func decide():
 		else:
 			arts.use(current,art.cell)
 		return
-	if ready and not best_path and deeds.think(current,target):
+	if ready and deeds.think(current,target,not best_path.is_empty()):
 		elapsed = -.3
 		return
 	deeds.plan(current)
@@ -1277,6 +1312,7 @@ func _process(delta):
 			field.dragged = true
 			field.ordering = false
 			hud.touch = null
+			hud.back = ""
 			hud.sheet = who
 			run.screen = "sheet"
 			return
@@ -1359,6 +1395,9 @@ func _process(delta):
 					phase = "ready"
 					clear_selection()
 					rebuild()
+		"dare":
+			if auto:
+				answer(ask.u.f>=ask.by.f-1)
 		"might":
 			if auto:
 				answer(worth_might(ask.u,ask.n))
@@ -1388,8 +1427,13 @@ func _process(delta):
 				if halted():
 					return
 				var won = target.hp<=0 and not result.counter
-				if current.hp>0 and (current.again>0 or won and current.chain>0 and not current.spree):
-					if current.again>0:
+				var shots = result.ranged and current.volley>0
+				if won and current.chain>0:
+					deeds.hasten(units.filter(func(u):return u.serial in result.assist))
+				if current.hp>0 and (current.again>0 or shots or won and current.chain>0 and not current.spree):
+					if shots and current.again<=0:
+						current.volley -= 1
+					elif current.again>0:
 						current.again -= 1
 					else:
 						current.spree = true
@@ -1445,12 +1489,20 @@ func contact():
 		victim.brace = false
 		say(victim,"기절" if stamp=="smash" else "제압",RED)
 	stamp = ""
+	for t in result.tells:
+		say(t[0],t[1],GOLD)
+	if not result.missed:
+		profile.won(striker,victim,result)
+	if dead:
+		profile.fell(victim)
+	elif result.damage:
+		profile.hurt(victim)
 	victim.slide = {}
 	if not result.ranged and not dead:
 		striker.won += 1
 		victim.lost += 1
 		# The loser gives ground unless he braces, is far larger, or has nowhere to go.
-		if not victim.guard and victim.hold<=0 and (victim.mm<50 or striker.mm>=50 or current.charge):
+		if not victim.guard and victim.hold<=0 and not profile.stands(victim) and (victim.mm<50 or striker.mm>=50 or current.charge):
 			if not shove(victim,striker,1+int(RULES.marked(striker,victim,"push")>0)) and victim.caught:
 				say(victim,"포위",RED)
 		if victim.riposte>0 and randi_range(1,6)>=RULES.wound(victim.riposte,striker.d):
@@ -1576,7 +1628,7 @@ func paint_tiles():
 				if c==focus and open[c]!=current.cell:
 					hex(open[c],GOLD,.14,.7,2)
 		for u in units:
-			if u.hp>0 and u.evil and RULES.distance(u.cell,current.cell)<=current.reach and ap>=3 and land.sight(current.cell,u.cell):
+			if u.hp>0 and u.evil and RULES.distance(u.cell,current.cell)<=reach_at(current.cell) and ap>=3 and sees(current.cell,u):
 				hex(u.cell,RED,.30 if intent==1 else .12,1 if intent==1 else .62,3 if intent==1 else 2)
 		if target:
 			hex(target.cell,RED,.2,1,3)

@@ -70,6 +70,8 @@ func matches(u,v,filter):
 func test(u,v,key):
 	if key.begins_with("f="):
 		return v.faction==key.substr(2)
+	if key.begins_with("r="):
+		return v.kin==key.substr(2)
 	if key.begins_with("id="):
 		return kin(v,key.substr(3))
 	if key.begins_with("tag="):
@@ -152,9 +154,9 @@ func perform(u):
 	u.feat = false
 	if not (g.cycle==1 and "horn" in u.relics):
 		if u.act.resource=="might":
-			u.m -= int(u.act.cost)
+			g.profile.pay(u,int(u.act.cost))
 		else:
-			u.will -= int(u.act.cost)
+			g.profile.pay_will(u,int(u.act.cost))
 	for step in u.act.actions:
 		var v = Array(step.split("."))
 		for who in ([u] if v[0]=="self" else list):
@@ -197,7 +199,7 @@ func affect(u,v,verb,key,n,list):
 			v[field] = maxi(0,v[field]-n)
 			g.say(v,"%s -%d"%[{might="위력",will="의지",fate="운명"}[key],n],g.RED)
 		"fear":
-			if not v.calm and randi_range(1,6)+randi_range(1,6)+v.courage<10:
+			if not v.calm and not g.profile.dauntless(v) and randi_range(1,6)+randi_range(1,6)+g.profile.nerve(v)<10:
 				v.shaken = true
 				g.say(v,"공포",g.RED)
 		"push": g.shove(v,u,1+int(int(key)>90))
@@ -225,10 +227,10 @@ func undo(u):
 
 # ---- courage
 func commanded(u):
-	return g.circle(u,3).any(func(v):return v!=u and v.hero)
+	return g.circle(u,6).any(func(v):return v!=u and v.hero and RULES.distance(u.cell,v.cell)<=maxi(3,g.profile.top("voice",v)))
 
 func steady(u):
-	return u.hero or u.calm>0 or commanded(u) or randi_range(1,6)+randi_range(1,6)+u.courage>=10
+	return u.hero or u.calm>0 or commanded(u) or g.profile.dauntless(u) or randi_range(1,6)+randi_range(1,6)+g.profile.nerve(u)>=10
 
 # Past half losses every ordinary fighter tests before acting. Enemies run, ours hesitate.
 func falter(u):

@@ -74,8 +74,10 @@ func success(id,n): return 1-pow((LIST[id][1]-1)/6.0,n)
 
 # The spell must beat its difficulty and then the target's best die of Will.
 func odds(id,n,v):
-	var w = ward(v) if v else 0
+	var w = ward(v,g.current) if v else 0
 	var p = 0.0
+	if g.current.focus:
+		return pow(5/6.0,w)
 	for k in range(LIST[id][1],7):
 		p += RULES.odds_of(n,k)*(pow((k-1)/6.0,w) if w else 1.0)
 	return p
@@ -101,13 +103,15 @@ func outlook(u,id,v):
 	return []
 
 # Dice an enemy will throw against a spell.
-func ward(v): return mini(int(v.will),2 if v.will>=4 else 1)+int(v.shielded) if v.will>0 or v.shielded>0 else 0
+func ward(v,by=null):
+	var bonus = int(v.shielded)+g.profile.sum("resist",v)
+	return maxi(0,mini(int(v.will),2 if v.will>=4 else 1)+bonus-(g.profile.sum("guile",by) if by else 0))
 
 func cast(u,id,c,n):
 	var e = LIST[id]
 	var v = g.occupant(c)
 	n = clampi(n,1,int(u.will))
-	u.will -= n
+	g.profile.pay_will(u,n)
 	u.casts += 1
 	g.ap -= PRICE
 	g.memo = []
@@ -119,11 +123,12 @@ func cast(u,id,c,n):
 	if v and v!=u:
 		u.facing = 1 if g.pos(c).x>g.pos(u.cell).x else -1
 	u.order_at = g.clock
-	var roll = RULES.best_roll(n)
+	var roll = 6 if u.focus else RULES.best_roll(n)
+	u.focus = 0
 	var need = e[1]
 	# A wizard short by a point reaches for Might.
 	if roll<need and u.m>0 and need-roll==1 and (u.evil or g.auto):
-		u.m -= 1
+		g.profile.pay(u,1)
 		roll += 1
 		g.say(u,"위력",g.GOLD)
 	var line = "%s   %s   시전 %d / %d+"%[u.name,e[0],roll,need]
@@ -134,9 +139,9 @@ func cast(u,id,c,n):
 		note(line+"   실패")
 		return false
 	if v and v.evil!=u.evil:
-		var w = ward(v)
+		var w = ward(v,u)
 		if w:
-			var own = mini(int(v.will),w-int(v.shielded))
+			var own = mini(int(v.will),mini(w,2 if v.will>=4 else 1))
 			var answer = RULES.best_roll(w)
 			v.will -= own
 			if answer>=roll:
@@ -250,7 +255,7 @@ func shake(n):
 
 # The computer's choice, or nothing.
 func think(u):
-	if not u.spells or not can(u) or randf()<.15:
+	if not u.spells or not can(u) or u.hooks.has("fade") and u.will<=3 or randf()<.15:
 		return false
 	var pick = []
 	var top = 2.2

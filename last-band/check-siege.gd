@@ -109,13 +109,18 @@ func rules(g):
 	L.form(false)
 	var lord = g.units.filter(func(u):return u.hero and not u.evil and L.band(u))[0]
 	var men = L.band(lord)
+	for u in g.units:
+		if u.hero and u!=lord:
+			u.hp = 0 # nobody else to steady them
 	for u in men:
 		u.courage = -20
+		u.rules = []
+		u.hooks = {}
 		u.calm = 0
 	lord.hp = 0
 	L.fall(lord)
 	assert(men.all(func(u):return u.shaken and u.captain!=lord.serial))
-	# the expedition: every chapter has a stronghold, three waves, reserves can be called
+	# the expedition: a defence stage is a stronghold of three waves, reserves can be called
 	r.trial = -1
 	r.fresh()
 	r.state.draft = false
@@ -126,7 +131,9 @@ func rules(g):
 	r.state.army[5].field = false
 	r.state.devices = ["ballista","barrel"]
 	r.refresh()
-	assert(r.state.road.cols[4].all(func(n):return n.mission=="defense"))
+	for n in r.state.road.cols[int(r.state.road.col)]:
+		n.mission = "defense"
+	r.refresh()
 	r.camp()
 	assert(r.job.mission=="defense")
 	r.start()

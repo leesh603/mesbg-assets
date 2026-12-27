@@ -120,7 +120,8 @@ func cost(c,u):
 			return siege.toll(c,u)
 	if "flying" in u.traits:
 		return 1
-	return 2 if c in woods and not "ranger" in u.traits or c in fires or c in hills and not "hill" in u.perks else 1
+	var own = u.get("hooks",{})
+	return 2 if c in woods and not "ranger" in u.traits and not own.has("wood") or c in fires or c in hills and not "hill" in u.perks and not own.has("hill") else 1
 
 # Hexes between two fighters. Rocks and walls block; the ends never do.
 func sight(a,b):
@@ -168,7 +169,7 @@ func apply(u):
 	var w = weather()
 	u.foul = w[2]
 	if u.bow:
-		u.reach = maxi(3,u.reach-w[3])
+		u.reach = maxi(3,u.reach-(0 if sky in ["dark","eclipse"] and u.hooks.has("dark") else w[3]))
 	if not "flying" in u.traits:
 		u.budget = maxi(4,u.budget-w[4])
 

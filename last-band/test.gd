@@ -126,6 +126,7 @@ func verify():
 		results[game.outcome] = results.get(game.outcome,0)+1
 	print("PASS 24 skirmishes ",results)
 	verify_mesbg(game)
+	verify_profiles(game)
 	verify_campaign(game)
 	verify_journey(game)
 	verify_company(game)
@@ -345,7 +346,9 @@ func verify_journey(g):
 	assert(not g.land.sight(Vector2i(5,5),Vector2i(9,5)) and g.land.sight(Vector2i(5,3),Vector2i(9,3)))
 	g.land.woods = {Vector2i(7,6):9}
 	g.rebuild()
-	assert(g.spent[Vector2i(7,6)]==2 and Vector2i(7,5) not in g.spent)
+	assert(g.spent[Vector2i(7,6)]==1 and Vector2i(7,5) not in g.spent) # woodland folk
+	assert(g.land.cost(Vector2i(7,6),g.make_unit("orc_sword",Vector2i(0,0)))==2)
+	g.units.pop_back()
 	verify_valor(g)
 	g.reset()
 	print("PASS journey: ",seen.keys()," ",step," steps, events, retreat, terrain, hero acts")
@@ -368,6 +371,7 @@ func verify_valor(g):
 		pal.hp = 1
 		g.prepare()
 		g.current = hero
+		g.valor.undo(hero) # rules that lend something every turn
 		var before = g.units.map(func(u):return [u.f,u.s,u.d,u.a,u.budget,u.courage,u.reroll,u.hold,u.calm,u.veil,u.aimed,u.chain])
 		assert(g.valor.describe(hero.act))
 		if not g.valor.can_act(hero):
@@ -538,11 +542,12 @@ func verify_mesbg(g):
 		firsts[g.lead] += 1
 	assert(firsts[0]>10 and firsts[1]>10)
 	# heroic actions
-	var p = duel.call("aragorn","orc_captain")
+	var p = duel.call("aragorn","azog")
 	assert("strike" in p[0].menu and "challenge" in p[0].menu)
 	var m = p[0].m
 	D.perform(p[0],"strike")
 	assert(p[0].m==m-1 and p[0].f>g.roster.aragorn.f and not D.can(p[0],"strike"))
+	p[1].f = 9
 	D.perform(p[0],"challenge")
 	assert(p[0].foe==p[1].serial and D.barred(g.units[2],p[0]) and not D.barred(p[0],p[1]))
 	p[1].hp = 1
@@ -614,6 +619,139 @@ func verify_mesbg(g):
 	hud.press(hud.side_panel().end-Vector2(60,20))
 	assert(p[0].m==m-1 and p[0].van==1 and hud.book=="")
 	print("PASS Might after the roll, priority, heroic actions, ",M.LIST.size()," spells, weapon rules")
+
+# Special rules written on the profiles, and the heroic actions each hero may declare.
+func verify_profiles(g):
+	var P = g.profile
+	var R = g.RULES
+	var D = g.deeds
+	var duel = func(mine,theirs,there=Vector2i(8,5)):
+		g.reset()
+		g.land.clear()
+		g.units.clear()
+		var a = g.make_unit(mine,Vector2i(7,5))
+		var b = g.make_unit(theirs,there)
+		a.evil = false
+		b.evil = true
+		g.make_unit("moria_goblin",Vector2i(15,1)).evil = true
+		g.make_unit("gondor_archer",Vector2i(1,9)).evil = false
+		g.prepare()
+		return [a,b]
+	# everyone has a readable profile
+	var known = {}
+	for id in g.SHOWCASE:
+		var u = g.make_unit(id,Vector2i(0,0))
+		assert(P.lines(u).all(func(e):return e[0] and e[1] and e[1].length()<44),id)
+		assert(not u.hero or u.menu.size()>=3 and u.menu.all(func(k):return D.LIST.has(k)),id)
+		for k in u.rules:
+			known[k] = true
+		g.units.pop_back()
+	assert(known.size()>150)
+	# Might that comes back every turn and is lost when unused
+	var p = duel.call("aragorn","orc_captain")
+	assert(p[0].m==4 and p[0].gift==1)
+	g.profile.wake(p[0])
+	assert(p[0].m==4)
+	D.perform(p[0],"strength")
+	assert(p[0].m==3 and p[0].gift==0 and p[0].s==8)
+	# weapons and hatreds
+	p = duel.call("aragorn_blackgate","mountain_troll")
+	assert(R.threshold_for(p[0],p[1],false,false)<=4)
+	p = duel.call("osgiliath_veteran","morannon_orc")
+	var q = duel.call("mt_swordshield","morannon_orc")
+	assert(R.threshold_for(p[0],p[1],false,false)==R.threshold_for(q[0],q[1],false,false)-1)
+	p = duel.call("dead_soldier","orc_sword")
+	assert(R.threshold_for(p[0],p[1],false,false)==R.wound(3,2))
+	p = duel.call("orc_sword","cave_troll")
+	p[0].s = 2
+	p[0].d = 9
+	assert(R.threshold_for(p[1],p[0],false,false)==R.wound(6,2)) # rend
+	# shields locked together
+	p = duel.call("warrior_minas_tirith","orc_sword")
+	var bare = P.armour(p[0])
+	for c in [Vector2i(6,5),Vector2i(7,6)]:
+		g.make_unit("warrior_minas_tirith",c).evil = false
+	assert(P.armour(p[0])==bare+1)
+	# companions: a banner, a king, a brother
+	p = duel.call("rohan_swordshield","orc_sword")
+	var alone = R.chance(p[0],p[1],0,0,0,false)
+	g.make_unit("gamling",Vector2i(6,5)).evil = false
+	P.stale = true
+	assert(R.chance(p[0],p[1],0,0,0,false)>alone)
+	# dread and fearlessness
+	p = duel.call("warrior_minas_tirith","nazgul_sword",Vector2i(10,5))
+	assert(P.nerve(p[0])==p[0].courage-1)
+	assert(P.dauntless(g.make_unit("dain",Vector2i(3,3))))
+	# woodland folk hide, stones fly only from a standing start
+	p = duel.call("legolas","cave_troll",Vector2i(12,5))
+	assert(p[0].volley==2 and p[1].toss and p[1].reach==6)
+	g.index = 1
+	g.begin()
+	assert(g.reach_at(p[1].cell)==6 and g.reach_at(Vector2i(11,5))==1)
+	p = duel.call("orc_archer","madril",Vector2i(12,5))
+	g.land.woods[p[1].cell] = 9
+	assert(P.veiled(p[1],p[0].cell) and not P.veiled(p[1],Vector2i(10,5)))
+	# three arrows, then the turn is over
+	p = duel.call("legolas","cave_troll",Vector2i(11,5))
+	p[1].hp = 40
+	p[1].w = 40
+	g.run.state.might = false
+	var shots = 0
+	for i in 400:
+		if g.current!=p[0]:
+			break
+		if g.phase=="ready":
+			g.target = p[1]
+			g.cost_to(p[1])
+			g.strike()
+			shots += 1
+		g._process(.1)
+	assert(shots==3)
+	# a heroic charge carries the warband along in this very round
+	p = duel.call("theoden_foot","orc_captain",Vector2i(13,5))
+	for c in [Vector2i(6,5),Vector2i(6,6),Vector2i(7,6)]:
+		g.make_unit("rohan_swordshield",c).evil = false
+	g.legion.form(false)
+	g.index = 0
+	g.begin()
+	var line = g.legion.band(p[0])
+	assert(line.size()>=2)
+	D.perform(p[0],"charge")
+	assert(line.has(g.units[1]) and line.has(g.units[2]) and p[0].rush==1 and g.units[1].rush==1)
+	assert(R.dice(p[0],p[1],0,true)==R.dice(p[0],p[1],0,false)+1)
+	# a refused challenge silences the hero who refused
+	p = duel.call("elendil","azog",Vector2i(9,5))
+	assert(D.rival(p[0])==p[1])
+	D.reply(p[0],p[1],false)
+	assert(D.silenced(p[1]) and not D.can(p[1],"strike"))
+	# masters of battle answer, the Nine fade, a last blow is struck
+	p = duel.call("theoden_foot","gothmog",Vector2i(9,5))
+	var echoed = false
+	for i in 20:
+		p[0].done = {}
+		p[0].m = 5
+		p[1].done = {}
+		var had = p[1].f
+		D.perform(p[0],"defence")
+		echoed = echoed or p[1].bulwark>0
+	assert(echoed)
+	p = duel.call("aragorn","nazgul_sword")
+	p[1].will = 1
+	p[1].fought = true
+	P.round_end()
+	assert(p[1].hp==0)
+	# the profile window by touch, from a battle and from the camp
+	p = duel.call("aragorn","orc_captain")
+	assert(g.hud.press(g.hud.card().get_center()) and g.run.screen=="sheet" and g.hud.sheet==p[0])
+	g.hud.press_sheet(g.hud.close_box().get_center())
+	assert(g.run.screen=="")
+	g.run.screen = "hire"
+	g.hud.show_profile("uruk_berserker2")
+	assert(g.run.screen=="sheet" and g.units.size()==4)
+	g.hud.press_sheet(g.hud.close_box().get_center())
+	assert(g.run.screen=="hire")
+	g.run.screen = ""
+	print("PASS ",known.size()," special rules on 510 profiles, heroic charge, challenge, warband auras, profile window")
 
 # Weapon arts, pushes, hazards, high ground, grip, waiting, pincers, arrivals and specialties.
 func verify_arts(g):

@@ -44,16 +44,20 @@ Twelve one-use items live in `game/supplies.gd` (eight to a bag, 2 action points
 
 * A duel runs in steps: `RULES.open()` throws the duel dice, `strike_out()` the wound dice, `finish()` Fate and the result. `battle.settle_dice()` stops in the phase `might` when one of the player's heroes can still turn the result and waits for `answer()`. The computer and automatic play decide in `worth_might()`. `state.might` false makes the player's heroes decide by themselves (pause menu).
 * `battle.line_up()`: both sides throw for priority each round. The winner's fighters lead the alternating order; whoever called a heroic move acts before everyone with three companions.
-* `game/deeds.gd`: nine heroic actions, one Might each, chosen by the hero's profile. The hero's own act from lore.json stays beside them.
+* `game/deeds.gd`: twelve heroic actions, one Might each. Move, charge and combat (and shoot for archers) are open to every hero, the others stand on his profile. A heroic charge or shoot brings the warband's remaining fighters forward in the turn order (`hasten`). A challenge can be refused, which silences the hero who refuses. The hero's own act from lore.json stays beside them.
 * `game/magic.gd`: 17 spells, casters listed in `BOOK`. The caster picks how many points of Will to throw, the best die must reach the difficulty, then the target's Will may resist with an equal or higher die.
 * Two-handed weapons -1 in the duel and +1 to wound, elven blades favoured in even duels, lances +1 to wound on the charge, a charge doubles the blows, a banner within two tiles adds a die.
 * `game/sagas.gd`: twelve story battles with their own goal, loss condition, waves and three honours. Trial numbers from `FIRST` on. `godot --headless --path last-band/game --script ../check-sagas.gd -- 16` measures how often the computer wins each one.
+
+## Profiles
+
+`game/profile.gd` holds what stands on a tabletop profile: `HEROES` and `TROOPS` assign heroic actions and special rules to every unit (longest matching id wins, `name:value` for rules with a parameter), `RULES` describes each rule as name, text and hooks. A hook is `[key, amount, against, when, how, radius, filter]`; one with a radius is shared with companions. `rules.gd` asks `book.sum/top/best/hooks` for duel dice, fight value, wounds, rerolls, damage and saves, so forecast, computer and dice use the same numbers. `won()`, `hurt()`, `fell()` and `round_end()` run what happens after a blow. Figures without a tabletop profile (most of the First Age) carry comparable rules. `hud.show_profile(id, member)` opens the profile window from any screen.
 
 ## Strongholds and warbands
 
 * `game/siege.gd` puts a rampart with a gate across column 6 and the keep behind column 0. The enemy walks the cheapest road to the keep (`flow`), over the wall, through the gate or through a barricade. Whoever arrives costs the keep durability. Waves are lists of warbands, captain first. Between waves the deployment screen returns as the preparation screen (`prep.gd`): works, men and repairs, all paid with supply.
 * `game/forts.gd` lists six standing defences. Every fifth wave brings a lord, the tenth completes a defence, later ones go on. Trial numbers from `siege.FIRST` on.
-* In the expedition a `defense` stage is a three-wave stronghold. The fourth battle of each chapter always is one. Devices from the shop arrive as free works and reserves can be called up.
+* In the expedition a `defense` stage is a three-wave stronghold. Devices from the shop arrive as free works and reserves can be called up.
 * `game/legion.gd`: heroes lead warbands by rank (5, 4, 3 or 2 soldiers). Moves, marches and resolve reach the captain's own band. When he falls his men test courage: enemies may run, ours waver. Four of one people earn that people's army rule on either side (`company.TIES`).
 * `python3 last-band/walls.py` draws walls.png and cuts works.png from the shop drawings. `check-siege.gd -- 8` measures how many waves automatic play survives.
 
