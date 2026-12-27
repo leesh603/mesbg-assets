@@ -18,6 +18,28 @@ func clear():
 	if FileAccess.file_exists(file):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 
+# Another battle is begun while an expedition battle waits: the band leaves that field without its dead.
+func desert():
+	if waiting() and kept.run.active and g.run.state.army.size()>0:
+		var r = g.run
+		var army = r.state.army.duplicate()
+		for i in kept.battle.units.size():
+			var u = kept.battle.units[i]
+			var k = kept.members[i]
+			if k<0 or k>=army.size():
+				continue
+			var m = army[k]
+			m.full = int(u.w)
+			if u.hp>0:
+				m.scar = maxi(0,int(u.w)-int(u.hp))
+			elif not u.fled and not (m.id in r.depot.db.mounts and not g.roster[m.id].hero):
+				r.journey.bury(m)
+			else:
+				m.scar = maxi(0,int(u.w)-1)
+		r.journey.lose_flag()
+		r.save()
+	clear()
+
 func pick(from,names):
 	var out = {}
 	for n in names:

@@ -5,7 +5,7 @@ const PRICE_AP = 2
 const LIMIT = 8
 const ITEMS = {
 	"salve":["치유 연고",20,"ally",1,"상처 1 회복"],
-	"bandage":["전장 붕대",15,"ally",1,"이번 전투 부상 방지"],
+	"bandage":["전장 붕대",15,"ally",1,"이번 전투 전사 방지"],
 	"athelas_leaf":["아쓸라스 잎",45,"ally",2,"상처 1 회복  ·  공포 면역"],
 	"lembas":["렘바스",60,"ally",1,"상처 전부 회복"],
 	"miruvor":["미루보르",40,"self",0,"행동점 +4"],
@@ -82,7 +82,7 @@ func use(u,id,c):
 		"bandage":
 			v.safe = true
 			F.at_unit(F.HEAL,v)
-			g.say(v,"부상 방지",g.GREEN)
+			g.say(v,"전사 방지",g.GREEN)
 		"miruvor":
 			g.ap += 4
 			F.at_unit(F.BLESS,u)

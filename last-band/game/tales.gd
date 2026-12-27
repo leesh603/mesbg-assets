@@ -48,8 +48,14 @@ const LIST = [
 	["팔란티르의 꿈","한 병사가 꿈에서 적의 진형을 보았다.",["믿음",0,[["next","evil","d",-1],["morale",-1]],1,NONE],["무시",0,NONE,1,NONE]],
 	["난쟁이 상회","에레보르 상인들이 갑주를 펼쳤다.",["판금",35,[["stat","any","d",1]],1,NONE],["명품",90,[["gear",1]],1,NONE]],
 	["폐허의 보초탑","무너진 탑에서 들판이 내려다보인다.",["관측",0,[["next","evil","budget",-1]],1,NONE],["수색",0,[["relic"]],.35,[["hurt",1]]]],
-	["야간 행군","달이 밝다. 적보다 먼저 닿을 수 있다.",["행군",0,[["next","good","f",1],["hurt",1]],1,NONE],["야영",0,[["xp",3]],1,NONE]]
+	["야간 행군","달이 밝다. 적보다 먼저 닿을 수 있다.",["행군",0,[["next","good","f",1],["hurt",1]],1,NONE],["야영",0,[["xp",3]],1,NONE]],
+	["만도스의 전당","잿빛 문 너머에서 이름을 부르는 소리.",["혼을 부름",0,[["raise",1],["morale",-1]],1,NONE],["애도",0,[["xp",4]],1,NONE]],
+	["왕의 손","아셀라스 달인 물에서 봄 내음이 난다.",["소생",60,[["raise",1]],1,NONE],["치료",0,[["cure",99]],1,NONE]],
+	["사자의 길","산 밑의 문. 맹세를 깬 자들이 길을 막는다.",["맹세",0,[["raise",2]],.5,[["hurt",2]]],["돌아섬",0,[["gold",20]],1,NONE]],
+	["회색 항구","빈 배 한 척이 안개 속에 묶여 있다.",["기다림",0,[["raise",1]],.6,NONE],["출항",0,[["stat","any","courage",1]],1,NONE]]
 ]
+static func raises(i): return LIST[i].slice(2).any(func(act):return act[2].any(func(e):return e[0]=="raise"))
+
 const NAMES = {f="결투",s="힘",d="방어",a="공격",w="상처",courage="용기",m="위력",will="의지",t="운명",budget="이동"}
 
 static func word(e):
@@ -57,6 +63,7 @@ static func word(e):
 		"gold": return "금화 %+d"%e[1]
 		"hurt": return "부상 %d명"%e[1]
 		"cure": return "부상 전원 회복" if e[1]>9 else "부상 %d명 회복"%e[1]
+		"raise": return "전사자 %d명 귀환"%e[1]
 		"xp": return "전원 XP +%d"%e[1]
 		"morale": return "군기 %+d"%e[1]
 		"relic": return "유물"

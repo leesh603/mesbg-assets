@@ -415,7 +415,7 @@ func fit(text,width,size):
 		size -= 1
 	return size
 
-# A short name in the letters of the Ringbearer, or in Korean when it has no word there.
+# Short names: the great cries in the letters of the Ringbearer, all else in Hangul cut in the same manner.
 const SPEECH = preload("res://speech.gd")
 static var RING = ring()
 static func ring():
@@ -424,31 +424,41 @@ static func ring():
 	f.variation_embolden = .45
 	return f
 
-func royal_size(t,size,width=0):
-	var n = roundi(size*1.32)
-	while width and n>15 and RING.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,n).x>width-6:
+static var CUT = cut()
+static func cut():
+	var f = FontVariation.new()
+	f.base_font = preload("res://letters.ttf")
+	f.variation_embolden = .3
+	f.fallbacks = [preload("res://ringbearer.ttf"),FONT]
+	return f
+
+func royal_size(f,t,size,width=0):
+	var n = roundi(size*(1.32 if f==RING else 1.18))
+	while width and n>15 and f.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,n).x>width-(6 if f==RING else 18):
 		n -= 1
 	return n
 
-var hangul = false # the title page keeps its buttons in Korean
 func royal(text,x,y,size=20,color=PALE,width=0,align=HORIZONTAL_ALIGNMENT_CENTER):
-	var t = "" if hangul else text if SPEECH.latin(str(text)) else SPEECH.tongue(text)
+	var t = str(text) if SPEECH.latin(str(text)) else SPEECH.tongue(text)
+	var f = RING
 	if t=="":
-		write(text,x,y,fit(str(text),width-8,size) if width else size,color,width,align)
-		return
-	var n = royal_size(t,size,width)
+		t = str(text)
+		f = CUT
+	var n = royal_size(f,t,size,width)
 	var c = quill(color)
 	var how = align if width else HORIZONTAL_ALIGNMENT_LEFT
 	var wide = width if width else -1
-	# The letters stand a little higher than Hangul; bright ones need a dark bed to be read on a phone.
-	var at = Vector2(x,y-roundf(n*.03))
+	# The letters stand a little higher than the plain ones; bright ones need a dark bed to be read on a phone.
+	var at = Vector2(x,y-roundf(n*(.03 if f==RING else .01)))
 	if c.get_luminance()>.35:
-		draw_string_outline(RING,at,t,how,wide,n,6,Color(.03,.02,.04,.85*c.a))
-	draw_string(RING,at,t,how,wide,n,c)
+		draw_string_outline(f,at,t,how,wide,n,6,Color(.03,.02,.04,.85*c.a))
+	draw_string(f,at,t,how,wide,n,c)
 
 func royal_span(text,size):
-	var t = text if SPEECH.latin(str(text)) else SPEECH.tongue(text)
-	return span(text,size) if t=="" else RING.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(size*1.32)).x
+	var t = str(text) if SPEECH.latin(str(text)) else SPEECH.tongue(text)
+	if t=="":
+		return CUT.get_string_size(str(text),HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(size*1.18)).x
+	return RING.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(size*1.32)).x
 
 # As many words of a list as the width holds.
 func joined(words,width,size):
@@ -636,7 +646,6 @@ func paint():
 	last_beat = g.clock
 	born = 0
 	ink = false
-	hangul = g.run.screen=="title"
 	bent = false
 	if feel.size()>240:
 		feel = feel.duplicate()
@@ -1045,7 +1054,7 @@ func states(u):
 	var out = []
 	for e in [[u.down,"프론  반격 불가 · 피격 2배",RED],[u.bound>0,"마비",RED],[u.foe>=0,"일대일",GOLD],[u.bulwark>0,"피격 부상 6+",GREEN],[u.van>0,"다음 라운드 선행동",GREEN],[u.rush>0,"돌격  결투 주사위 +1",GREEN],[u.focus>0,"집중  다음 시전 6",GREEN],[g.deeds.silenced(u),"도전 거절  영웅적 행동 봉쇄",RED],[u.shielded>0,"마법 저항 +1",GREEN],[u.guard,"방패 태세  결투 주사위 2배" if RULES.bears(u) else "방어 태세",GREEN],[u.brace,"창벽",GREEN],[u.watch,"경계  사거리 진입 적 사격",GREEN],[u.sly,"은밀",GREEN],[u.stun,"다음 행동점 -3",RED],[u.cell in g.land.hills,"고지",GREEN],[g.run.siege.high(u.cell),"성벽  방어 +1 · 엄폐",GREEN],[u.shaken,"공포  행동점 -3",RED],[u.reroll>0,"결투 주사위 +1",GREEN],[u.hold>0,"밀림 면역",GREEN],[u.calm>0,"공포 면역",GREEN],
 		[u.veil>0,"피사격 명중 -1",GREEN],[u.aimed>0,"명중 재굴림",GREEN],[u.chain>0,"처치 시 추가 공격",GREEN],[u.tie>0,"유대  결투 +1",GREEN],[u.cover,"수풀 엄폐",GREEN],
-		[u.edge>0,"부상 1회 재굴림",GREEN],[u.tough>0,"피격 부상 -1",GREEN],[u.safe,"부상 방지",GREEN],[u.get("stout",0)>0,"완강  1회 피해 최대 %d"%u.get("stout",0),GREEN],[u.get("open",false),"빈틈  방어 -2",RED],[u.foul>0,"명중 -%d"%u.foul,RED],[u.rank>0,"숙련 %d"%u.rank,GOLD]]:
+		[u.edge>0,"부상 1회 재굴림",GREEN],[u.tough>0,"피격 부상 -1",GREEN],[u.safe,"전사 방지",GREEN],[u.get("stout",0)>0,"완강  1회 피해 최대 %d"%u.get("stout",0),GREEN],[u.get("open",false),"빈틈  방어 -2",RED],[u.foul>0,"명중 -%d"%u.foul,RED],[u.rank>0,"숙련 %d"%u.rank,GOLD],[u.get("build","")!="","%s  %s"%[g.run.company.BUILDS[u.get("build","")][0],g.run.company.BUILDS[u.get("build","")][1]],PALE]]:
 		if e[0]:
 			out.append([e[1],e[2]])
 	return out
@@ -1810,7 +1819,7 @@ func draw_outcome():
 		draw_set_transform(Vector2.ZERO)
 		menu.portrait(ace.id,Vector2(frame.get_center().x,544-scale*g.HEIGHTS[form]*.48),270,280)
 	write(ace.name,frame.position.x,592,fit(ace.name,300,26),PALE,frame.size.x)
-	write("최다 처치  %d"%ace.kills if ace.kills else "생존" if ace.hp>0 else "전사",frame.position.x,626,21,tone,frame.size.x)
+	write("최다 처치  %d"%ace.kills if ace.kills else "생존" if ace.hp>0 else ("생환" if ace.safe else "전사"),frame.position.x,626,21,tone,frame.size.x)
 	if win and g.run.mark and age>.62:
 		seal_of(Vector2(frame.end.x-34,frame.position.y+42),g.run.mark,age-.62)
 	# facts, one after another
@@ -1822,6 +1831,7 @@ func draw_outcome():
 			if g.run.prize:
 				bonus = [["전투 등급 %s  +%d"%[g.run.mark,g.run.prize],true]]
 		else:
+			rows.append(["plus","보충금","+%d"%int(g.run.last_reward*smoothstep(.4,1.0,age)),GOLD])
 			rows.append(["crown","군기","퇴각" if g.run.retreat else "%d / 3"%int(g.run.state.morale),RED])
 	var notes = bonus
 	if g.run.active and win and g.run.job.get("goal"):
@@ -1841,8 +1851,9 @@ func draw_outcome():
 				draw_texture_rect_region(menu.road.MARK,Rect2(box.position+Vector2(10,15),Vector2(48,48)),Rect2(144,0,24,24))
 			else:
 				glyph(rows[i][0],box.position+Vector2(14,18),Color.WHITE,3)
-			royal(rows[i][1],box.position.x+66,box.position.y+29,17,DIM)
-			write(rows[i][2],box.position.x+66,box.position.y+62,27,rows[i][3])
+			var room = box.size.x-68
+			royal(rows[i][1],box.position.x+64,box.position.y+29,17,DIM,room,HORIZONTAL_ALIGNMENT_LEFT)
+			write(rows[i][2],box.position.x+66,box.position.y+62,fit(rows[i][2],room-4,27),rows[i][3])
 	for k in least(notes.size(),4):
 		var late = smoothstep(.45+k*.12,.65+k*.12,age)
 		if late>0:

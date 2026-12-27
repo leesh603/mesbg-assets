@@ -12075,6 +12075,16 @@
       "name": "누메노르의 지도",
       "rarity": 1,
       "unlock": 0
+    },
+    "elessar": {
+      "name": "엘렛사르",
+      "rarity": 2,
+      "unlock": 0
+    },
+    "miruvor": {
+      "name": "미루보르",
+      "rarity": 1,
+      "unlock": 0
     }
   },
   "caps": {

@@ -485,3 +485,11 @@ Reviewed all ten poses for 67 elves, with full repaint of elf_swordshield and el
 Passed lances, check-art (250 indexed), motion, gallery, quartermaster, shield, charge, host, sounds, 15 test.gd groups (known shutdown warnings), all 5100 web cells and 16 atlas pages. Eight Chromium touch comparisons at 960×540. After audio integration repeated skills, sounds, motion, 15 test.gd groups, Web export (274 cues), and three touch cases. No physical device tests.
 
 Next Moria, 18 pending including the layered Watcher. Keep moria_goblin in band with the stride exception. Then Angmar.
+
+### Wounds, death, builds, facing, Hangul letters (Claude)
+- User: wounds must not heal by themselves after a battle; the fallen are out for good as in the tabletop game, with relics and events that bring them back. Done, see README "Wounds and death". check-scars.gd.
+- User: fighters sometimes look away from the enemy. Facing was set once per walk or blow and never again. `face_foes()` keeps it. All 280 sheets checked, every drawing faces right. check-facing.gd.
+- User: a random build per soldier so that sizes differ. `company.BUILDS`. check-builds.gd.
+- User: too much English. Only Victory, Defeat, Battle and Round stay. `game/letters.ttf` is our own Hangul from letters.py. **After adding Korean words to buttons run `python3 letters.py`.**
+- Automatic muster fielded too many when several recruits were identical (dictionaries compare by value). Uses is_same now.
+- Hosts, pay and heal prices were rebalanced for permanent death. Not deployed yet.

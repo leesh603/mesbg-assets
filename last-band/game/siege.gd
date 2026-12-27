@@ -368,6 +368,7 @@ func refill():
 			u = g.make_unit(e.id,c)
 			u.evil = true
 			u.facing = -1
+			r.company.shape_any(u)
 			harden(u)
 		if e.lord:
 			u.leader = bool(e.chief)
@@ -589,6 +590,7 @@ func join(id,c):
 	var u = g.make_unit(id,c)
 	u.evil = false
 	u.facing = 1
+	r.company.shape_any(u)
 	var f = g.legion.rule(false)
 	if f:
 		g.legion.bless(u,f)

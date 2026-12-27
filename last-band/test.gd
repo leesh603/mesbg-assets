@@ -243,7 +243,7 @@ func verify_campaign(g):
 	r.fight()
 	assert(g.current.cell==Vector2i(1,2))
 	r.finish(false)
-	assert(r.state.cleared==0 and r.state.gold==15 and r.state.morale==2)
+	assert(r.state.cleared==0 and r.state.gold==15+38 and r.last_reward==38 and r.state.morale==2)
 	r.camp()
 	open_field(r)
 	r.start()
@@ -255,7 +255,7 @@ func verify_campaign(g):
 			u.hp=0
 	r.check()
 	r.check()
-	assert(r.state.gold==15+r.last_reward and r.last_reward==66+r.prize and r.prize==r.PRIZE[r.mark] and r.state.cleared==1 and r.state.loot.size()==3 and int(r.state.road.col)==1)
+	assert(r.state.gold==15+38+r.last_reward and r.last_reward==95+r.prize and r.prize==r.PRIZE[r.mark] and r.state.cleared==1 and r.state.loot.size()==3 and int(r.state.road.col)==1)
 	assert(r.state.army[1].xp==6 and r.state.army[5].xp==0)
 	var loaded = load("res://expedition.gd").new()
 	loaded.file = r.file

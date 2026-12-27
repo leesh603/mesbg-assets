@@ -135,6 +135,7 @@ func round_end():
 			var u = g.make_unit(w[2][i],at[i])
 			u.evil = w[1]
 			u.facing = 1 if at[i].x<8 else -1
+			r.company.shape_any(u)
 			g.glow.at_unit(g.glow.DREAD if u.evil else g.glow.BLESS,u)
 		if at:
 			var first = g.occupant(at[0])

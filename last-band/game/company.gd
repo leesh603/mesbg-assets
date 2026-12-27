@@ -6,6 +6,11 @@ const QUIRKS = {
 	"duelist":["검술가","결투 +1  ·  방어 -1",{f=1,d=-1}],"keen":["매서운 눈","명중 +1  ·  용기 -1",{shootValue=-1,courage=-1}],
 	"skittish":["겁 많음","이동 +1  ·  용기 -1",{budget=1,courage=-1}],"hardy":["질긴 목숨","운명 +1  ·  이동 -1",{t=1,budget=-1}]
 }
+# How a soldier is built: [name, text, numbers, drawn size, how common]. Named heroes and monsters keep their own.
+const BUILDS = {
+	"":["보통","",{},1.0,34],"burly":["건장함","힘 +1",{s=1},1.13,18],"slight":["왜소함","이동 +1",{budget=1},.88,18],
+	"tall":["장신","용기 +1",{courage=1},1.07,15],"solid":["다부짐","방어 +1  ·  이동 -1",{d=1,budget=-1},.95,15]
+}
 const MARKS = {
 	"steadfast":["불굴","용기 +1",{courage=1},true],"fierce":["맹렬","결투 +1",{f=1},true],
 	"dread":["전쟁 공포","용기 -1",{courage=-1},false],"weary":["탈진","이동 -1",{budget=-1},false]
@@ -83,6 +88,33 @@ func dress(m):
 	if not m.has("quirk"):
 		var u = r.g.roster[m.id]
 		m.quirk = "" if u.hero else QUIRKS.keys().filter(func(q):return q!="keen" or u.shootRange>0).pick_random()
+
+	if not m.has("build"):
+		m.build = build_of(m.id,randi())
+
+# ---- build
+func build_of(id,luck):
+	var u = r.g.roster[id]
+	if u.hero or u.mm>=60 or u.role in ["civil","beast","monster"]:
+		return ""
+	var n = posmod(luck,100)
+	for b in BUILDS:
+		n -= BUILDS[b][4]
+		if n<0:
+			return b
+	return ""
+
+func shape(u,b):
+	u.build = b
+	u.size = BUILDS[b][3]
+	# No two are cut from the same cloth.
+	if u.has("serial") and not u.hero and u.mm<60:
+		u.size *= lerpf(.98,1.02,posmod(hash([u.id,u.serial]),101)/100.0)
+	add(u,BUILDS[b][2])
+
+# Everyone who is not of the band; the same battle always shows the same men.
+func shape_any(u):
+	shape(u,build_of(u.id,hash([u.id,u.serial,u.evil,int(s.cleared) if r.active else r.trial,int(s.road.get("seed",0)) if r.active else r.opponent])))
 
 # ---- gear
 func label(id):
@@ -233,6 +265,7 @@ func outfit(u,m):
 	if m.has("tack") and "mounted" in u.traits:add(u,GEAR[m.tack][0])
 	if m.has("steed") and "mounted" in u.traits:
 		add(u,r.depot.BONUS[m.steed])
+	shape(u,m.get("build",""))
 	if m.quirk:
 		add(u,QUIRKS[m.quirk][2])
 	if m.mark:

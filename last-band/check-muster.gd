@@ -54,6 +54,14 @@ func go():
 		r.camp()
 		r.start()
 		assert(r.allies.size()==r.field_count())
+	# many recruits of one kind
+	r.state.army.clear()
+	r.state.bought = 0
+	for n in 24:r.enlist("ranger_north")
+	r.enlist("aragorn")
+	r.picked = {}
+	r.auto_pick()
+	assert(r.points()<=r.limit_points() and r.field_count()<=r.MAX_ARMY and r.state.army.size()==25)
 	assert(changed>15)
 	print("PASS automatic muster: 40 bands, %d changed and taken back, %d filled, slowest %d ms"%[changed,filled,slow])
 	quit()

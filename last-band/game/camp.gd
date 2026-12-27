@@ -162,11 +162,11 @@ func draw(hud):
 		button(Rect2(418,448,216,68),"위력 사용   "+("직접 선택" if s.get("might",true) else "자동"),"might")
 		button(Rect2(646,448,216,68),"방패   "+("직접 선택" if s.get("shield",true) else "자동"),"shield")
 		button(Rect2(418,531,216,68),"자동 전투","auto")
-		button(Rect2(646,531,216,68),"전투 포기","camp" if r.active else (r.lobby() if r.trial>=0 else "title"))
+		button(Rect2(646,531,216,68),"퇴각" if r.active else "전투 포기","withdraw" if r.active else (r.lobby() if r.trial>=0 else "title"))
 	elif drawn=="log":
 		log_book()
-	elif drawn=="finale":
-		r.chronicle.finale(self)
+	elif drawn in ["finale","over"]:
+		r.chronicle.finale(self,drawn=="over")
 	elif drawn in road.SCREENS:
 		road.draw(self)
 		h.ink = false
@@ -221,6 +221,8 @@ func tile(box,name,note,action,arg=null):
 func camp():
 	text("출전",34,140,20,GRAY)
 	text("%d / %d"%[r.field_count(),r.MAX_ARMY],84,141,24,TEAL)
+	if s.graves and not r.journey.injured():
+		text("전사 %d"%s.graves.size(),196,140,19,h.RED)
 	if r.journey.injured():
 		button(Rect2(196,102,168,54),"치료  %d금"%r.heal_cost(),"heal")
 	var undo = r.can_undo_pick()
@@ -238,7 +240,12 @@ func camp():
 		if i<s.army.size():
 			var u = s.army[i]
 			var sub = "부상" if u.get("hurt",false) else ("출전" if u.field else "대기")
-			if r.can_promote(u):
+			var lost = r.journey.scars(u)
+			if lost:
+				sub = "%s  ·  상처 %d / %d"%[sub,maxi(1,int(u.get("full",lost+1))-lost),int(u.get("full",lost+1))]
+			if lost:
+				pass
+			elif r.can_promote(u):
 				sub+="  ·  진급 가능"
 			elif u.mark:
 				sub+="  ·  "+r.company.MARKS[u.mark][0]
@@ -249,6 +256,9 @@ func camp():
 			else:
 				sub+="  ·  %d XP"%u.xp
 			card(box,u.id,sub,"%d pt"%r.depot.points(u),"member",i,u.field)
+			if lost:
+				var most = int(u.get("full",lost+1))
+				h.bar(Rect2(box.position.x+111,box.end.y-17+(3 if h.sunk(box) else 0),minf(150,most*34),7),maxi(1,most-lost),most,h.RED if most-lost<=most/2.0 else TEAL)
 		elif i==s.army.size():
 			buttons.append([box,"hire",null])
 			h.slot(box.grow(-2),LINE)
@@ -447,7 +457,7 @@ func member():
 	stats.a += int(rank>=3 and not stats.bow)
 	h.plate(Rect2(24,100,300,590),LINE,INK)
 	h.draw_texture_rect_region(r.map,Rect2(31,107,286,576),Rect2(345,0,357,720),Color(.44,.44,.46))
-	portrait(u.id,Vector2(174,336),220,276)
+	portrait(u.id,Vector2(174,336),int(205*r.company.BUILDS[u.get("build","")][3]),276)
 	button(Rect2(196,110,118,48),"프로필","profile",[u.id,u])
 	var evo=r.depot.evolution(u)
 	if evo:
@@ -458,11 +468,14 @@ func member():
 		text("개인 처치  %d / %d"%[u.kills,evo.required],45,536,17,TEXT,258)
 	elif u.has("steed"):
 		text(r.depot.db.steeds[u.steed].label,45,493,20,GOLD,258)
-	if u.hurt:
-		button(Rect2(44,544,260,50),"부상 치료  8금","treat",index,false,s.gold>=8)
+	var bill = r.journey.bill(u)
+	if bill:
+		if r.journey.scars(u):
+			text("상처  %d / %d"%[maxi(1,int(u.get("full",2))-r.journey.scars(u)),int(u.get("full",2))],37,470,20,h.RED,274)
+		button(Rect2(44,544,260,50),"부상 치료  %d금"%bill,"treat",index,false,s.gold>=bill)
 	elif not base.hero:
 		button(Rect2(44,544,260,50),"탈것 구입","stable",index)
-	if u.hurt:
+	if bill:
 		road.mark("heal",Vector2(66,142),2)
 	button(Rect2(44,606,260,64),"예비대로" if u.field else "출전 편성","toggle",index,not u.field)
 	h.trim(Rect2(24,100,300,590))
@@ -495,20 +508,25 @@ func member():
 			text("유대   "+", ".join(pals.map(func(b):return b[2])),356,y+80,h.fit("유대   "+", ".join(pals.map(func(b):return b[2])),438,17),TEXT)
 	else:
 		var q = c.QUIRKS[u.quirk]
-		text("특성",356,y,17,GRAY)
-		text(q[0],420,y,20,GOLD)
-		text(q[1],534,y,h.fit(q[1],260,17),TEAL)
-		text("흔적",356,y+34,17,GRAY)
+		var build = c.BUILDS[u.get("build","")]
+		text("체형",356,y-4,17,GRAY)
+		text(build[0],420,y-4,20,GOLD if build[1] else GRAY)
+		text(build[1],534,y-4,h.fit(build[1],260,17),TEAL)
+		text("특성",356,y+22,17,GRAY)
+		text(q[0],420,y+22,20,GOLD)
+		text(q[1],534,y+22,h.fit(q[1],260,17),TEAL)
+		text("흔적",356,y+48,17,GRAY)
 		if u.mark:
 			var mk = c.MARKS[u.mark]
-			text(mk[0],420,y+34,20,GOLD if mk[3] else RED)
-			text(mk[1]+("" if mk[3] else "  ·  %d전"%u.left),534,y+34,17,TEAL if mk[3] else RED)
+			text(mk[0],420,y+48,20,GOLD if mk[3] else RED)
+			text(mk[1]+("" if mk[3] else "  ·  %d전"%u.left),534,y+48,17,TEAL if mk[3] else RED)
 		else:
-			text("없음",420,y+34,18,GRAY)
-		text("숙련",356,y+68,17,GRAY)
-		text(r.data.veterancy[rank-1].name if rank else "신병",420,y+68,20,GOLD if rank else GRAY)
+			text("없음",420,y+48,18,GRAY)
+		text("숙련",356,y+74,17,GRAY)
+		text(r.data.veterancy[rank-1].name if rank else "신병",420,y+74,20,GOLD if rank else GRAY)
 		if rank:
-			fold("결투 주사위 +1"+("  ·  결투 · 방어 +1" if rank>1 else "")+("  ·  상처 +1" if rank>2 else ""),534,y+68,260,16,TEAL)
+			var gain = "결투 주사위 +1"+("  ·  결투 · 방어 +1" if rank>1 else "")+("  ·  상처 +1" if rank>2 else "")
+			text(gain,534,y+74,h.fit(gain,260,17),TEAL)
 	# The weapon art he carries, and the specialties he has earned.
 	stats.kit = g.companies.kit(g.SHOWCASE.find(u.id))
 	var art = g.arts.LIST[g.arts.pick(stats)]
@@ -781,6 +799,9 @@ func handle(action,arg):
 			page = 0
 			r.camp()
 		"resume": g.suspend.resume()
+		"withdraw":
+			r.screen = ""
+			r.withdraw()
 		"gallery":
 			g.open_stage(g.SHOWCASE.find("aragorn"),false,true)
 		"quick": r.screen = "factions"
@@ -847,9 +868,11 @@ func handle(action,arg):
 			r.save()
 		"treat":
 			var patient=s.army[arg]
-			if patient.hurt and s.gold>=8:
-				patient.hurt=false
-				s.gold-=8
+			var bill = r.journey.bill(patient)
+			if bill and s.gold>=bill:
+				patient.hurt = false
+				patient.scar = 0
+				s.gold -= bill
 				r.save()
 		"restock":
 			if s.gold>=8:

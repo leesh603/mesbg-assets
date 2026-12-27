@@ -4,7 +4,7 @@ extends RefCounted
 const BATTLES = [0,1,3,4,6]
 const STOPS = ["rest","trade","event"]
 const NAMES = {"battle":"전투","elite":"정예","boss":"결전","rest":"야영","trade":"상인","event":"사건"}
-const MARKS = {"battle":0,"elite":1,"boss":2,"rest":3,"trade":4,"event":5,"gold":6,"heal":7,"morale":8,"drill":9,"xp":9,"gear":9,"item":4}
+const MARKS = {"battle":0,"elite":1,"boss":2,"rest":3,"trade":4,"event":5,"gold":6,"heal":7,"morale":8,"drill":9,"xp":9,"gear":9,"item":4,"raise":7}
 const MORALE = 3
 const SKIES = ["clear","clear","clear","rain","gale","fog","snow","mud","dark"]
 const STATS = {f="결투",s="힘",d="방어",a="공격",w="상처",courage="용기",m="위력",will="의지",t="운명"}
@@ -17,7 +17,7 @@ func setup(run):
 	s = run.state
 	if s.get("music") is bool:
 		s.music = 2 if s.music else 0
-	for key in [["morale",MORALE],["loot",[]],["stop",{}],["shake",true],["music",2],["retreats",0],["grit",0]]:
+	for key in [["morale",MORALE],["loot",[]],["stop",{}],["shake",true],["music",2],["retreats",0],["grit",0],["graves",[]]]:
 		if not s.has(key[0]):
 			s[key[0]] = key[1]
 	sync()
@@ -120,7 +120,7 @@ func job():
 	var way = s.road
 	var stage = mini(chapter()*5+int(s.cleared)%5,69)
 	var out = r.data.stages[s.difficulty][stage].duplicate()
-	out.reward = roundi((66+2.2*stage)*r.EDGE[s.difficulty].pay)
+	out.reward = roundi((95+2.6*stage)*r.EDGE[s.difficulty].pay)
 	if at_stop() or s.cleared>=70:
 		return out
 	var here = node()
@@ -142,7 +142,7 @@ func job():
 # ---- the host: worth so much, led by captains, with better men the further the road goes
 # What a band is usually allowed at a stage, and what the host is worth against it.
 const ROOM = [[0,300],[5,450],[10,550],[20,650],[40,800],[70,1000]]
-const WEIGHT = [[0,.85],[4,1.25],[8,1.75],[20,1.6],[40,1.34],[70,1.2]]
+const WEIGHT = [[0,.5],[4,.62],[8,.85],[20,1.35],[40,1.8],[70,2.1]]
 const ODD = ["gollum","morgul_rat","crebain_swarm","bat_swarm","goblin_scribe","bill_ferny","great_beast_gorgoroth","watcher_in_the_water","mumakil","balrog"]
 
 static func along(table,at):
@@ -168,7 +168,7 @@ func raise(out,stage):
 	dice.seed = hash([stage,int(way.seed) if way.has("seed") else 0,out.get("twist","")])
 	var goal = target(stage)*(1.25 if out.get("elite",false) else 1.0)*(1+.3*mini(2,int(s.get("tour",0))))
 	if lords:
-		goal *= .55
+		goal *= .45 if stage<5 else .55
 	var ids = out.ids.filter(func(id):return id not in lords)
 	var most = mini(22,11+stage/2)+int(out.get("elite",false))*2
 	most += {"easy":-2,"normal":0,"hard":2,"despair":5}[s.difficulty]
@@ -237,14 +237,16 @@ func won():
 	if last.boss:
 		s.morale = mini(MORALE,int(s.morale)+1)
 		s.grit = 0
-		for m in s.army:
-			m.hurt = false
+		cure(99)
 	elif "lembas" in s.relics:
 		cure(1)
 	if s.cleared>=70:
 		s.loot = []
 		return
 	s.loot = spoils(last.get("elite",false) or last.boss!=null)
+	# After a lord or a picked host a lost companion may be found alive.
+	if s.graves and (last.boss or last.get("elite",false) and randf()<.6):
+		s.loot[-1] = {kind="raise",n=1}
 	advance()
 	if int(s.road.col)>6:
 		generate()
@@ -253,6 +255,9 @@ func won():
 
 func lost():
 	settle_injuries()
+	return lose_flag()
+
+func lose_flag():
 	s.morale = int(s.morale)-1
 	if s.morale<=0:
 		s.cleared = chapter()*5
@@ -261,26 +266,73 @@ func lost():
 		s.grit = mini(3,int(s.grit)+1) # lasts until the chapter boss falls
 		s.loot = []
 		s.stop = {}
-		for m in s.army:
-			m.hurt = false
+		cure(99)
 		generate()
 		return true
 	return false
 
+# Wounds stay. `scar` is what a fighter still lacks, `full` what he has when whole, `hurt` that he was struck down.
 func settle_injuries():
+	var mend = int(r.EDGE[s.difficulty].get("mend",0))
 	for m in s.army:
-		if not m.field:
+		if not m.field: # whoever stays with the baggage recovers
 			m.hurt = false
+			m.scar = maxi(0,scars(m)-1)
 	for u in r.g.units:
-		if not u.evil and u.hp<=0 and not u.get("guest",false) and not u.safe:
-			u.member.hurt = true
+		if u.evil or u.get("guest",false) or not u.has("member") or not u.member.has("xp"):
+			continue
+		var m = u.member
+		m.full = int(u.w)
+		if u.hp<=0 and not u.fled:
+			m.hurt = m.get("hurt",false) or not u.safe
+			m.scar = maxi(0,int(u.w)-1)
+		else:
+			m.scar = maxi(0,int(u.w)-int(u.hp)-mend)
+
+# ---- the dead. Whoever is struck down is gone for good; his gear comes back to the store.
+# Only a relic, an event on the road or the spoils of a great battle bring one home.
+func bury(m):
+	s.army.remove_at(s.army.find_custom(func(x):return is_same(x,m)))
+	for id in m.get("gear",[]):
+		s.stash.append(id)
+	m.gear = []
+	m.fell = int(s.cleared)
+	s.graves.append(m)
+	if s.graves.size()>24:
+		s.graves.remove_at(0)
+
+func dearest():
+	var list = s.graves.duplicate()
+	list.sort_custom(func(a,b):return r.worth(a)>r.worth(b))
+	return list[0] if list else null
+
+func raise_dead():
+	var m = dearest()
+	if not m:
+		return ""
+	s.graves.remove_at(s.graves.find_custom(func(x):return is_same(x,m)))
+	m.hurt = true
+	m.scar = maxi(0,int(m.get("full",r.g.roster[m.id].w))-1)
+	m.x = -1
+	s.army.append(m)
+	m.field = false
+	m.field = r.field_count()<r.MAX_ARMY and r.points()+r.depot.points(m)<=r.limit_points()
+	return r.g.roster[m.id].name
+
+func scars(m): return int(m.get("scar",0))
 
 func injured():
-	return s.army.filter(func(m):return m.get("hurt",false))
+	return s.army.filter(func(m):return m.get("hurt",false) or scars(m)>0)
 
+func bill(m): return 6*int(m.get("hurt",false))+2*scars(m)
+
+# The worst first.
 func cure(n):
-	for m in injured().slice(0,n):
+	var list = injured()
+	list.sort_custom(func(a,b):return bill(a)>bill(b))
+	for m in list.slice(0,n):
 		m.hurt = false
+		m.scar = 0
 
 # ---- three spoils, take one
 func spoils(rich):
@@ -315,6 +367,8 @@ func offer(kind,find=""):
 			var id = recruit()
 			return {kind=kind,id=id} if id else null
 		"drill":
+			if not s.army:
+				return {kind="xp",n=4}
 			var member = randi()%s.army.size()
 			var open_stats = r.DRILLS.keys().filter(func(k):return k not in s.army[member].drills)
 			return {kind=kind,who=member,stat=open_stats.pick_random()} if open_stats else {kind="xp",n=4}
@@ -347,6 +401,7 @@ func describe(item):
 		"item": return ["보급품","  ·  ".join(item.ids.map(func(id):return r.g.supplies.ITEMS[id][0]))]
 		"gear": return [r.company.label(item.id),r.company.effect(item.id)]
 		"heal": return ["치료","부상 전원 회복"]
+		"raise": return ["전사자 귀환",r.g.roster[dearest().id].name if s.graves else "대상 없음"]
 		"morale": return ["군기 회복","군기 +1"]
 		"xp": return ["야간 훈련","출전 병력 XP +%d"%int(item.n)]
 		"room": return ["보급로","편성 한도 +50 pt"]
@@ -366,6 +421,7 @@ func grant(item):
 					s.gold += 15 # a full bag turns the rest into coin
 		"drill": s.army[int(item.who)].drills.append(item.stat)
 		"heal": cure(99)
+		"raise": raise_dead()
 		"morale": s.morale = clampi(int(s.morale)+int(item.n),1,MORALE)
 		"xp":
 			for m in s.army:
@@ -410,10 +466,13 @@ func enter():
 
 # Events do not repeat until every one has been seen.
 func draw_tale():
-	if s.log.size()>=TALES.LIST.size():
+	var rites = range(TALES.LIST.size()).filter(func(i):return TALES.raises(i))
+	if s.graves and randf()<.45:
+		return rites.pick_random()
+	if s.log.size()>=TALES.LIST.size()-rites.size():
 		s.log = []
 	var seen = s.log.map(func(v):return int(v))
-	var pick = range(TALES.LIST.size()).filter(func(i):return i not in seen).pick_random()
+	var pick = range(TALES.LIST.size()).filter(func(i):return i not in seen and i not in rites).pick_random()
 	s.log.append(pick)
 	return pick
 
@@ -466,6 +525,12 @@ func happen(e):
 			for k in e[1]:
 				names.append(wound())
 			return "  ·  ".join(names)
+		"raise":
+			var names = []
+			for k in e[1]:
+				if s.graves:
+					names.append(raise_dead())
+			return "  ·  ".join(names)+" 귀환" if names else "대상 없음"
 		"cure":
 			var n = mini(injured().size(),e[1])
 			cure(e[1])
@@ -509,7 +574,7 @@ func happen(e):
 	return ""
 
 func wound():
-	var fit = s.army.filter(func(m):return m.field and not m.get("hurt",false) and m!=s.army[0])
+	var fit = s.army.filter(func(m):return m.field and not m.get("hurt",false) and not is_same(m,s.army[0]))
 	if not fit:
 		return "피해 없음"
 	var m = fit.pick_random()

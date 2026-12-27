@@ -5,7 +5,7 @@ const DRILLS = {f="fight",s="strength",d="defence",a="attacks",w="wounds"}
 const LEVELS = ["easy","normal","hard","despair"]
 # What sets the levels apart beyond the stage tables: worth of the host, how early its veterans come, wounds of its lords, Fate of the heroes,
 # what a victory pays and how readily enemy heroes spend their Might.
-const EDGE = {"easy":{host=.62,tier=-1,lord=-1,fate=1,pay=1.1,bold=.8},"normal":{host=1.0,tier=0,lord=0,fate=0,pay=1.0,bold=1.3},"hard":{host=1.22,tier=1,lord=1,fate=0,pay=.95,bold=1.7},"despair":{host=1.75,tier=3,lord=3,fate=0,pay=.9,bold=2.2}}
+const EDGE = {"easy":{mend=1,host=.58,tier=-1,lord=-1,fate=1,pay=1.1,bold=.8},"normal":{host=.88,tier=0,lord=0,fate=0,pay=1.0,bold=1.3},"hard":{host=1.0,tier=1,lord=1,fate=0,pay=.95,bold=1.7},"despair":{host=1.3,tier=3,lord=3,fate=0,pay=.9,bold=2.2}}
 const TITLES = ["쉬움","보통","어려움","절망"]
 const TASKS = {
 	"defense":"요새 방어", "annihilation":"적 전멸", "hold":"거점 점령",
@@ -52,6 +52,7 @@ const EFFECTS = {
 	"phial":"어둠 · 안개 · 일식 무효","mithril":"영웅 상처 +1",
 	"second_breakfast":"출전 운명 +1","crown_west":"전원 용기 +1","warbanner":"영웅 부상 1회 재굴림","durin_axe":"포위 부상 +1",
 	"vilya":"라운드마다 의지 1 회복","silmaril":"영웅 위력 · 의지 · 운명 +1","palantir":"승전 금화 +10  ·  적 명중 -1",
+	"elessar":"막마다 첫 전사자 생환","miruvor":"영웅 전사 시 4+ 생환",
 	"cart":"3전마다 큰 독수리 지원","darkpact":"악의 영웅 영입"
 }
 const ALLY = [Vector2i(5,5),Vector2i(4,2),Vector2i(3,7),Vector2i(5,8),Vector2i(3,4),Vector2i(1,6),
@@ -97,7 +98,7 @@ func setup(game):
 	g = game
 	if FileAccess.file_exists(file):
 		var old = JSON.parse_string(FileAccess.get_file_as_string(file))
-		if old is Dictionary and old.get("version")==1 and old.get("army") is Array and (old.army.size()>0 or old.get("draft",false)) and old.get("difficulty") in LEVELS and int(old.get("cleared",-1)) in range(71):
+		if old is Dictionary and old.get("version")==1 and old.get("army") is Array and (old.army.size()>0 or old.get("draft",false) or old.get("graves",[]).size()>0) and old.get("difficulty") in LEVELS and int(old.get("cleared",-1)) in range(71):
 			if old.army.all(func(u):return u is Dictionary and u.get("id") in g.roster):
 				state = old
 	if not state:
@@ -109,6 +110,8 @@ func setup(game):
 			member.drills=[]
 		if not member.has("hurt"):
 			member.hurt=false
+		if not member.has("scar"):
+			member.scar=0
 	g.speed = int(state.speed)
 	refresh()
 
@@ -142,6 +145,12 @@ func pay():
 # Buttons under the result: left goes on, right returns to camp.
 func after_battle(onward):
 	var win = g.outcome=="승리"
+	if active and state.army.is_empty():
+		active = false
+		fold()
+		return
+	if not win and field_count()==0:
+		onward = false
 	if state.cleared>=70 and win:
 		active = false
 		open_map()
@@ -185,7 +194,7 @@ func skirmish(player,enemy,challenge=-1):
 	faction = player
 	opponent = enemy
 	active = false
-	g.suspend.clear()
+	g.suspend.desert()
 	screen = "deploy"
 	cart = g.ZERO
 	var test = TRIALS.entry(self,trial) if trial>=0 else {}
@@ -210,6 +219,7 @@ func skirmish(player,enemy,challenge=-1):
 			u.evil = side==1
 			u.facing = -1 if u.evil else 1
 			u.leader = i==0 and u.evil
+			company.shape_any(u)
 	if trial>=sagas.FIRST:
 		sagas.settle_in()
 	g.prepare()
@@ -249,6 +259,9 @@ func record_trial():
 
 func camp():
 	g.suspend.clear()
+	if state.army.is_empty() and not state.get("draft",false) and state.get("graves",[]):
+		fold()
+		return
 	trial = -1
 	faction = -1
 	screen = "camp"
@@ -295,7 +308,7 @@ func enlist(id):
 	for r in data.reinforcements:
 		if state.cleared>=r.cleared:
 			drill = int(r.rank)
-	state.army.append({id=id,field=field,xp=0,battles=0,drills=[],drill=drill,hurt=false,x=-1,y=-1})
+	state.army.append({id=id,field=field,xp=0,battles=0,drills=[],drill=drill,hurt=false,scar=0,x=-1,y=-1})
 	company.r = self
 	company.dress(state.army.back())
 
@@ -341,7 +354,7 @@ var picked = {} # what stood before, and what was chosen, so one more tap takes 
 func worth(m):
 	var u = g.roster[m.id]
 	var v = depot.points(m)+6.0+rank_of(m)*5+m.drills.size()*5+float(m.battles)*.2
-	return v*(.6 if m.hurt else 1.0)
+	return v*(.6 if m.hurt else 1.0)*(1-.45*journey.scars(m)/maxf(1,float(m.get("full",1))))
 
 # Two to four archers, a spear behind the line, one banner, and four of a people for their bond.
 static func shape(bows,spears,flags):
@@ -377,11 +390,15 @@ func captain():
 	fit.sort_custom(func(a,b):return worth(a)+200*int(g.roster[a.id].hero)>worth(b)+200*int(g.roster[b.id].hero))
 	return fit[0]
 
+# Two recruits of a kind are equal but not the same man.
+func among(m,list):
+	return list.any(func(x):return is_same(x,m))
+
 # Sought twice, from the captain alone and from the band as it stands, so the answer is never the weaker one.
 func best_band():
 	var first = captain()
 	var fresh_ = improve([first])
-	var now = state.army.filter(func(m):return m.field and m!=first)
+	var now = state.army.filter(func(m):return m.field and not is_same(m,first))
 	now.push_front(first)
 	if now.size()>MAX_ARMY or now.reduce(func(sum,m):return sum+depot.points(m),0)>limit_points():
 		return fresh_
@@ -390,7 +407,7 @@ func best_band():
 
 func improve(start):
 	var top = limit_points()
-	var men = start+state.army.filter(func(m):return m not in start)
+	var men = start+state.army.filter(func(m):return not among(m,start))
 	var cards = men.map(card_of)
 	var inside = range(start.size())
 	var out = range(start.size(),men.size())
@@ -470,7 +487,7 @@ func can_undo_pick():
 func auto_pick():
 	if can_undo_pick():
 		for m in state.army:
-			m.field = m in picked.was
+			m.field = among(m,picked.was)
 		state.army.assign(picked.order)
 		picked = {}
 		save()
@@ -478,17 +495,17 @@ func auto_pick():
 	var was = state.army.filter(func(m):return m.field)
 	var order = state.army.duplicate()
 	var now = best_band()
-	if now.size()==was.size() and was.all(func(m):return m in now):
+	if now.size()==was.size() and is_same(was[0],now[0]) and was.all(func(m):return among(m,now)):
 		alert = "최적 편성"
 		return
 	for m in state.army:
-		if (m in now)!=m.field:
+		if among(m,now)!=m.field:
 			m.x = -1
-		m.field = m in now
+		m.field = among(m,now)
 	# The first in line commands.
 	var lead = state.army.find_custom(func(m):return m.field)
-	if state.army[lead]!=now[0]:
-		state.army.erase(now[0])
+	if not is_same(state.army[lead],now[0]):
+		state.army.remove_at(state.army.find_custom(func(m):return is_same(m,now[0])))
 		state.army.insert(lead,now[0])
 	picked = {was=was,now=now,order=order,army=state.army.duplicate()}
 	save()
@@ -670,7 +687,7 @@ func edge(): return siege.LINE if siege.on else 5
 
 # A stronghold held for as many waves as it stands.
 func hold_fort(i):
-	g.suspend.clear()
+	g.suspend.desert()
 	var e = siege.FORTS[i]
 	trial = siege.FIRST+i
 	faction = 0
@@ -693,6 +710,7 @@ func hold_fort(i):
 		var u = g.make_unit(id,g.ZERO)
 		u.evil = false
 		u.facing = 1
+		company.shape_any(u)
 	siege.arrange(g.units.duplicate())
 	g.prepare()
 	siege.prepare()
@@ -748,6 +766,7 @@ func field_member(m,c):
 		u.w+=1
 		u.hp+=1
 		u.a+=int(not u.bow)
+	u.hp = maxi(1,int(u.w)-int(m.get("scar",0))) # he comes as he left the last field
 	g.valor.caps(u)
 	return u
 
@@ -771,6 +790,7 @@ func muster(c):
 	var u = g.make_unit(e.id if e else id,c)
 	u.evil = true
 	u.facing = -1
+	company.shape_any(u)
 	# Veterans fill the ranks as the road goes on.
 	var tier = maxi(0,int(state.cleared)/11+EDGE[state.difficulty].tier)
 	var tour = mini(3,int(state.tour))
@@ -878,6 +898,8 @@ func finish(win):
 	mark = judge() if win else ""
 	prize = 0
 	g.sound(preload("res://victory.wav") if win else preload("res://defeat.wav"),-4)
+	if active:
+		toll()
 	if win:
 		var xp = data.experience
 		for u in g.units:
@@ -905,12 +927,16 @@ func finish(win):
 			chronicle.act_cleared()
 	else:
 		state.slips = int(state.get("slips",0))+1
+		if active: # what the army sends to fill the gaps
+			last_reward = int(pay()*.4)
+			state.gold += last_reward
 		retreat = journey.lost()
 	for name in chronicle.battle(win):
 		notes.push_front(["업적   "+name,true])
 	for u in g.units:
 		if u.evil or u.get("guest",false):continue
 		var m=u.member
+		if active and not among(m,state.army):continue
 		depot.evolve(m)
 		if u.hp<=0 and not u.fled and m.id in depot.db.mounts and not g.roster[m.id].hero:
 			m.entry_points=depot.points(m)
@@ -924,6 +950,52 @@ func finish(win):
 const LAST = 7 # rounds to hold out
 const PATIENT = ["hold","rescue","survive","escort"]
 
+# Whoever lies on the field is dead. A rider loses his horse instead, a bandage or a relic may keep a man.
+func toll():
+	var fallen = g.units.filter(func(u):return not u.evil and u.hp<=0 and not u.fled and not u.get("guest",false) and u.has("member") and among(u.member,state.army))
+	fallen.sort_custom(func(a,b):return worth(a.member)>worth(b.member))
+	var dead = []
+	for u in fallen:
+		var m = u.member
+		if u.safe or m.id in depot.db.mounts and not g.roster[m.id].hero:
+			continue
+		if "elessar" in state.relics and int(state.get("elessar",-1))!=int(state.cleared)/5:
+			state.elessar = int(state.cleared)/5
+			u.safe = true
+			notes.append(["%s  생환  ·  엘렛사르"%u.name,true])
+			continue
+		if u.hero and "miruvor" in state.relics and randi_range(1,6)>=4:
+			u.safe = true
+			notes.append(["%s  생환  ·  미루보르"%u.name,true])
+			continue
+		m.full = int(u.w)
+		dead.append(u.name)
+		journey.bury(m)
+	if dead:
+		var count = {}
+		for n in dead:
+			count[n] = count.get(n,0)+1
+		notes.append(["전사   "+"  ·  ".join(count.keys().map(func(n):return n+(" ×%d"%count[n] if count[n]>1 else ""))),false])
+
+# Leaving the field: the living come home, the fallen do not.
+func withdraw():
+	if active and not g.outcome:
+		finish(false)
+
+# Nobody left. With coin enough a new band is raised, otherwise the road ends here.
+const LEVY = 120
+
+func fold():
+	if state.gold>=LEVY:
+		state.draft = true
+		state.erase("market_units")
+		alert = "부대 전멸"
+		camp()
+	else:
+		active = false
+		g.suspend.clear()
+		screen = "over"
+
 func judge():
 	var men = g.units.filter(func(u):return not u.evil and not u.get("guest",false))
 	if not men:
@@ -936,15 +1008,22 @@ func judge():
 	return "S" if score>=90 else ("A" if score>=74 else ("B" if score>=54 else "C"))
 
 func heal_cost():
-	return journey.injured().size()*8
+	return journey.injured().reduce(func(sum,m):return sum+journey.bill(m),0)
 
 func heal_all():
-	var cost = heal_cost()
-	if state.gold<cost:
+	# Short of gold, the worst wounded come first and the rest wait.
+	var done = 0
+	var list = journey.injured()
+	list.sort_custom(func(a,b):return int(a.field)*100+journey.bill(a)>int(b.field)*100+journey.bill(b))
+	for m in list:
+		if state.gold>=journey.bill(m):
+			state.gold -= journey.bill(m)
+			m.hurt = false
+			m.scar = 0
+			done += 1
+	if not done:
 		alert = "금화 부족"
 		return
-	state.gold -= cost
-	journey.cure(99)
 	save()
 
 func alive(evil):

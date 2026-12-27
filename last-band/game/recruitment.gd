@@ -19,7 +19,11 @@ func eligible(id):
 	if u.side!="good" and "darkpact" not in s.relics:return false
 	if r.depot.gate(id):return false
 	if u.elder and "silmaril" not in s.relics:return false
+	if great(u) and (s.cleared<10 or s.army.filter(func(m):return great(roster[m.id])).size()>s.cleared/25):return false
 	return not s.get("draft",false) or (u.price<=s.gold and u.points<=r.limit_points())
+
+# Ents and their like come late, and never as a whole wood.
+func great(u): return not u.hero and u.points>=85 and u.a>1
 
 func role(u):
 	if "mounted" in u.traits:return "horse"

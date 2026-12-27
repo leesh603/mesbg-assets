@@ -260,6 +260,8 @@ func make_unit(id,cell):
 	u.token = u.art<0
 	u.kit = companies.kit(u.art)
 	u.hp = int(u.w)
+	u.build = ""
+	u.size = 1.0
 	u.evil = u.side=="evil"
 	u.charge = false
 	u.bow = u.shootRange>0
@@ -409,6 +411,44 @@ func begin():
 	rebuild()
 	field.look(pos(current.cell))
 	suspend.keep()
+
+# Nobody shows his back to the enemy: every fighter turns to the nearest foe, or to the one he deals with.
+var faced = -9.0
+
+func face_foes():
+	var men = units.filter(func(u):return u.hp>0)
+	for u in men:
+		if u.down or u==current and phase in ["walk","art"]:
+			continue
+		var x = pos(u.cell).x
+		var other = null
+		if phase in ["strike","hit","shield","might","dare"] or phase=="ready" and target:
+			other = target if u==current else (current if u==target and phase!="ready" else null)
+		if other:
+			turn_to(u,x,pos(other.cell).x)
+			continue
+		var near = 999
+		var sum = 0.0
+		var held = false # someone just as near stands where he already looks
+		for v in men:
+			if v.evil==u.evil:
+				continue
+			var d = RULES.distance(u.cell,v.cell)
+			if d>near:
+				continue
+			if d<near:
+				near = d
+				sum = 0.0
+				held = false
+			var way = pos(v.cell).x-x
+			sum += way
+			held = held or way*u.facing>=4
+		if near<999 and not held:
+			turn_to(u,x,x+sum)
+
+func turn_to(u,from,at):
+	if absf(at-from)>=4:
+		u.facing = 1 if at>from else -1
 
 # ---- prone
 func topple(v,sure=false):
@@ -898,6 +938,7 @@ func take_back():
 	current.moved = m.moved
 	current.charge = m.charge
 	current.facing = m.facing
+	faced = -9.0
 	ap = m.ap
 	clear_selection()
 	rebuild()
@@ -1035,7 +1076,9 @@ func strike():
 				if "spear" in helper.traits or "pike" in helper.traits or helper.weapon in ["spear","pike","spear_shield"]:
 					result.assist.append(helper.serial)
 					break
-	current.facing = 1 if pos(target.cell).x>pos(current.cell).x else -1
+	turn_to(current,pos(current.cell).x,pos(target.cell).x)
+	if not target.down:
+		turn_to(target,pos(target.cell).x,pos(current.cell).x)
 	ap -= 3
 	if not result.ranged and RULES.ridden(current,target):
 		say(current,"카발리 차지",GOLD)
@@ -1193,7 +1236,7 @@ func warband_score():
 	match run.screen:
 		"gear": return "06-basalt"
 		"map": return "05-silver"
-		"reward","finale": return "04-ashes"
+		"reward","finale","over": return "04-ashes"
 		"trial_menu","saga_menu": return "03-iron"
 	return "01-embers"
 
@@ -1483,6 +1526,9 @@ func _process(delta):
 	if run.screen or outcome or side>=0 or showcase_index>=0:
 		return
 	timer -= delta
+	if clock-faced>.1:
+		faced = clock
+		face_foes()
 	if field.held>.45 and not field.dragged and playable():
 		var who = occupant(cell_at(field.board_point(field.start)))
 		if who and not hud.covers(field.start):
@@ -1511,6 +1557,7 @@ func _process(delta):
 		"walk":
 			if elapsed>=pace()*(path.size()-1):
 				current.cell = path.back()
+				faced = -9.0
 				if not "flying" in current.traits:
 					for c in path.slice(1):
 						if c in land.fires:
@@ -2164,7 +2211,7 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 	on.draw_set_transform(Vector2.ZERO)
 
 func body(on,u,frame,at,face,tint,turn=0.0,breath=0,shooting=false):
-	pose(u.art,frame,at,face,tint,GIANT.scale_for(self,u.art),turn,breath,on,shooting)
+	pose(u.art,frame,at,face,tint,size_of(u),turn,breath,on,shooting)
 
 # Hold the anticipation on a heavy weapon. Contact still lands on the
 # same simulation tick for every weapon, independent of playback speed.
@@ -2184,8 +2231,10 @@ func attack_frame(art,t,ranged):
 func lunge(t):
 	return .19*smoothstep(.24,.38,t)-.19*smoothstep(.50,.75,t)-.13*sin(PI*clampf(t/.26,0,1))
 
+func size_of(u): return GIANT.scale_for(self,u.art)*u.get("size",1.0)
+
 func height(u):
-	return roundi(HEIGHTS[u.art]*GIANT.scale_for(self,u.art))
+	return roundi(HEIGHTS[u.art]*size_of(u))
 
 # Use the painted neutral stance outside contact, with a low guard in melee.
 # Zero drives the live wing and water cycles, not a static portrait.
@@ -2241,7 +2290,7 @@ func actor(u):
 				var x = -face*(44+(j*29)%23+fmod(clock*240+j*37,26))
 				pixel_streak(center+Vector2(x,y),center+Vector2(x-face*(18+j%3*7),y),Color(PALE,.34),1)
 		frame = GIANT.walk_frame(self,u.art,step)
-		center.y += GIANT.flight_offset(self,u.art,frame)*GIANT.scale_for(self,u.art)
+		center.y += GIANT.flight_offset(self,u.art,frame)*size_of(u)
 	elif clock-u.shot_at<.62 and phase=="art":
 		face = 1 if u.shot_to.x>pos(u.cell).x else -1
 		frame = attack_frame(u.art,clock-u.shot_at+.02,true)
@@ -2360,7 +2409,7 @@ func actor(u):
 		glow.aura(u,shadow)
 	u.seen = {frame=frame,at=center,shadow=shadow,face=face,turn=turn}
 	# Fade only a foreground giant that hides the fighter being targeted.
-	if GIANT.scale_for(self,u.art)>1.24 and u!=current and u!=target:
+	if size_of(u)>1.24 and u!=current and u!=target:
 		for marked in [current,target,inspect]:
 			if not marked or marked==u or marked.hp<=0:
 				continue
@@ -2419,7 +2468,7 @@ func run_away(u,ground):
 	ellipse(at,24,.4*fade)
 	var frame=GIANT.walk_frame(self,u.art,age*4.8)
 	if u.id in GIANT.EAGLE_LIFT:
-		at.y+=GIANT.flight_offset(self,u.art,frame)*GIANT.scale_for(self,u.art)-65
+		at.y+=GIANT.flight_offset(self,u.art,frame)*size_of(u)-65
 	body(self,u,frame,at,way,Color(1,1,1,1 if fade>.5 or int(age*24)%2 else .2))
 
 # The sprite on the first beat is the drawn recoil. Knees and mounts
@@ -2435,7 +2484,7 @@ func collapse(u,ground):
 		var k = clampf((age-.16)/.5,0,1)
 		var drop = u.slide.from.lerp(ground,smoothstep(0,.18,age))+Vector2(0,30*k*k)
 		if k<1:
-			pose(u.art,3,drop,face,Color(1-k*.8,1-k*.8,1-k*.75,1-smoothstep(.55,1,k)),GIANT.scale_for(self,u.art)*(1-.45*k),face*k*1.1,0,self)
+			pose(u.art,3,drop,face,Color(1-k*.8,1-k*.8,1-k*.75,1-smoothstep(.55,1,k)),size_of(u)*(1-.45*k),face*k*1.1,0,self)
 		u.seen={frame=3,at=drop,shadow=drop,face=face,turn=0.0}
 		return
 	var flying=GIANT.flies(self,u.art)
@@ -2444,7 +2493,7 @@ func collapse(u,ground):
 	var impact=clampf(age/stop,0,1)
 	var frame=3 if impact<1 else 9
 	var volume=1-smoothstep(.57,FALL,age)
-	var weight=GIANT.scale_for(self,u.art)
+	var weight=size_of(u)
 	# Thrown, dropped, and a last slide through the dust.
 	var skid=clampf((age-stop)/.2,0,1)
 	var shadow=ground+u.push*(9 if giant else 22*far)*(1-pow(1-impact,2))+u.push*(0 if giant else 7*(far-1))*(1-pow(1-skid,2))
