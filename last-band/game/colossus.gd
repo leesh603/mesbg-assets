@@ -202,7 +202,7 @@ static func ash(g,at,h,fire,t,alpha):
 		if i%4==0:c=Color("151424")
 		g.draw_rect(Rect2(p,Vector2.ONE*(2+i%4)),Color(c,alpha*sin(q*PI)))
 
-static func attack(art,t,bow,g):
+static func attack(art,t,g):
 	var id = g.SHOWCASE[art]
 	if id==WATCHER:
 		if t>=.80:return 0
@@ -213,8 +213,6 @@ static func attack(art,t,bow,g):
 	var k = g.companies.kit(art)
 	if k in ["spider","wolf","bat","eagle","bear"]:
 		return 4 if t<.10 else (5 if t<.27 else (2 if t<.48 else (6 if t<.66 else 0)))
-	if bow:
-		return 5 if t<.16 else (2 if t<.29 else (6 if t<.65 else 0))
 	if g.heavy(art):
 		return 5 if t<.31 else (2 if t<.53 else (6 if t<.79 else 0))
 	if k in g.companies.POLES or g.mounted(art):

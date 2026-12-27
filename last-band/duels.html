@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1618">
+<link rel="icon" href="data:,">
+<title>전투 기록실 · 라스트 워밴드</title>
+<style>
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at top right,#213236,transparent 70%),#0b1215;color:#efece0;font:15px/1.4 system-ui,sans-serif;margin:auto;max-width:1200px;padding:18px clamp(12px,3vw,40px);--gold:#efca85;--line:#354446;--sub:#abc0bd}
+header,.bar,.title,nav{display:flex;gap:8px;align-items:center}header,.title{justify-content:space-between}
+header{padding:0 0 17px;border-bottom:1px solid var(--line);margin-bottom:20px}
+header strong{font:600 14px Georgia,serif;color:var(--gold);letter-spacing:.15em}
+a{color:var(--gold);text-decoration:none;padding:8px}main{display:grid;grid-template-columns:clamp(265px,29%,350px) 1fr;gap:26px}
+aside,article{min-width:0}h1,h2,p{margin:0}h1{font-size:19px}h2{font-size:clamp(18px,3vw,26px);letter-spacing:-.03em}
+#kind,small,#count,#readout{color:var(--sub);font-size:13px;font-variant-numeric:tabular-nums}
+input,button,select{color:inherit;background:#152226;border:1px solid #435456;border-radius:5px;font:inherit;min-height:41px;padding:6px 12px;cursor:pointer}
+button:hover,select:hover{border-color:var(--gold)}:focus-visible{outline:2px solid var(--gold)}
+#find{width:100%;margin:14px 0;cursor:text;background:#0a1417}
+#list{height:clamp(280px,66vh,665px);overflow:auto;scrollbar-color:#586261 transparent}
+#list button{display:flex;align-items:center;gap:10px;width:100%;background:none;text-align:left;border:none;border-bottom:1px solid #253639;border-radius:0;padding:10px 5px}
+#list button:hover{background:#1c2e33}
+#list [aria-current=true]{background:#343229;color:var(--gold);box-shadow:inset 3px 0 var(--gold)}
+#list span{font-size:12px;color:#849b9b;padding-left:6px;font-variant-numeric:tabular-nums}
+article .title{margin-bottom:12px}#kind{display:block;margin-top:3px}
+video{width:100%;max-height:60vh;aspect-ratio:448/288;object-fit:contain;display:block;image-rendering:pixelated;background:#071013;cursor:pointer}
+.screen{position:relative;border:1px solid #6b664e}
+#status{position:absolute;left:12px;top:12px;background:#071011cb;padding:4px 10px;font-size:12px;color:var(--gold);pointer-events:none}
+#seek{padding:0;width:100%;min-height:30px;accent-color:var(--gold);margin:1px 0}
+.bar{flex-wrap:wrap}#play{background:var(--gold);color:#171810;font-weight:bold;min-width:88px}
+#readout{margin-left:auto}
+#beats{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+#beats button{font-size:13px;color:#bcd1cf;background:none;min-height:35px}
+@media(max-width:750px){body{padding-top:8px}header{margin-bottom:11px;padding-bottom:8px}header strong{font-size:11px}main{display:flex;flex-direction:column-reverse;gap:20px}button,select{font-size:14px;padding:5px 9px}#list{height:42vh}#readout{font-size:11px}.bar{gap:5px}#play{min-width:68px}#beats{margin-top:9px}}
+@media(max-height:500px) and (orientation:landscape){header strong{display:none}header{position:absolute;top:0;left:114px;margin:0;padding:0;border:none;font-size:12px}header a{padding:9px 0}
+ #count{display:none}article{display:grid;grid-template-columns:1fr 60px;column-gap:7px}
+ article .title,#seek,.bar{grid-column:1/-1}
+ #beats{grid-column:2;grid-row:2;margin:0;flex-direction:column;justify-content:space-between;gap:2px}
+ #beats button{padding:2px;min-height:30px;flex:1}
+ body{padding:5px 10px}main{display:grid;grid-template-columns:220px 1fr;gap:12px}article .title{margin-bottom:4px}#find{margin:7px 0}#list{height:70vh}video{max-height:calc(100dvh - 151px)}}
+</style>
+<header><strong>◆ &nbsp; LAST WARBAND</strong><a href="../">전장으로 돌아가기 →</a></header>
+<main>
+<aside>
+<div class="title"><h1>전투 기록실</h1><span id="count"></span></div>
+<input id="find" type="search" placeholder="이름 또는 영문 ID 검색" aria-label="유닛 검색">
+<div id="list"></div>
+</aside>
+<article>
+<div class="title">
+<div><h2 id="name"></h2><small id="kind"></small></div>
+<nav><button id="prev" aria-label="이전 유닛">←</button><button id="next" aria-label="다음 유닛">→</button></nav>
+</div>
+<div class="screen"><video playsinline preload="auto" loop aria-label="실제 전투 녹화 영상"></video><span id="status"></span></div>
+<input id="seek" type="range" min="0" value="0" step="1" aria-label="프레임 선택">
+<div class="bar">
+<button id="play">▶ 재생</button><button id="back" aria-label="이전 프레임">−1</button><button id="forward" aria-label="다음 프레임">+1</button>
+<select id="speed" aria-label="재생 속도"><option value=".25">¼배</option><option value=".5">½배</option><option selected value="1">1배</option></select>
+<button id="mute">소리 켜짐</button><span id="readout"></span>
+</div>
+<div id="beats"></div>
+</article>
+</main>
+<script>
+const all=/*DUELS*/[], $=s=>document.querySelector(s), video=$('video'), fps=24;
+const find=$('#find'), seek=$('#seek'), list=$('#list');
+let active,filtered,stops,objectUrl,request;
+const norm=s=>s.toLowerCase().replace(/[\s_()\-]/g,'');
+function filter(){
+  const key=norm(find.value);
+  filtered=all.filter(r=>norm(r.name+r.id).includes(key));
+  $('#count').textContent=filtered.length+' / '+all.length;
+  list.replaceChildren();
+  if(!filtered.length)list.textContent='일치하는 유닛이 없습니다.';
+  for(const r of filtered){
+    const b=document.createElement('button'), num=document.createElement('span');
+    b.id='unit-'+r.id;
+    num.textContent=String(all.indexOf(r)+1).padStart(3,'0');
+    b.append(num,r.name);
+    b.setAttribute('aria-current',String(r===active));
+    b.onclick=()=>show(r,true);
+    list.append(b);
+  }
+}
+function update(){
+  const frame=Math.min(active.frames-1,Math.floor(video.currentTime*fps+.0001));
+  seek.value=frame;
+  $('#readout').textContent=(frame+1)+' / '+active.frames;
+  $('#status').textContent=stops.filter(([i])=>i<=frame).at(-1)[1];
+}
+function jump(frame){
+  video.pause();
+  video.currentTime=(Math.max(0,Math.min(active.frames-1,frame))+.1)/fps;
+  update();
+}
+async function show(row,play){
+  active=row;
+  history.replaceState(null,'','#'+row.id);
+  $('#name').textContent=row.name;
+  $('#kind').textContent=(row.ranged?'원거리':'근접')+' · '+(row.counter?'반격':'공격')+' · 피해 '+row.damage+'  /  24 fps';
+  list.querySelector('[aria-current=true]')?.setAttribute('aria-current','false');
+  const b=document.getElementById('unit-'+row.id);
+  if(b){
+    b.setAttribute('aria-current','true');
+    if(b.offsetTop-list.offsetTop<list.scrollTop || b.offsetTop-list.offsetTop+b.offsetHeight>list.scrollTop+list.clientHeight)
+      list.scrollTop=b.offsetTop-list.offsetTop-list.clientHeight/2;
+  }
+  const [move,wind,hit]=row.beats;
+  stops=[[0,'대기'],[move,'이동'],[wind,'준비'],[hit,'판정'],[row.frames-5,'종료']];
+  $('#beats').replaceChildren();
+  for(const [frame,label] of stops){
+    const btn=document.createElement('button');
+    btn.textContent=label;
+    btn.onclick=()=>jump(frame);
+    $('#beats').append(btn);
+  }
+  seek.max=row.frames-1;
+  // Buffer one short clip so frame stepping works even without HTTP Range support.
+  request?.abort();
+  const controller=request=new AbortController();
+  video.pause();
+  $('#status').textContent='불러오는 중';
+  try{
+    const response=await fetch('clips/'+row.id+'.mp4',{signal:controller.signal});
+    if(!response.ok)throw new Error(response.status);
+    const blob=await response.blob();
+    if(controller.signal.aborted)return;
+    if(objectUrl)URL.revokeObjectURL(objectUrl);
+    video.src=objectUrl=URL.createObjectURL(blob);
+  }catch(e){
+    if(!controller.signal.aborted)$('#status').textContent='영상을 불러오지 못했습니다';
+    return;
+  }
+  video.defaultPlaybackRate=video.playbackRate=Number($('#speed').value);
+  update();
+  if(play)video.play().catch(()=>{});
+}
+function advance(step){
+  const rows=filtered.length?filtered:all;
+  const i=rows.indexOf(active);
+  show(rows[i<0?0:(i+step+rows.length)%rows.length],true);
+}
+find.oninput=filter;
+find.onkeydown=e=>{if(e.key==='Enter'&&filtered.length)show(filtered[0],true)};
+$('#prev').onclick=()=>advance(-1);
+$('#next').onclick=()=>advance(1);
+$('#speed').onchange=e=>video.playbackRate=Number(e.target.value);
+$('#back').onclick=()=>jump(Number(seek.value)-1);
+$('#forward').onclick=()=>jump(Number(seek.value)+1);
+$('#play').onclick=video.onclick=()=>video.paused?video.play().catch(()=>{}):video.pause();
+$('#mute').onclick=e=>{video.muted=!video.muted;e.target.textContent=video.muted?'음소거':'소리 켜짐'};
+video.onplay=()=>{$('#play').textContent='Ⅱ 정지';requestAnimationFrame(tick)};
+video.onpause=()=>{$('#play').textContent='▶ 재생'};
+video.onerror=()=>{$('#status').textContent='영상을 불러오지 못했습니다'};
+video.onseeked=update;
+function tick(){update();if(!video.paused)requestAnimationFrame(tick)}
+seek.oninput=()=>jump(Number(seek.value));
+filter();
+show(all.find(r=>r.id===location.hash.slice(1))||all.find(r=>r.id==='aragorn')||all[0],false);
+</script>
+</html>

@@ -1,8 +1,6 @@
 extends RefCounted
 
 const TRACKS = [preload("res://horizon.ogg"),preload("res://march.ogg"),preload("res://shower.ogg")]
-const BOOT = preload("res://boot.wav")
-const HOOF = preload("res://hoof.wav")
 const SPLASH = preload("res://breach.wav")
 const TREAD = preload("res://tread.wav")
 const WING = preload("res://wingbeat.wav")
@@ -56,12 +54,7 @@ func update(g,delta):
 				if not step:
 					g.sound(SPLASH,-14)
 			elif g.speed==1 or step%3==0:
-				if g.heavy(u.art):
-					g.sound(TREAD,-8)
-				elif g.mounted(u.art):
-					g.sound(HOOF,-10)
-				else:
-					g.sound(BOOT,-15)
+				g.foley.footstep(u.art,u.charge)
 	else:
 		last_step = -1
 
@@ -99,16 +92,16 @@ func gallery(g):
 			for i in beats:
 				var tick=.64+1.11*(i+.04)/beats
 				if previous<tick and t>=tick:
-					g.sound(TREAD if g.heavy(art) else (HOOF if g.mounted(art) else BOOT),-15)
+					g.foley.footstep(art)
 		if previous<1.93 and t>=1.93:
 			if fire:
 				g.sound(FLAME,-8)
 			elif magic:
 				g.sound(preload("res://cast.wav"),-9)
 			elif unit.shootRange>0:
-				g.sound(preload("res://arrow_release.wav"),-9)
+				g.foley.release(unit)
 			elif not water:
-				g.sound(preload("res://spear_thrust.wav") if g.companies.kit(art) in g.companies.POLES else preload("res://sword_swing.wav"),-10)
+				g.foley.play("sweep",-10)
 		if previous<2.14 and t>=2.14:
 			if water:
 				g.sound(SPLASH,-6)

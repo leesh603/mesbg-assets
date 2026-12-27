@@ -344,6 +344,8 @@ func use(u,c):
 
 # ---- the watch: an archer keeps his arrow for whoever comes into range
 const WATCH = 3 # action points
+var sentry = null
+var released = false
 var arrow = [] # [archer, mark, wounds] while the shaft is in the air
 
 func can_watch(u): return u.bow and not u.bound and g.ap>=WATCH
@@ -362,11 +364,11 @@ func loose(archer,u):
 	g.phase = "art"
 	g.elapsed = 0
 	g.target = null
-	archer.shot_at = g.clock
+	sentry = archer
+	released = false
 	archer.shot_to = at
 	g.say(archer,"경계 사격",g.GOLD)
-	g.foley.play("draw",-4)
-	g.sound(preload("res://arrow_release.wav"),-1)
+	g.foley.wind_up(archer)
 	g.size_up(archer,u,archer.cell)
 	var n = 0
 	archer.shot_miss = randf()>=RULES.chance(archer,u,0,0,0,true)
@@ -379,26 +381,29 @@ func loose(archer,u):
 
 # The arrow lands while the scene is still running.
 func settle(elapsed):
-	if not arrow or elapsed<g.CONTACT:
+	if not arrow:return
+	if not released and elapsed>=g.release_time(arrow[0]):
+		released = true
+		g.foley.release(arrow[0])
+	if elapsed<g.CONTACT:
 		return
 	var archer = arrow[0]
 	var u = arrow[1]
 	var n = arrow[2]
 	arrow = []
+	g.foley.blow(archer,u,{missed=archer.shot_miss,ranged=true,damage=n},false,false)
 	if archer.shot_miss:
 		g.say(u,"빗나감",g.PALE)
-		g.glow.scar(u.cell,"arrow")
+		if not archer.toss and not g.STRIKES.breath(archer):g.glow.scar(u.cell,"arrow")
 		return
-	g.foley.play("shaft")
 	if n:
 		g.hurt(u,archer,n)
 		g.shake = 4.0 if g.run.state.get("shake",true) else 0.0
 		g.kick = u.push
 		g.kick_at = g.clock
 		if u.hp<=0:
-			g.foley.later(.2,"dropmail" if u.d>=5 else "drop",-3)
+			g.foley.later(.25,"land",-8)
 	else:
-		g.foley.play("parry",-7,1.15)
 		g.say(u,"막음",g.PALE)
 
 # A braced spearman strikes whoever steps in front of him.

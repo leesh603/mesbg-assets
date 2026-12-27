@@ -2,6 +2,18 @@ extends RefCounted
 const Strike = preload("res://strikes.gd")
 # The voices of a fight. Every blow has a few takes, never the same one twice running, and what falls is heard when it lands.
 const TAKES = {
+	"soil":[preload("res://fx/soil_1.wav"),preload("res://fx/soil_2.wav"),preload("res://fx/soil_3.wav")],
+	"canter":[preload("res://fx/canter_1.wav"),preload("res://fx/canter_2.wav"),preload("res://fx/canter_3.wav")],
+	"stomp":[preload("res://fx/stomp_1.wav"),preload("res://fx/stomp_2.wav"),preload("res://fx/stomp_3.wav")],
+	"land":[preload("res://fx/land_1.wav"),preload("res://fx/land_2.wav"),preload("res://fx/land_3.wav")],
+	"sweep":[preload("res://fx/sweep_1.wav"),preload("res://fx/sweep_2.wav"),preload("res://fx/sweep_3.wav")],
+	"flex":[preload("res://fx/flex_1.wav"),preload("res://fx/flex_2.wav"),preload("res://fx/flex_3.wav")],
+	"loose":[preload("res://fx/loose_1.wav"),preload("res://fx/loose_2.wav"),preload("res://fx/loose_3.wav")],
+	"edge":[preload("res://fx/edge_1.wav"),preload("res://fx/edge_2.wav"),preload("res://fx/edge_3.wav")],
+	"iron":[preload("res://fx/iron_1.wav"),preload("res://fx/iron_2.wav"),preload("res://fx/iron_3.wav")],
+	"wood":[preload("res://fx/wood_1.wav"),preload("res://fx/wood_2.wav"),preload("res://fx/wood_3.wav")],
+	"pierce":[preload("res://fx/pierce_1.wav"),preload("res://fx/pierce_2.wav"),preload("res://fx/pierce_3.wav")],
+	"wound":[preload("res://fx/wound_1.wav"),preload("res://fx/wound_2.wav"),preload("res://fx/wound_3.wav")],
 	"aircut":[preload("res://field_audio/aircut_1.wav"),preload("res://field_audio/aircut_2.wav"),preload("res://field_audio/aircut_3.wav")],
 	"axe":[preload("res://field_audio/axe_1.wav"),preload("res://field_audio/axe_2.wav"),preload("res://field_audio/axe_3.wav")],
 	"beast":[preload("res://field_audio/beast.wav")],
@@ -71,7 +83,7 @@ func boss_key(kind,warning):
 
 func play(kind,loud=0.0,pitch=1.0):
 	var takes = TAKES[kind]
-	var i = (int(last.get(kind,-1))+1+Time.get_ticks_msec()%maxi(1,takes.size()-1))%takes.size()
+	var i = (int(last.get(kind,-1))+1)%takes.size()
 	last[kind] = i
 	g.sound(takes[i],loud,pitch)
 
@@ -85,12 +97,11 @@ func call_once(kind,db,seconds):
 	next_call[kind] = g.clock+seconds
 	play(kind,db)
 
-func cavalry(u,contact):
+func cavalry(u):
 	if u.kit=="wargRider" or "warg" in u.id:
-		if contact: call_once("howl",-8,4.0)
+		call_once("howl",-15,7.0)
 	elif u.kit in ["knight","rider","steed","lancer","horseBow","blackHorse","highKing","marshal","scoutHorse","whiteHorse"] or (not u.kit and "mounted" in u.traits):
-		if contact: call_once("horse",-7,4.0)
-		else: call_once("riders",-6,3.2)
+		call_once("horse",-16,8.0)
 
 func muster():
 	waiting.clear()
@@ -109,35 +120,75 @@ func horn(u,loud=-9.0):
 	var h = HORNS[g.hud.people(u)]
 	play(h[0],loud,h[1])
 
-# What a blow sounds like: what struck, what it met and who falls.
+func footstep(art,charge=false):
+	var kit = g.companies.kit(art)
+	if kit in ["wolf","wargRider","spider","bear","hare"]:
+		play("soil",-17,.84)
+	elif g.mounted(art):
+		play("canter",-13 if charge else -16,.95)
+	elif g.heavy(art):
+		play("stomp",-13,.88)
+	else:
+		play("soil",-18 if g.HEIGHTS[art]>=70 else -21,1.04)
+
+func wind_up(u):
+	if not Strike.breath(u) and not u.get("toss",false) and u.weapon!="blowpipe":
+		play("flex",-12,1.24 if u.weapon=="crossbow" else 1.0)
+
+func release(u):
+	if Strike.breath(u):
+		play("flame",-8)
+	elif u.get("toss",false):
+		play("sweep",-9,.79 if u.pull>1 else 1.3)
+	elif u.weapon=="blowpipe":
+		play("sweep",-9,1.55)
+	else:
+		play("loose",-4,1.31 if u.weapon=="crossbow" else 1.0)
+
+func swing(u):
+	if u.id==g.GIANT.WATCHER:return
+	var style = Strike.style(u)
+	if style==Strike.FIRE or u.id==g.GIANT.TYRANT:
+		play("flame",-11)
+	elif style in [Strike.CLAW,Strike.BITE]:
+		play("sweep",-12,.81)
+	elif style in [Strike.SPEAR,Strike.LANCE]:
+		play("sweep",-10,1.29)
+	else:
+		play("sweep",-8,.74 if Strike.heavy(u) else 1.0)
+
+# One primary transient. Weapon weight sits underneath the surface it strikes.
 func blow(striker,victim,res,big,dead):
+	var stone = res.ranged and striker.get("toss",false)
+	var fire = res.ranged and Strike.breath(striker)
 	if res.missed:
-		if not (res.ranged and Strike.breath(striker)):
-			play("flyby" if res.ranged else "aircut",-6)
+		if res.ranged and not fire and not stone:play("flyby",-11)
+		if stone:later(.09,"soil",-9,.8)
 		return
 	var weight = clampf((victim.mm-25)/60.0,0,1)
-	if not res.damage:
-		play("board" if victim.guard or "shield" in victim.weapon else "parry",0.0 if victim.guard else -3.0,1.0-.12*weight)
-		if big and not res.ranged:
-			play("crush",-9,1.1)
-		return
-	if res.ranged:
-		play("shaft",0,1.0-.15*weight)
+	if fire or stone:
+		play("stomp" if fire or striker.pull>1 else "soil",-4,.86)
+	elif not res.damage:
+		var shield = victim.guard or "shield" in victim.weapon
+		play("wood" if shield else ("edge" if victim.d>=5 else "wound"),-4,1.0-.12*weight)
+	elif res.ranged:
+		play("pierce",-3,1.0-.15*weight)
 	else:
-		play("plate" if victim.d>=6 else "flesh",-1,1.0-.2*weight)
+		play("iron" if victim.d>=6 else "wound",-3,1.0-.2*weight)
 		match Strike.style(striker):
-			Strike.CLEAVE: play("axe",-5)
-			Strike.SMASH: play("maul",-6)
-			Strike.LANCE,Strike.SPEAR: play("lance",-6)
-			Strike.CLAW,Strike.BITE: play("claw",-6)
-		if big or striker.mm>=50:
-			play("crush",-2 if striker.mm>=50 else -5,1.0-.14*clampf((striker.mm-40)/60.0,0,1))
+			Strike.CLEAVE: play("axe",-13)
+			Strike.SMASH: play("maul",-14)
+			Strike.LANCE,Strike.SPEAR: play("lance",-14)
+			Strike.CLAW,Strike.BITE: play("claw",-14)
+	if not res.ranged and (big or striker.mm>=50 or res.damage>1):
+		play("stomp",-10 if res.damage else -14,.78)
 	if dead and victim.kit in ["wyvern","dragon"]:
-		call_once("beast",-6,2.5)
+		call_once("beast",-11,2.5)
 	elif dead and victim.mm>=50 and ("monster" in victim.traits or victim.kit in ["giant","troll"]):
-		call_once("giant",-6,2.5)
+		call_once("giant",-12,2.5)
 	if dead:
-		later(.32 if victim.mm>=50 else .24,"dropgiant" if victim.mm>=50 or "mounted" in victim.traits else ("dropmail" if victim.d>=5 else "drop"),-3,.96+.02*(victim.serial%5))
+		var large = victim.mm>=50 or "mounted" in victim.traits
+		later((.38 if victim.mm>=50 else .25)/g.speed+g.freeze/g.speed,"land",-11,.75 if large else 1.0)
 
 # ---- what lies under the battle: wind, a hall, leaves, or a great fight all around
 func bed():
@@ -170,6 +221,6 @@ func update(delta):
 		var v = beds[name]
 		if name==now and not v.playing:
 			v.play()
-		v.volume_db = move_toward(v.volume_db,(-13.0 if g.run.state.get("quiet",false) else -6.0) if name==now else -60.0,delta*(40 if name==now else 50))
+		v.volume_db = move_toward(v.volume_db,(-20.0 if g.run.state.get("quiet",false) else -13.0) if name==now else -60.0,delta*(40 if name==now else 50))
 		if name!=now and v.playing and v.volume_db<=-59:
 			v.stop()

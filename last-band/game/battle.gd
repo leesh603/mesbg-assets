@@ -23,7 +23,6 @@ const FOOT = Vector2(80,114)
 var HEIGHTS = [75,85,70,70,65,67,87,75,96,60,75,83,95,90,80,96,84,70,75]
 # Brace (4) is a deep kneel. Never flash it between a standing attack and idle.
 const SWING = [0,0,5,5,5,5,2,2,2,6,6,6,6,0,0,0]
-const SHOOT = [5,5,2,2,6,6,6,6,6,6,6,6,0,0,0,0]
 const GOLD = Color("e8bf75")
 const INK = Color("090b10de")
 const PALE = Color("eee7d7")
@@ -301,7 +300,6 @@ func make_unit(id,cell):
 	u.trail = 0.0
 	u.hit_at = -9.0
 	u.fling = 1.0
-	u.shot_at = -9.0
 	u.shot_to = Vector2.ZERO
 	u.shot_miss = false
 	u.safe = false
@@ -331,6 +329,8 @@ func reset():
 	prepare()
 
 func prepare():
+	arts.arrow = []
+	arts.sentry = null
 	field.reset()
 	run.ended = -1.0
 	side = -1
@@ -991,8 +991,6 @@ func move_to(steps):
 	current.moved = true
 	if gallop(current,steps):
 		current.charge = true
-		foley.cavalry(current,false)
-		sound(preload("res://cavalry_charge.wav"),-4)
 	path = [current.cell]+steps
 	phase = "walk"
 	elapsed = 0
@@ -1042,8 +1040,7 @@ func raise(b):
 	b.raised = true
 	b.brace = false
 	say(b,"방패",BLUE)
-	foley.play("rattle",-6)
-	sound(preload("res://sword_shield.wav"),-9)
+	foley.play("rattle",-17)
 
 func strike():
 	if shield_call():
@@ -1083,9 +1080,7 @@ func strike():
 	ap -= 3
 	if not result.ranged and RULES.ridden(current,target):
 		say(current,"카발리 차지",GOLD)
-		foley.cavalry(current,true)
-		sound(preload("res://cavalry_charge.wav"),-4)
-	sound(preload("res://dice_roll.wav"))
+		foley.cavalry(current)
 	settle_dice()
 
 # The dice are on the table. Whoever loses by little may spend Might, then the
@@ -1122,12 +1117,7 @@ func settle_dice(keep=false):
 	elapsed = 0
 	swung = false
 	if result.ranged:
-		if STRIKES.breath(current):
-			foley.call_once("flame",-4,1.5)
-			sound(ambience.FLAME,-6)
-		else:
-			foley.play("drawstring",-5)
-			sound(preload("res://arrow_release.wav"),-2)
+		foley.wind_up(current)
 
 func worth_might(u,n):
 	var foe = target if u==current else current
@@ -1515,10 +1505,10 @@ func tick_bars(delta):
 func pace():
 	if GIANT.flies(self,current.art):
 		# Even a one-cell hop needs time to take off and settle.
-		return maxf(.148,.46/maxi(1,path.size()-1))
+		return maxf(.18,.62/maxi(1,path.size()-1))
 	if current.id==GIANT.WATCHER:return .23
 	if heavy(current.art):return .244
-	if mounted(current.art):return .118 if current.charge else .157
+	if mounted(current.art):return .145 if current.charge else .17
 	if current.kit in ["wolf","spider"]:return .166
 	return PACE
 
@@ -1651,6 +1641,7 @@ func _process(delta):
 		"art":
 			arts.settle(elapsed)
 			if elapsed>.62:
+				arts.sentry = null
 				check_end()
 				if halted():
 					return
@@ -1661,13 +1652,12 @@ func _process(delta):
 					clear_selection()
 					rebuild()
 		"strike":
-			if not swung and elapsed>=CONTACT-.12:
+			if not swung and elapsed>=(release_time(current) if result.ranged else CONTACT-.12):
 				swung = true
-				if current.id==GIANT.TYRANT or current.kit=="firelord":
-					sound(ambience.FLAME,-5)
-				elif current.id!=GIANT.WATCHER and not result.ranged:
-					sound(preload("res://spear_thrust.wav") if STRIKES.style(current) in [STRIKES.SPEAR,STRIKES.LANCE] else preload("res://sword_swing.wav"),-6)
-					foley.play("heave" if STRIKES.heavy(current) else "whip",-3)
+				if result.ranged:
+					foley.release(current)
+				else:
+					foley.swing(current)
 			if elapsed>=CONTACT:
 				contact()
 		"hit":
@@ -1720,7 +1710,6 @@ func contact():
 			say(striker,"위력 +1",GOLD)
 		if run.active:
 			run.felled(striker,victim,result)
-		sound(preload("res://death_02.wav") if victim.evil else preload("res://death.wav"),-4)
 	if result.damage and not result.ranged:
 		if RULES.marked(striker,victim,"leech"):
 			striker.hp = mini(int(striker.w),striker.hp+1)
@@ -1729,7 +1718,7 @@ func contact():
 			striker.will += 1
 	if current.charge and not result.ranged and not result.counter:
 		glow.at_unit(glow.RUSH,current,1.15)
-	if result.missed and not STRIKES.breath(current):
+	if result.missed and result.ranged and not current.toss and not STRIKES.breath(current):
 		glow.scar(target.cell,"arrow")
 	if dead and striker.hero and not result.ranged:
 		glow.at_cell(glow.FINISH,victim.cell,1.3 if big else 1.0)
@@ -1799,11 +1788,6 @@ func contact():
 	if current.id==GIANT.WATCHER:
 		sound(ambience.SPLASH,-2)
 	foley.blow(striker,victim,result,big,dead)
-	if result.damage:
-		if result.damage>1:
-			sound(preload("res://critical_hit.wav"),-2)
-		elif victim.mm>=50:
-			sound(preload("res://monster_hit.wav"),-3)
 	note("%s\n%s"%[result.verb,"처치" if dead else ("피해 %d"%result.damage if result.damage else "피해 없음")])
 
 func label(text,x,y,size=24,color=PALE,width=0):
@@ -1959,6 +1943,10 @@ func paint_board():
 	draw_floats()
 	if phase in ["strike","hit"]:
 		combat_fx()
+	elif phase=="art" and arts.arrow:
+		var sentry = arts.arrow[0]
+		var mark = arts.arrow[1]
+		projectile(sentry,pos(sentry.cell)-Vector2(0,height(sentry)*.52),pos(mark.cell)-Vector2(0,height(mark)*.52),elapsed,sentry.shot_miss)
 	var view = field.camera.affine_inverse()*Rect2(hud.L,hud.T,hud.R-hud.L,hud.B-hud.T)
 	land.draw_sky(self,view)
 	glow.air(view)
@@ -2068,6 +2056,11 @@ func draw_route():
 # A single timing track drives anticipation, contact and recovery. The damage
 # roll remains in _process so a skipped render frame never skips a hit.
 const CONTACT = 0.39
+const LOOSE = .20
+
+func release_time(u):
+	return .16 if STRIKES.breath(u) else LOOSE
+
 const FALL = 0.95
 var TRAIL = [Color("b2c9e5"), Color("f89343"), Color("cfd3d9"), Color("cfbc9e"),
 	Color("cf9f78"), Color("d0ab79"), Color("d38261"), Color("f4d895"), Color("ffe3a0"),
@@ -2089,10 +2082,7 @@ func combat_fx():
 	if current.id==GIANT.WATCHER:
 		GIANT.breach(self,result.get("impact",pos(target.cell)),t)
 	elif result.ranged:
-		if STRIKES.breath(current):
-			STRIKES.fire(self,src,dst,t)
-		else:
-			shot(src,dst,t,false,result.missed)
+		projectile(current,src,dst,t,result.missed)
 	elif not result.counter:
 		STRIKES.swing(self,src,dst,t,row,big,current.mm)
 	elif t<CONTACT:
@@ -2116,14 +2106,40 @@ func combat_fx():
 	STRIKES.number(self,text,hit,elapsed,(GOLD if victim.hp<=0 else RED) if result.damage else PALE,strong)
 
 # Arrows leave a streak, stick where they land and fly past on a miss.
+# Jaw opening in attack cell 2, relative to the atlas foot point.
+const MOUTH = {
+	"smaug": Vector2(59,-44),
+	"glaurung": Vector2(56,-34),
+	"ancalagon": Vector2(54,-53)
+}
+
+func projectile(u,src,dst,t,missed):
+	var dir = src.direction_to(dst)
+	if STRIKES.breath(u):
+		var jaw = MOUTH.get(u.id,Vector2(45,-42))
+		var mouth = u.seen.at+jaw*Vector2(u.seen.face,1)*size_of(u)
+		STRIKES.fire(self,mouth,dst,t)
+	elif u.toss:
+		var large = u.pull>1
+		var k = (t-LOOSE)/(CONTACT-LOOSE)
+		if k<0 or k>=1:return
+		var start = src+dir*height(u)*.29
+		var end = dst+dir*44+Vector2(0,26) if missed else dst
+		var p = (start.lerp(end,k)-Vector2(0,(34 if large else 20)*4*k*(1-k))).round()
+		var r = 8 if large else 3
+		pixel_streak(p-dir*22,p-dir*r,Color(PALE,.36),2)
+		STRIKES.stone(self,p,large,k)
+	else:
+		shot(src+dir*minf(28,src.distance_to(dst)*.25),dst,t,false,missed)
+
 func shot(src,dst,t,magic,missed=false):
 	if magic:
 		FX.spell(self,src,dst,t)
 		return
 	var dir = src.direction_to(dst)
 	var end = dst+dir*46+Vector2(0,30) if missed else dst
-	var k = clampf((t-.20)/.19,0,1.25 if missed else 1.0)
-	if t<.20 or t>CONTACT+.42:
+	var k = clampf((t-LOOSE)/(CONTACT-LOOSE),0,1.25 if missed else 1.0)
+	if t<LOOSE or t>CONTACT+.42:
 		return
 	var p = src.lerp(end,minf(k,1))
 	var angle = src.direction_to(end)
@@ -2148,7 +2164,7 @@ func swing_fx(src,dst,t,art,ranged):
 		return
 	if ranged:
 		if STRIKES.breath(roster[id]):
-			STRIKES.fire(self,src,dst,t)
+			STRIKES.fire(self,src+Vector2(0,HEIGHTS[art]*.5)+MOUTH.get(id,Vector2(45,-42)),dst,t)
 		else:
 			shot(src,dst,t,art==14)
 		return
@@ -2243,18 +2259,37 @@ func body(on,u,frame,at,face,tint,turn=0.0,breath=0,shooting=false):
 # Hold the anticipation on a heavy weapon. Contact still lands on the
 # same simulation tick for every weapon, independent of playback speed.
 func attack_frame(art,t,ranged):
+	if ranged and art!=14:
+		if STRIKES.breath(roster[SHOWCASE[art]]):
+			return 5 if t<.16 else (2 if t<.52 else (6 if t<.72 else 0))
+		return 5 if t<.13 else (2 if t<LOOSE+.04 else (6 if t<.46 else 0))
 	if art>=ORIGINAL.size():
-		return GIANT.attack(art,t,ranged,self)
+		return GIANT.attack(art,t,self)
 	if heavy(art):
 		return 5 if t<.31 else (2 if t<.47 else (6 if t<.74 else 0))
 	if art in [11,15] or companies.kit(art) in companies.RIDERS or companies.kit(art) in companies.POLES:
 		return 5 if t<.23 else (2 if t<.50 else (6 if t<.64 else 0))
 	if art==14:
 		return 5 if t<.17 else (2 if t<.55 else (6 if t<.68 else 0))
-	return (SHOOT if ranged else SWING)[clampi(int(t*20),0,15)]
+	return SWING[clampi(int(t*20),0,15)]
 
 func lunge(t):
 	return .19*smoothstep(.24,.38,t)-.19*smoothstep(.50,.75,t)-.13*sin(PI*clampf(t/.26,0,1))
+
+# Limit the motion of the whole body. The painted attack already extends
+# a lance, snout or club far beyond the feet. Keep the board cell as pivot.
+func attack_step(u,t):
+	if u.id==GIANT.WATCHER:return .32*lunge(t)
+	if u.kit in ["wyvern","mammoth","dragon","cart"]:
+		return .24*lunge(t)-.19*smoothstep(0,.22,t)*(1-smoothstep(.51,.81,t))
+	if mounted(u.art):
+		var reach = .065 if STRIKES.style(u) in [STRIKES.SPEAR,STRIKES.LANCE] else .115
+		# Carry momentum into the charge without reversing at the end of the run.
+		if u.charge:
+			return reach*smoothstep(.02,.38,t)*(1-smoothstep(.49,.78,t))
+		return lunge(t)*.6
+	if heavy(u.art) or u.mm>=50:return lunge(t)*.5
+	return lunge(t)
 
 func size_of(u): return GIANT.scale_for(self,u.art)*u.get("size",1.0)
 
@@ -2304,10 +2339,10 @@ func actor(u):
 				pixel_streak(center+Vector2(x,y),center+Vector2(x-face*(18+j%3*7),y),Color(PALE,.34),1)
 		frame = GIANT.walk_frame(self,u.art,step)
 		center += GIANT.step_offset(self,u.art,frame,face)*size_of(u)
-	elif clock-u.shot_at<.62 and phase=="art":
+	elif u==arts.sentry and phase=="art":
 		face = 1 if u.shot_to.x>pos(u.cell).x else -1
-		frame = attack_frame(u.art,clock-u.shot_at+.02,true)
-	elif phase=="art" and (u==current and arts.info(u)[3]=="foe" and clock-current.shot_at>.7 or u==current and u.skill in ["sweep","barge"] or clock-u.get("lunge_at",-9.0)<.6):
+		frame = attack_frame(u.art,elapsed,true)
+	elif phase=="art" and (u==current and arts.info(u)[3]=="foe" and not arts.sentry or u==current and u.skill in ["sweep","barge"] or clock-u.get("lunge_at",-9.0)<.6):
 		var t = (elapsed if u==current else clock-u.lunge_at)+.22
 		frame = attack_frame(u.art,t,false)
 		if not u.slide:
@@ -2316,10 +2351,7 @@ func actor(u):
 		var t = elapsed if phase=="strike" else elapsed+CONTACT
 		frame = attack_frame(u.art,t,result.ranged)
 		if not result.ranged:
-			var reach = .32 if u.id==GIANT.WATCHER else (1.65 if u.charge else 1.0)
-			center = center.lerp(result.get("impact",pos(target.cell)),lunge(t)*reach)
-			if u.kit=="wyvern":
-				center.y -= 34*sin(PI*clampf(t/.42,0,1))
+			center = center.lerp(result.get("impact",pos(target.cell)),attack_step(u,t))
 			shadow.x = center.x
 		else:
 			center.x -= face*4*smoothstep(.17,.22,t)*(1-smoothstep(.22,.45,t))
@@ -2381,7 +2413,7 @@ func actor(u):
 		if freeze>0:
 			center.x += 3 if int(clock*60)%2 else -3
 		breath = 0
-		frame = 3 if result.damage else 4
+		frame = 3 if result.damage else (4 if u.guard or result.block else 0)
 		if result.damage:
 			tint = Color(1.5,.78,.70).lerp(Color.WHITE,smoothstep(.08,.36,elapsed))
 	# Knocked off his feet: thrown clear, down flat, and later up again by way of one knee.
@@ -2412,8 +2444,13 @@ func actor(u):
 	elif heavy(u.art):
 		radius=maxf(radius,height(u)*.33)
 	var flying = GIANT.flies(self,u.art)
-	if flying and idle:
-		center.y -= 8+roundi(sin(clock*3.5+u.serial)*3)
+	if flying and not u.down:
+		# Keep the same hover baseline through takeoff, landing and recovery.
+		var hover = 8+roundi(sin(clock*3.5+u.serial)*3)
+		if u==current and phase in ["strike","hit"] and not result.ranged:
+			var t = elapsed if phase=="strike" else elapsed+CONTACT
+			hover *= 1-smoothstep(.15,CONTACT,t)*(1-smoothstep(.48,.76,t))
+		center.y -= hover
 	var lift = clampf((shadow.y-center.y)/90.0,0,1) if flying else 0.0
 	ellipse(shadow,radius*(1-.26*lift),.53-.28*lift)
 	if u.id==GIANT.WATCHER:
@@ -2433,7 +2470,7 @@ func actor(u):
 	# A sentry can be shooting while someone else owns the turn.
 	var shooting = not giving_order and not u.down and (
 		(u==current and phase in ["strike","hit"] and result.ranged)
-		or (phase=="art" and clock-u.shot_at<.62)
+		or (phase=="art" and u==arts.sentry)
 		or (frame==5 and taking_aim(u)))
 	body(self,u,frame,center,face,tint,turn,breath,shooting)
 	if fallen and clock-u.down_at<.8:

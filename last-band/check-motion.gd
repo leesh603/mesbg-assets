@@ -114,6 +114,19 @@ func verify():
 		var half=g.GIANT.stride(g,art)*.5
 		assert(g.GIANT.walk_frame(g,art,half)==(7 if art<g.ORIGINAL.size() else 1))
 		assert(g.GIANT.float_height(g,art,half,half*2)>2.9)
+	for id in ["glorfindel_mounted","dol_amroth_knight","imrahil_mounted","rohan_rider"]:
+		var rider = g.make_unit(id,Vector2i.ZERO)
+		rider.charge = true
+		var travel = 0.0
+		for i in range(40):
+			var advance = g.attack_step(rider,i*.01)
+			assert(advance>=travel and advance<=.12)
+			travel = advance
+		assert(travel>0 and is_zero_approx(g.attack_step(rider,.81)))
+		g.units.pop_back()
+	for id in ["smaug","ancalagon","glaurung"]:
+		var dragon = g.SHOWCASE.find(id)
+		assert(g.attack_frame(dragon,g.CONTACT,true)==2)
 	for id in ["glaurung","scatha","cave_drake"]:
 		assert(not g.GIANT.flies(g,g.SHOWCASE.find(id)))
 	for id in ["witchking_fellbeast","nazgul_fellbeast","fellbeast","thorondor","smaug"]:

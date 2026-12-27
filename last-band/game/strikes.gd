@@ -78,6 +78,24 @@ static func swing(g,src,dst,t,row,big,base_mm):
 static func breath(u):
 	return u.shootRange>0 and u.mm>=60 and u.weapon in FANGS
 
+# Turn the facets a quarter turn at a time to preserve the pixel grid.
+const ROCK = [
+	"000111100", "001444310", "014433321", "143332321", "133233221",
+	"012322210", "012222110", "001111000"
+]
+const STONE = [Color.TRANSPARENT, Color("181921"), Color("504850"), Color("897d73"), Color("dac9a8")]
+
+static func stone(g,center,large,flight):
+	var turn = int(flight*4)%4
+	var pixel = 2 if large else 1
+	for y in ROCK.size():
+		for x in ROCK[y].length():
+			var shade = ROCK[y].unicode_at(x)-48
+			if shade==0:continue
+			var offset = Vector2(x-4,y-4)
+			for i in turn:offset = offset.orthogonal()
+			g.draw_rect(Rect2(center+offset*pixel,Vector2.ONE*pixel),STONE[shade])
+
 # Dragon fire: a widening jet of square embers.
 static func fire(g,src,dst,t):
 	var dir = src.direction_to(dst)
