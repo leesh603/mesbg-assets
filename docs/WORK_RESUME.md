@@ -460,3 +460,13 @@ Next Isengard 30 in /tmp/w14. Reference and 32-colour candidates ready. Recheck 
 - Source baseline 0668746, Pages baseline 8e97c62. 11 original ElevenLabs effects plus 36 deterministic variations from node last-band/field-sounds.cjs. The generated WAV files and imports are checked in. Re-running the generator does not replace the ElevenLabs takes.
 - Godot 4.6.2 check-sounds.gd passed (47 streams, battle calls, mounted units, misses, plate hits, defeat, rotation, mute). Full test.gd passed its assertions with resource warnings on shutdown. Web export preserved all original pack paths and adds 47 sample/import pairs. Local Chromium 915x412 boot and score playback passed with the score folder present. No physical device test.
 - Next check on a phone: compare mounted charges, ranged misses and a siege volley at normal and quiet settings.
+
+### Wave 14, Isengard
+
+Wave 13 source 06687462, release 8e97c623 Pages deployment 8878889487 succeeded. Fast-forwarded to c518e65b and main 0989a275 while verifying this wave. Kept all 47 field sounds. Keep building from last-warband-sprites.
+
+Reviewed 30 Isengard units at both sizes against the boar-mounted Dáin. Repainted the captain, crossbow, troll and mounted orc spearman, with a second captain pass to keep the shield visible during the thrust and two individual retakes for the rider's grip and thrust. Repacked 26 from their individual originals keeping the revised grip corrections for the staff and torch and all the birds in the flock. 219 of 510 Dáin checks, 294 first reviews, 216 pending first reviews.
+
+Passed pack-lances, check-art (183 indexed plus three 11-cell flight sheets), motion, gallery, quartermaster, shield, charge, host, 15 test.gd checks with known shutdown resource warnings, check-web-art, 8 changed atlas pages pixel matched, Chromium touch 960×540 six comparisons. After the sound merge repeated the 47 stream test, motion, 15 test.gd checks, Web export and 3 touch cases including the armoured mount. No hardware tests.
+
+Next 67 elves prepared in /tmp/w15 excluding the two separately protected Glorfindel sheets. Compare both mounted and dismounted variants. Keep the four rigid lance anchors and all bow overlays.

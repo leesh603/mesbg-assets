@@ -1402,9 +1402,9 @@
  {
   "id": "uruk_crossbow",
   "kit": "cross",
-  "width": 56,
+  "width": 58,
   "height": 75,
-  "reach": 80,
+  "reach": 78,
   "extent": 76,
   "scale": 1,
   "trail": "67373a"
@@ -1512,10 +1512,10 @@
  {
   "id": "uruk_captain",
   "kit": "uruk",
-  "width": 56,
+  "width": 70,
   "height": 83,
   "reach": 108,
-  "extent": 99,
+  "extent": 98,
   "scale": 1,
   "trail": "67373a"
  },
@@ -1562,10 +1562,10 @@
  {
   "id": "warg_rider_spear",
   "kit": "wargRider",
-  "width": 104,
+  "width": 106,
   "height": 91,
-  "reach": 130,
-  "extent": 93,
+  "reach": 156,
+  "extent": 91,
   "scale": 1,
   "trail": "67373a"
  },
@@ -1644,8 +1644,8 @@
   "kit": "troll",
   "width": 82,
   "height": 97,
-  "reach": 132,
-  "extent": 108,
+  "reach": 134,
+  "extent": 97,
   "scale": 1.6,
   "trail": "67373a"
  },
