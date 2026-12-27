@@ -188,6 +188,15 @@ func verify_hud(game):
 	assert(hud.press(hud.action(2).get_center()) and game.units[0].guard and game.index==1)
 	game.reset()
 	assert(hud.press(hud.end_button().get_center()) and game.index==1)
+	# A tap answers at once: sparks from a usable button, a shake from a dead one.
+	hud.feel = {1:{x=0.0,v=0.0,shake=-9.0,born=-9.0,r=Rect2(0,0,90,90),on=true,strong=true,seen=hud.tick},2:{x=0.0,v=0.0,shake=-9.0,born=-9.0,r=Rect2(200,0,90,90),on=false,strong=false,seen=hud.tick}}
+	hud.bursts = []
+	hud.struck(Vector2(40,40))
+	hud.struck(Vector2(240,40))
+	assert(hud.bursts.size()==1 and hud.feel[1].v>0 and hud.feel[2].shake==game.clock)
+	hud.feel = {}
+	for id in game.roster:
+		assert(hud.people(game.roster[id]) in hud.PEOPLES)
 	print("PASS HUD")
 
 # Fixed party for reproducible encounter and old-save balance checks.

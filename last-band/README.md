@@ -81,6 +81,10 @@ HUD layout (`game/hud.gd`): two dark bands carry everything, 74 units at the top
 
 Interface art is baked by `python3 last-band/ui.py`: `ui.png` holds 48x48 nine-patch tiles (body, panel edge, button edge, three shades, gold, violet and red metal) used by `plate`, `knob`, `slot` and `metal`; `mini.png` the 12x12 marks drawn with `glyph(name)`; `deeds.png` and `lore.png` one icon per heroic action and spell in the order of `DEED` and `SPELL`. Menus share `topbar()` and `button()` in `camp.gd`.
 
+Middle-earth dress: `python3 last-band/realm.py` bakes `realm.png` (strip, corner and stud for seven peoples), `runes.png` (elder futhark) and `paper.png` (parchment). `FOLK` maps a faction to its people; the interface wears the ornament of whoever acts in battle and of the captain in the menus. `sheet_of(rect)` lays a parchment and sets `ink`, after which `write` turns the bright panel colours into ink. The motifs are generic historical ones, not emblems from the books or films.
+
+Buttons: `knob` and `metal` hang on a spring (`touchy`): they give under the finger, jump back, and shake when disabled. `struck(p)` runs on every finished tap and starts sparks, a ring and rising runes that survive a page change. New screens pass a gate (`draw_wipe`) and their buttons step in one after another.
+
 Drag from the acting fighter to a hex or an enemy to give an order; release over the HUD to cancel. Tap twice does the same. Hold a fighter for the detail window, hold the screen during enemy turns to fast-forward, drag empty ground to pan, pinch to zoom. A step can be taken back until an attack, item, act or captured point. Desktop: 1-6 actions, Enter confirm, Space end turn, Z take back, Esc cancel, right click cancel, wheel zoom.
 
 `node last-band/import-legacy.cjs` refreshes hero acts, bonds and gear prices from the original game. `python3 last-band/strikes.py`, `terrain.py` and `icons.py` redraw the effects, obstacles and icons.

@@ -33,21 +33,23 @@ func text(v,x,y,n=20,color=TEXT,w=0,align=HORIZONTAL_ALIGNMENT_CENTER):
 	h.write(v,x,y,n,color,w,align)
 
 func button(box,label,action,arg=null,highlight=false,enabled=true):
+	var paper = h.ink
+	h.ink = false
 	if enabled:
 		buttons.append([box,action,arg])
 	if highlight and enabled:
 		box = h.metal(box)
-		# A slow glint keeps the main choice alive.
-		var at = fmod(g.clock*190,box.size.x+460)-60
-		if at<box.size.x-30 and at>6:
-			h.draw_colored_polygon(PackedVector2Array([box.position+Vector2(at+14,4),box.position+Vector2(at+26,4),box.position+Vector2(at+12,box.size.y-8),box.position+Vector2(at,box.size.y-8)]),Color(1,1,.85,.22))
 	else:
 		box = h.knob(box,LINE,Color("1a2026") if enabled else Color("0e1114"),enabled)
 	if label in ["<",">"]:
 		h.glyph("left" if label=="<" else "right",box.get_center()-Vector2(21,21),Color.WHITE if enabled else Color(1,1,1,.35),3)
+		h.rest()
+		h.ink = paper
 		return
 	var size = 26 if highlight and box.size.y>=76 else 22
 	text(label,box.position.x,box.get_center().y+size*.38,h.fit(label,box.size.x-14,size),(h.INKED if highlight else TEXT) if enabled else Color("827a69"),box.size.x)
+	h.rest()
+	h.ink = paper
 
 func portrait(id,c,size,limit=999):
 	var art = g.SHOWCASE.find(id)
@@ -85,8 +87,10 @@ func background():
 	var single = r.screen in ["settings","new","factions","trial_menu","saga_menu","fort_menu","honours","rules"]
 	topbar(name,"title" if single or r.screen=="camp" or s.get("draft",false) else "camp",not single)
 
+const RUNIC = {"camp":"MUSTER","factions":"WAR","trial_menu":"DOOM","saga_menu":"SAGA","fort_menu":"WALL","honours":"FAME","rules":"LORE","relics":"HOARD","hire":"OAÞ","member":"KIN","gear":"INN","settings":"RUNES","deploy":"BATTLE","reward":"SPOIL","perk":"GIFT"}
+
 # One bar for every menu: back at the left edge, purse at the right.
-func topbar(name,to,purse=true):
+func topbar(name,to,purse=true,when=""):
 	h.band(Rect2(h.L,h.T,h.R-h.L,86-h.T),"under")
 	var x = h.L+16
 	if to:
@@ -95,7 +99,10 @@ func topbar(name,to,purse=true):
 		b = h.knob(b)
 		h.glyph("left",b.position+Vector2(10,8),Color.WHITE,3)
 		x += 80
-	text(name,x,53,30,GOLD)
+	text(name,x,51,30,GOLD)
+	if when:
+		text(when,x+h.span(name,30)+20,49,18,GRAY)
+	h.runes(RUNIC.get(r.screen,"ROAD"),Vector2(x+h.span(name,30)+22+(h.span(when,18)+20 if when else 0),29),2,Color(h.SPARK[h.folk],.5),h.wiped+.15)
 	if purse:
 		road.purse()
 
@@ -139,6 +146,7 @@ func draw(hud):
 	elif drawn=="pause":
 		h.shade()
 		h.plate(Rect2(373,140,534,492),GOLD,INK)
+		h.trim(Rect2(373,140,534,492))
 		text("일시 정지",373,211,31,GOLD,534)
 		if r.active:
 			text(r.GOALS[r.job.mission],373,246,21,TEAL,534)
@@ -156,6 +164,7 @@ func draw(hud):
 		r.chronicle.finale(self)
 	elif drawn in road.SCREENS:
 		road.draw(self)
+		h.ink = false
 	else:
 		background()
 		match drawn:
@@ -254,6 +263,7 @@ func camp():
 	h.plate(Rect2(790,103,460,583),LINE,INK)
 	h.draw_texture_rect(r.map,Rect2(796,109,448,268),false,Color(.76,.75,.78))
 	h.draw_rect(Rect2(796,109,448,55),Color("060e10cf"))
+	h.trim(Rect2(790,103,460,583))
 	var complete = s.cleared>=70
 	text("원정 완수" if complete else "%d막   %s"%[r.journey.chapter()+1,job.name],815,146,22,GOLD)
 	text("%d / 70전"%s.cleared,1080,146,20,TEXT,144,HORIZONTAL_ALIGNMENT_RIGHT)
@@ -449,7 +459,9 @@ func member():
 	if u.hurt:
 		road.mark("heal",Vector2(66,142),2)
 	button(Rect2(44,606,260,64),"예비대로" if u.field else "출전 편성","toggle",index,not u.field)
+	h.trim(Rect2(24,100,300,590))
 	h.plate(Rect2(334,100,480,590),LINE,INK)
+	h.trim(Rect2(334,100,480,590))
 	text(stats.name,356,144,h.fit(stats.name,430,27),GOLD)
 	text("%d pt  ·  %d전  ·  %d XP"%[r.depot.points(u),u.battles,u.xp],356,174,18,TEAL)
 	var cells = [["결투","f"],["힘","s"],["방어","d"],["공격","a"],["상처","w"],["이동","budget"],["용기","courage"],["위력","m"],["의지","will"],["운명","t"],["명중","shootValue"],["사거리","reach"]]
@@ -514,6 +526,7 @@ func member():
 		var trained = u.drills.count(key)>=r.data.caps[r.DRILLS[key]]
 		button(Rect2(352+k*89,624,85,54),["결투","힘","방어","공격","상처"][k]+" +1","train",key,false,not trained and s.gold>=cost and s.cleared>0)
 	h.plate(Rect2(824,100,432,590),LINE,INK)
+	h.trim(Rect2(824,100,432,590))
 	if not base.hero:
 		ladder(u)
 		return
@@ -682,7 +695,8 @@ func ware(box,id,u,mine):
 
 func log_book():
 	h.shade()
-	h.plate(Rect2(150,60,980,600),GOLD,INK)
+	h.sheet_of(Rect2(140,50,1000,620))
+	h.runes("SAGA",Vector2(1000,92),2,Color("8a4a22"))
 	text("전투 기록",180,112,27,GOLD)
 	for i in g.history.size():
 		text(g.history[i],180,160+i*46,h.fit(g.history[i],920,19),TEXT if i else GOLD)
@@ -695,6 +709,7 @@ func music_label():
 
 func settings():
 	h.plate(Rect2(248,145,784,430 if r.screen=="new" else 500),LINE,INK)
+	h.trim(Rect2(248,145,784,430 if r.screen=="new" else 500))
 	if r.screen=="new":
 		text("기존 원정 초기화",248,309,30,GOLD,784)
 		button(Rect2(304,400,320,80),"취소","title")

@@ -229,7 +229,7 @@ func rules(m):
 	if m.rule_page==3:
 		table(m,Rect2(32,170,600,392),FORT_PAGE,132)
 		var S = r.siege
-		h.plate(Rect2(648,170,600,518),m.LINE,m.INK)
+		h.sheet_of(Rect2(648,170,600,518).grow(4))
 		for i in S.ORDER.size():
 			var e = S.KINDS[S.ORDER[i]]
 			var y = 176+i*72
@@ -237,7 +237,7 @@ func rules(m):
 			m.text(e[0],744,y+28,21,m.GOLD)
 			m.text("보급 %d"%e[1],648,y+28,18,m.TEAL,580,HORIZONTAL_ALIGNMENT_RIGHT)
 			m.text(e[4],744,y+55,h.fit(e[4],486,18),m.TEXT)
-		h.plate(Rect2(32,572,600,116),m.LINE,m.INK)
+		h.sheet_of(Rect2(32,572,600,116).grow(4))
 		var tiers = m.g.legion.TIERS
 		for i in 4:
 			m.text(tiers[i][1],54+i*142,612,21,m.GOLD)
@@ -248,7 +248,7 @@ func rules(m):
 		table(m,Rect2(32,170,560,518),D.keys().map(func(id):return D[id]),150)
 		m.text("영웅적 행동  위력 1     마법  행동점 2 · 교전 중 불가",848,137,17,m.GRAY)
 		var M = m.g.magic.LIST
-		h.plate(Rect2(608,170,640,518),m.LINE,m.INK)
+		h.sheet_of(Rect2(608,170,640,518).grow(4))
 		for i in M.size():
 			var e = M.values()[i]
 			var y = 200+i*28.6
@@ -258,7 +258,7 @@ func rules(m):
 		return
 	if m.rule_page==1:
 		table(m,Rect2(32,170,600,392),RULES_PAGE[2],118)
-		h.plate(Rect2(648,170,600,518),m.LINE,m.INK)
+		h.sheet_of(Rect2(648,170,600,518).grow(4))
 		var A = m.g.arts
 		for i in A.ORDER.size():
 			var e = A.LIST[A.ORDER[i]]
@@ -268,7 +268,7 @@ func rules(m):
 			m.text(e[5],824,y+25,h.fit(e[5],310,16),m.TEXT)
 			for n in e[1]+e[2]:
 				h.gem(Vector2(1160+n*14,y+19),7,h.GREEN if n<e[1] else Color("ff9b4a"))
-		h.plate(Rect2(32,572,600,116),m.LINE,m.INK)
+		h.sheet_of(Rect2(32,572,600,116).grow(4))
 		h.gem(Vector2(60,612),9,h.GREEN)
 		m.text("행동점",80,619,18,m.TEXT)
 		h.gem(Vector2(210,612),9,Color("ff9b4a"))
@@ -277,7 +277,7 @@ func rules(m):
 		return
 	for side in 2:
 		table(m,Rect2(32+side*616,170,600,392),RULES_PAGE[side],142)
-	h.plate(Rect2(32,572,1216,116),m.LINE,m.INK)
+	h.sheet_of(Rect2(32,572,1216,116).grow(4))
 	m.text("부상 굴림",54,612,21,m.GOLD)
 	m.text("힘 - 방어",54,658,18,m.GRAY)
 	for i in 5:
@@ -291,7 +291,7 @@ func rules(m):
 	m.text("성공 눈",1040,612,18,m.TEAL)
 
 func table(m,box,rows,indent):
-	m.h.plate(box,m.LINE,m.INK)
+	m.h.sheet_of(box.grow(4))
 	for i in rows.size():
 		var y = box.position.y+38+i*41
 		m.text(rows[i][0],box.position.x+22,y,m.h.fit(rows[i][0],indent-30,20),m.GOLD)

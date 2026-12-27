@@ -147,6 +147,7 @@ func release(p: Vector2, g, canceled: bool):
 		return
 	ordering = false
 	if not canceled and not dragged and p.distance_to(start)<=12:
+		g.hud.struck(p)
 		g.tap(p)
 
 # Dispatch a tap only after release. A pinch must never confirm an order.

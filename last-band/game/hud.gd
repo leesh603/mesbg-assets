@@ -14,8 +14,21 @@ const DEEDS = preload("res://deeds.png")
 const DEED = ["own","move","charge","combat","shoot","march","strike","defence","strength","challenge","resolve","accuracy","channel"]
 const LORE = preload("res://lore.png")
 const SPELL = ["bind","command","blast","dart","chill","flame","flood","wrath","light","fury","heal","will","dread","sap","curse","wither","banish"]
-const DEEP = 114.0 # height of the command console
+const DEEP = 116.0 # height of the command console
 const INKED = Color("2a1a0a")
+const REALM = preload("res://realm.png") # ornament of the peoples, runes and parchment: last-band/realm.py
+const RUNES = preload("res://runes.png")
+const PAPER = preload("res://paper.png")
+const FUTHARK = "FUÞARKGWHNIPSTBEMLDO·"
+const PEOPLES = ["men","stone","elf","dwarf","shire","iron","sun"]
+const FOLK = {"gondor":"stone","arnor":"stone","numenor":"stone","dol_amroth":"stone","dead":"stone","umbar":"sun","harad":"sun","easterling":"sun","rhun":"sun",
+	"rivendell":"elf","elf":"elf","lothlorien":"elf","doriath":"elf","mirkwood":"elf","maiar":"elf","valinor":"elf","eagle":"elf",
+	"dwarf":"dwarf","erebor":"dwarf","iron_hills":"dwarf","shire":"shire","bree":"shire","ent":"shire","fangorn":"shire",
+	"mordor":"iron","isengard":"iron","angmar":"iron","moria":"iron","gundabad":"iron","angband":"iron","dol_guldur":"iron","dragon":"iron"}
+const TRIM = {"men":Color("8a6637"),"stone":Color("71819a"),"elf":Color("5f9276"),"dwarf":Color("96713a"),"shire":Color("768a48"),"iron":Color("87493a"),"sun":Color("9c7331")}
+const SPARK = {"men":Color("ffd27a"),"stone":Color("d8ecff"),"elf":Color("bff5c4"),"dwarf":Color("ffcf6a"),"shire":Color("d6f08e"),"iron":Color("ff7a3c"),"sun":Color("ffc85a")}
+# What the bright colours of the dark panels become in ink on parchment.
+const INKS = {"f0c776":Color("7c2f12"),"f3ecdc":Color("2c1a0c"),"bdb29c":Color("6a4e31"),"85d6cb":Color("1d5a4d"),"f27b64":Color("a0261a"),"a9e07f":Color("39611a"),"c39bf0":Color("5b3192"),"7fd3e0":Color("1f5673")}
 const GOLD = Color("f0c776")
 const PALE = Color("f3ecdc")
 const DIM = Color("bdb29c")
@@ -41,6 +54,17 @@ var opened = -9.0 # when the console last changed its page
 var page_key = ""
 var card_at = -9.0
 var card_of
+var folk = "men" # whose ornament the interface wears, and whose it wore before
+var folk_was = "men"
+var folk_at = -9.0
+var ink = false # writing on parchment
+var feel = {} # springs of the buttons, by place
+var bursts = []
+var tick = 0
+var beat = 0.0
+var last_beat = 0.0
+var born = 0
+var bent = false
 var round_at = -9.0
 var gold_shown = -1.0
 var slots = {} # smoothed places in the turn order
@@ -73,12 +97,12 @@ func action(i):
 	var list = keys()
 	var w = (489.0-3*(list.size()-1))/list.size()
 	return Rect2(roundf(367+list.find(i)*(w+3)),B-84,roundf(w),78) if i in list else Rect2(-999,0,0,0)
-func dock(): return Rect2(360,B-DEEP,500,DEEP)
+func dock(): return Rect2(360,B-113,500,113)
 func forecast(): return Rect2(868,B-108,R-180-868,102)
 func end_button(): return Rect2(R-104,B-105,94,98)
 func wait_button(): return Rect2(R-170,B-105,62,98)
 # Lists and aimed actions borrow the whole foot of the screen, so nothing opens over the battlefield.
-func stage(): return Rect2(360,B-DEEP,R-176-360,DEEP)
+func stage(): return Rect2(360,B-113,R-176-360,113)
 func back_button(): return Rect2(366,B-105,50,98)
 func confirm_box(): return Rect2(stage().end.x-184,B-105,176,98)
 func mode():
@@ -109,25 +133,188 @@ func sunk(r):
 
 func knob(r,edge=EDGE,fill=FILL,on=true):
 	var press = sunk(r) and on
+	touchy(r,on,false)
+	if edge==EDGE or edge==menu.LINE:
+		edge = TRIM[folk]
 	if press:
 		r.position.y += 3
 	elif on:
 		draw_rect(Rect2(r.position+Vector2(4,r.size.y),Vector2(r.size.x-8,3)),Color(0,0,0,.6))
-	if press or (on and not g.field.touch and r.has_point(hover)):
-		fill = fill.lightened(.12)
+	var near = on and not g.field.touch and r.has_point(hover)
+	if press or near:
+		fill = fill.lightened(.14 if press else .09)
 	skin(0,r,fill)
 	skin(5 if press or not on else 4,r)
-	skin(2,r,GOLD if press else (edge if on else edge.darkened(.35)))
+	skin(2,r,GOLD if press or near else (edge if on else edge.darkened(.35)))
 	return r
 
 # Coloured metal for the one thing to press next: 6 gold, 7 violet, 8 red.
 func metal(r,kind=6):
-	if sunk(r):
+	var press = sunk(r)
+	touchy(r,true,true)
+	if press:
 		r.position.y += 3
 	else:
+		# It breathes, and a glint runs over it now and then.
+		var glow = .5+.5*sin(g.clock*3.2)
+		for k in 3:
+			skin(2,r.grow(2+k*3+glow*2),Color(WILL if kind==7 else SPARK[folk],(.34-.10*k)*(.35+.65*glow)))
 		draw_rect(Rect2(r.position+Vector2(4,r.size.y),Vector2(r.size.x-8,4)),Color(0,0,0,.6))
-	skin(kind,r,Color.WHITE,10)
+	skin(kind,r,Color.WHITE if not press else Color(.86,.84,.8),10)
+	var at = fmod(g.clock*230,r.size.x+620)-60
+	if at<r.size.x-32 and at>6 and not press:
+		draw_colored_polygon(PackedVector2Array([r.position+Vector2(at+16,4),r.position+Vector2(at+28,4),r.position+Vector2(at+14,r.size.y-8),r.position+Vector2(at+2,r.size.y-8)]),Color(1,1,.88,.24))
 	return r
+
+# Every button hangs on a spring: it gives under the finger, jumps back when let go and shakes its head when it may not be used.
+func touchy(r,on,strong):
+	rest()
+	var key = Vector2i(roundi(r.get_center().x/8),roundi(r.get_center().y/24))
+	var e = feel.get(key)
+	if e==null or e.seen<tick-2:
+		e = {x=0.0,v=0.0,shake=-9.0,born=g.clock+born*.022 if g.run.screen and g.clock-wiped<.6 else -9.0}
+		born += 1
+		feel[key] = e
+	e.r = r
+	e.on = on
+	e.strong = strong
+	e.seen = tick
+	var goal = 0.0
+	if on:
+		goal = -.075 if sunk(r) else (.022 if not g.field.touch and r.has_point(hover) else 0.0)
+	for k in 3:
+		e.v += ((goal-e.x)*560-e.v*19)*beat/3
+		e.x += e.v*beat/3
+	var shift = Vector2.ZERO
+	var t = g.clock-e.shake
+	if t>=0 and t<.32:
+		shift.x = roundf(sin(t*58)*7*(1-t/.32))
+	shift.y = roundf((1-smoothstep(0,.2,g.clock-e.born))*26)
+	if absf(e.x)>.002 or shift!=Vector2.ZERO:
+		var c = r.get_center()
+		draw_set_transform(c*-e.x+shift,0,Vector2.ONE*(1+e.x))
+		bent = true
+
+func rest():
+	if bent:
+		bent = false
+		draw_set_transform(Vector2.ZERO)
+
+# A finished tap: the button under it answers at once, even if its page is already gone in the next frame.
+func struck(p):
+	var best = null
+	for e in feel.values():
+		if e.seen==tick and e.r.grow(5).has_point(p) and (best==null or e.r.get_area()<best.r.get_area()):
+			best = e
+	if best==null and g.run.screen:
+		for b in menu.buttons:
+			if b[0].has_point(p):
+				best = {r=b[0],on=true,strong=false,x=0.0,v=0.0,shake=-9.0}
+				break
+	if best==null:
+		return
+	if not best.on:
+		best.shake = g.clock
+		return
+	best.x = minf(best.x,-.06)
+	best.v = 1.6
+	bursts.append({r=best.r,at=g.clock,strong=best.strong,seed=int(g.clock*1000)%997})
+	if g.run.state.get("shake",true):
+		Input.vibrate_handheld(18 if best.strong else 9)
+
+func draw_bursts():
+	rest()
+	bursts = bursts.filter(func(b):return g.clock-b.at<.62)
+	for b in bursts:
+		var t = g.clock-b.at
+		var tint = SPARK[folk]
+		var k = t/.34
+		if k<1:
+			var out = 3+(26 if b.strong else 15)*(1-pow(1-k,3))
+			skin(2,b.r.grow(out),Color(tint,(1-k)*.85))
+			draw_rect(b.r.grow(-3),Color(1,.96,.82,.30*maxf(0,1-k*2.6)))
+		# sparks from the forge
+		for i in 16 if b.strong else 7:
+			var u = fmod(b.seed*.37+i*.618,1.0)
+			var top = i%2==0
+			var from = Vector2(b.r.position.x+b.r.size.x*u,b.r.position.y if top else b.r.end.y)
+			var go = Vector2((u-.5)*190,(-150-40*(i%4)) if top else (40+22*(i%3)))
+			var q = from+go*t+Vector2(0,430*t*t)
+			var size = (6 if b.strong and i%3==0 else 4)*(1-t/.62)
+			if size>1:
+				draw_rect(Rect2(q.round(),Vector2.ONE*size),Color(tint.lerp(Color.WHITE,.5*(1-t/.62)),1-t/.62))
+		if b.strong:
+			for i in 3:
+				rune((b.seed+i*7)%20,Vector2(b.r.get_center().x+(i-1)*52-14,b.r.position.y-18-t*74-(i%2)*14),4,Color(tint,sin(minf(1,t/.6)*PI)*.9))
+
+# ---- runes and ornament
+func rune(i,at,k,color):
+	draw_texture_rect_region(RUNES,Rect2(at.round(),Vector2(7,10)*k),Rect2(i*7,0,7,10),color)
+
+# A word in the old letters, lit one after another from the given moment and glimmering afterwards.
+func runes(word,at,k,color,since=-9.0,center=false):
+	var step = 7*k
+	if center:
+		at.x -= word.length()*step/2.0
+	for i in word.length():
+		var letter = FUTHARK.find(word[i])
+		if letter<0:
+			continue
+		var t = g.clock-since-i*.05
+		var lit = clampf(t/.22,0,1)
+		var flash = maxf(0,1-absf(t-.22)/.22)
+		var wave = .74+.26*sin(g.clock*1.7-i*.55)
+		var c = color.lerp(Color.WHITE,.75*flash)
+		c.a = color.a*lit*(wave+flash*.4)
+		rune(letter,at+Vector2(i*step,0),k,c)
+
+func strip(who,y,alpha=1.0,from=INF,to=INF):
+	from = L if from==INF else from
+	to = R if to==INF else to
+	var row = PEOPLES.find(who)*16
+	var x = from
+	while x<to:
+		var w = minf(64,to-x)
+		draw_texture_rect_region(REALM,Rect2(x,y,w,12),Rect2(0,row,w/2,6),Color(1,1,1,alpha))
+		x += 64
+
+# The band changes its ornament with whoever acts; light runs along it when it does.
+func trimmed(y):
+	var k = smoothstep(0,.3,g.clock-folk_at)
+	if k<1:
+		strip(folk_was,y,1-k)
+	strip(folk,y,k)
+	var x = L+(g.clock-folk_at)*2600
+	if x<R+300:
+		for i in 8:
+			draw_rect(Rect2(x-i*26,y,26,12),Color(1,.97,.85,.42*(1-i/8.0)))
+
+func trim(r,who=""):
+	rest()
+	var row = PEOPLES.find(who if who else folk)*16
+	var part = Rect2(32,row,16,16)
+	for c in [[0,0],[1,0],[0,1],[1,1]]:
+		draw_texture_rect_region(REALM,Rect2(r.position+Vector2(-4+c[0]*(r.size.x-24),-4+c[1]*(r.size.y-24)),Vector2(32*(1-2*c[0]),32*(1-2*c[1]))),part)
+
+func stud(at,k=2,who=""):
+	draw_texture_rect_region(REALM,Rect2((at-Vector2.ONE*5*k).round(),Vector2.ONE*10*k),Rect2(48,PEOPLES.find(who if who else folk)*16+3,10,10))
+
+func people(u): return FOLK.get(u.faction,"men")
+
+# A worn sheet; whatever is written until `ink` is cleared is written with a quill.
+func sheet_of(r):
+	rest()
+	draw_texture_rect(PAPER,Rect2(r.position+Vector2(5,7),r.size),false,Color(0,0,0,.5))
+	draw_texture_rect(PAPER,r,false)
+	ink = true
+
+func quill(c):
+	if not ink:
+		return c
+	var t = INKS.get(c.to_html(false))
+	if t==null:
+		t = Color("2c1a0c") if c.get_luminance()>.5 else (Color("6a4e31") if c.get_luminance()>.25 else c)
+	return Color(t,c.a)
 
 func order():
 	# Living units in turn order; `round` marks the first unit of the next round.
@@ -157,11 +344,14 @@ func playable():
 
 # ---- drawing kit: everything sits on a 2px grid like the sprites
 func write(text,x,y,size=20,color=PALE,width=0,align=HORIZONTAL_ALIGNMENT_CENTER):
-	draw_string(FONT,Vector2(x,y),str(text),align if width else HORIZONTAL_ALIGNMENT_LEFT,width if width else -1,size,color)
+	draw_string(FONT,Vector2(x,y),str(text),align if width else HORIZONTAL_ALIGNMENT_LEFT,width if width else -1,size,quill(color))
 
 func outlined(text,x,y,size,color,width=0,align=HORIZONTAL_ALIGNMENT_CENTER):
 	draw_string_outline(FONT,Vector2(x,y),str(text),align if width else HORIZONTAL_ALIGNMENT_LEFT,width if width else -1,size,8,Color(Color("0b0906"),.9*color.a))
+	var was = ink
+	ink = false
 	write(text,x,y,size,color,width,align)
+	ink = was
 
 func fit(text,width,size):
 	while size>14 and FONT.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>width:
@@ -184,6 +374,9 @@ func skin(i,r,tint=Color.WHITE,m=8):
 	RenderingServer.canvas_item_add_nine_patch(get_canvas_item(),r,Rect2(i*48,0,48,48),UI.get_rid(),Vector2(m,m),Vector2(m,m),RenderingServer.NINE_PATCH_STRETCH,RenderingServer.NINE_PATCH_STRETCH,true,tint)
 
 func plate(r,edge=EDGE,fill=FILL):
+	rest()
+	if edge==EDGE or edge==menu.LINE:
+		edge = TRIM[folk]
 	var big = r.size.x>=200 and r.size.y>=90
 	skin(0,r,fill)
 	skin(3,r)
@@ -193,6 +386,9 @@ func gold_plate(r): skin(6,r,Color.WHITE,10)
 
 # A recess that holds an icon or a figure.
 func slot(r,edge=EDGE,fill=Color("0c0f16")):
+	rest()
+	if edge==EDGE or edge==menu.LINE:
+		edge = TRIM[folk]
 	skin(0,r,fill)
 	skin(5,r)
 	skin(2,r,edge)
@@ -206,6 +402,7 @@ func badge(c,n,color,on=true):
 
 # The dark band that carries the panels along an edge of the screen.
 func band(r,line):
+	rest()
 	draw_rect(r,Color("0a0e18f4"))
 	for k in 4:
 		draw_rect(Rect2(r.position.x,r.position.y+k*r.size.y/4,r.size.x,r.size.y/4),Color(.55,.68,1,.045-.011*k))
@@ -213,9 +410,14 @@ func band(r,line):
 		draw_rect(Rect2(r.position.x,r.end.y+k*4 if line=="under" else r.position.y-4-k*4,r.size.x,4),Color(0,0,0,.34-k*.11))
 	var y = r.end.y-4 if line=="under" else r.position.y
 	draw_rect(Rect2(r.position.x,y,r.size.x,4),Color("060504"))
-	draw_rect(Rect2(r.position.x,y+(0 if line=="under" else 2),r.size.x,2),Color("8d7346"))
+	draw_rect(Rect2(r.position.x,y+(0 if line=="under" else 2),r.size.x,2),TRIM[folk])
+	if line=="over":
+		trimmed(r.position.y)
+	elif r.size.y>=86:
+		trimmed(r.end.y-17)
 
 func groove(x,y,tall):
+	rest()
 	draw_rect(Rect2(x,y,2,tall),Color(0,0,0,.55))
 	draw_rect(Rect2(x+2,y,2,tall),Color(1,.95,.8,.07))
 
@@ -323,6 +525,36 @@ func _draw():
 	draw_wipe()
 
 func paint():
+	tick += 1
+	beat = clampf(g.clock-last_beat,0,.05)
+	last_beat = g.clock
+	born = 0
+	ink = false
+	bent = false
+	if feel.size()>240:
+		feel = feel.duplicate()
+		for key in feel.keys():
+			if feel[key].seen<tick-2:
+				feel.erase(key)
+	# The interface dresses like whoever acts, in the menus like the captain of the band.
+	var who = null
+	if g.run.screen in ["","sheet","pause","log","deploy"]:
+		who = sheet if g.run.screen=="sheet" else g.current
+	else:
+		for u in g.run.state.army:
+			if u.field:
+				who = g.roster[u.id]
+				break
+	var next = people(who) if who else "men"
+	if next!=folk:
+		folk_was = folk
+		folk = next
+		folk_at = g.clock
+	paint_page()
+	ink = false
+	draw_bursts()
+
+func paint_page():
 	if g.run.screen=="sheet":
 		draw_sheet()
 		return
@@ -343,9 +575,11 @@ func paint():
 		return
 	band(Rect2(L,T,R-L,74),"under")
 	band(Rect2(L,B-DEEP,R-L,DEEP),"over")
-	groove(356,B-104,96)
-	groove(R-178,B-104,96)
-	var key = mode()+deed+g.spell+g.using+str(tray)+book
+	groove(356,B-100,92)
+	groove(R-178,B-100,92)
+	stud(Vector2(358,B-DEEP+7))
+	stud(Vector2(R-176,B-DEEP+7))
+	var key = mode()+deed+g.spell+g.using+str(tray)+book+(str(g.target.serial) if g.target else "")
 	if key!=page_key:
 		page_key = key
 		opened = g.clock
@@ -370,6 +604,8 @@ func draw_round():
 	var tall = 13 if g.toss else 7
 	for i in tall:
 		draw_rect(Rect2(640-300*open,y-20+i*6,600*open,6),Color(.05,.03,.02,.86*(1-absf(i-(tall-1)/2.0)/(tall*.9))))
+	strip(folk,y-26,open,640-300*open,640+300*open)
+	strip(folk,y-20+tall*6-6,open,640-300*open,640+300*open)
 	outlined("%d라운드"%g.cycle,640-200,y+8,28,Color(GOLD,open),400)
 	for side in [-1,1]:
 		draw_rect(Rect2(640+side*(90+130*open)-(70 if side>0 else 0),y-3,70*open,3),Color(GOLD,open))
@@ -383,7 +619,7 @@ func draw_round():
 	if g.van and not rolling:
 		outlined("영웅의 이동   "+g.van.name,440,y+74,20,RED if g.van.evil else GOLD,400)
 
-# Changing screens closes and opens like tiles being turned.
+# Changing screens passes a gate.
 func draw_wipe():
 	if g.run.screen!=last_screen:
 		var small = g.run.screen in ["sheet","pause","log"] or last_screen in ["sheet","pause","log"]
@@ -391,15 +627,19 @@ func draw_wipe():
 		if not small:
 			wiped = g.clock
 	var age = g.clock-wiped
-	if age>.34:
+	if age>.42:
 		return
-	var size = Vector2((R-L)/16.0,(B-T)/9.0)
-	for y in 9:
-		for x in 16:
-			var k = 1-clampf((age-(x+y)*.008)/.16,0,1)
-			if k>0:
-				var c = Vector2(L+(x+.5)*size.x,T+(y+.5)*size.y)
-				draw_rect(Rect2(c-size*k/2-Vector2.ONE,size*k+Vector2.ONE*2),Color("0b0c0e"))
+	# Two halves of a gate draw apart.
+	var half = (B-T)/2
+	var open = half*pow(clampf((age-.05)/.35,0,1),2.2)
+	for side in 2:
+		var r = Rect2(L,T-open if side==0 else T+half+open,R-L,half)
+		draw_rect(r,Color("0b0d14"))
+		var edge = r.end.y-16 if side==0 else r.position.y+4
+		strip(folk,edge)
+		draw_rect(Rect2(L,r.end.y-4 if side==0 else r.position.y,R-L,4),TRIM[folk])
+	if age<.2:
+		stud(Vector2(640,(T+B)/2),6)
 
 # Opening: the task in one band, or the boss across the whole field.
 func draw_curtain():
@@ -420,6 +660,9 @@ func draw_curtain():
 	draw_rect(Rect2(L,c-tall/2,R-L,tall),Color("0d0908f2"))
 	for y in [c-tall/2,c+tall/2-3]:
 		draw_rect(Rect2(L,y,R-L,3),RED if boss else GOLD)
+	var mark = people(boss) if boss else folk
+	strip(mark,c-tall/2+5)
+	strip(mark,c+tall/2-17)
 	if open<.8:
 		return
 	if not boss:
@@ -450,10 +693,12 @@ func tell(e):
 	draw_rect(Rect2(L,330-88*open,R-L,176*open),Color("0d0908f2"))
 	for y in [330-88*open,327+88*open]:
 		draw_rect(Rect2(L,y,R-L,3),GOLD)
+	strip(folk,335-88*open)
+	strip(folk,313+88*open)
 	if open<.8:
 		return
-	write(e.when,L,276,20,DIM,R-L)
-	write(e.name,L,328,44,GOLD,R-L)
+	write(e.when,L,284,20,DIM,R-L)
+	write(e.name,L,334,44,GOLD,R-L)
 	write("승리   "+g.run.sagas.goal(e),L,378,22,GREEN,(R-L)/2-24,HORIZONTAL_ALIGNMENT_RIGHT)
 	write("패배   "+g.run.sagas.price(e),(L+R)/2+24,378,22,RED)
 
@@ -588,9 +833,10 @@ func draw_card():
 		draw_rect(r,Color(1,.95,.8,.05))
 	var glide = roundf((1-smoothstep(0,.16,g.clock-card_at))*-26)
 	face(u,Rect2(r.position+Vector2(5+glide,5),Vector2(96,96)),GOLD if u==g.current else tint)
+	stud(r.position+Vector2(15+glide,91),3,people(u))
 	var x = r.position.x+113
 	var w = r.end.x-8-x
-	write(u.name,x+glide,r.position.y+25,fit(u.name,w,23),PALE)
+	write(u.name,x+glide,r.position.y+27,fit(u.name,w,23),PALE)
 	bar(Rect2(x,r.position.y+34,w-50,14),u.hp,u.w,tint,g.loss if u==g.target and g.phase=="ready" else 0)
 	write("%d/%d"%[u.hp,u.w],x,r.position.y+49,20,PALE,w,HORIZONTAL_ALIGNMENT_RIGHT)
 	for j in 4:
@@ -655,6 +901,7 @@ func draw_sheet():
 	shade()
 	plate(SHEET_BOX,RED if u.evil else GOLD,Color("12100df8"))
 	draw_rect(Rect2(92,52,250,616),Color("20241ff0"))
+	trim(SHEET_BOX)
 	menu.h = self
 	menu.g = g
 	draw_rect(Rect2(92,452,250,216),Color("151914"))
@@ -740,15 +987,18 @@ func draw_sheet():
 		write(list[i][0],x+(i%2)*204,y+int(i/2)*25,fit(list[i][0],196,16),list[i][1])
 	# special rules
 	var left = 786.0
-	var wide = 398.0
-	draw_line(Vector2(left-12,60),Vector2(left-12,590),EDGE,1)
-	write("특별 규칙",left,80,18,DIM)
+	left += 2
+	var wide = 386.0
+	sheet_of(Rect2(left-18,50,438,548))
+	write("특별 규칙",left+2,84,18,DIM)
+	runes("LORE",Vector2(left+322,68),2,Color("7c2f12"))
 	var rules = g.profile.lines(u)
 	var step = minf(62,496.0/maxi(1,rules.size()))
 	for i in rules.size():
 		var at = 114+i*step
 		write(rules[i][0],left,at,21 if step>50 else 18,GOLD if i<u.rules.size() else TEAL)
 		write(rules[i][1],left,at+(25 if step>50 else step*.46),fit(rules[i][1],wide,19 if step>50 else 17),PALE)
+	ink = false
 	for b in [[close_box(),"닫기"],[book_box(),"도감"]]:
 		var q = knob(b[0],GOLD if b[1]=="닫기" else EDGE)
 		write(b[1],q.position.x,q.position.y+41,23,PALE,q.size.x)
@@ -801,18 +1051,18 @@ func draw_actions():
 	if mode()=="aim":
 		draw_aim()
 		return
-	write("행동점",d.position.x+9,d.position.y+23,18,DIM)
+	write("행동점",d.position.x+9,d.position.y+25,18,DIM)
 	var most = maxi(g.current.budget,ap)
 	for j in most:
 		var spent = j>=after and j<ap
-		gem(Vector2(d.position.x+84+j*(22 if most<12 else 17),d.position.y+17),12 if most<12 else 9,GOLD if spent else GREEN,j<ap and (not spent or fmod(g.clock,.8)<.5))
+		gem(Vector2(d.position.x+84+j*(22 if most<12 else 17),d.position.y+19),12 if most<12 else 9,GOLD if spent else GREEN,j<ap and (not spent or fmod(g.clock,.8)<.5))
 	# The side's shared spirit; the part an aimed art would use blinks.
 	var use = g.arts.spirit(g.current) if g.arting else 0
-	write("기세",d.end.x-172,d.position.y+23,18,DIM)
+	write("기세",d.end.x-172,d.position.y+25,18,DIM)
 	for j in g.arts.MOST:
 		var full = j<g.spirit[0]
 		var going = full and j>=g.spirit[0]-use
-		gem(Vector2(d.end.x-121+j*21,d.position.y+17),12 if full else 9,Color("ff9b4a"),full and (not going or fmod(g.clock,.8)<.5))
+		gem(Vector2(d.end.x-121+j*21,d.position.y+19),12 if full else 9,Color("ff9b4a"),full and (not going or fmod(g.clock,.8)<.5))
 	var ready = g.feat_ready(g.current)
 	var stock = g.supplies.total()
 	var bold = ready or g.current.menu.any(func(id):return g.deeds.can(g.current,id))
@@ -1038,12 +1288,13 @@ func draw_forecast():
 		var wide = r.size.x>=340
 		var room = r.size.x-184 if wide else r.size.x
 		var third = room/3
+		var up = smoothstep(0,.28,g.clock-opened)
 		var tone = GREEN if o.win>=.6 else (GOLD if o.win>=.4 else RED)
 		var cols = [["명중" if o.shoot else "승률",o.win,tone],["처치",o.kill,PALE],["피격",o.hurt,RED if o.hurt>.005 else DIM]]
 		for k in 3:
 			var y = r.position.y+(36 if wide else 20)
 			write(cols[k][0],r.position.x+k*third,y,18,DIM,third)
-			write(percent(cols[k][1]),r.position.x+k*third,y+32,29 if wide else 25,cols[k][2],third)
+			write(percent(cols[k][1]*up),r.position.x+k*third,y+32,29 if wide else 25,cols[k][2],third)
 			if k:
 				groove(r.position.x+k*third-2,y-12,46)
 		order_button(r,"사격" if o.shoot else ("돌진" if o.charge else "공격"),price)
@@ -1312,6 +1563,7 @@ func draw_outcome():
 			var p = Vector2(L+fposmod(i*149.0+sin(age*2+i)*34,R-L),T-30+fall)
 			draw_rect(Rect2(p.round(),Vector2(7,4) if sin(age*7+i)>0 else Vector2(4,7)),Color([GOLD,Color("fff0c0"),Color("d98a2b"),BLUE][i%4],.8*open))
 	outlined(g.outcome,340,141,int(lerpf(104,72,smoothstep(0,.22,age))),tone,600)
+	runes("HAIL" if win else "FALL",Vector2(640,149),2,Color(tone,.9),g.run.ended+.3 if g.run.ended>=0 else -9.0,true)
 	for side in [-1,1]:
 		gem(Vector2(640+side*150,116),14,tone)
 		draw_rect(Rect2(640+side*(170 if side>0 else 300),114,130,4),Color(tone,.7*open))
@@ -1324,6 +1576,7 @@ func draw_outcome():
 	var slide = (1-smoothstep(.1,.35,age))*-60
 	var frame = Rect2(180+slide,200,330,450)
 	plate(frame,tone,Color("141210f8"))
+	trim(frame,people(ace))
 	for k in 8:
 		draw_rect(Rect2(frame.position.x+8,frame.position.y+330-k*34,314,34),Color(tone,.016*(8-k)))
 	menu.h = self

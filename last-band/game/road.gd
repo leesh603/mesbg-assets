@@ -42,8 +42,11 @@ func backdrop(file,shade):
 	h.draw_texture_rect(art,Rect2(640-wide/2,360-tall/2,wide,tall),false,Color(.62,.62,.68))
 	h.draw_rect(view,Color(.03,.04,.05,shade))
 
+# When the great deeds at the end of each chapter came to pass.
+const YEARS = ["제3시대 3019년","제3시대 3019년","제3시대 3019년","제3시대 3019년","제3시대 2941년","제3시대 2941년","제3시대 2941년","","제1시대 455년","제1시대 466년","제1시대 472년","제1시대 510년","제1시대 545년",""]
+
 func header(name):
-	m.topbar(name,"camp" if r.screen=="map" else "")
+	m.topbar(name,"camp" if r.screen=="map" else "",true,YEARS[j.chapter()] if r.screen=="map" and j.chapter()<YEARS.size() else "")
 
 func purse():
 	var gold = m.chip(h.R-16,134)
@@ -123,7 +126,7 @@ func map():
 func panel():
 	var here = j.node()
 	var x = 872
-	h.plate(Rect2(x,103,386,590),GOLD,INK)
+	h.sheet_of(Rect2(x-8,96,402,604))
 	if j.at_stop():
 		mark(here.kind,Vector2(x+193,230),5)
 		m.text(j.NAMES[here.kind],x,350,34,GOLD,386)
@@ -269,7 +272,7 @@ func stop():
 func happening(st):
 	var tales = j.TALES
 	var story = tales.LIST[int(st.event)]
-	h.plate(Rect2(200,112,880,560),LINE,INK)
+	h.sheet_of(Rect2(186,100,908,584))
 	mark("event",Vector2(640,172),3)
 	m.text(story[0],200,248,31,GOLD,880)
 	m.text(story[1],200,286,h.fit(story[1],820,19),GRAY,880)
@@ -283,7 +286,9 @@ func happening(st):
 	for i in 2:
 		var act = story[2+i]
 		var box = Rect2(232+i*416,312,400,340)
-		h.plate(box,LINE,Color("1c2325f6"))
+		h.draw_rect(box.grow(-4),Color(.36,.2,.08,.10))
+		for y in [box.position.y+4,box.end.y-6]:
+			h.draw_rect(Rect2(box.position.x+4,y,box.size.x-8,2),Color(.36,.2,.08,.45))
 		m.text(act[0],box.position.x,box.position.y+48,26,TEXT,400)
 		var rows = tales.rows(act)
 		for k in rows.size():

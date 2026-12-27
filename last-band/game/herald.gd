@@ -95,7 +95,11 @@ func title(h,m,g,s):
 	var pos = Rect2(42,64,464,192)
 	h.draw_texture_rect(logo(),pos.grow(3),false,Color("100f19"))
 	h.draw_texture_rect(logo(),pos,false)
-	divider(h,Vector2(266,255),188)
+	h.runes("LAST",Vector2(184,254),2,Color("ffd98a"),h.wiped+.4)
+	h.runes("WARBAND",Vector2(254,254),2,Color("ffd98a"),h.wiped+.6)
+	for x in [70,368]:
+		h.draw_rect(Rect2(x,263,96,2),AMBER)
+		h.gem(Vector2(x+(96 if x<200 else 0),264),5,SUN)
 	var fresh = s.get("draft",false)
 	m.button(Rect2(60,284,412,80),"원정 시작" if fresh else ("원정 완수" if s.cleared>=70 else "원정 계속"),"finale" if s.cleared>=70 else "camp",null,true)
 	for i in 8:
