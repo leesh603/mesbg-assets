@@ -1079,7 +1079,11 @@ func _process(delta):
 						arts.use(current,c)
 						return
 				if run.active:
+					run.depot.trigger(current)
 					run.check()
+					if current.hp<=0 or (target and target.hp<=0):
+						if not outcome:next_turn()
+						return
 					if memo and memo.back().marks!=run.marked.size():
 						memo = [] # a captured point cannot be handed back
 					if outcome:
@@ -1431,7 +1435,7 @@ func draw_route():
 	var tip = last-dir*2
 	draw_colored_polygon(PackedVector2Array([tip+dir*8,tip-dir*14+side_way*14,tip-dir*14-side_way*14]),Color(.06,.04,.02))
 	draw_colored_polygon(PackedVector2Array([tip+dir*4,tip-dir*11+side_way*10,tip-dir*11-side_way*10]),GOLD)
-	body(self,current,combat_stance(current.art),last,1 if dir.x>=0 else -1,Color(1,1,1,.42))
+	body(self,current,waiting_pose(current),last,1 if dir.x>=0 else -1,Color(1,1,1,.42))
 
 # A single timing track drives anticipation, contact and recovery. The damage
 # roll remains in _process so a skipped render frame never skips a hit.
@@ -1565,7 +1569,7 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self):
 		frame = GIANT.wave(clock,frame)
 	var cell = region(art,frame).position
 	var atlas = sheet(art)
-	if breath and art<ORIGINAL.size():
+	if breath and art!=1 and not mounted(art) and not heavy(art) and not GIANT.flies(self,art) and SHOWCASE[art]!=GIANT.WATCHER:
 		# Shoulders sink one pixel. The painted frame itself is untouched.
 		var waist = FOOT.y-floorf(HEIGHTS[art]*.46)
 		on.draw_texture_rect_region(atlas,Rect2(-FOOT+Vector2(0,waist),Vector2(FRAME.x,FRAME.y-waist)),Rect2(cell+Vector2(0,waist),Vector2(FRAME.x,FRAME.y-waist)),tint)
@@ -1598,18 +1602,24 @@ func lunge(t):
 func height(u):
 	return roundi((92 if u.id==GIANT.TYRANT else HEIGHTS[u.art])*GIANT.scale_for(self,u.art))
 
-# Use the unit's own brace or wind-up without granting Guard.
+# Use the painted neutral stance outside contact, with a low guard in melee.
 # Zero drives the live wing and water cycles, not a static portrait.
 func combat_stance(art):
 	if art<0:return 0
 	var id = SHOWCASE[art]
 	if id in [GIANT.TYRANT,GIANT.WATCHER]:return 0
-	if mounted(art):return 4
-	var kit = companies.kit(art)
-	if roster[id].shootRange>0 or kit in companies.POLES:return 5
-	if art in [1,2,4,6,9,10,12,13,14,17,18]:return 5
-	if kit in ["brute","orc","goblin","troll","giant","axe","dwarf","mage","grey","firelord","wraith","mace"]:return 5
-	return 4
+	# Horses keep all hooves planted. Only hold a low guard at contact.
+	if mounted(art):return 4 if art==MOUNTED else 0
+	if art in [7,0]:return 4
+	return 0
+
+func waiting_pose(u):
+	if u.id in [GIANT.TYRANT,GIANT.WATCHER] or mounted(u.art):return combat_stance(u.art)
+	if u==current and target and phase=="ready" and u.bow:return 5
+	for foe in units:
+		if foe.evil!=u.evil and foe.hp>0 and RULES.distance(foe.cell,u.cell)<=1:
+			return 4
+	return combat_stance(u.art)
 
 func actor(u):
 	var center = pos(u.cell)
@@ -1707,7 +1717,7 @@ func actor(u):
 			tint = Color(1.5,.78,.70).lerp(Color.WHITE,smoothstep(.08,.36,elapsed))
 	# Resolve recovery from strikes, orders and assists here as well.
 	if frame==0:
-		frame = combat_stance(u.art)
+		frame = waiting_pose(u)
 	# The imported base is a rules stat. Ground shadows also take the
 	# visible body into account (a tiny crouched body, a long mount).
 	var radius = clampf(u.mm*.82,23,83)

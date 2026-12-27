@@ -1,0 +1,96 @@
+extends SceneTree
+
+func _initialize():
+	call_deferred("verify")
+
+func verify():
+	var g=load("res://main.tscn").instantiate()
+	root.add_child(g)
+	var r=g.run
+	r.file="user://test-quartermaster.json"
+	r.fresh()
+	r.state.draft=false
+	r.state.sound=false
+	r.state.gold=5000
+	for id in ["aragorn","pippin","gandalf","rohan_spear","glorfindel_foot"]:r.enlist(id)
+	r.camp()
+	var d=r.depot
+	var s=r.state
+	var a=s.army[0]
+	var soldier=s.army[3]
+	a.drills=["f"]
+	a.gear=["plate"]
+	d.switch_mount(a,"aragorn_mounted")
+	assert(a.id=="aragorn" and s.gold==5000)
+	d.buy("horse")
+	d.switch_mount(a,"aragorn_mounted")
+	assert(a.id=="aragorn_mounted" and s.stable.horse==0)
+	a.kills=99
+	d.evolve(a)
+	assert(a.id=="aragorn_mounted")
+	a.kills=100
+	d.evolve(a)
+	assert(a.id=="aragorn_blackgate_mounted" and a.gear==["plate"] and a.drills==["f"] and r.owns("aragorn"))
+	d.switch_mount(a,"aragorn_blackgate")
+	assert(s.stable.horse==1)
+	s.army[1].kills=100
+	s.army[2].kills=100
+	d.purchase_steed(s.army[2],"shadowfax")
+	r.refresh()
+	assert(s.army[1].id=="pippin_citadel" and s.army[2].id=="gandalf_white_mounted")
+	assert(s.army[2].steed=="shadowfax")
+	var cost=s.gold
+	d.promote(soldier,"rohan_rider")
+	assert(s.gold==cost)
+	soldier.battles=12
+	soldier.xp=120
+	var pt=d.points(soldier)
+	var fee=d.quote(soldier,"rohan_rider").fee
+	d.promote(soldier,"rohan_rider")
+	assert(soldier.id=="rohan_rider" and d.points(soldier)==pt and s.gold==cost-fee and s.stable.horse==0)
+	for i in s.army.size():s.army[i].field=i==3
+	d.purchase("allies",0)
+	d.purchase("devices",0)
+	r.start()
+	assert(g.units.filter(func(u):return u.get("guest",false)).size()==2)
+	r.fight()
+	assert(not s.support and not s.devices)
+	var enemy=r.alive(true)[0]
+	enemy.cell=Vector2i(8,4)
+	d.trigger(enemy)
+	assert(not d.traps and enemy.hp<enemy.w)
+	for u in g.units:
+		if not u.evil and not u.get("guest",false):u.hp=0
+	r.finish(false)
+	assert(soldier.id=="rohan_spear" and soldier.lost_mount=="rohan_rider")
+	d.buy("horse")
+	cost=s.gold
+	d.promote(soldier,"rohan_rider")
+	assert(s.gold==cost-30 and soldier.id=="rohan_rider")
+	s.stash=["rohan_saddle"]
+	r.company.equip(a,"rohan_saddle")
+	assert(not a.has("tack"))
+	d.switch_mount(a,"aragorn_blackgate_mounted")
+	d.buy("horse")
+	d.switch_mount(a,"aragorn_blackgate_mounted")
+	r.company.equip(a,"rohan_saddle")
+	assert(a.tack=="rohan_saddle" and a.gear==["plate"])
+	r.company.strip(a,"rohan_saddle")
+	cost=s.gold
+	r.company.sell("rohan_saddle")
+	r.company.buyback("rohan_saddle",a)
+	assert(s.gold==cost and a.tack=="rohan_saddle")
+	r.camp()
+	s.army[2].kills=99
+	s.army[2].id="gandalf_mounted"
+	s.army[2].field=true
+	r.start()
+	var wizard=g.units.filter(func(u):return u.id=="gandalf_mounted")[0]
+	wizard.hp=1
+	wizard.m=0
+	wizard.kills=1
+	var defence=wizard.d
+	d.on_kill(wizard)
+	assert(wizard.id=="gandalf_white_mounted" and wizard.hp==1 and wizard.m==0 and wizard.d==defence+1)
+	print("PASS hero evolution, riding, promotion, support, devices and remount")
+	quit()

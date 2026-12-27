@@ -1,0 +1,483 @@
+{
+  "rides": {
+    "glorfindel_foot": "glorfindel_mounted",
+    "aragorn": "aragorn_mounted",
+    "boromir": "boromir_mounted",
+    "gandalf": "gandalf_mounted",
+    "elrond": "elrond_mounted",
+    "turgon": "turgon_mounted",
+    "fingon": "fingon_mounted",
+    "ecthelion": "ecthelion_mounted",
+    "maedhros": "maedhros_mounted",
+    "finrod_felagund": "finrod_felagund_mounted",
+    "celegorm": "celegorm_mounted",
+    "tuor": "tuor_mounted",
+    "hurin_thalion": "hurin_thalion_mounted",
+    "thingol": "thingol_mounted",
+    "witchking_foot": "witchking_mounted",
+    "witchking_foot_mace": "witchking_mounted",
+    "eowyn": "eowyn_mounted",
+    "dwimmerlaik": "dwimmerlaik_mounted",
+    "faramir": "faramir_mounted",
+    "gamling": "gamling_mounted",
+    "khamul": "khamul_mounted",
+    "fingolfin": "fingolfin_mounted",
+    "imrahil": "imrahil_mounted",
+    "elendil": "elendil_mounted",
+    "bolg": "bolg_mounted",
+    "thranduil": "thranduil_mounted",
+    "feanor": "feanor_mounted",
+    "turin": "turin_mounted",
+    "beleg": "beleg_mounted",
+    "dain": "dain_boar",
+    "azog": "azog_warg_rider",
+    "halbarad": "halbarad_mounted",
+    "gil_galad": "gil_galad_mounted",
+    "cirdan": "cirdan_mounted",
+    "erkenbrand": "erkenbrand_mounted",
+    "dark_marshal": "dark_marshal_mounted",
+    "shadow_lord": "shadow_lord_mounted",
+    "betrayer": "betrayer_mounted",
+    "tainted": "tainted_mounted",
+    "undying": "undying_mounted",
+    "isildur": "isildur_mounted",
+    "gandalf_white": "gandalf_white_mounted",
+    "theoden_foot": "theoden",
+    "eomer_foot": "eomer",
+    "elfhelm": "elfhelm_mounted",
+    "aragorn_blackgate": "aragorn_blackgate_mounted",
+    "azog_foot": "azog_warg_rider",
+    "cirion": "cirion_mounted",
+    "deorwine": "deorwine_mounted",
+    "grimbold": "grimbold_mounted",
+    "harding": "harding_mounted",
+    "arvedui": "arvedui_mounted",
+    "forsaken": "forsaken_mounted",
+    "thrydan": "thrydan_mounted",
+    "arathorn": "arathorn_mounted",
+    "dunhere": "dunhere_mounted",
+    "guritz": "guritz_mounted",
+    "hera": "hera_mounted",
+    "frealaf": "frealaf_mounted",
+    "earnur": "earnur_mounted",
+    "anarion": "anarion_mounted",
+    "maeglin": "maeglin_mounted",
+    "guthlaf": "guthlaf_mounted"
+  },
+  "evolution": {
+    "aragorn": {
+      "kills": 100,
+      "from": [
+        "aragorn",
+        "aragorn_mounted"
+      ],
+      "foot": "aragorn_blackgate",
+      "mounted": "aragorn_blackgate_mounted"
+    },
+    "gandalf": {
+      "kills": 100,
+      "from": [
+        "gandalf",
+        "gandalf_mounted"
+      ],
+      "foot": "gandalf_white",
+      "mounted": "gandalf_white_mounted"
+    },
+    "pippin": {
+      "kills": 100,
+      "from": [
+        "pippin"
+      ],
+      "foot": "pippin_citadel"
+    }
+  },
+  "mounts": {
+    "gondor_knight": {
+      "foot": "mt_swordshield",
+      "kind": "horse"
+    },
+    "dol_amroth_knight": {
+      "foot": "dol_amroth_knight_foot",
+      "kind": "horse"
+    },
+    "rohan_rider": {
+      "foot": "rohan_spear",
+      "kind": "horse"
+    },
+    "rohan_outrider": {
+      "foot": "rohan_archer",
+      "kind": "horse"
+    },
+    "rohan_royal_guard_mounted": {
+      "foot": "rohan_royal_guard",
+      "kind": "horse"
+    },
+    "rohan_redshield": {
+      "foot": "rohan_swordshield",
+      "kind": "horse"
+    },
+    "goat_rider": {
+      "foot": "ironhills_spearshield",
+      "kind": "goat"
+    },
+    "elf_knight": {
+      "foot": "elf_swordshield",
+      "kind": "horse"
+    },
+    "elven_lancer": {
+      "foot": "elf_spear",
+      "kind": "horse"
+    },
+    "galadhrim_knight": {
+      "foot": "galadhrim_warrior",
+      "kind": "horse"
+    },
+    "arnor_knight": {
+      "foot": "arnor_warrior",
+      "kind": "horse"
+    },
+    "warg_rider": {
+      "foot": "orc_spearman",
+      "kind": "warg"
+    },
+    "black_numenorean_mounted": {
+      "foot": "black_numenorean",
+      "kind": "horse"
+    },
+    "morgul_knight": {
+      "foot": "black_numenorean",
+      "kind": "horse"
+    },
+    "warg_rider_spear": {
+      "foot": "orc_spearman",
+      "kind": "warg"
+    },
+    "warg_rider_bow": {
+      "foot": "orc_archer",
+      "kind": "warg"
+    },
+    "gundabad_warg_rider": {
+      "foot": "gundabad_orc",
+      "kind": "warg"
+    },
+    "haradrim_raider": {
+      "foot": "haradrim_spear",
+      "kind": "horse"
+    },
+    "mahud_camel_raider": {
+      "foot": "mahud_raider",
+      "kind": "camel"
+    },
+    "camel_rider": {
+      "foot": "mahud_raider",
+      "kind": "camel"
+    },
+    "easterling_kataphrakt": {
+      "foot": "easterling_swordshield",
+      "kind": "horse"
+    },
+    "easterling_mounted_archer": {
+      "foot": "easterling_archer",
+      "kind": "horse"
+    },
+    "khandish_horseman": {
+      "foot": "khandish_warrior",
+      "kind": "horse"
+    },
+    "khandish_chariot": {
+      "foot": "khandish_warrior",
+      "kind": "chariot"
+    },
+    "variag_horseman": {
+      "foot": "variag_warrior",
+      "kind": "horse"
+    },
+    "dunlending_horseman": {
+      "foot": "dunlending_warrior",
+      "kind": "horse"
+    },
+    "dead_rider": {
+      "foot": "dead_soldier",
+      "kind": "spectral"
+    },
+    "numenorean_knight": {
+      "foot": "numenorean_warrior",
+      "kind": "horse"
+    }
+  },
+  "gates": {
+    "rohan_helmingas": {
+      "hero": "grimbold",
+      "wave": 5,
+      "label": "그림볼드 합류 · 공세 5"
+    },
+    "rohan_redshield": {
+      "hero": "erkenbrand",
+      "wave": 7,
+      "label": "에르켄브란드 합류 · 공세 7"
+    },
+    "sons_of_eorl": {
+      "relic": "silmaril",
+      "label": "실마릴 · 에오를 시대"
+    },
+    "numenorean_warrior": {
+      "relic": "silmaril",
+      "label": "실마릴 · 제2시대"
+    },
+    "numenorean_spearman": {
+      "relic": "silmaril",
+      "label": "실마릴 · 제2시대"
+    },
+    "numenorean_archer": {
+      "relic": "silmaril",
+      "label": "실마릴 · 제2시대"
+    },
+    "numenorean_knight": {
+      "relic": "silmaril",
+      "label": "실마릴 · 제2시대"
+    },
+    "noldor_warrior": {
+      "relic": "silmaril",
+      "label": "실마릴 · 제1시대"
+    },
+    "doriath_warrior": {
+      "relic": "silmaril",
+      "label": "실마릴 · 제1시대"
+    },
+    "falathrim_archer": {
+      "relic": "silmaril",
+      "label": "실마릴 · 제1시대"
+    },
+    "nargothrond_ranger": {
+      "relic": "silmaril",
+      "label": "실마릴 · 제1시대"
+    },
+    "edain_warrior": {
+      "relic": "silmaril",
+      "label": "실마릴 · 제1시대"
+    },
+    "gondolin_guard": {
+      "relic": "silmaril",
+      "label": "실마릴 · 제1시대"
+    }
+  },
+  "thresholds": [
+    24,
+    64,
+    112
+  ],
+  "minimumBattles": [
+    3,
+    7,
+    11
+  ],
+  "allies": [
+    {
+      "label": "로한 기병대 ×2",
+      "cost": 80,
+      "ids": [
+        "rohan_rider",
+        "rohan_rider"
+      ]
+    },
+    {
+      "label": "대독수리",
+      "cost": 75,
+      "ids": [
+        "great_eagle"
+      ]
+    },
+    {
+      "label": "후온",
+      "cost": 100,
+      "ids": [
+        "huorn"
+      ]
+    },
+    {
+      "label": "두네다인 순찰 ×2",
+      "cost": 70,
+      "ids": [
+        "ranger_north",
+        "ranger_north"
+      ]
+    },
+    {
+      "label": "엘프 궁수 ×2",
+      "cost": 55,
+      "ids": [
+        "elf_bow",
+        "elf_bow"
+      ]
+    },
+    {
+      "label": "철언덕 방벽병",
+      "cost": 55,
+      "ids": [
+        "vault_warden"
+      ]
+    },
+    {
+      "label": "에오를의 아들들",
+      "cost": 85,
+      "ids": [
+        "sons_of_eorl"
+      ]
+    },
+    {
+      "label": "망자 기병",
+      "cost": 120,
+      "ids": [
+        "dead_rider"
+      ]
+    },
+    {
+      "label": "곤도르 기사",
+      "cost": 65,
+      "ids": [
+        "gondor_knight"
+      ]
+    },
+    {
+      "label": "로한 근위기병",
+      "cost": 75,
+      "ids": [
+        "rohan_royal_guard_mounted"
+      ]
+    },
+    {
+      "label": "엔트",
+      "cost": 130,
+      "ids": [
+        "ent"
+      ]
+    },
+    {
+      "label": "베오른 (곰)",
+      "cost": 145,
+      "ids": [
+        "beorn_bear"
+      ]
+    },
+    {
+      "label": "돌 암로스 백조기사",
+      "cost": 80,
+      "ids": [
+        "dol_amroth_knight"
+      ]
+    },
+    {
+      "label": "카자드 근위병 ×2",
+      "cost": 100,
+      "ids": [
+        "khazad_guard",
+        "khazad_guard"
+      ]
+    },
+    {
+      "label": "샘물수위병 ×2",
+      "cost": 90,
+      "ids": [
+        "mt_fountain_guard",
+        "mt_fountain_guard"
+      ]
+    }
+  ],
+  "devices": [
+    {
+      "label": "화살 투석기",
+      "cost": 55,
+      "type": "ballista",
+      "desc": "가까운 적 3기 타격 · 다음 전투 1회"
+    },
+    {
+      "label": "불통",
+      "cost": 40,
+      "type": "firepot",
+      "desc": "범위 내 적 전체 1피해"
+    },
+    {
+      "label": "연발 투석기",
+      "cost": 95,
+      "type": "scorpion",
+      "desc": "가까운 적 5기 타격"
+    },
+    {
+      "label": "기름 통",
+      "cost": 70,
+      "type": "oil",
+      "desc": "광역 화염 · 2피해"
+    },
+    {
+      "label": "화약통",
+      "cost": 35,
+      "type": "barrel",
+      "desc": "광역 1피해 · 아군도 피해"
+    },
+    {
+      "label": "가시 함정",
+      "cost": 60,
+      "type": "spike",
+      "desc": "적 2기 붙들기 · 이동 둔화"
+    },
+    {
+      "label": "짐승 덫",
+      "cost": 55,
+      "type": "snare",
+      "desc": "가장 가까운 적 1기 · 상처 1 + 2라운드 속박"
+    }
+  ],
+  "steeds": {
+    "shadowfax": {
+      "owners": [
+        "gandalf"
+      ],
+      "label": "섀도팩스",
+      "cost": 420
+    },
+    "asfaloth": {
+      "owners": [
+        "glorfindel",
+        "legolas",
+        "elrond",
+        "haldir",
+        "arwen"
+      ],
+      "label": "아스팔로스",
+      "cost": 330
+    },
+    "brego": {
+      "owners": [
+        "aragorn",
+        "theoden",
+        "eomer",
+        "eowyn",
+        "gamling"
+      ],
+      "label": "브레고",
+      "cost": 260
+    },
+    "firefoot": {
+      "owners": [
+        "eomer"
+      ],
+      "label": "파이어풋",
+      "cost": 300
+    },
+    "hasufel": {
+      "owners": [
+        "theoden",
+        "eomer",
+        "eowyn",
+        "gamling",
+        "hama",
+        "deorwine",
+        "elfhelm",
+        "erkenbrand",
+        "grimbold"
+      ],
+      "label": "하스펠",
+      "cost": 220
+    }
+  }
+}

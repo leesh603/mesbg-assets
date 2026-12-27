@@ -35,6 +35,7 @@ var trial = -1
 var custom = {} # chosen faction battle
 var faction = -1
 var opponent = 2
+var depot = preload("res://quartermaster.gd").new()
 var recruits = preload("res://recruitment.gd").new()
 
 const MAX_ARMY = 12
@@ -113,6 +114,7 @@ func fresh():
 	chronicle.carry(before)
 
 func refresh():
+	depot.setup(self)
 	recruits.setup(self)
 	company.setup(self)
 	journey.setup(self)
@@ -227,16 +229,22 @@ func points():
 	var total = 0
 	for u in state.army:
 		if u.field:
-			total += int(g.roster[u.id].points)
+			total += depot.points(u)
 	return total
 
 func field_count():
 	return state.army.filter(func(u):return u.field).size()
 
+func family(id):
+	for root in depot.db.evolution:
+		var e=depot.db.evolution[root]
+		if id==e.foot or id==e.get("mounted"):return root
+	return {"dain_boar":"dain","azog_warg_rider":"azog"}.get(id,g.roster[id].unique)
+
 func owns(id,except=-1):
-	var key = g.roster[id].unique
+	var key = family(id)
 	for i in state.army.size():
-		if i!=except and key and key==g.roster[state.army[i].id].unique:
+		if i!=except and key and key==family(state.army[i].id):
 			return true
 	return false
 
@@ -288,7 +296,7 @@ func toggle(i):
 	var u = state.army[i]
 	if u.field and field_count()==1:
 		alert = "최소 1명 출전"
-	elif not u.field and (points()+g.roster[u.id].points>limit_points() or field_count()>=MAX_ARMY):
+	elif not u.field and (points()+depot.points(u)>limit_points() or field_count()>=MAX_ARMY):
 		alert = "출전 한도 초과"
 	else:
 		u.field = not u.field
@@ -305,42 +313,17 @@ func rank_of(member):
 	return rank
 
 func can_promote(member):
-	var e = data.promotions.get(member.id)
-	return e!=null and member.xp>=e.xp and member.battles>=e.battles
+	var e = depot.promotion(member)
+	return not e.is_empty() and member.xp>=e.xp and member.battles>=e.battles
 
 const RIDES = ["witchking_foot","witchking_foot_mace","witchking_mounted","witchking_mounted_sheet","witchking_fellbeast"]
 const RIDE_NAMES = ["도보","투구","기마","화염 기마","펠비스트"]
 
 func remount(i,id):
-	var member = state.army[i]
-	if member.id not in RIDES or id not in RIDES or owns(id,i):
-		return
-	var preview = member.duplicate()
-	preview.id = id
-	for item in member.gear:
-		if not company.fits(item,preview):
-			alert = "전용 장비 착용 중"
-			return
-	if member.field and points()-g.roster[member.id].points+g.roster[id].points>limit_points():
-		alert = "포인트 초과"
-		return
-	member.id = id
-	member.x = -1
-	save()
+	depot.switch_mount(state.army[i],id)
 
 func change(i,id):
-	var member = state.army[i]
-	if owns(id,i):
-		alert = "보유 중"
-		return
-	if member.field and points()-g.roster[member.id].points+g.roster[id].points>limit_points():
-		alert = "포인트 초과"
-		return
-	if not (can_promote(member) and id in data.promotions[member.id].targets):
-		return
-	member.id = id
-	screen = "camp"
-	save()
+	depot.promote(state.army[i],id)
 
 func start():
 	trial = -1
@@ -496,9 +479,11 @@ func start():
 				eagle.guest = true
 				eagle.member = {tactic="free"}
 				break
+	depot.deploy()
 	g.prepare()
 	g.spirit[0] += g.units.filter(func(u):return "zeal" in u.perks).size()
-	g.expect(g.units.map(func(u):return u.id)+job.ids)
+	var evolving=allies.map(func(m):return depot.evolution(m)).filter(func(e):return not e.is_empty()).map(func(e):return e.target)
+	g.expect(g.units.map(func(u):return u.id)+job.ids+evolving)
 	save()
 
 const DOORS = [5,1,9,3,7,0,10,2,8,4,6]
@@ -561,6 +546,7 @@ func broken(evil):
 	return left*(3 if evil else 2)<=strength[int(evil)]
 
 func felled(killer,victim,res):
+	depot.on_kill(killer)
 	company.felled(killer,victim,res)
 	if victim.evil and victim.hero and not killer.evil and company.escape(victim,killer):
 		victim.fled = true
@@ -590,6 +576,7 @@ func place(c):
 		g.current.cell = c
 
 func fight():
+	if active:depot.begin()
 	for u in g.units:
 		if active and not u.evil:
 			u.member.x = u.cell.x
@@ -634,6 +621,16 @@ func finish(win):
 		retreat = journey.lost()
 	for name in chronicle.battle(win):
 		notes.push_front(["업적   "+name,true])
+	for u in g.units:
+		if u.evil or u.get("guest",false):continue
+		var m=u.member
+		depot.evolve(m)
+		if u.hp<=0 and not u.fled and m.id in depot.db.mounts and not g.roster[m.id].hero:
+			m.entry_points=depot.points(m)
+			m.lost_mount=m.id
+			m.id=depot.db.mounts[m.id].foot
+			m.x=-1
+			notes.append([g.roster[m.id].name+" 낙마",false])
 	save()
 
 func heal_cost():

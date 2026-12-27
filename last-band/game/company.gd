@@ -63,8 +63,12 @@ func setup(run):
 	for key in [["stash",[]],["bag",{"salve":2,"bandage":1}],["market",{at=-1,ids=[]}],["rivals",[]],["next",[]],["log",[]]]:
 		if not s.has(key[0]):
 			s[key[0]] = key[1]
+	if not s.has("resale"):s.resale=[]
 	for m in s.army:
 		dress(m)
+		if "rohan_saddle" in m.gear:
+			m.gear.erase("rohan_saddle")
+			m.tack="rohan_saddle"
 	if int(s.market.at)!=int(s.cleared):
 		s.market = {at=s.cleared,ids=stock(4)}
 
@@ -128,12 +132,12 @@ func fits(id,m):
 	return m.id.begins_with(GEAR[id][1])
 
 func owned(id):
-	return id in s.stash or s.army.any(func(m):return id in m.gear)
+	return id in s.stash or id in s.resale or s.army.any(func(m):return id in m.gear or m.get("tack","")==id or m.get("steed","")==id)
 
 func stock(n):
 	var pool = GEAR.keys().filter(func(id):
 		var top = rarity(id)
-		return not owned(id) and (top<2 or s.cleared>=(8 if top==2 else 25)))
+		return id not in r.depot.db.steeds and not owned(id) and (top<2 or s.cleared>=(8 if top==2 else 25)))
 	pool.shuffle()
 	# Half the shelf is something the band can use now.
 	pool.sort_custom(func(a,b):return usable(a) and not usable(b))
@@ -149,32 +153,54 @@ func find(rare):
 	var pool = GEAR.keys().filter(func(id):return not owned(id) and usable(id) and (rarity(id)>=2)==rare)
 	return pool.pick_random() if pool else ""
 
-func buy(id):
+func room(m,id):
+	if id=="rohan_saddle":return not m.has("tack")
+	return m.gear.size()<2
+
+func buy(id,m=null):
+	if id not in s.market.ids or owned(id):return
 	if s.gold<price(id):
 		r.alert = "금화 부족"
 		return
 	s.gold -= price(id)
 	s.market.ids.erase(id)
 	s.stash.append(id)
+	if m and fits(id,m) and room(m,id):
+		equip(m,id)
+		return
 	r.save()
 
 func sell(id):
+	if id not in s.stash:return
 	s.stash.erase(id)
+	s.resale.append(id)
 	s.gold += price(id)/2
 	r.save()
 
+func buyback(id,m):
+	if id not in s.resale or s.gold<price(id)/2:return
+	s.resale.erase(id)
+	s.gold-=price(id)/2
+	s.stash.append(id)
+	if fits(id,m) and room(m,id):equip(m,id)
+	else:r.save()
+
 func equip(m,id):
+	if id not in s.stash:return
 	if not fits(id,m):
 		r.alert = bearer(id)
-	elif m.gear.size()>=2:
+	elif not room(m,id):
 		r.alert = "장비 칸 없음"
 	else:
 		s.stash.erase(id)
-		m.gear.append(id)
+		if id=="rohan_saddle":m.tack=id
+		else:m.gear.append(id)
 		r.save()
 
 func strip(m,id):
-	m.gear.erase(id)
+	if m.get("tack","")==id:m.erase("tack")
+	elif id in m.gear:m.gear.erase(id)
+	else:return
 	s.stash.append(id)
 	r.save()
 
@@ -200,6 +226,9 @@ func add(u,mods):
 			_: u[key] = maxi(1 if key in ["f","s","d","a","w","courage"] else 0,int(u[key])+n)
 
 func outfit(u,m):
+	if m.has("tack") and "mounted" in u.traits:add(u,GEAR[m.tack][0])
+	if m.has("steed") and "mounted" in u.traits:
+		add(u,r.depot.BONUS[m.steed])
 	if m.quirk:
 		add(u,QUIRKS[m.quirk][2])
 	if m.mark:

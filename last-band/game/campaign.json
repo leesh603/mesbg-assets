@@ -11303,6 +11303,7 @@
   },
   "promotions": {
     "warrior_minas_tirith": {
+      "tier": 1,
       "targets": [
         "osgiliath_veteran"
       ],
@@ -11310,6 +11311,7 @@
       "battles": 3
     },
     "gondor_archer": {
+      "tier": 1,
       "targets": [
         "osgiliath_bow",
         "ithilien_ranger"
@@ -11318,6 +11320,7 @@
       "battles": 3
     },
     "orc_sword": {
+      "tier": 1,
       "targets": [
         "morannon_swordshield",
         "warg_rider"
@@ -11326,6 +11329,7 @@
       "battles": 3
     },
     "orc_archer": {
+      "tier": 1,
       "targets": [
         "orc_tracker"
       ],
@@ -11333,6 +11337,7 @@
       "battles": 3
     },
     "mt_spear": {
+      "tier": 1,
       "targets": [
         "osgiliath_spearshield"
       ],
@@ -11340,6 +11345,7 @@
       "battles": 3
     },
     "ithilien_ranger": {
+      "tier": 2,
       "targets": [
         "citadel_guard_bow"
       ],
@@ -11347,6 +11353,7 @@
       "battles": 7
     },
     "rohan_rider": {
+      "tier": 2,
       "targets": [
         "rohan_royal_guard_mounted",
         "rohan_redshield"
@@ -11355,6 +11362,7 @@
       "battles": 7
     },
     "elf_swordsman": {
+      "tier": 1,
       "targets": [
         "elf_swordshield",
         "elf_spear"
@@ -11363,6 +11371,7 @@
       "battles": 3
     },
     "dwarf_guardian": {
+      "tier": 2,
       "targets": [
         "khazad_guard",
         "iron_guard"
@@ -11371,6 +11380,7 @@
       "battles": 7
     },
     "moria_goblin": {
+      "tier": 1,
       "targets": [
         "goblin_shield",
         "goblin_spear",
@@ -11380,6 +11390,7 @@
       "battles": 3
     },
     "orc_spearman": {
+      "tier": 1,
       "targets": [
         "morannon_orc",
         "warg_rider"
@@ -11388,6 +11399,7 @@
       "battles": 3
     },
     "uruk_swordshield": {
+      "tier": 2,
       "targets": [
         "uruk_berserker"
       ],
@@ -11395,6 +11407,7 @@
       "battles": 7
     },
     "haradrim_spearman": {
+      "tier": 2,
       "targets": [
         "serpent_guard",
         "haradrim_raider",
@@ -11404,6 +11417,7 @@
       "battles": 7
     },
     "rohan_royal_guard": {
+      "tier": 2,
       "targets": [
         "rohan_royal_guard_mounted"
       ],
@@ -11411,6 +11425,7 @@
       "battles": 7
     },
     "mt_swordshield": {
+      "tier": 1,
       "targets": [
         "osgiliath_veteran"
       ],
@@ -11418,6 +11433,7 @@
       "battles": 3
     },
     "mt_spearshield": {
+      "tier": 1,
       "targets": [
         "osgiliath_spearshield"
       ],
@@ -11425,6 +11441,7 @@
       "battles": 3
     },
     "mt_bowman": {
+      "tier": 1,
       "targets": [
         "osgiliath_bow",
         "ithilien_ranger"
@@ -11433,6 +11450,7 @@
       "battles": 3
     },
     "orc_sword2": {
+      "tier": 1,
       "targets": [
         "morannon_swordshield",
         "warg_rider"
@@ -11441,6 +11459,7 @@
       "battles": 3
     },
     "orc_swordshield": {
+      "tier": 1,
       "targets": [
         "morannon_swordshield",
         "warg_rider"
@@ -11449,6 +11468,7 @@
       "battles": 3
     },
     "orc_spear2": {
+      "tier": 1,
       "targets": [
         "morannon_orc",
         "warg_rider"
@@ -11457,6 +11477,7 @@
       "battles": 3
     },
     "orc_twohanded": {
+      "tier": 1,
       "targets": [
         "morannon_swordshield"
       ],
@@ -11464,6 +11485,7 @@
       "battles": 3
     },
     "orc_bow": {
+      "tier": 1,
       "targets": [
         "orc_tracker"
       ],
@@ -11471,6 +11493,7 @@
       "battles": 3
     },
     "dwarf_axeshield": {
+      "tier": 2,
       "targets": [
         "khazad_guard",
         "iron_guard",
@@ -11480,6 +11503,7 @@
       "battles": 7
     },
     "dwarf_2haxe": {
+      "tier": 2,
       "targets": [
         "khazad_guard",
         "iron_guard"
@@ -11488,6 +11512,7 @@
       "battles": 7
     },
     "elf_swordshield": {
+      "tier": 2,
       "targets": [
         "elf_knight"
       ],
@@ -11495,6 +11520,7 @@
       "battles": 7
     },
     "elf_spear": {
+      "tier": 2,
       "targets": [
         "elven_lancer"
       ],
@@ -11502,6 +11528,7 @@
       "battles": 7
     },
     "elf_bow": {
+      "tier": 2,
       "targets": [
         "elf_knight"
       ],
@@ -11509,6 +11536,7 @@
       "battles": 7
     },
     "elf_glaive": {
+      "tier": 2,
       "targets": [
         "palace_guard"
       ],
@@ -11516,6 +11544,7 @@
       "battles": 7
     },
     "galadhrim_warrior": {
+      "tier": 1,
       "targets": [
         "galadhrim_bow",
         "galadhrim_knight"
@@ -11524,6 +11553,7 @@
       "battles": 3
     },
     "uruk_swordshield2": {
+      "tier": 2,
       "targets": [
         "uruk_berserker"
       ],
@@ -11531,6 +11561,7 @@
       "battles": 7
     },
     "uruk_scout": {
+      "tier": 1,
       "targets": [
         "uruk_swordshield",
         "uruk_pike",
@@ -11540,6 +11571,7 @@
       "battles": 3
     },
     "haradrim_spear": {
+      "tier": 2,
       "targets": [
         "serpent_guard",
         "haradrim_raider",
@@ -11549,6 +11581,7 @@
       "battles": 7
     },
     "haradrim_bow": {
+      "tier": 2,
       "targets": [
         "watcher_karna",
         "haradrim_raider"
@@ -11557,6 +11590,7 @@
       "battles": 7
     },
     "easterling_swordshield": {
+      "tier": 2,
       "targets": [
         "easterling_phalanx",
         "easterling_kataphrakt"
@@ -11565,6 +11599,7 @@
       "battles": 7
     },
     "osgiliath_veteran": {
+      "tier": 2,
       "targets": [
         "mt_fountain_guard",
         "citadel_guard",
@@ -11574,6 +11609,7 @@
       "battles": 7
     },
     "pelennor_militia": {
+      "tier": 1,
       "targets": [
         "mt_swordshield",
         "mt_spearshield"
@@ -11582,6 +11618,7 @@
       "battles": 3
     },
     "rohan_swordshield": {
+      "tier": 1,
       "targets": [
         "rohan_rider",
         "rohan_royal_guard",
@@ -11591,6 +11628,7 @@
       "battles": 3
     },
     "rohan_spear": {
+      "tier": 1,
       "targets": [
         "rohan_rider",
         "rohan_royal_guard",
@@ -11600,6 +11638,7 @@
       "battles": 3
     },
     "rohan_archer": {
+      "tier": 1,
       "targets": [
         "rohan_outrider"
       ],
@@ -11607,6 +11646,7 @@
       "battles": 3
     },
     "black_numenorean": {
+      "tier": 2,
       "targets": [
         "black_numenorean_mounted",
         "morgul_knight"
@@ -11615,6 +11655,7 @@
       "battles": 7
     },
     "orc_tracker": {
+      "tier": 2,
       "targets": [
         "orc_elite_tracker"
       ],
@@ -11622,6 +11663,7 @@
       "battles": 7
     },
     "goblin_spear": {
+      "tier": 2,
       "targets": [
         "goblin_prowler"
       ],
@@ -11629,6 +11671,7 @@
       "battles": 7
     },
     "goblin_shield": {
+      "tier": 2,
       "targets": [
         "goblin_prowler"
       ],
@@ -11636,6 +11679,7 @@
       "battles": 7
     },
     "dunlending_warrior": {
+      "tier": 2,
       "targets": [
         "dunlending_huscarl",
         "dunlending_berserker",
@@ -11645,6 +11689,7 @@
       "battles": 7
     },
     "uruk_scout_archer": {
+      "tier": 1,
       "targets": [
         "uruk_crossbow"
       ],
@@ -11652,6 +11697,7 @@
       "battles": 3
     },
     "dead_soldier": {
+      "tier": 2,
       "targets": [
         "dead_spearman",
         "dead_rider"
@@ -11660,6 +11706,7 @@
       "battles": 7
     },
     "hunter_orc": {
+      "tier": 2,
       "targets": [
         "gundabad_orc",
         "gundabad_warg_rider"
@@ -11668,6 +11715,7 @@
       "battles": 7
     },
     "gundabad_orc": {
+      "tier": 2,
       "targets": [
         "gundabad_warg_rider"
       ],
@@ -11675,6 +11723,7 @@
       "battles": 7
     },
     "corsair_umbra": {
+      "tier": 2,
       "targets": [
         "corsair_bosun",
         "corsair_crossbowman"
@@ -11683,6 +11732,7 @@
       "battles": 7
     },
     "mirkwood_sentinel": {
+      "tier": 2,
       "targets": [
         "palace_guard"
       ],
@@ -11690,6 +11740,7 @@
       "battles": 7
     },
     "silvan_archer": {
+      "tier": 1,
       "targets": [
         "mirkwood_ranger"
       ],
@@ -11697,6 +11748,7 @@
       "battles": 3
     },
     "numenorean_warrior": {
+      "tier": 2,
       "targets": [
         "numenorean_spearman",
         "numenorean_knight"
@@ -11705,6 +11757,7 @@
       "battles": 7
     },
     "arnor_warrior": {
+      "tier": 2,
       "targets": [
         "arnor_knight",
         "arnor_ranger"
@@ -11713,6 +11766,7 @@
       "battles": 7
     },
     "easterling_archer": {
+      "tier": 2,
       "targets": [
         "easterling_mounted_archer"
       ],
@@ -11720,6 +11774,7 @@
       "battles": 7
     },
     "variag_warrior": {
+      "tier": 2,
       "targets": [
         "variag_horseman"
       ],
@@ -11727,6 +11782,7 @@
       "battles": 7
     },
     "dunlending_archer": {
+      "tier": 2,
       "targets": [
         "dunlending_huscarl"
       ],
@@ -11734,6 +11790,7 @@
       "battles": 7
     },
     "dol_amroth_man_at_arms": {
+      "tier": 2,
       "targets": [
         "dol_amroth_knight_foot",
         "dol_amroth_knight"
@@ -11742,6 +11799,7 @@
       "battles": 7
     },
     "hobbit_militia": {
+      "tier": 1,
       "targets": [
         "hobbit_shirriff",
         "hobbit_bounder"
@@ -11750,6 +11808,7 @@
       "battles": 3
     },
     "mordor_uruk": {
+      "tier": 2,
       "targets": [
         "black_guard"
       ],
@@ -11757,6 +11816,7 @@
       "battles": 7
     },
     "morgul_orc": {
+      "tier": 1,
       "targets": [
         "morannon_swordshield",
         "morgul_stalker"
@@ -11765,6 +11825,7 @@
       "battles": 3
     },
     "morgul_rat": {
+      "tier": 1,
       "targets": [
         "morgul_stalker"
       ],
@@ -11772,6 +11833,7 @@
       "battles": 3
     },
     "rohan_yeoman": {
+      "tier": 1,
       "targets": [
         "rohan_royal_guard",
         "rohan_rider"
@@ -11780,6 +11842,7 @@
       "battles": 3
     },
     "khandish_warrior": {
+      "tier": 2,
       "targets": [
         "khandish_horseman"
       ],
@@ -11787,6 +11850,7 @@
       "battles": 7
     },
     "arnor_archer": {
+      "tier": 1,
       "targets": [
         "arnor_ranger"
       ],
@@ -11794,6 +11858,7 @@
       "battles": 3
     },
     "dale_warrior": {
+      "tier": 2,
       "targets": [
         "dale_guard"
       ],
@@ -11801,6 +11866,7 @@
       "battles": 7
     },
     "mahud_raider": {
+      "tier": 2,
       "targets": [
         "mahud_camel_raider"
       ],
@@ -11808,6 +11874,7 @@
       "battles": 7
     },
     "osgiliath_spearshield": {
+      "tier": 2,
       "targets": [
         "mt_fountain_guard",
         "citadel_guard",
@@ -11817,6 +11884,7 @@
       "battles": 7
     },
     "osgiliath_bow": {
+      "tier": 2,
       "targets": [
         "citadel_guard_bow"
       ],
@@ -11824,6 +11892,7 @@
       "battles": 7
     },
     "dol_amroth_swordshield": {
+      "tier": 1,
       "targets": [
         "dol_amroth_man_at_arms"
       ],
@@ -11831,6 +11900,7 @@
       "battles": 3
     },
     "dol_amroth_knight_foot": {
+      "tier": 3,
       "targets": [
         "dol_amroth_knight"
       ],
@@ -11838,6 +11908,7 @@
       "battles": 11
     },
     "ironhills_warrior": {
+      "tier": 1,
       "targets": [
         "ironhills_spearshield",
         "ironhills_crossbow"
@@ -11846,6 +11917,7 @@
       "battles": 3
     },
     "ironhills_spearshield": {
+      "tier": 2,
       "targets": [
         "goat_rider"
       ],
@@ -11853,6 +11925,7 @@
       "battles": 7
     },
     "ironhills_crossbow": {
+      "tier": 2,
       "targets": [
         "goat_rider"
       ],
@@ -11860,6 +11933,7 @@
       "battles": 7
     },
     "galadhrim_bow": {
+      "tier": 2,
       "targets": [
         "galadhrim_elite_bow",
         "galadhrim_knight"
@@ -11868,6 +11942,7 @@
       "battles": 7
     },
     "mirkwood_ranger": {
+      "tier": 2,
       "targets": [
         "palace_guard"
       ],

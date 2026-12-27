@@ -17,6 +17,7 @@ func eligible(id):
 	var u = roster[id]
 	if id in EVOLVED or r.owns(id) or (not u.hero and not u.recruitable):return false
 	if u.side!="good" and "darkpact" not in s.relics:return false
+	if r.depot.gate(id):return false
 	if u.elder and "silmaril" not in s.relics:return false
 	return not s.get("draft",false) or (u.price<=s.gold and u.points<=r.limit_points())
 

@@ -59,13 +59,13 @@ for(const difficulty of ['easy','normal','hard','despair']){
   })
 }
 const growth = JSON.parse(read('data/warband-growth.json'))
-const {experience,thresholds,minimumBattles,aliases,edges} = JSON.parse(read('data/troop-promotions.json'))
+const {experience,thresholds,minimumBattles,aliases,edges,mounts,gates} = JSON.parse(read('data/troop-promotions.json'))
 const promotions = {}
 for(const id in roster){
   const edge = edges.find(e=>e.from===(aliases[id]||id))
   if(!edge)continue
   const targets = edge.to.filter(key=>roster[key]?.side===roster[id].side)
-  if(targets.length)promotions[id]={targets,xp:thresholds[edge.tier-1],battles:minimumBattles[edge.tier-1]}
+  if(targets.length)promotions[id]={tier:edge.tier,targets,xp:thresholds[edge.tier-1],battles:minimumBattles[edge.tier-1]}
 }
 const [,limit,step] = pointSource.match(/startLimit: (\d+), expansion: (\d+)/)
 write('roster.json',roster)
@@ -76,6 +76,29 @@ for(const [id,name,rarity] of relicTable){
   relics[id]={name,rarity,unlock:growth.relicMinimumWave[id]??growth.relicMinimumWaveByRarity[rarity]??0}
 }
 if(Object.keys(relics).length!==25)throw Error('Relics unavailable')
+// Keep recruitment, promotion and market data tied to the original tables.
+function original(name) {
+  const raw=src.match(new RegExp('const '+name+' *= *([^;]+);'))[1]
+  return vm.runInNewContext('('+raw+')',{}, {timeout:500})
+}
+const allies=original('ALLY_PACKS')
+const named=original('NAMED_MOUNT_HEROES')
+const evolution=original('HERO_EVOLUTIONS')
+const devices=[...src.split('const TRAP_PACKS = [')[1].split('];')[0].matchAll(/label: '([^']+)', cost: (\d+), type: '(\w+)', desc: '([^']+)'/g)].map(([,label,cost,type,desc])=>({label,cost:+cost,type,desc}))
+const steeds={}
+for(const [id,owners] of Object.entries(named)){
+  const [,label,cost]=src.match(new RegExp("id: '"+id+"', mount: true, label: '([^']+)', cost: (\\d+)"))
+  steeds[id]={owners,label,cost:+cost}
+}
+if(devices.length!==7||allies.some(a=>a.ids.some(id=>!roster[id])))throw Error('Check shop imports')
+const rides={}
+for(const [id,u] of Object.entries(roster)){
+  if(!u.hero||u.traits.includes('mounted')||u.traits.includes('flying'))continue
+  const target=({dain:'dain_boar',azog:'azog_warg_rider',azog_foot:'azog_warg_rider'})[id]||
+    Object.keys(roster).find(k=>roster[k].unique===u.unique&&roster[k].traits.includes('mounted'))
+  if(target)rides[id]=target
+}
+write('progression.json',{rides,evolution,mounts,gates,thresholds,minimumBattles,allies,devices,steeds})
 write('campaign.json',{stages,experience,promotions,relics,caps:growth.personalCaps,veterancy:growth.veterancy,reinforcements:growth.reinforcements,
   local,limit:Number(limit),step:Number(step),gold:Number(src.match(/this.gold = mode === 'ai' \? (\d+) : 35/)[1])})
 console.log(Object.keys(roster).length,'units,',Object.keys(promotions).length,'promotion paths,',Object.keys(stages).length,'campaigns')
