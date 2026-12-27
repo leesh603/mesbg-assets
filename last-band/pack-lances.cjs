@@ -11,12 +11,21 @@ const weapons = {
   ash: [96,16,11], light: [106,36,5], guard: [106,34,7], pike: [106,33,5]
 }
 const loadout = {
+  morgul_knight:'guard', black_numenorean_mounted:'pike',
   imrahil_mounted:'ash', dol_amroth_knight:'ash',
   rohan_rider:'light', rohan_redshield:'light', dunhere_mounted:'light',
   rohan_royal_guard_mounted:'guard', sons_of_eorl:'guard',
   eorl_the_young:'light', eorl_the_young_mounted:'guard', eomund:'pike'
 }
 const grips = {
+  morgul_knight: [
+    [79,56,-43],[86,55,-29],[87,59,1],[74,47,-17],[81,57,19],
+    [79,52,-6],[84,57,23],[80,55,-35],[81,48,-38],[86,72,33]
+  ],
+  black_numenorean_mounted: [
+    [80,54,-41],[82,58,-31],[86,62,0],[75,49,-26],[78,59,21],
+    [77,57,-10],[87,62,15],[84,54,-33],[83,48,-39],[85,74,34]
+  ],
   rohan_rider: [
     [80,63,-50],[85,67,-35],[86,69,1],[76,56,-23],[82,70,17],
     [76,65,-9],[85,68,19],[82,64,-40],[82,55,-47],[82,79,31]

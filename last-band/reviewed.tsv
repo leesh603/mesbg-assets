@@ -116,3 +116,44 @@ gwaihir	reviewed	a8d6631a5dee22355b035aa3780c1315d1aae282593f01434cf38571092fa16
 landroval	reviewed	b2818cdfd3e7902bb154606c6cd14e6893ab50d3628c44e1ebf4330c8c6e34df	육중한 흉부, 갈색 줄무늬 꼬리, 넓은 날개 가장자리의 연갈색 깃. 머리를 숙여 막고 들어올리는 동작과 내려찍기 확인.
 meneldor	reviewed	64141bae2b8770555a9a99af67acbbe2d52a3eace3520490c0ec43703d0bd0de	은회색 날개 끝과 구릿빛 허벅지. 날개를 내릴 때의 깃 간격, 활공과 발톱을 뻗는 모습 확인.
 great_eagle	reviewed	b76396e7e993a5704bd67224e4f41809371c941db26d1df303b79a0884a3b57e	적갈색 머리, 황토색 긴 바깥깃과 짧은 부채꼴 꼬리. 낮은 경계와 이륙, 노란 발과 갈고리 발톱이 나오는 공격 확인.
+gothmog	reviewed	0a32b7fa7875c499d7128af705d46d3f089b248de18e9e4906410dc54425b421	일그러진 창백한 얼굴과 붉은 어깨 천. 한 팔을 몸 쪽에 접고 다른 손으로 가시 달린 둥근 철퇴를 휘두르는 흐름과 회수 확인.
+orc_sword	reviewed	490908350abdcd81b89c9685a89d318c34fd4aadec9ef971e5532f676243cfcf	철모 아래 녹색 얼굴, 짧은 안쪽 곡도와 쥔 주먹. 낮게 숙이고 발을 바꾸는 두 자세, 무릎 꿇고 내린 곡도 확인.
+orc_archer	reviewed	d7d0c1162c429c8dcfdca32c32603bb5fd54b4a7a69e0a984ea97293a901084f	가죽 두건과 등 화살통. 두 팔을 벌려 화살을 당긴 뒤 놓는 손, 앞으로 뻗은 활과 집결 때의 활 끝 확인.
+orc_captain	reviewed	ed324703938ec405518ab072922cc902700a3a77c301f05bf0bc9efe30436132	붉은 눈 깃발을 짊어진 어깨와 톱니 달린 넓은 칼날. 달릴 때 깃대와 검을 잡은 팔이 겹치지 않는지 확인.
+warg_rider	reviewed	6fd0994bbe844bff4986534f01395ccc0e8fa861428f096ce0b10ca5f8858b51	오크 창병의 코받이 투구, 적색 허리띠, 회색 와르그. 고삐 안쪽, 창 아래와 발 주변 흰 배경을 다시 분리하고 보폭과 창의 각도 확인.
+sauron	reviewed	898e971bbe8f056a86c859da7f40a03a07c093c6e34facde3e9fa5feeaaf780f	검은 가시관의 길이와 철퇴 끝, 망토 안쪽 적색. 휘두르고 치켜드는 팔꿈치와 무릎 꿇은 자세의 철퇴 확인.
+orc_spearman	reviewed	3c27d38d140fc51dbb4f07ce0d6297229b6bf0c6649a0b92d00612d5aeaaa897	쇠투구와 드러난 팔, 붉은 천과 창날 밑 감개. 양손 간격을 벌려 옆구리에서 내지르는 창과 보폭 확인.
+morannon_orc	reviewed	dda6f7818c40b891c7fe7172cfa554942882bd672df19f99c38ee629b31b790d	전면 철가면과 붉은 목가리개, 흰 표식이 있는 방패. 낮은 창과 방패 위를 지나는 찌르기, 전진 때 무릎 확인.
+mountain_troll	reviewed	b9ec64bb323dba0bd05bf1464ba10b83dbca7ea58dd0c8550468a69f51347e5d	돌처럼 솟은 어깨, 쇠테 두른 곤봉. 달릴 때 곤봉이 반대 손으로 넘어가던 장면을 다시 그리고 흰 외곽 정리. 전장 1.76배로 어깨와 팔꿈치 대조.
+shelob	reviewed	0745dde8ab73a8f18d02bb27e2fcd92bc2e872727c5d66214db74e1d02f5ec82	검보라색 타원형 배와 작은 겹눈, 흰 독니. 1.63배로 앞다리 들어 덮치기, 몸을 낮추고 다리를 안으로 모으는 자세 확인.
+morgul_knight	reviewed	799a5523b50da4cded8b523f32a65adbe8dd02f01fadc1bc198cf2f68a8afe55	청동으로 테를 두른 마갑, 보라색 망토와 붉은 마름모. 장갑 열 곳을 따로 지정하여 같은 랜스의 수평 돌격과 회수 확인.
+orc_swordshield	reviewed	d12cbb22331aa78f94373d330a00635a605650201c80851c20dfad9a63c152e4	목제 원형 방패와 넓은 철제 보스. 팔뚝을 감싼 가죽과 방패 밖으로 내민 짧은 곡도, 숙인 자세의 무릎 확인.
+orc_spear2	reviewed	9a1f2a237c9dc2cc8fc80654837eb13b3328975146bd28256d2b1cc246a963d1	작은 원형 방패와 창을 든 손. 창끝이 뒤집히던 준비 동작을 다시 그려 앞으로 겨눈 후 찌르도록 조정. 창끝을 뺀 몸 높이 확인.
+orc_twohanded	reviewed	7d1adb94a48c3679f9da132689c1cca1602c8e5d70dbe33fdba9de006cd3b025	민머리와 갈색 가죽 앞치마. 쇠도끼를 들어 올릴 때의 양손과 팔꿈치, 한쪽만 날이 있는 도끼의 내리치기 확인.
+orc_drummer	reviewed	c028df8cdec61ced5c064e7c01ce7a67d2c4467a3e92f26603364da9b9dedf8e	허리에 매단 가죽북과 밝은 둥근 북채 한 쌍. 왼쪽과 오른쪽 채를 내리는 순서와 두 채를 동시에 올리는 집결 확인.
+black_numenorean	reviewed	739ea2ecf1a4ff029b70ab5eed602e79820765c38bd3d15ec6874087f25ea5af	옅은 테두리의 긴 흑색 방패와 닫힌 투구. 가는 직선 양날검과 공격 시 갑옷 사이로 보이는 방패 안쪽 확인.
+black_numenorean_mounted	reviewed	4c58816e500286d514d4f97c7b65baf5740491364631b1f11ecd4d264312e8cf	흰 테두리 망토와 은색 마면갑, 흑마의 다리. 열 자세별 장갑에 고정한 가는 랜스의 회수와 낙하 각도 확인.
+war_troll	reviewed	8075c824b8a5ca80fcce3fdd5dd5168ce2a7bcaa5a100129af363223b7de4b73	철제 얼굴가리개, 붉은 눈이 그려진 판자 방패, 각진 쇠곤봉. 흰 배경 제거 후 1.69배 전장 크기로 팔부터 손목의 연결과 내려치는 손 확인.
+black_guard	reviewed	cd0fa5afbf19fba85f3d4dcc3cb555d165ab53ff70f558df9f6956c1ba674899	검은 판갑, 붉은 마름모 방패와 갈래 달린 촉. 창을 뒤로 돌리던 준비 동작을 다시 그려 방패 위에서 수평으로 찌르는 흐름 확인.
+orc_taskmaster	reviewed	5e2b5aea58e682f89846a366da79c09c13af10188d3e697e6bc8136c6e6a7ded	지시하는 손가락과 채찍의 고리. 머리 위 고리를 풀어 앞으로 내지르고 채찍 끝이 아래로 처지는 장면 확인.
+mouth_of_sauron	reviewed	b37ba2c92e161ed90e1b6c16335bd75bf3c3969577c64c08b375224b3eda2c94	입만 드러낸 긴 검은 투구, 적색 고삐와 찢긴 옷자락. 검은 말이 몸을 세울 때 직선 검날과 팔의 연결 확인.
+shagrat	reviewed	868a773609a04948b56735d130f52581b02eb55641f217545868c194e33da3cf	큰 돌기 견갑, 가슴과 방패의 붉은 눈. 앞뒤 보폭과 방패 위로 내지르는 폭넓은 직선 검의 톱니 확인.
+gorbag	reviewed	0d78f472d4772dc94760e378cb07154d749abe013c2f719853e84d81407aa74d	이마 흉터와 검은 털깃, 한쪽 가시 어깨. 붉은 초승달 모양 칼날을 손목으로 돌려 낮게 회수하는 모습 확인.
+werewolf	reviewed	c14065820c66bd5e6aac5d2fe112a4e9377e35df81af0ae7ec559a57a20062fa	등의 갈색 털 능선, 긴 앞발과 발톱. 네 발을 모아 뛰는 자세와 뒷다리에 무게를 싣고 앞발을 드는 동작 대조.
+kardush	reviewed	4b20388a79a42398f90fe1ab587d7ded9b3186da81ddc398152595ad465a7fb6	송곳니 목걸이와 불붙은 나무 지팡이. 반대 손으로 옮기던 시전·피격·집결을 다시 그려 앞으로 뻗는 손과 횃불 위치 확인.
+morgul_stalker	reviewed	2dfe8ecab8a00648678c36689cbe13b361dc425cbc1b8951fcb8203a154f8313	짙은 녹색 두건과 화살통, 휘어진 짧은 칼. 다른 손을 뒤로 빼고 몸을 낮춘 찌르기와 무릎 꿇은 자세 확인.
+numenorean_marshal	reviewed	f2e09e4bdbbe0eca3cde90bb61c9e2197c4606e96989334f02db58144378bc20	검은 투구의 금속 능선과 적색 망토, 각진 날 철퇴. 한 손은 가슴에 놓고 다른 손으로 내치는 동작과 철퇴 머리 확인.
+grishnakh	reviewed	135f2cfa55ccc9bc7eef52dda2055b1d1e235a1adac4c5fd04f125b825addbe0	옅은 털 견갑과 허리의 밧줄. 짧고 끝이 꺾인 검을 내지를 때 등 각도와 허리춤의 매듭, 반대 손이 바닥을 짚는 모습 확인.
+guritz	reviewed	40a0422b54269b15ef686bb286ab5ce7bb800e500cf5287c292a79ce0dd307f7	투구 위 작은 해골과 붉은 치마, 아래로 굽은 날. 양손으로 잡은 자루와 걸어 당기는 낮은 자세를 탑승판과 비교.
+great_beast_gorgoroth	reviewed	5fa6e7b287202afca354972f96ea88c5301daf6ef40ac506a48da5b5ca08445a	큰 앞뿔과 목책 위 작은 궁수, 붉은 눈 깃발. 2.1배에서 땅을 박차는 다리와 목책의 기울기, 주저앉은 장면 대조.
+mordor_uruk	reviewed	5b38e48d8f4b2814de77e8142ae31c49e9df66bcdf05ef609202f2159279d83c	양 갈래 철모와 검은 돌기 갑옷. 방패의 붉은 마름모와 톱니 칼날을 유지하며 어깨를 내밀고 전진하는 자세 확인.
+morgul_orc	reviewed	7db72b48f02f9797115043a6ddcfdc635f1d4ab60a7105feabb40f3f9d33c807	이끼빛 망토와 앞쪽이 뾰족한 투구. 굴곡 있는 검 끝의 갈고리가 찌르기와 방어·집결에서 이어지는지 확인.
+morgul_rat	reviewed	983fbaa7690d5827b6c56a8ad92c4896836e9eee085244fbab468b854eed46c4	검자주색 얼굴 가리개와 등 화살. 긴 보폭과 짧은 보폭, 낮은 자세에서 직선 단검을 내밀 때 어깨와 손목 확인.
+ufthak	reviewed	49ffa1f2f1b18d0db3c27d802f753647df0be13df6b80e969979efcdfad594b9	볏처럼 짧은 머리와 가죽 띠, 청동 원형 방패. 찌를 때 작은 방패가 가려진 장면을 다시 그려 검 아래로 보이도록 조정.
+orc_sergeant	reviewed	04c8e6af79c2b5971a647020dcaf6c2cd4ca1b6269dd3293edee5c8a97857905	넓은 투구 테, 허리의 채찍과 뻗은 검지. 사각으로 잘린 단날검을 어깨 위로 들어 올리고 내리는 동작 확인.
+annatar	reviewed	96e05715179197eb29040d9d58e23c40f67021a8db3d441200a92e65f05d1107	금색 테두리의 상아색 옷과 수정 머리 지팡이. 옷자락 아래 발걸음과 손바닥을 뻗으며 시전하는 자세 확인.
+sauron_wolf	reviewed	5c8aa0042b0236465c2b78a9329dedfbd6e226247408365450ab5f8578a5a8b7	등과 꼬리에 이어지는 적황색 불꽃, 검은 다리와 밝은 발톱. 1.44배로 낮은 도약과 고개를 치켜들어 울부짖는 자세 확인.
+morgul_duellist	reviewed	51ceb5ba4809f3c8cf5fae8c718e12ad129ee9b6d3ffaf5be3970b34fc3f2a8b	보랏빛 목도리와 가는 곡검 두 자루. 한 손을 앞으로 뻗고 다른 손을 배 앞으로 당기는 칼날 간격과 회수 확인.
+troll_shaman	reviewed	52ca77f0ac48edeb0220eb7f0a72a4103cea622312734c7506313703afd30d7c	청회색 피부의 밝은 표식과 상아색 목장식. 1.47배로 긴 지팡이의 장식과 반대편 손가락, 양팔을 올릴 때의 몸통 높이 확인.
+guritz_mounted	reviewed	493764a9a72ced2996e83fd9f0ff55e5b61a8a048acd035b32fe408d2b05fddc	도보판의 해골 투구와 곡괭이형 날을 이어 그렸다. 어두운 와르그의 펴고 접는 네 다리와 탑승자 어깨, 무기 각도 확인.
+morannon_swordshield	reviewed	27ff9d3c10990af4546a251965d3f3acbdfecd802b2bcc465ecc3526dd3d998f	철모와 붉은 천, 눈 표식 방패. 찌르기와 하단 회수에서 곧은 톱니 검의 윤곽, 방패 뒤 팔과 무릎 확인.
