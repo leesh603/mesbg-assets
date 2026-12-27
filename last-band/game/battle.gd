@@ -21,8 +21,9 @@ const ORIGIN = Vector2(95,163)
 const FRAME = Vector2(160,120)
 const FOOT = Vector2(80,114)
 var HEIGHTS = [75,85,70,70,65,67,87,75,96,60,75,83,95,90,80,96,84,70,75]
-const SWING = [0,4,5,5,5,5,2,2,2,6,6,6,6,4,0,0]
-const SHOOT = [5,5,2,2,6,6,6,6,6,6,6,4,4,0,0,0]
+# Brace (4) is a deep kneel. Never flash it between a standing attack and idle.
+const SWING = [0,0,5,5,5,5,2,2,2,6,6,6,6,0,0,0]
+const SHOOT = [5,5,2,2,6,6,6,6,6,6,6,6,0,0,0,0]
 const GOLD = Color("e8bf75")
 const INK = Color("090b10de")
 const PALE = Color("eee7d7")
@@ -2168,7 +2169,14 @@ func mounted(art):
 func heavy(art):
 	return art in [12,13] or companies.kit(art) in companies.HEAVY
 
+# The ranger artwork has warm, ochre midtones. Keep the Black Gate armour separate.
+const COSTUME_TONES = {
+	"aragorn": Color(.85,.93,1.085),
+	"aragorn_mounted": Color(.94,.98,1.035),
+}
+
 func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, shooting=false):
+	tint *= COSTUME_TONES.get(SHOWCASE[art],Color.WHITE)
 	zoom *= GIANT.even(SHOWCASE[art],frame)
 	if breath:
 		# Pivot at the feet, never split the weapon at waist level.
@@ -2230,8 +2238,6 @@ func body(on,u,frame,at,face,tint,turn=0.0,breath=0,shooting=false):
 # Hold the anticipation on a heavy weapon. Contact still lands on the
 # same simulation tick for every weapon, independent of playback speed.
 func attack_frame(art,t,ranged):
-	if ranged and SHOWCASE[art] in BOW_POSES and t<.055:
-		return 4 # Bring the bow forward before nocking the arrow.
 	if art>=ORIGINAL.size():
 		return GIANT.attack(art,t,ranged,self)
 	if heavy(art):
@@ -2250,21 +2256,12 @@ func size_of(u): return GIANT.scale_for(self,u.art)*u.get("size",1.0)
 func height(u):
 	return roundi(HEIGHTS[u.art]*size_of(u))
 
-# Use the painted neutral stance outside contact, with a low guard in melee.
-# Zero drives the live wing and water cycles, not a static portrait.
-func combat_stance(art):
-	if art<0:return 0
-	var id = SHOWCASE[art]
-	if id in [GIANT.TYRANT,GIANT.WATCHER]:return 0
-	# Horses keep all hooves planted. Only hold a low guard at contact.
-	if mounted(art):return 4 if art==MOUNTED else 0
-	return 0
+func taking_aim(u):
+	return u==current and phase=="ready" and target and u.bow and RULES.distance(u.cell,target.cell)>1
 
-# The low guard is a kneeling drawing. It is kept for a raised shield; in a melee everyone
-# stands, or half the line would look a head shorter than the other half.
 func waiting_pose(u):
-	if u==current and target and phase=="ready" and u.bow and not mounted(u.art):return 5
-	return combat_stance(u.art)
+	if taking_aim(u) and (not mounted(u.art) or u.id in BOW_POSES):return 5
+	return 0
 
 func actor(u):
 	var center = pos(u.cell)
@@ -2301,7 +2298,7 @@ func actor(u):
 				var x = -face*(44+(j*29)%23+fmod(clock*240+j*37,26))
 				pixel_streak(center+Vector2(x,y),center+Vector2(x-face*(18+j%3*7),y),Color(PALE,.34),1)
 		frame = GIANT.walk_frame(self,u.art,step)
-		center.y += GIANT.flight_offset(self,u.art,frame)*size_of(u)
+		center += GIANT.step_offset(self,u.art,frame,face)*size_of(u)
 	elif clock-u.shot_at<.62 and phase=="art":
 		face = 1 if u.shot_to.x>pos(u.cell).x else -1
 		frame = attack_frame(u.art,clock-u.shot_at+.02,true)
@@ -2428,7 +2425,11 @@ func actor(u):
 			if delta.y>0 and delta.y<height(u)*.78 and absf(delta.x)<height(u)*.52:
 				tint.a=.53
 				break
-	var shooting = u==current and phase in ["strike","hit"] and result.ranged and not giving_order
+	# A sentry can be shooting while someone else owns the turn.
+	var shooting = not giving_order and not u.down and (
+		(u==current and phase in ["strike","hit"] and result.ranged)
+		or (phase=="art" and clock-u.shot_at<.62)
+		or (frame==5 and taking_aim(u)))
 	body(self,u,frame,center,face,tint,turn,breath,shooting)
 	if fallen and clock-u.down_at<.8:
 		STRIKES.frame(self,STRIKES.FALL,int((clock-u.down_at-.3)/.05),shadow-Vector2(0,26),0,1,.87)
@@ -2899,7 +2900,7 @@ func draw_stage():
 		frame = GIANT.walk_frame(self,art,progress*distance)
 		var rise = GIANT.float_height(self,art,progress*distance,distance)
 		v.y -= minf(rise*.64,53) if flies else rise*zoom
-		v.y += GIANT.flight_offset(self,art,frame)*zoom
+		v += GIANT.step_offset(self,art,frame,1)*zoom
 		v.x += travel*progress
 	elif t>=0 and t<.80:
 		state = "마법" if art==14 else ("화염 숨결" if STRIKES.breath(unit) else ("사격" if bow else "공격"))
@@ -2924,8 +2925,6 @@ func draw_stage():
 		state = "특수 동작"
 		v = Vector2(640 if special_only else start_x,455)
 		frame = signals.frame(self,art,order_time)
-	if frame==0 and pose_idx<0:
-		frame = combat_stance(art)
 	if pose_idx>=0:
 		frame = POSES[pose_idx]
 		state = "%s   %d/%d"%[CAPTIONS[pose_idx],pose_idx+1,POSES.size()]
@@ -2956,7 +2955,7 @@ func draw_stage():
 	var above = clampf((455-v.y)/53,0,1) if flies else 0.0
 	draw_circle(Vector2.ZERO,(111 if art==MOUNTED else 102)*(1.0-above*.48),Color(0,0,0,.68-above*.34))
 	draw_set_transform(Vector2.ZERO)
-	var shooting = bow and pose_idx<0 and not special_only and order_time<0 and t>=0 and t<.80
+	var shooting = bow and pose_idx<0 and not special_only and order_time<0 and t>=0 and t<1.48
 	pose(art,frame,v,1,Color.WHITE,zoom,0,0,self,shooting)
 	if pose_idx<0 and order_time>=0:
 		base = Transform2D(0,Vector2(zoom,zoom),0,v)

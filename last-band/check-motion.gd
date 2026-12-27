@@ -40,12 +40,28 @@ func verify():
 			var cycle = []
 			for t in [0.0,.1,.22,.4,.7]:
 				cycle.append(g.BOW_COLUMNS[g.attack_frame(art,t,true)])
-			assert(cycle==[4,0,1,2,3])
+			# Keep the drawn low guard for defence, never as a 55ms shot wind-up.
+			assert(cycle==[0,0,1,2,3])
+			assert(g.BOW_COLUMNS[4]==4)
 		assert(g.open_link("?unit="+id+"&pose=special"))
 		assert(g.showcase_index==art and g.special_only)
 		g.stage_input(g.CLOSE.get_center())
 		assert(g.showcase_index==-1 and g.run.screen=="title")
 		assert(JSON.stringify(g.run.state)==start)
+		for frame in [1,7]:
+			var right=g.GIANT.step_offset(g,art,frame,1)
+			assert(g.GIANT.step_offset(g,art,frame,-1)==Vector2(-right.x,right.y))
+		if unit.shootRange>0:
+			var u=g.make_unit(id,Vector2i(0,0))
+			g.current=u
+			g.phase="ready"
+			g.target={cell=Vector2i(1,0)}
+			assert(g.waiting_pose(u)==0)
+			g.target.cell=Vector2i(3,0)
+			if id in g.BOW_POSES:
+				assert(g.waiting_pose(u)==5)
+			g.units.pop_back()
+			g.target=null
 		var air=g.GIANT.flies(g,art)
 		var step=g.GIANT.stride(g,art)
 		assert(step>0 and step<=2)
@@ -63,6 +79,9 @@ func verify():
 			if t<=.8:
 				var action=g.attack_frame(art,t,unit.shootRange>0 or art==14)
 				assert(action>=0 and action<=7)
+				if id!=g.GIANT.WATCHER and g.companies.kit(art) not in ["spider","wolf","bat","eagle","bear"]:
+					assert(g.attack_frame(art,t,false)!=4,str(id))
+					assert(action!=4,str(id))
 				if t>=.38 and t<=.4 and unit.shootRange==0 and art!=14:
 					assert(action==2)
 		if id in g.GIANT.FELL:

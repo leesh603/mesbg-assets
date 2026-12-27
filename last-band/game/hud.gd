@@ -566,7 +566,8 @@ func face(u,r,edge):
 	draw_rect(r.grow(-2),Color("4b211d") if u.evil else Color("1c3646"))
 	draw_rect(Rect2(r.position+Vector2(2,r.size.y*.55),Vector2(r.size.x-4,r.size.y*.45-2)),Color(0,0,0,.28))
 	# heads.png is cut from the sheets by faces.py, so a portrait is there before its sheet is.
-	draw_texture_rect_region(HEADS,r.grow(-4),Rect2(Vector2(u.art%26,int(u.art/26))*60,Vector2(60,60)))
+	var tone = g.COSTUME_TONES.get(g.SHOWCASE[u.art],Color.WHITE)
+	draw_texture_rect_region(HEADS,r.grow(-4),Rect2(Vector2(u.art%26,int(u.art/26))*60,Vector2(60,60)),tone)
 	skin(2,r,edge)
 
 func die(r,value,win,color):

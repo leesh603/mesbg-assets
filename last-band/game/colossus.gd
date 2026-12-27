@@ -64,6 +64,35 @@ static func flight_offset(g,art,frame):
 	if not shifts:return 0
 	return shifts[0] if frame==1 else (shifts[2] if frame==7 else shifts[1])
 
+# Drawings are trimmed to the lowest foot. Align the shoulders and saddle
+# across the long and gathered steps without moving the shadow or hit point.
+# Keys are atlas frames, since the original band has the opposite stride order.
+const STEP_ORIGINS = {
+	"glorfindel_foot": {7:Vector2(3,-4)},
+	"glorfindel_mounted": {7:Vector2(0,-4)},
+	"warrior_minas_tirith": {7:Vector2(0,-3)},
+	"saruman": {7:Vector2(0,-3)},
+	"elrohir": {1:Vector2(-1,-5),7:Vector2(1,0)},
+	"haldir": {1:Vector2(0,-3)},
+	"galadriel": {1:Vector2(0,-3)},
+	"elf_spear": {1:Vector2(0,-3)},
+	"gil_galad": {1:Vector2(0,-3)},
+	"fingolfin": {1:Vector2(4,0),7:Vector2(-2,0)},
+	"finrod_felagund": {1:Vector2(4,0)},
+	"guthlaf": {1:Vector2(3,0),7:Vector2(-2,0)},
+	"numenorean_marshal": {1:Vector2(3,0),7:Vector2(-2,0)},
+	"beren": {1:Vector2(3,0),7:Vector2(-2,0)},
+	"dalamyr": {1:Vector2(3,0),7:Vector2(-2,0)},
+	"aragorn": {1:Vector2(2,0),7:Vector2(-1,0)}
+}
+
+static func step_offset(g,art,frame,face):
+	var shifts = STEP_ORIGINS.get(g.SHOWCASE[art])
+	if shifts:
+		var pivot = shifts.get(frame,Vector2.ZERO)
+		return Vector2(pivot.x*face,pivot.y)
+	return Vector2(0,flight_offset(g,art,frame))
+
 static func walk_frame(g,art,step):
 	var phase=fposmod(footfall(g,art,step),1.0)
 	if g.SHOWCASE[art] in FELL:
@@ -190,4 +219,4 @@ static func attack(art,t,bow,g):
 		return 5 if t<.31 else (2 if t<.53 else (6 if t<.79 else 0))
 	if k in g.companies.POLES or g.mounted(art):
 		return 5 if t<.245 else (2 if t<.49 else (6 if t<.67 else 0))
-	return 4 if t<.08 else (5 if t<.29 else (2 if t<.48 else (6 if t<.68 else 0)))
+	return 0 if t<.08 else (5 if t<.29 else (2 if t<.48 else (6 if t<.68 else 0)))
