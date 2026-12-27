@@ -298,16 +298,16 @@ goblin_drummer	moria	support	none	reviewed	5ee96bade51047f04de5433790a867f954247
 durburz	moria	hero	sword	reviewed	30f8cab489b5d83df05aa0d4ae436f8f5ad785a43ddeef47a740039f55498971	reviewed
 goblin_scribe	moria	support	none	reviewed	26f7e64cf0f17ba756fc3fa8cdb93740a7346310f60b17fa4f0075f18d04a845	reviewed
 golfimbul	moria	hero	twohanded	reviewed	4dd9e45c4d46521b0619113e8a067265b05e4c7f035b99e1c974543245c022fc	reviewed
-morgoth	angband	hero	twohanded	pending		pending
-melkor	angband	monster	mace	pending		pending
-ungoliant	angband	monster	none	pending		pending
-glaurung	angband	monster	none	pending		pending
-carcharoth	angband	monster	none	pending		pending
-gothmog_balrog	angband	monster	whip	pending		pending
-draugluin	angband	monster	none	pending		pending
-thuringwethil	angband	monster	none	pending		pending
-boldog	angband	hero	sword	pending		pending
-ancalagon	angband	monster	claws	pending		pending
+morgoth	angband	hero	twohanded	reviewed	d30feb6ebdcc5c7da0df3e3f8bc1a0e73c35463dfecd8f74152494c312544521	reviewed
+melkor	angband	monster	mace	reviewed	30915793785eda20619b69653a395de228ed5771b38d85443c43b2698bea205c	reviewed
+ungoliant	angband	monster	none	reviewed	5dcc1b5c63adc80837e842530d416213c6d8fd99640337b6bb57c3f355ffbbe4	reviewed
+glaurung	angband	monster	none	reviewed	a3a7c67c3a6497ac6f57fb06503d1e7f1e183cfa31da80976840d1929d71a040	reviewed
+carcharoth	angband	monster	none	reviewed	57501e45b82594720ba199455bc6746870d2dc87dc0a2a0c15ca9d2be702fc02	reviewed
+gothmog_balrog	angband	monster	whip	reviewed	152c42392a66cf93d9271b242219607fd616a8bf2452a901d6b0835ff94889a4	reviewed
+draugluin	angband	monster	none	reviewed	034b12f93fbe9ac3827b3dd35b4869c3893cd717ffcb0d17a91268611af76752	reviewed
+thuringwethil	angband	monster	none	reviewed	1beec08e5c7144794f0a798097d0f8a7b537f1da06b530ee27254e8d83ba5f58	reviewed
+boldog	angband	hero	sword	reviewed	39a3450b487c3b9e04e9ffca3236eaee9d7953c037c8497495a6f79a1bee255a	reviewed
+ancalagon	angband	monster	claws	reviewed	3f84e4dd7881125c3d65ed976ba27c617870141eb794159153ff5ae4d8308453	reviewed
 witchking_fellbeast	angmar	hero	sword	reviewed	158f280ffefce5b334cdab916ffd51549cdda034d71084728bfb4646873cab9d	reviewed
 witchking_foot	angmar	hero	sword	reviewed	0cd121065f2df7d1e558c46fd79e5fff3d4a03752c4f9666423397b8a86bb865	reviewed
 witchking_mounted	angmar	cavalry	sword	reviewed	36388abcc515a69dbd6c875a1d536659ceba46af716961abc21a00ea749b660d	reviewed
@@ -384,7 +384,7 @@ doriath_warrior	doriath	infantry	sword	pending		pending
 daeron	doriath	hero	staff	pending		pending
 thingol_mounted	doriath	hero	sword	reviewed	2baf2096799042aa249666fe4cde742f2b549cb5644ca00e1c1586acf8c1df72	reviewed
 beleg_mounted	doriath	hero	bow	pending		pending
-scatha	dragon	monster	none	pending		pending
+scatha	dragon	monster	none	reviewed	0e79cfbdb9fc1e1ca9d59aea453cbf44a30c9e1fb659830593555a98c3e3ec57	reviewed
 dunlending_warrior	dunland	infantry	sword	pending		pending
 dunlending_huscarl	dunland	infantry	twohanded	pending		pending
 thrydan	dunland	hero	twohanded	pending		pending
@@ -414,7 +414,7 @@ ent	ent	monster	none	pending		pending
 quickbeam	ent	monster	none	pending		pending
 leaflock	ent	monster	club	pending		pending
 beechbone	ent	monster	club	pending		pending
-smaug	erebor	monster	none	pending		pending
+smaug	erebor	monster	none	reviewed	037616b0b70127ef9f7213c22eb80afeaa5cb038f288739e2197179e963f48cf	reviewed
 huorn	fangorn	monster		pending		pending
 gundabad_warg_rider	gundabad	cavalry	spear	pending		pending
 bolg	gundabad	hero	mace	pending		pending

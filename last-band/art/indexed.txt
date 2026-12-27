@@ -294,3 +294,15 @@ shadow_lord_mounted
 tainted_mounted
 undying_mounted
 betrayer_mounted
+morgoth
+melkor
+ungoliant
+glaurung
+carcharoth
+gothmog_balrog
+draugluin
+thuringwethil
+boldog
+ancalagon
+scatha
+smaug
