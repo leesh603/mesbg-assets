@@ -7,7 +7,6 @@ const TEAL = Color("85d6cb")
 const RED = Color("f58667")
 const LINE = Color("796440")
 const INK = Color("111515f4")
-const FILTERS = ["전체","영웅","보병","궁병","기병","괴수","영입 가능"]
 const SKY = preload("res://forest.png")
 var h
 var g
@@ -16,10 +15,6 @@ var s
 var buttons = []
 var page = 0
 var index = 0
-var category = 0
-var options = []
-var faction_filter = 0
-var filters = ["all"]
 var toast = 0.0
 var drawn = ""
 var art_cache = {}
@@ -88,7 +83,7 @@ func background():
 	if r.screen=="camp":
 		button(Rect2(1010,13,240,58),"메인 메뉴","title")
 	else:
-		button(Rect2(1082,13,168,58),"돌아가기","title" if r.screen in ["settings","new","factions","trial_menu","honours","rules"] else "camp")
+		button(Rect2(1082,13,168,58),"돌아가기","title" if s.get("draft",false) or r.screen in ["settings","new","factions","trial_menu","honours","rules"] else "camp")
 
 func draw(hud):
 	h = hud
@@ -136,7 +131,7 @@ func draw(hud):
 			"honours": r.chronicle.honours(self)
 			"rules": r.chronicle.rules(self)
 			"relics": relics()
-			"leader","hire": shop()
+			"hire": shop()
 			"member": member()
 			"gear": gear()
 			"new","settings": settings()
@@ -169,9 +164,7 @@ func camp():
 	text("출전  %d / %d"%[r.field_count(),r.MAX_ARMY],202,138,20,TEAL)
 	button(Rect2(350,99,132,54),"유물  %d"%s.relics.size(),"relics")
 	button(Rect2(488,99,118,54),"장비","gear",0)
-	if s.cleared==0:
-		button(Rect2(612,99,150,54),"지휘관 변경","leader")
-	elif r.journey.injured():
+	if r.journey.injured():
 		button(Rect2(612,99,150,54),"치료  %d금"%r.heal_cost(),"heal")
 	var bound = r.company.ties(s.army.filter(func(u):return u.field)).map(func(f):
 		var t = r.company.TIES.get(f,r.company.TIE)
@@ -307,56 +300,39 @@ func factions():
 	button(Rect2(32,601,280,79),"고갯길 전투","classic")
 	button(Rect2(893,601,356,79),"출전 배치","duel",null,true)
 
-func list_options():
-	options = []
-	if r.screen=="leader":
-		options = r.LEADERS.duplicate()
-		return
-	if filters.size()==1:
-		for name in g.companies.factions:
-			if name!="original" and g.companies.groups[name].any(func(i):return g.roster[g.SHOWCASE[i]].side=="good"):
-				filters.append(name)
-	for id in g.roster:
-		var u = g.roster[id]
-		if (u.side!="good" and not ("darkpact" in s.relics and u.hero and u.mm<60)) or (faction_filter!=0 and u.faction!=filters[faction_filter]):
-			continue
-		if [true,u.hero,not u.hero and not u.shootRange and u.mm<=32,u.shootRange>0,
-			"mounted" in u.traits or u.role=="cavalry","monster" in u.traits or u.mm>40,
-			u.price<=s.gold and not r.owns(id)][category]:
-			options.append(id)
-	options.sort_custom(func(a,b):
-		if (a in g.ORIGINAL)!=(b in g.ORIGINAL):
-			return a in g.ORIGINAL
-		return g.roster[a].price<g.roster[b].price)
-
 func shop():
-	var leader = r.screen=="leader"
-	if leader:
-		text("첫 지휘관",34,148,28,GOLD)
-	else:
-		for j in FILTERS.size():
-			button(Rect2(30+j*174,106,166,57),FILTERS[j],"filter",j,j==category)
-	var pages = maxi(1,ceili(options.size()/12.0))
-	for k in 12:
-		var i = page*12+k
-		if i>=options.size():
-			break
-		var id = options[i]
+	var shop = s.market_units
+	var q = shop.qty
+	var bill = r.recruits.total(q,"price")
+	var pts = r.recruits.total(q,"points")
+	var opening = s.get("draft",false)
+	text("원정대 결성" if opening else "병력 영입",34,135,28,GOLD)
+	text("영웅 최대 1명  ·  병사는 수량 선택" if opening else "승리할 때마다 새 후보가 찾아옵니다",265,134,20,TEAL)
+	button(Rect2(913,97,337,57),"후보 교체  %d금"%r.recruits.cost(),"reroll_units")
+	for i in shop.ids.size():
+		var id = shop.ids[i]
 		var u = g.roster[id]
-		var box = Rect2(30+(k%3)*409,178+int(k/3)*105,402,98)
-		var sub = "%d pt  ·  결투 %d  방어 %d"%[u.points,u.f,u.d]
-		var price = "선택" if leader else ("보유 중" if r.owns(id) else "%d 금"%u.price)
-		card(box,id,sub,price,"select" if leader else "buy",id,s.army[0].id==id if leader else (not r.owns(id) and s.gold>=u.price))
-	if not options:
-		text("영입 가능 병력 없음",0,388,24,GRAY,1280)
-	if not leader:
-		button(Rect2(974,612,66,72),"<","faction",-1)
-		button(Rect2(1043,612,145,72),"모든 진영" if faction_filter==0 else g.companies.FACTIONS[filters[faction_filter]],"faction",0)
-		button(Rect2(1191,612,66,72),">","faction",1)
-	text("총 %d명"%options.size(),50,659,21,GRAY)
-	button(Rect2(356,612,179,72),"이전","page",-1,false,page>0)
-	text("%d  /  %d"%[page+1,pages],536,656,21,TEXT,208)
-	button(Rect2(746,612,179,72),"다음","page",1,false,page+1<pages)
+		var n = int(q.get(id,0))
+		var x = 30+i%3*410
+		var y = 169+int(i/3)*196
+		var box = Rect2(x,y,398,185)
+		h.plate(box,GOLD if n else LINE,Color("263733") if n else INK)
+		portrait(id,Vector2(x+62,y+92),128,115)
+		text(u.name,x+124,y+37,h.fit(u.name,260,22),GOLD if u.hero else TEXT)
+		text(("%s · %s"%[g.companies.FACTIONS.get(u.faction,u.faction),"영웅" if u.hero else "병사"]),x+124,y+68,17,TEAL)
+		var stats = "%d금  ·  %d pt  ·  결투 %d  방어 %d"%[u.price,u.points,u.f,u.d]
+		text(stats,x+124,y+102,h.fit(stats,260,17),TEXT)
+		if u.unique:
+			button(Rect2(x+122,y+117,260,55),"선택 취소" if n else "선택","adjust",[id,-1 if n else 1],n>0)
+		else:
+			button(Rect2(x+122,y+117,78,55),"-","adjust",[id,-1],false,n>0)
+			text("%d명"%n,x+200,y+154,20,TEXT,104)
+			button(Rect2(x+304,y+117,78,55),"+","adjust",[id,1])
+		buttons.append([Rect2(x,y,398,114),"adjust",[id,-1 if n else 1]])
+	if not shop.ids:text("후보를 모두 영입했습니다",0,360,24,GRAY,1280)
+	text("선택  %d금   ·   잔액  %d금   ·   추가  %d pt"%[bill,s.gold-bill,pts],40,609,22,GOLD)
+	text("출전 한도를 넘는 병력은 예비대로 합류합니다",40,655,18,GRAY)
+	button(Rect2(865,577,385,96),"원정대 결성" if opening else "영입 확정","confirm_hire",null,true,not q.is_empty())
 
 const TONES = [TEXT,Color("8fd0f0"),GOLD,Color("ff9d5c")]
 
@@ -703,22 +679,15 @@ func handle(action,arg):
 			r.fresh()
 			g.speed = 1
 			r.camp()
-			handle("leader",null)
+			page = 0
 		"start": r.start()
 		"fight": r.fight()
-		"faction":
+		"hire": r.recruits.open()
+		"adjust": r.recruits.adjust(arg[0],arg[1])
+		"reroll_units": r.recruits.reroll()
+		"confirm_hire":
 			page = 0
-			faction_filter = posmod(faction_filter+arg,filters.size()) if arg else 0
-			list_options()
-		"hire","leader","filter":
-			page = 0
-			if action=="filter":
-				category = arg
-			else:
-				category = 6
-				faction_filter = 0
-				r.screen = action
-			list_options()
+			r.recruits.confirm()
 		"page": page+=arg
 		"member":
 			index = arg
@@ -730,16 +699,6 @@ func handle(action,arg):
 		"expand": r.expand()
 		"train": r.train(s.army[index],arg)
 		"unlock": r.unlock(arg)
-		"select": r.change(0,arg)
 		"ride": r.remount(index,arg)
 		"promote": r.change(index,arg)
-		"buy":
-			r.hire(arg)
-			if category==6:
-				list_options()
-				if not options:
-					r.screen = "camp"
-					page = int((s.army.size()-1)/8)
-				else:
-					page = mini(page,ceili(options.size()/12.0)-1)
 		_: road.handle(action,arg)

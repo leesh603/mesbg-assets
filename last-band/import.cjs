@@ -11,6 +11,8 @@ const literal = text => JSON.parse(text.replaceAll(':.',':0.').replace(/([{,])(\
 const profiles = literal(src.split(',zt=')[1].split(',Mt=')[0].replaceAll('...Ft,',''))
 const defaults = literal(src.split(',Ft=')[1].split(',zt=')[0])
 const roster = {}
+const elders = new Set(src.split('const SILMARIL_HEROES=new Set("')[1].split('"')[0].split(' '))
+const local = vm.runInNewContext('('+src.split('const FACTION_BY_MAP=')[1].split(';')[0]+')',{}, {timeout:500})
 const metadata = new Map(JSON.parse(read('units.json')).units.map(u=>[u.id,u]))
 const catalog = new Map(JSON.parse(read('docs/troop-catalog.json')).rows.map(u=>[u.id,u]))
 const zt = Object.fromEntries(Object.entries(profiles).map(([id,p])=>[id,{...defaults,...p}]))
@@ -21,14 +23,14 @@ function add(meta, profile) {
   const {fight:f,strength:s,defence:d,attacks:a,wounds:w,might:m,fate:t,move,shootRange,shootValue,traits,courage,will}=profile
   if (![f,s,d,a,w,m,t].every(Number.isInteger)) throw Error(id)
   const hero = traits.includes('hero') || role==='hero'
-  const {points,enabled} = catalog.get(id)
+  const {points,enabled,rarity,recruitable,gate} = catalog.get(id)
   if (!enabled) return
   const mm = parseInt(metadata.get(id).base_mm)||25
   if (prices[id] && prices[id].points!==points)throw Error(id)
   const unique = hero ? id.replace(/(_(foot_mace|mounted_sheet|mounted|foot|fellbeast|dismounted|sheet))+$/,'') :
     ['butterbur','fredegar','lobelia','will_whitfoot'].includes(id) ? id : ''
   roster[id] = {name:meta.name_ko,side:meta.side,faction:meta.faction,f,s,d,a,w,m,t,
-    mm,role,weapon,move,shootRange,shootValue,traits,courage,will,hero,unique,points,
+    rarity,recruitable,elder:gate?.relic==="silmaril"||elders.has(unique||id),mm,role,weapon,move,shootRange,shootValue,traits,courage,will,hero,unique,points,
     price:Math.max(hero?30:20, Math.round(points*.8/5)*5),slot:Object.keys(roster).length}
 }
 for(const [id,p] of Object.entries(zt)) add(metadata.get(id),p)
@@ -75,5 +77,5 @@ for(const [id,name,rarity] of relicTable){
 }
 if(Object.keys(relics).length!==25)throw Error('Relics unavailable')
 write('campaign.json',{stages,experience,promotions,relics,caps:growth.personalCaps,veterancy:growth.veterancy,reinforcements:growth.reinforcements,
-  limit:Number(limit),step:Number(step),gold:Number(src.match(/this.gold = mode === 'ai' \? 600 : (\d+)/)[1])})
+  local,limit:Number(limit),step:Number(step),gold:Number(src.match(/this.gold = mode === 'ai' \? (\d+) : 35/)[1])})
 console.log(Object.keys(roster).length,'units,',Object.keys(promotions).length,'promotion paths,',Object.keys(stages).length,'campaigns')

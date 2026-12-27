@@ -35,7 +35,8 @@ var trial = -1
 var custom = {} # chosen faction battle
 var faction = -1
 var opponent = 2
-const LEADERS = ["glorfindel_foot","glorfindel_mounted","imrahil","theoden_foot","aragorn","boromir","legolas","gimli","gandalf"]
+var recruits = preload("res://recruitment.gd").new()
+
 const MAX_ARMY = 12
 const EFFECTS = {
 	"arrow":"괴수 첫 사격 부상 +2", "horseshoe":"기병 이동 +1",
@@ -87,7 +88,7 @@ func setup(game):
 	g = game
 	if FileAccess.file_exists(file):
 		var old = JSON.parse_string(FileAccess.get_file_as_string(file))
-		if old is Dictionary and old.get("version")==1 and old.get("army") is Array and old.army.size()>0 and old.get("difficulty") in LEVELS and int(old.get("cleared",-1)) in range(71):
+		if old is Dictionary and old.get("version")==1 and old.get("army") is Array and (old.army.size()>0 or old.get("draft",false)) and old.get("difficulty") in LEVELS and int(old.get("cleared",-1)) in range(71):
 			if old.army.all(func(u):return u is Dictionary and u.get("id") in g.roster):
 				state = old
 	if not state:
@@ -105,12 +106,12 @@ func setup(game):
 func fresh():
 	var before = state
 	state = {version=1,army=[],relics=[],gold=data.gold,cleared=0,bought=0,difficulty="normal",sound=true,speed=1}
-	for id in [LEADERS[0],"warrior_minas_tirith","gondor_archer","warrior_minas_tirith","gondor_archer"]:
-		enlist(id)
+	state.draft = true
 	chronicle.setup(self)
 	chronicle.carry(before)
 
 func refresh():
+	recruits.setup(self)
 	company.setup(self)
 	journey.setup(self)
 	chronicle.setup(self)
@@ -210,6 +211,9 @@ func camp():
 	g.auto = false
 	active = false
 	refresh()
+	if state.get("draft",false):
+		recruits.open()
+		return
 	save()
 	g.sheets.ask(g.companies.names(state.army.map(func(m):return m.id)+job.ids,g,false))
 
@@ -242,16 +246,6 @@ func enlist(id):
 	state.army.append({id=id,field=field,xp=0,battles=0,drills=[],drill=drill,hurt=false,x=-1,y=-1})
 	company.r = self
 	company.dress(state.army.back())
-
-func hire(id):
-	var u = g.roster[id]
-	if (u.side!="good" and not ("darkpact" in state.relics and u.hero)) or owns(id) or state.gold<u.price:
-		alert = "보유 중" if owns(id) else "금화 부족"
-		return
-	state.gold -= u.price
-	enlist(id)
-	alert = "출전 합류" if state.army.back().field else "예비대 합류"
-	save()
 
 func unlock(id):
 	var item = data.relics[id]
@@ -339,7 +333,7 @@ func change(i,id):
 	if member.field and points()-g.roster[member.id].points+g.roster[id].points>limit_points():
 		alert = "포인트 초과"
 		return
-	if not (i==0 and state.cleared==0 and id in LEADERS) and not (can_promote(member) and id in data.promotions[member.id].targets):
+	if not (can_promote(member) and id in data.promotions[member.id].targets):
 		return
 	member.id = id
 	screen = "camp"

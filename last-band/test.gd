@@ -8,7 +8,7 @@ func verify():
 	root.add_child(game)
 	game.set_process(false)
 	game.run.file = "user://test-warband.json"
-	game.run.fresh()
+	legacy_party(game.run)
 	game.speed = 1
 	game.reset()
 	seed(126)
@@ -171,14 +171,24 @@ func verify_hud(game):
 	assert(hud.press(hud.end_button().get_center()) and game.index==1)
 	print("PASS HUD")
 
+# Fixed party for reproducible encounter and old-save balance checks.
+func legacy_party(r):
+	r.fresh()
+	r.state.draft=false
+	r.state.gold=35
+	for id in ["glorfindel_foot","warrior_minas_tirith","gondor_archer","warrior_minas_tirith","gondor_archer"]:
+		r.enlist(id)
+
 func verify_campaign(g):
 	var r = g.run
-	r.fresh()
+	legacy_party(r)
 	r.camp()
 	assert(r.points()==196 and r.state.gold==35)
 	assert(r.owns("glorfindel_mounted"))
-	r.change(0,"glorfindel_mounted")
-	r.hire("warrior_minas_tirith")
+	r.state.army[0].id="glorfindel_mounted"
+	r.state.market_units={at=0,ids=["mt_swordshield"],qty={},rerolls=0}
+	r.recruits.adjust("mt_swordshield",1)
+	r.recruits.confirm()
 	assert(r.points()==225 and r.state.gold==15)
 	r.toggle(5)
 	assert(r.points()==216)
@@ -207,6 +217,8 @@ func verify_campaign(g):
 	assert(loaded.state.gold==83 and loaded.state.army[0].x==1 and loaded.job.n==2)
 	loaded.journey.r = null
 	loaded.company.r = null
+	loaded.chronicle.r = null
+	loaded.recruits.r = null
 	r.state.army[1].xp = 24
 	r.state.army[1].battles = 3
 	r.change(1,"osgiliath_veteran")
@@ -221,7 +233,7 @@ func verify_campaign(g):
 			if stage.boss:
 				assert(stage.boss in stage.ids)
 	print("PASS camp, points, reserve, deployment, reward, save/load, promotion and 280 encounters")
-	r.fresh()
+	legacy_party(r)
 	r.state.sound=false
 	var results = {}
 	for wave in [1,2,3,4,5,6,7,8,9,11,15,20,30,50,60,70]:
@@ -242,7 +254,7 @@ func verify_campaign(g):
 func verify_journey(g):
 	var r = g.run
 	var j = r.journey
-	r.fresh()
+	legacy_party(r)
 	r.state.sound = false
 	r.refresh()
 	var seen = {}
@@ -304,7 +316,7 @@ func verify_journey(g):
 			r.state.gold = 100
 			j.choose(k)
 			assert(r.state.stop.text and r.state.gold>=0)
-	r.fresh()
+	legacy_party(r)
 	r.state.sound = false
 	r.state.cleared = 7
 	for i in 3:
@@ -410,7 +422,7 @@ func verify_control(g):
 	f.release(Vector2(1270,500),g,false)
 	assert(g.phase=="ready" and g.focus==g.ZERO)
 	# every item, with targets found by its own rule
-	g.run.fresh()
+	legacy_party(g.run)
 	g.run.state.sound = false
 	g.run.refresh()
 	var used = 0
@@ -457,7 +469,7 @@ func verify_chronicle(g):
 	var r = g.run
 	var L = r.chronicle
 	r.file = "user://qa-chronicle.json"
-	r.fresh()
+	legacy_party(r)
 	r.state.sound = false
 	r.refresh()
 	assert(L.HONOURS.size()==18 and r.state.legacy.won.is_empty())
@@ -543,7 +555,7 @@ func verify_chronicle(g):
 func verify_company(g):
 	var r = g.run
 	var c = r.company
-	r.fresh()
+	legacy_party(r)
 	r.state.sound = false
 	r.camp()
 	for id in c.GEAR:
@@ -604,6 +616,7 @@ func verify_factions(g):
 	assert(is_equal_approx(g.hud.wound_odds(1,1,1.0,1),.5))
 	assert(is_equal_approx(g.hud.wound_odds(2,2,1.0,2),.25))
 	assert(is_equal_approx(g.hud.wound_odds(1,2,1.0,2,true),2.0/3.0))
+	legacy_party(r)
 	r.camp()
 	g.open_stage(15,false,true)
 	for i in g.POSES.size():

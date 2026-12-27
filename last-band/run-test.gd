@@ -12,7 +12,10 @@ func play():
 	r.file = "user://qa-expedition.json"
 	r.fresh()
 	r.state.sound = false
-	r.change(0,"glorfindel_mounted")
+	r.state.draft=false
+	r.state.gold=35
+	for id in ["glorfindel_mounted","warrior_minas_tirith","gondor_archer","warrior_minas_tirith","gondor_archer"]:
+		r.enlist(id)
 	var attempts = 0
 	var tries = {}
 	var lost = {}
@@ -32,7 +35,9 @@ func play():
 					break
 				r.expand()
 			elif r.state.gold>=g.roster[id].price:
-				r.hire(id)
+				r.state.market_units={at=r.state.cleared,ids=[id],qty={},rerolls=0}
+				r.recruits.adjust(id,1)
+				r.recruits.confirm()
 			else:
 				break
 		if r.state.army.size()==12:

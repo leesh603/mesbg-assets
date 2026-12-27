@@ -253,3 +253,6 @@ Work branch `last-warband-sprites`, after 1a1df35b. No sprite pixels changed.
 * Side goals are offered only when the enemy count and the band allow them.
 
 Checked: test.gd, check-gallery.gd, check-trials.gd, check-motion.gd, run-test.gd on three seeds (133, 147 and 186 battles for 70 stages with automatic play), web export by touch in Chromium at 915x412 and 390x844 with the network throttled to 3 MB/s. No real phone. Not deployed: main 8a47ec96 still serves the previous build.
+
+### Expedition draft and rotating recruitment
+Imported the AI campaign starting purse (600), recruitment eligibility, rarity and map affinity. No automatic party. Pending drafts and quantities persist. Existing armies continue untouched. Recruits use two hero slots, four troop types, reroll costs and faction weighting. Verified check-recruitment.gd, test.gd, Web export and simulated 844x390 Chromium touch draft, hiring, reroll and reload. Includes the branch's on-demand field WebPs in deployment. Next check long-run balance with actual randomized recruits and device storage on iOS.

@@ -12043,7 +12043,70 @@
       "rank": 2
     }
   ],
+  "local": {
+    "minas_tirith": [
+      "gondor",
+      "minastirith"
+    ],
+    "osgiliath": [
+      "gondor",
+      "minastirith"
+    ],
+    "pelennor": [
+      "gondor",
+      "minastirith"
+    ],
+    "amon_sul": [
+      "arnor",
+      "bree"
+    ],
+    "helms_deep": [
+      "rohan"
+    ],
+    "edoras": [
+      "rohan"
+    ],
+    "dunharrow": [
+      "rohan"
+    ],
+    "fangorn": [
+      "rohan",
+      "elf"
+    ],
+    "moria": [
+      "dwarf",
+      "erebor"
+    ],
+    "erebor": [
+      "dwarf",
+      "erebor"
+    ],
+    "isengard": [
+      "rohan",
+      "gondor"
+    ],
+    "black_gate": [
+      "gondor",
+      "numenor"
+    ],
+    "gorgoroth": [
+      "gondor",
+      "numenor"
+    ],
+    "rivendell": [
+      "rivendell",
+      "elf"
+    ],
+    "lothlorien": [
+      "lothlorien",
+      "elf"
+    ],
+    "dead_marshes": [
+      "gondor",
+      "arnor"
+    ]
+  },
   "limit": 300,
   "step": 50,
-  "gold": 35
+  "gold": 600
 }

@@ -110,6 +110,7 @@ func _exit_tree():
 	run.journey.r = null
 	run.company.r = null
 	run.chronicle.r = null
+	run.recruits.r = null
 	if hud:
 		hud.menu.road.m = null
 
