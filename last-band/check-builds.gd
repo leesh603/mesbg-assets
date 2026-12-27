@@ -38,7 +38,7 @@ func go():
 	assert(by.burly.s==by[""].s+1 and by.slight.budget==by[""].budget+1 and by.tall.courage==by[""].courage+1)
 	assert(by.solid.d==by[""].d+1 and by.solid.budget==by[""].budget-1)
 	assert(g.height(by.burly)>g.height(by[""]) and g.height(by.slight)<g.height(by[""]))
-	assert(g.units.all(func(u):return u.size>.85 and u.size<1.17))
+	assert(g.units.all(func(u):return u.size>.92 and u.size<1.085))
 	assert(g.units.all(func(u):return not u.hero or u.size==1.0))
 	# kept in the save, and an older band gets its builds once
 	r.save()

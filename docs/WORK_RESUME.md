@@ -508,3 +508,7 @@ Ledger 340 reviewed / 510. Next: 10 Angband units plus Scatha and Smaug. Recheck
 Wave 17 live, 9a8ab151 / c59022e8 Pages 8879685590. Redrew 10 Angband units plus Smaug and Scatha, 120 poses. Retook Smaug's command forelimbs, Ancalagon and Carcharoth hit poses, and Boldog's grip. Checked relative scale, grounded Glaurung and Scatha and inspected all 120 registry frames against Dáin. Retained both Glorfindels.
 Art checks passed for 510 characters and 308 shared palette rows. Motion, gallery, sound and rules tests passed with existing Godot exit warnings. Checked 5100 Web cells, 8 affected field pages, Chromium touch emulation for seven units. No physical phone test.
 Ledger 352 reviewed, 158 pending. Next 14 Arnor, including the knight lance overlay and four mounted pairs. Keep ringbearer.zip.
+
+### Portraits after a redraw (Claude)
+- The turn strip and result page cut heads out by `game/faces.json`. Redrawn sheets had moved 187 of them (goblins showed a weapon, Boromir lost his forehead). **After every art wave:** `godot --headless --path game --script ../dump-idle.gd`, then `python3 faces.py /tmp/idle.png /tmp/idle.json game/faces.json`, look at them and correct odd ones in BY_EYE.
+- Builds are 6–7% apart now, 13% looked awkward to the user. Keep them within 5–8%.

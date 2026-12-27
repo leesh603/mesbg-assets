@@ -110,7 +110,7 @@ Wounds and death: `scar` is what a fighter still lacks, `full` what he has when 
 
 Measured with whole roads played by the machine (it drafts at random, heals, hires, leaves a lost field): normal cleared 3 of 9, median end at stage 14; easy 4 of 5; hard 0 of 16, median 4, best 18; despair 0 of 7, median 5, best 8 (its veterans arrive over the first stages). A person plays better than that.
 
-Builds: every soldier has a `build` (`company.BUILDS`): sturdy 힘 +1 and 13% larger, slight 이동 +1 and 12% smaller, tall 용기 +1, solid 방어 +1 이동 -1, or plain. `u.size` scales the drawing only. Heroes and monsters keep theirs; other armies get theirs from a seed, so a field always shows the same men.
+Builds: every soldier has a `build` (`company.BUILDS`): sturdy 힘 +1 and 7% larger, slight 이동 +1 and 6% smaller (the user found 13% awkward; keep within 5–8%), tall 용기 +1, solid 방어 +1 이동 -1, or plain. `u.size` scales the drawing only. Heroes and monsters keep theirs; other armies get theirs from a seed, so a field always shows the same men.
 
 Facing: `face_foes()` turns every resting fighter to the nearest enemy ten times a second, a struck one to his attacker.
 

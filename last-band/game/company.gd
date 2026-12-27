@@ -8,8 +8,8 @@ const QUIRKS = {
 }
 # How a soldier is built: [name, text, numbers, drawn size, how common]. Named heroes and monsters keep their own.
 const BUILDS = {
-	"":["보통","",{},1.0,34],"burly":["건장함","힘 +1",{s=1},1.13,18],"slight":["왜소함","이동 +1",{budget=1},.88,18],
-	"tall":["장신","용기 +1",{courage=1},1.07,15],"solid":["다부짐","방어 +1  ·  이동 -1",{d=1,budget=-1},.95,15]
+	"":["보통","",{},1.0,34],"burly":["건장함","힘 +1",{s=1},1.07,18],"slight":["왜소함","이동 +1",{budget=1},.94,18],
+	"tall":["장신","용기 +1",{courage=1},1.05,15],"solid":["다부짐","방어 +1  ·  이동 -1",{d=1,budget=-1},.97,15]
 }
 const MARKS = {
 	"steadfast":["불굴","용기 +1",{courage=1},true],"fierce":["맹렬","결투 +1",{f=1},true],
@@ -109,7 +109,7 @@ func shape(u,b):
 	u.size = BUILDS[b][3]
 	# No two are cut from the same cloth.
 	if u.has("serial") and not u.hero and u.mm<60:
-		u.size *= lerpf(.98,1.02,posmod(hash([u.id,u.serial]),101)/100.0)
+		u.size *= lerpf(.99,1.01,posmod(hash([u.id,u.serial]),101)/100.0)
 	add(u,BUILDS[b][2])
 
 # Everyone who is not of the band; the same battle always shows the same men.

@@ -62,9 +62,11 @@ def head(cell, tall, kit, mounted, heavy):
 
 # Banners and axes held right above the head, corrected by eye.
 BY_EYE = {
-    'rohan_banner': (63, 42, 36), 'guthlaf_mounted': (57, 30, 46), 'gamling_mounted': (58, 31, 46), 'orc_twohanded': (72, 51, 36),
-    'shagrat': (68, 49, 36), 'dwarf_banner': (59, 45, 36), 'golfimbul': (69, 66, 30), 'gulavhar': (75, 44, 40), 'halbarad': (81, 50, 36),
-    'halbarad_mounted': (66, 23, 46), 'beorn': (70, 28, 40), 'thrydan_mounted': (64, 22, 46), 'azog_foot': (71, 43, 36), 'rhosgobel_rabbit': (48, 50, 60),
+    'rohan_banner': (70, 36, 36), 'guthlaf': (68, 37, 36), 'guthlaf_mounted': (62, 36, 36), 'gamling': (68, 36, 38), 'gamling_mounted': (63, 33, 36),
+    'orc_twohanded': (62, 39, 36), 'shagrat': (70, 34, 36), 'gothmog': (72, 40, 36), 'sauron': (72, 16, 46), 'kardush': (70, 40, 36),
+    'golfimbul': (66, 30, 40), 'cave_drake': (78, 58, 46), 'thuringwethil': (68, 32, 42), 'dwarf_banner': (59, 45, 36), 'gulavhar': (75, 44, 40),
+    'halbarad': (81, 50, 36), 'halbarad_mounted': (66, 23, 46), 'beorn': (70, 28, 40), 'thrydan_mounted': (64, 22, 46), 'azog_foot': (71, 43, 36),
+    'rhosgobel_rabbit': (48, 50, 60),
 }
 
 def main(sheet, index, out):
