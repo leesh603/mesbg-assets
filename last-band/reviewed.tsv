@@ -4,8 +4,8 @@ warrior_minas_tirith	reviewed	e99e42ac6a0f8fd5b63d8a3e6a489e2e0bb9a6ee1e1515aaa3
 mt_swordshield	reviewed	c5524d0e5c32440faee5e1fec037d3db1fa11695299b3af822954827bfa3bfd4	짧은 날개 투구와 은색 테 망토. 피격 때 사라지던 방패를 유지하도록 재작화. 수비 때 검과 방패 구분 확인. 검은 방패와 은빛 팔꿈치 경계를 살렸다. 위로 찌르는 검의 각도와 낙하 시 검끝 확인.
 mt_captain	reviewed	22bfac99c8f3cd442b2d676dfbb030d1504f5516190dae74076149940bf0791e	푸른 깃 대신 큰 은색 날개 투구와 검은 망토. 양손 검을 들어 올려 치는 팔 위치 확인. 망토의 백색 나무와 투구 날개 분리. 양손 장검을 높인 준비와 지휘 자세 대조.
 osgiliath_veteran	reviewed	df499c12bacba10234d3c126f986abc7f574c59dc9e8cd19e3ccebaccd569223	해진 망토와 닳은 금테 방패. 찌르기 때 앞으로 내디디는 발과 무릎 확인. 해진 남색 망토 밑단과 금속 다리 구분. 방패를 내리고 내딛는 발과 검끝 확인.
-rohan_swordshield	reviewed	4f1866e0dc89c67a8bcd44cdc0ce5e79ad39238c9236e7ed77e4d8708d4488a2	녹색 원형 방패의 흰 말, 청동 투구와 직검. 피격 때 방패 기울기와 검 위치 확인.
-rohan_helmingas	reviewed	1fc023ea168030b7c3f964aa1bf2728845c311ce33a53fbcfa435eb057a45076	금발과 녹색 말 문장 방패. 짧은 도끼를 들어 찍는 궤적과 수비 때 손 위치 확인.
+rohan_swordshield	reviewed	aa54307fc596527feba9e9c5f253dcbf678cca95e5c56c33f7564bedb46375f8	개별 원화에서 두 배율 재출력. 금색 술과 수염, 밝은 보스가 박힌 말 방패. 짧은 검을 찌를 때 손을 따라 앞쪽으로 올라오는 방패와 움켜쥔 손 확인.
+rohan_helmingas	reviewed	b8a76906c24a50c419033e8ecf404299b42e44764511f04a7de907fda9dc3b66	개별 원화에서 두 배율 재출력. 두꺼운 금빛 술과 흰 말 방패. 당겼던 손도끼를 뻗고 무릎 높이로 회수하는 동안 팔과 날 방향 확인.
 mt_spear	reviewed	7afd175f2860d39d194e46efb9631bb3c76db8cd7cd3f73a95b5b761ebed85f1	두 손 사이 간격과 전방 찌르기 때 잎 모양 창끝, 아래로 거두는 창대 확인. 얼굴을 덮는 은색 투구와 양손 장창 재작화. 수평 찌르기와 회수 때 두 손 사이 창대 확인.
 mt_spearshield	reviewed	b7ee76b53b19ad9d13c59dc17e9a726e9d784065b4783f7c033ba3cedc6f12f3	열 자세 재작화. 짧은 날개 투구와 흰 나무 방패, 내민 창 아래 팔꿈치와 방어 때 창 잡는 손, 지휘 때 창촉과 망토 가장자리 확인.
 citadel_guard	reviewed	481a9e0ec74e928b6190ea8ee8006068e296752bf185283caf265a6eb6ff50b2	금테 날개 투구와 도끼날이 달린 창. 들어 올렸다 찌르는 손과 반대쪽 방패 확인. 황금 투구 띠와 은빛 날개가 구분된다. 도끼창의 옆날과 끝촉을 준비와 타격에서 대조.
@@ -64,51 +64,51 @@ irolas	reviewed	710cdb3794196b740506dcbbf9c91db5bcca23ed184417b1e3bb987cdee80b7e
 forlong	reviewed	cb037542e191bff85c5cbefd62fee439c17440ddfabc49f3b1dc712568600ff5	흰 수염, 두꺼운 녹색 옷과 등 방패. 도끼를 양손으로 어깨 앞에 당겼다가 내리는 궤적 확인. 흰 수염과 녹색 겉옷, 등 방패 외곽을 확인했다. 도끼를 민 뒤 아래로 당기는 양팔 확인.
 madril	reviewed	36e9378028387a5a60b1f0fd0034f990d57b1a12462888e423c5b1b1c577dc44	초록 망토에 화살통. 멈추라는 신호를 보내는 손바닥과 반대쪽 검을 뻗는 팔 확인. 멈춤 신호를 대기에만 남기고 달리기와 찌르기의 왼팔을 다시 그렸다. 검과 주먹이 겹치지 않는지 확인.
 hirluin	reviewed	e34790e2a49f495f11254b5731de29bb8a3aa0d86b1d645d379417234ba5c84f	금발과 녹색 나무 방패. 질주 때 머리카락과 망토, 검을 휘두를 때의 손 확인. 금발과 초록 겉옷, 흰 나무 방패가 분리된다. 달릴 때 칼을 뒤로 뺀 팔 확인.
-rohan_rider	reviewed	3b2b8d0cc647a4ed3df39656dd2f4012a23f8c7e6eaffd501a497e83b989a41f	검은 갈기 갈색 말과 수수한 녹색 안장천. 경창의 손잡이와 촉을 고정하고 두 보폭의 앞발, 수평 돌격 확인.
-theoden	reviewed	50c1eceef4b8bb8c9768916c7bf489610605bf6566a6e376c2f6028484f5eb92	백마와 흰 털깃, 붉은 투구 술. 직검을 내리는 컷에서 방패 든 팔이 가려져 교체. 피격과 집결의 검신 확인.
-sons_of_eorl	reviewed	8614724f6fb56d034784b4f7c21900c19ea0664e5fc672d33bcbe516ac97a2b6	청동 마면갑과 마름모 누비 마의. 넓은 은촉과 황동 소켓을 장갑에 고정해 창을 내리고 회수하는 각도 확인.
-eowyn	reviewed	824351ce831dca95d63ac7916553b80562b0c35c7d70780caec48852d783cd9c	수수한 코가리개 투구와 금발 땋은 머리. 단검을 쭉 뻗을 때 방패가 뒤로 넘어가던 컷 교체.
-rohan_royal_guard	reviewed	52fa2d275bfae87e22bdb6aedfb4b9951eb178b371de63555b372c174c23036c	흰 술과 긴 사슬 갑주. 꼿꼿하게 세운 창을 감안해 대기 키 보정, 높이 당긴 어깨와 창끝 확인.
-rohan_spear	reviewed	b9d7e9f3b1ef75228ef392908790f2b4a108e33829a644e7e57917dc653fe19c	강철 투구와 갈색 장화. 허리 아래에서 밀어 내는 창대와 방패, 낮게 앉을 때 팔꿈치 확인.
-rohan_archer	reviewed	7258f9bc0169ecc845b5ce7b193886e0f9df0fa06742f2731589ff246ad87665	짙은 녹색 외투와 은제 투구. 짧은 활을 당길 때 몸이 작아지던 조준·발사 컷 크기 보정.
-eomer	reviewed	2f69b69f75dbe85622857661be8df29db4fef4db0e126ce49dd9ffdb9c3c362a	백색 말총과 붉은 금속 갑주, 밤색 말. 칼끝이 휘던 회수를 직검으로 교체하고 돌격 때 방패와 검신 확인.
-rohan_outrider	reviewed	99817503b6933bb9ade01b5b58349d7f6565c3c91174c5ee83510533f56e9cd8	사슴색 말과 소박한 갈색 두건. 가죽 안장에서 짧은 활을 당기는 손과 활을 든 두 보폭 확인.
-rohan_banner	reviewed	d4c6ec36527ae40381bfb3bd0c7cddb6426f988a6c60a0fc4b6b570e538599e6	금색 마름모가 달린 장대와 갈라진 녹색 깃발. 천이 떨어진 컷과 이중 깃대 수정, 양손으로 아래 끝을 내미는 동작 확인.
-gamling	reviewed	f46f50bfebe935188c987acdb9955eed20f64ea891201fe51a899b6d76bc2478	말머리 장식이 달린 왕기와 흰 술, 황금 갑주. 왕기를 앞세우고 들어 올리는 손과 기둥 끝 확인.
-eowyn_mounted	reviewed	1ef3f7863e9badaeee91456671f8fc6989c4bac42f616e2ed3d7e42d6e1fb6e6	갈색 말, 강철 투구와 긴 금발 땋은 머리. 직검과 원형 말 방패, 엎드린 기수와 모은 앞발 확인.
-erkenbrand	reviewed	49732b5dd6ce4e292be29b5a58d7b47437fd99c2e80c4a9f23699e808efa6aa4	붉은 말총과 적색 원형 방패, 흰 털깃. 찌르기 때 직검과 팔 확인, 집결 때 입에 대는 뿔나팔 확인.
-theoden_foot	reviewed	8bbfa4ef7524166e64705d5aca767ca9e9c54fce258442587efe5824b7edb014	백발과 금색 갑주, 흰 테 망토. 찌를 때 방패를 앞에 둔 컷으로 교체하고 직검 코등이 확인.
-eomer_foot	reviewed	da8d353549bc6e2486c911bf69f09384da68118b062917efe1402b5e1b2fb170	붉은 투구와 긴 흰 말총. 가장자리가 뜨던 원화 교체. 도보 명단의 창을 머리 위에서 당겨 뻗는 자세 확인.
-elfhelm	reviewed	3b5bf1985dd07c61c199ce67ba7e1ef16b9bea6e9c402ed347241b30d38d68a0	작은 흰 술과 청동 뺨가리개. 방패가 바뀌던 찌르기 교체. 낮은 검과 피격 때 들리는 방패 확인.
-elfhelm_mounted	reviewed	796265dbbc9fae6d48c4de895fbf94403056294dd974656cae82be33b16b8bb7	회색 말과 녹색 비늘 마갑, 흰 술. 회수 때 방패가 보이고 검이 곧게 내려가는 컷으로 교체.
-theodred	reviewed	61c140561eb0c5330491ca13a32ca40c52523b902373c58af0e5da337c47e7fe	금발에 금빛 견갑과 녹색 말 장식. 직검을 앞으로 뻗은 다음 낮게 회수할 때 방패가 사라져 교체.
-hama	reviewed	c863defbae88fa03eb11d529f8e679ff22a21850ab47bcfa9f8725e9cb10ecd0	철 투구와 금색 띠. 상대를 막는 손바닥과 아래로 내린 직검 확인, 준비 컷의 커지던 키 보정.
-deorwine	reviewed	c003a60b0cc85de76e5b458b447dcbfa4fdec49f59d5b7b5924be7b520ccb076	짧은 은제 날개 투구와 적갈색 망토. 검을 치켜드는 어깨와 방패 바로 위로 뻗는 검끝 확인.
-grimbold	reviewed	0318b7749221ddda1ea37c2ed2f792d8170a11a2a0ef373f90121d167336e1b0	녹색 두건과 각진 말 방패. 짧은 양날검을 뒤로 당길 때 몸 크기 보정, 팔을 낮추는 회수 확인.
-harding	reviewed	6a40e4cfedc189c14fe5b1d8b2746d40a1b552f7a27e2e2526155c0f52dee4f8	수염과 올리브색 외투, 긴 물푸레나무 활. 시위를 놓는 순간의 키 보정, 몸 앞 활과 화살통 확인.
-rohan_royal_guard_mounted	reviewed	fe2b9843623490100ec6f7e45379894d4b4974eef086515217619b7ff1b8f296	흰 술과 비늘 목갑, 검갈색 군마. 황동 소켓이 있는 근위 창을 고정하고 말의 목과 손 위치 확인.
-dunhere	reviewed	7f2c29f7bc950f7b89278d303b2a6dedf6ecf47960e3221bd77c6bd95318d6de	작은 초록 투구 술과 황금 비늘 갑옷. 세운 잎 모양 창, 당길 때 굽히는 팔과 방패 확인.
-haleth	reviewed	c93d141ad37ef111432c86647fb1d0c9d96984bc78ad5bf951acc1f608c17e3b	갈색 머리와 가죽 조끼. 짧은 창을 찌를 때 방패가 몸 뒤로 돌아가던 컷 교체, 웅크린 무릎 확인.
-eorl_the_young	reviewed	a92c59217b7fa1718169d35ec5aba37e433b3ee834c17abbc769347a8ea7e34d	적갈색 머리와 털 망토, 가벼운 마구의 흰 말. 가는 경창을 고정해 가슴 높이로 들고 내미는 동작 확인.
-helm_hammerhand	reviewed	66fcf9563b6affe484d8de797b04b46b72267beca041cad3a7130a3f565d8998	백발과 늑대 털 어깨, 사각 철퇴머리. 양손을 머리 앞에 두는 준비와 내려찍은 손·망치 각도 확인.
-hera	reviewed	1f8a514b253f833c8ddf03e209010d037d1a4c6370542bda2669bd2befa1481f	금발과 사슬 치마, 작은 말 방패. 한손 도끼의 날과 손잡이, 휘두른 팔과 굽힌 무릎 확인.
-rohan_yeoman	reviewed	92ad215b79a61fd115ffb0d839aca47746b620dcb10fd87a3f785429f700260d	해진 올리브 망토와 갈색 가죽띠. 비스듬히 세운 창을 당기는 손, 뻗은 팔과 방패 확인.
-eomund	reviewed	66033e57be36570df2cac8e9a1316cc81759c9dc64ea2336b48946991ec22b2f	금색 투구와 회색 비늘 마갑. 붉은 갈색 자루와 쐐기형 촉의 기창을 고정하고 손과 창끝의 각도 확인.
-guthlaf	reviewed	f0462ba72cf22f7595c5488e134363994063eae1023cff721b15bd95081ae4fd	흰 말이 있는 작은 삼각기와 쇠 창끝. 창을 눕혀 막을 때 갑자기 커지던 몸 크기를 조정하고 양손 확인.
-war_hound	reviewed	7ab1349f231f783f5fe6507ef2bf46f876825df9a5a2cbb1e64ecb9e690c22a9	황갈색 몸과 못 박힌 목줄. 뒷발을 접어 뛰어들고 앞발로 착지하는 체중 이동, 쓰러진 몸과 꼬리 확인.
-deorwine_mounted	reviewed	72de3fc96c8526d0b43d409315adb835773f14d4b4b607ad3c2dfff6abc2d85b	붉은 망토와 흑마, 날개 투구. 회수 때 방패가 사라지던 컷 교체, 직선 검날과 고삐 확인.
-grimbold_mounted	reviewed	6c9e935071f353d4463d07ad69aff3ee10d166f6a9b0e47572c9564abb93bef9	녹색 두건과 갈색 말, 은색 단검. 피격과 내리베기에서 방패를 가리던 컷 교체, 검끝 확인.
-harding_mounted	reviewed	b9d90e010c592b0ae69a4d5d59a90046e54bdc73517f19455ade7b7acc95630f	쇠투구와 황갈색 군마, 밝은 화살깃. 활을 들고 달리는 두 보폭과 안장에서 놓는 시위 확인.
-dunhere_mounted	reviewed	813ad88ae491962becc8569194eadc236e56cbd612c981aef358b290b6b059c9	녹색 투구 술과 황갈색 말의 녹색 마의. 가죽 감은 경창을 고정해 팔을 접을 때와 전진 시 창대 확인.
-guthlaf_mounted	reviewed	e0a4e80ac0cdb2b3ffdacbac8dea261b4278524be701d7820cf8089873f043b4	갈색 말과 두 갈래로 갈라진 군기. 긴 깃대 때문에 작아지던 말과 기수를 보정하고 창끝과 손 확인.
-gamling_mounted	reviewed	677b70a25e4444ab51a5d8b3b52ed075cb722322aec9929281bc8580fcde37c4	검은 말과 금색 장식의 왕기, 백색 투구 술. 깃발을 들어 올릴 때의 팔과 방패, 전장 표시 크기 조정 확인.
-erkenbrand_mounted	reviewed	86f161ba77b97a23dfb70db5bfed3191da67901156d55404707c23914ef952f0	금빛 고삐와 적색 방패, 흰색에 가까운 회색 말. 도보와 같은 직검, 집결 때 뿔나팔과 손 확인.
-eorl_the_young_mounted	reviewed	aec7c879be77ab15990fc3391132ce279e77b2396fd2626a2bd2920459ca3382	금색 비늘 마갑에 백마, 흰 털과 금색 흉갑. 근위 창을 고정해 검은 장갑과 넓은 창촉의 위치 확인.
-hera_mounted	reviewed	c365444f185c8429baaef94082ea67fb94cb6a1091338f3ba00edb00d05f1f98	백마와 땋은 금발. 피격과 공격에서 방패가 사라지던 컷 교체, 짧은 도끼를 들어 찍는 각도 확인.
-rohan_redshield	reviewed	b8191300d0374c61491dced056bc10d8933e88e99e02df07d631ab3b6374ab85	적색 말 방패와 붉은 술. 밤색 말에 앉아 경창을 내지를 때의 손과 말 코 앞의 은색 창촉 확인.
+rohan_rider	reviewed	b57771c3ef51c8a3a33eb0603a1d68f82af5bc35b2733f18bbec8d939b7f0294	개별 원화에서 두 배율 재출력. 검은 갈기와 은제 투구. 원본 행에서 두 이동 컷의 순서를 대조하고 경창이 허리 높이로 내려오는 기동과 기수 손 위치를 두 배율에서 확인.
+theoden	reviewed	06383e67cda62fb55016cec0675fc4f07841d1390913689f5ae736f64fe0e5b4	열 자세 재작화. 백마 위 붉은 술과 흰 털 망토. 방패가 앞으로 돌아가던 찌르기를 다시 그려 전완 아래 금빛 말 문장이 보인다. 뒷발을 딛는 집결과 꺾인 말의 앞다리 확인.
+sons_of_eorl	reviewed	7cedc6fc731da5db73f3866052b4b4c06e17b3b469659e87b57666c0605a9cc9	개별 원화에서 두 배율 재출력. 마름모꼴 누비 마의와 날개 투구. 기수를 숙여 창을 내리는 돌격, 갈기와 금빛 소켓 사이 간격, 넓은 촉의 방향 확인.
+eowyn	reviewed	41b4146355b6dafe39dbf62c8d92423298fe07873bc97ae8e923b0838b3eacca	개별 원화에서 두 배율 재출력. 철제 코가리개와 땋은 금발, 흰 테 웃옷을 기마와 대조했다. 내지르는 손 아래 둥근 방패와 무릎을 접는 두 번째 보폭 확인.
+rohan_royal_guard	reviewed	31821c022f6a57b4bf2e28ff05d132456eee7450560aa0025baaa035946197f0	개별 원화에서 두 배율 재출력. 사슬 치마와 긴 흰 술을 근위기병과 대조했다. 창을 세운 대기, 어깨 위 준비와 방패 옆 찌르기의 손목 확인.
+rohan_spear	reviewed	f74270b607eae99cd977b0c6521a9a9b1df48b176db96a8cebc87750b4d9667b	개별 원화에서 두 배율 재출력. 갈색 장화와 낮게 맨 허리띠. 돌진과 준비 사이 창 방향, 웅크릴 때도 가로로 든 창을 받치는 손과 바깥쪽 무릎 확인.
+rohan_archer	reviewed	6a095bc2157eee25d4fb4a093f6a1817dc4edbcf2538cf41dd929b7ebd24e09b	개별 원화에서 두 배율 재출력. 은빛 투구와 녹색 망토. 활시위를 당길 때의 양쪽 팔, 놓는 손과 뒤로 젖혀지는 어깨를 비교했다.
+eomer	reviewed	8854f69253e4749714c188c03d405c23650525d426c1dc02a48442070b5b2855	열 자세 재작화. 긴 흰 술, 붉은 마갑, 비스듬히 세운 검. 내려치고 회수할 때까지 앞에 든 방패의 흰 말과 검 쥔 손을 유지했다.
+rohan_outrider	reviewed	8efb39ea2bde78c633fa0d4dfa1c48c0a6a6370e546a798dea63f0f7f4c179dc	개별 원화에서 두 배율 재출력. 황갈색 두건과 밝은 갈기의 말. 말 안장에 몸을 낮춘 채 활을 준비하고 놓을 때 화살통과 팔 위치를 확인했다.
+rohan_banner	reviewed	c47883ff18638383a32f750e3b12cd93b0e1217d99dbac8dde877187bd0a784b	개별 원화에서 두 배율 재출력. 금색 모서리 장식과 흰 말이 있는 녹색 기. 깃 아랫변과 망토 경계를 정리하고 깃대 아래를 내지르는 두 손과 발 위치 확인.
+gamling	reviewed	e4a94a92aa879a65ba6d4e346c0812a995f279851f2b52fcbb0cb6760894f198	개별 원화에서 두 배율 재출력. 흰 술 옆의 말머리 장식과 방패의 은백색 문장을 기마와 대조했다. 왕기를 기울일 때 손잡이와 팔꿈치 확인.
+eowyn_mounted	reviewed	e5989dda87d2d683009e82f19c238a666ef19bec91d6978a2145e18ae0ae6054	열 자세 재작화. 안장 앞쪽 방패와 바깥쪽 검 쥔 손을 분리했다. 젖혀지는 피격과 다리를 모으는 보폭에서 검이 사라지던 컷 교체. 갈색 말의 흰 발목 확인.
+erkenbrand	reviewed	3b41eec21954d16a4ec47a929013094b0c67ca2e093dcaac7e7e014552f5e448	개별 원화에서 두 배율 재출력. 녹색 투구에 붉은 술, 흰 털깃과 적색 말 방패를 기마와 대조. 뿔나팔을 입에 댄 집결과 앞쪽으로 뻗은 직검 확인.
+theoden_foot	reviewed	60f9ae9f48e5f9f8d3b4b71a4aa8edd53ca3f15b84ead1bdc502d40a5b6ca753	열 자세 재작화. 기마와 같은 붉은 술과 흰 수염, 녹색 망토와 흰 털 테. 깊은 찌르기에서도 방패를 든 팔이 넘어가지 않도록 교체했다.
+eomer_foot	reviewed	73268ced408ebbc6ac7457056086b0a7a13f6eca89a90d351a67e217b6a6ef2f	개별 원화에서 두 배율 재출력. 기마와 같은 붉은 뺨가리개와 흰 술. 도보 무장은 창이다. 머리 위 준비 동작에서 창끝, 찌를 때 방패와 팔의 앞뒤 확인.
+elfhelm	reviewed	93fb595597a59ad844ec4e5344e81d0b7c025c50dd6f89c6b2b781549b6d9aa4	개별 원화에서 두 배율 재출력. 짧은 흰 술과 쇠 투구, 금테 말 방패를 기마와 대조했다. 발을 벌리며 찌르는 팔과 낮게 거둔 검 확인.
+elfhelm_mounted	reviewed	d01b62f8803d117c7e16547519089ae6adb5906591082639c2afa5b757b8e719	열 자세 재작화. 은회색 말의 비늘 목갑과 흰 갈기. 한쪽 앞발을 들고 검을 세운 방어 자세에서 내려베고 옆으로 거두도록 수정해 데오르바인의 찌르기와 구분했다.
+theodred	reviewed	038e1adbad621ffec97e427a44dcfa33b698d71703feeeb4ae8ed3ea43c88d5c	개별 원화에서 두 배율 재출력. 짧은 금발과 말의 톱니 모양 마의. 검을 찔러 넣은 뒤 낮게 숙여 회수할 때 손과 방패, 말의 앞발을 확인했다.
+hama	reviewed	43b006d59c5ec6b5e7e39dff2f875863fa054ee22b904d5609f3ab1b6ed61e58	개별 원화에서 두 배율 재출력. 코가리개 투구와 짙은 녹색 앞자락. 검을 수직으로 낮춰 무릎을 굽힐 때와 피격 때 비어 있는 손의 위치를 대조했다.
+deorwine	reviewed	737e54d6b75ab47f59c26cf87a7d216233063914f1391a278dc82811e13c3511	개별 원화에서 두 배율 재출력. 날개 투구와 붉은 망토를 기마와 대조. 방패 위로 뻗는 직검과 높이 들어 올린 팔의 각도 확인.
+grimbold	reviewed	89d707e8077100dca594c7a33717d784e0f1e9f1eb8dfddf888ae7f14ccfcaca	개별 원화에서 두 배율 재출력. 갈색 수염과 각진 말 방패를 기마와 대조했다. 두건과 망토 경계를 정리하고 짧은 검을 몸 뒤로 빼는 손과 어깨 확인.
+harding	reviewed	e2f9fb7c07330ece1a662a6b61b3e543d51f65b131413cb7f7cd093a49fdf8e7	열 자세 재작화. 가죽 윗옷과 갈색 수염, 밝은 화살깃. 활과 장화 옆의 흰 잔여물을 정리하고 당긴 시위와 놓는 손가락 확인.
+rohan_royal_guard_mounted	reviewed	7184cae918b65976fab6d93e590f9e57d8a1a8200105f75fa48b9c6629a5eb85	개별 원화에서 두 배율 재출력. 흰 술과 녹색 깃을 도보와 대조. 은색 비늘 목갑 위로 창대가 내려오고 회수할 때 다시 기울어지는 각도와 손 확인.
+dunhere	reviewed	f1f3a42e02446dfa901519635d569ad06170858c5b69dd76120e39a4c46f50e5	개별 원화에서 두 배율 재출력. 짙은 녹색 투구 술과 금빛 비늘 갑옷. 창의 앞을 당길 때 팔을 접은 각도, 낮은 회수와 세운 창의 끝 확인.
+haleth	reviewed	3367f94a14d24c3e86281c385b2c1910f4d855b63f7fa67bdbded9f72f603010	개별 원화에서 두 배율 재출력. 갈색 머리와 가죽 조끼. 허리를 낮춰 찌를 때 방패 뒤로 든 팔과 걸음을 바꿀 때 창끝과 무릎이 겹치지 않는지 확인.
+eorl_the_young	reviewed	d505e69b3541b298a6cdb38ffa10d7bfb13aec783ec596dfa938f2646e7b2e17	개별 원화에서 두 배율 재출력. 황갈색 머리와 흰 털 망토, 가벼운 마구를 걸친 백마. 피격과 지휘 때 경창이 고삐와 겹치는 구간의 장갑 확인.
+helm_hammerhand	reviewed	e61ee9f7c664f8823930dc5af75f67ee7bc317ba9a24ba553aca3bfe8178b030	개별 원화에서 두 배율 재출력. 흰 털 어깨와 말머리가 달린 망치. 두 손을 머리 위로 들어 올리는 준비와 내리찍은 뒤 돌려 잡은 자루를 확인했다.
+hera	reviewed	014334acaea167450f19fe30278970ab1515ddd5ca23346d51c93afa1b8017a3	열 자세 재작화. 낮고 넓은 보폭과 높은 방패로 그림볼드와 구별했다. 어깨를 넘은 금발과 짧은 외날도끼, 팔을 내미는 저공 베기를 기마와 대조.
+rohan_yeoman	reviewed	1f5ea6d623a797fbd2809332f97170f53664b94c1ca4677488fcd2433eabf346	개별 원화에서 두 배율 재출력. 탁한 갈색 외투와 방패. 사선으로 든 창을 내밀고 몸을 숙여 회수할 때 방패 뒤에 드는 팔꿈치와 창촉 확인.
+eomund	reviewed	bb2e4668aad6115dba6fa25a27bb675b811972db2a6e4bd5e70bd30917cd483a	개별 원화에서 두 배율 재출력. 녹색 술과 금속 마갑. 몸을 낮춘 돌격에서 붉은 기창 끝이 말 머리를 넘어가는 길이와 웅크린 팔꿈치 확인.
+guthlaf	reviewed	f5511a81e5fad156c439793607e40f8dbfc75efccef8e359a7d973c644db5981	열 자세 재작화. 기마의 황금 말총과 두 갈래 흰 말 군기를 도보에 반영. 발을 모을 때 깃이 뒤집히지 않게 교체하고 창을 기울이는 두 손 확인.
+war_hound	reviewed	367b03a2a29f8c6d3ef1fdfe8fae61c7fbb9b40cc7b8765ae5c90559b97d963c	열 자세 재작화. 갈색 줄무늬 털과 검은 주둥이, 쇠못 목줄. 뒷발을 접고 뛰어들어 무는 자세와 앞발로 체중을 받아 몸을 낮추는 동작을 새로 그렸다.
+deorwine_mounted	reviewed	9f453b04565a82158921ad87bf723e615113eddbd9761c08621215763c893cf6	열 자세 재작화. 흑마, 붉은 망토, 투구의 흰 날개. 가슴 높이로 찌르는 검과 말 목 가까이 든 방패를 분리했다. 피격 때도 양팔이 읽힌다.
+grimbold_mounted	reviewed	e34bd1ade489c4eb1db4402aaeb3efe6575a8e3e70a1e4533b1cf6601fc2f5c7	열 자세 재작화. 도보와 같은 올리브 두건과 갈색 수염. 갈색 말에 올라 기울어진 각진 방패 앞에서 단검을 내밀고 거두는 동작을 다시 그렸다.
+harding_mounted	reviewed	33dbe7b44c79e47d7ccae888b07ff5e908f96aa4b04d944783a552202b41aa95	열 자세 재작화. 흰 수염과 금갑을 도보의 갈색 수염과 가죽 윗옷으로 교체. 안장에서 화살을 메기고 뺨까지 당긴 뒤 손을 펴는 장면 확인.
+dunhere_mounted	reviewed	a3cfa560be6cf2633410c57234ae162a028e2055159a30a2df5068cbaae90b0c	개별 원화에서 두 배율 재출력. 녹색 말총을 도보와 대조. 연갈색 말이 뛰고 멈출 때 가는 창의 중심과 쇠촉, 접힌 앞발을 확인했다.
+guthlaf_mounted	reviewed	b4c41d041ce0a7af9bd22f4b4b2a4fd4fca5020dfe0642f5e8e91b21a5bd9a7e	개별 원화에서 두 배율 재출력. 갈색 말, 은빛 창촉 아래 두 갈래 군기를 도보와 대조. 패배 때 말이 갑자기 작아지지 않게 맞추고 창의 뒤쪽 끝과 손 확인.
+gamling_mounted	reviewed	9bdef46091f4616c8991cf88ebe468cb817fa407b214129376d8ed1d6ab5390a	열 자세 재작화. 도보 왕기를 따라 금색 말머리 장식과 작은 녹색 깃을 다시 그렸다. 흑마가 일어서도 장식 끝이 잘리지 않고 장대를 든 손이 보인다.
+erkenbrand_mounted	reviewed	103c487abb77b8ddf9d74148f162a1e0f4435f87a041660f01052a204ed0dda0	개별 원화에서 두 배율 재출력. 백마 위 붉은 방패와 술. 집결 때 입 앞에 닿는 뿔나팔과 검을 뒤로 빼는 팔, 말이 무릎 꿇을 때 검끝 확인.
+eorl_the_young_mounted	reviewed	272b4cc2369f3ba768fc93e499f3d5ecc3347bb25b3da6357eb47baa32ba9edd	개별 원화에서 두 배율 재출력. 금색 비늘 마갑과 털깃으로 경장 차림과 구분. 창을 당길 때 장갑, 찌를 때 수평으로 뻗은 창날, 쓰러질 때 창끝 확인.
+hera_mounted	reviewed	d4208b08b6e74eea38ed8c6fd21d003f6a7e4926956fd6140242f550e62aece4	열 자세 재작화. 흰 말 위 금발을 도보처럼 땋았다. 대기 때 손잡이를 비스듬히 낮춰 도끼날이 보이도록 교체하고 말 목을 넘어 내려찍는 손목과 방패 확인.
+rohan_redshield	reviewed	4bcf9c70eab09e12943242d31c09169a761ab44c49987ad5a11fea3eeb9b34ba	개별 원화에서 두 배율 재출력. 붉은 술과 적색 원방패, 밝은 망토 띠. 말 목 위로 내려오는 창이 손아귀를 통과하고 지휘 자세에도 끝이 잘리지 않는다.
 dol_amroth_knight_foot	reviewed	6f44e54c320f8c6f94c9aa034f6917aaca898e463175fbecac652caf61071c1c	낙마 전후 열 자세 대조. 기마판의 뒤로 뻗은 두 은빛 날개, 닫힌 투구, 은제 견갑, 흰 판갑 치마와 백조 문장 남색 방패를 이어 그렸다. 도보는 직선 검날과 방패를 유지한다. 기마 원화와 대조해 투구 뒤로 뻗은 깃과 흰 치마판, 배 아래 세로 백조 문장을 다시 그렸다. 검을 든 손 확인.
-frealaf	reviewed	32e9b7ea187131dc26a772d749c3710ac30471e08cac58af7bb409dcbd8b0760	녹색 망토의 밝은 띠와 흰 말 문장 원형 방패. 갈색 머리와 짧은 수염, 한손 도끼의 긴 아래 날과 사슬 소매를 기마판과 함께 열 자세 재확인.
-frealaf_mounted	reviewed	8c3f4ed30fe139011656a6365307e65bd07cd6967162e73bcc8ab28f20a801c7	회백색 말에 녹색 금테 마면갑과 말 문장. 가슴 앞으로 내밀고 아래로 베는 두 장을 다시 그려 방패와 도끼를 유지했다. 어두운 배경에서 머리·망토·말 다리의 흰 테 재검수.
+frealaf	reviewed	95ca0074de92cb0af1e3bd557b5864a6490ac0b4d64e09eb6563789daa35e14d	개별 원화에서 두 배율 재출력. 녹색 망토의 밝은 띠와 짧은 갈색 수염. 기마와 도끼 머리의 직선 등과 아래로 긴 날, 방패의 흰 말과 망토 가장자리 대조.
+frealaf_mounted	reviewed	00ea77915044aaa666bcc608ecfd9ec24a62570d1d050457aa28b72161340694	개별 원화에서 두 배율 재출력. 금테 마면갑을 쓴 백마. 달릴 때 발굽 사이, 몸을 낮출 때 머리카락과 망토의 밝은 테 확인. 도끼를 올렸다 내려치는 손과 방패 대조.
 thorondor	reviewed	606f1067a3493336b4042ab2aa2fedbf1593cc4ea8866b58ea235ecc799b8510	흰 갈기와 금빛 목깃, 짙은 갈색 바깥깃과 상아색 꼬리. 2.5배 전장 크기로 비행 중 날개 양끝과 두 발을 내미는 공격, 날개를 덮고 쓰러지는 모습 확인.
 gwaihir	reviewed	a8d6631a5dee22355b035aa3780c1315d1aae282593f01434cf38571092fa161	흰 머리와 꼬리, 금빛 어깨의 날렵한 윤곽. 비행할 때 접힌 발이 공격 때 벌어지는 모습과 흰 꼬리 확인.
 landroval	reviewed	b2818cdfd3e7902bb154606c6cd14e6893ab50d3628c44e1ebf4330c8c6e34df	육중한 흉부, 갈색 줄무늬 꼬리, 넓은 날개 가장자리의 연갈색 깃. 머리를 숙여 막고 들어올리는 동작과 내려찍기 확인.
