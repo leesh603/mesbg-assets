@@ -41,8 +41,6 @@ func play():
 			else:
 				break
 		if r.state.army.size()==12:
-			for id in r.data.relics:
-				r.unlock(id)
 			for stat in ["a","w","s","d","f"]:
 				for member in r.state.army:
 					if r.drill_cost(member)<=r.state.gold:

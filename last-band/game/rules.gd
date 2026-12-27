@@ -71,8 +71,9 @@ static func threshold_for(a,b,shoot,charge):
 		if marked(a,b,"shotCap"):
 			base = mini(base,marked(a,b,"shotCap"))
 	else:
-		if book.hooks("rend",a,b) and not book.has(b,"tight"):
+		if (a.rip or book.hooks("rend",a,b)) and not book.has(b,"tight"):
 			base = mini(base,wound(a.s,b.s))
+		base -= int(a.rip)
 		if book.hooks("spectral",a,b):
 			base = mini(base,wound(a.s,maxi(2,book.nerve(b))))
 		base -= heavy(a)+int(charge and a.weapon=="lance")

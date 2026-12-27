@@ -254,12 +254,12 @@ func verify_campaign(g):
 			u.hp=0
 	r.check()
 	r.check()
-	assert(r.state.gold==83 and r.state.cleared==1 and r.state.loot.size()==3 and int(r.state.road.col)==1)
+	assert(r.state.gold==83+r.prize and r.prize==r.PRIZE[r.mark] and r.state.cleared==1 and r.state.loot.size()==3 and int(r.state.road.col)==1)
 	assert(r.state.army[1].xp==6 and r.state.army[5].xp==0)
 	var loaded = load("res://expedition.gd").new()
 	loaded.file = r.file
 	loaded.setup(g)
-	assert(loaded.state.gold==83 and loaded.state.army[0].x==1 and loaded.job.n==2)
+	assert(loaded.state.gold==r.state.gold and loaded.state.army[0].x==1 and loaded.job.n==2)
 	loaded.journey.r = null
 	loaded.company.r = null
 	loaded.chronicle.r = null
@@ -802,7 +802,7 @@ func verify_arts(g):
 		var k = A.pick(u)
 		assert(A.LIST.has(k))
 		kinds[k] = kinds.get(k,0)+1
-	assert(kinds.size()==A.ORDER.size())
+	assert(kinds.size()+2==A.ORDER.size()) # barge and rend belong to those who hurl
 	for k in 6:
 		var c = Vector2i(6,5)
 		assert(R.neighbours(R.neighbours(c)[k])[A.ACROSS[k]]==c)

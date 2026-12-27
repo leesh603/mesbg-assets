@@ -381,3 +381,11 @@ Reviewed all 150 changed release poses, plus Tauriel bow poses and Chromium gall
 Wave 7 source 79180070 and main 9e25245c verified live on Pages 8876231788. Inspected 300 release drawings for 30 new units and 10 extra archery drawings. Eight mounted/foot pairs, Legolas and four elven bow units. Revised strides for Finrod, Thingol and Fingolfin, corrected Galdor, Maglor and Gwindor's arms, Gil-galad's spear, Cirdan's matte and Celebrimbor's silhouette and equipment. Celegorm now has a rigid spear with per-pose grip on horseback and two bow strips in BOW_POSES. Extended check-motion to cover every bow sheet. Release scoped to art changes on prior web110 runtime for reasons recorded under wave 6.
 Eleven field pages match release pixels, all 510 motion profiles, quartermaster and gallery checks passed. Re-ran merged source motion and quartermaster. Web test.gd 15 passes, existing shutdown resource leak warnings. Chromium touch 960x540 verified gallery controls for Legolas, Celegorm foot and mounted, mounted Gil-galad, Celebrimbor, Maglor, Galdor, mounted Cirdan. No device test.
 255/510 reviewed. Next 36 units in /tmp/w9 for dwarf and iron_hills. User highlights faces becoming too detailed. Preserve Glorfindel as the pixel-style reference and simplify facial features, especially when viewed enlarged. Keep world height adjusted for each dwarf. Early dwarf drafts are excluded from this release and not marked reviewed.
+
+### Blow sounds, watch, brutal powers, omens and ambushes, grades (Claude)
+- The user heard every cut ring. The old blows held one pitch (sword_armor 95% of its mid band in four peaks for 0.26 s). blows.py now makes them from noise (11%, 0.08 s), three takes each, plus falls, horns of five kinds, four beds.
+- Feel: camera driven along the blow, longer holds for heavy blows, dead thrown by weight, speed lines, chips, dust ring, bystanders lifted, vibration by weight.
+- Watch for archers, barge and rend beside hurl, omens told a round ahead, rear and flank ambushes, wax seal with a grade. README "Watch, brutal powers, omens, grades".
+- Relics are no longer sold (user's wish).
+- New check: check-omens. Win rates under automatic play: easy 86, normal 72, hard 60 (140 battles each).
+- Not deployed. No real phone. Nobody has listened to the new sounds yet; they were judged by spectrum and level.

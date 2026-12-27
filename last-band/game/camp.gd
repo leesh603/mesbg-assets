@@ -314,14 +314,12 @@ func relics():
 		var x = 32+(j%2)*615
 		var y = 164+int(j/2)*112
 		var has = id in s.relics
-		var price = r.PRICES[int(item.rarity)]
 		h.plate(Rect2(x,y,600,104),GOLD if has else LINE,INK)
-		h.draw_texture_rect(texture("res://relics/relic_%s.png"%id),Rect2(x+9,y+8,88,88),false)
-		text(item.name,x+112,y+41,23,GOLD)
+		h.draw_texture_rect(texture("res://relics/relic_%s.png"%id),Rect2(x+9,y+8,88,88),false,Color.WHITE if has else Color(.34,.33,.36))
+		text(item.name,x+112,y+41,23,GOLD if has else GRAY)
 		text(r.EFFECTS[id],x+112,y+77,19,GRAY)
 		var locked = item.unlock>s.cleared
-		var tag = "보유 중" if has else ("%d전 이후"%item.unlock if locked else "%d 금화"%price)
-		button(Rect2(x+423,y+18,160,68),tag,"unlock",id,false,not locked and not has and s.gold>=price)
+		text("보유 중" if has else ("%d전 이후"%item.unlock if locked else "미발견"),x+440,y+41,20,h.GREEN if has else GRAY,140,HORIZONTAL_ALIGNMENT_RIGHT)
 	button(Rect2(456,622,120,66),"이전","page",-1,false,page>0)
 	text("%d / %d"%[page+1,pages],576,662,21,TEXT,128)
 	button(Rect2(704,622,120,66),"다음","page",1,false,page+1<pages)
@@ -918,7 +916,6 @@ func handle(action,arg):
 			page = 0
 		"expand": r.expand()
 		"train": r.train(s.army[index],arg)
-		"unlock": r.unlock(arg)
 		"ride": r.remount(index,arg)
 		"promote": r.change(index,arg)
 		_: road.handle(action,arg)

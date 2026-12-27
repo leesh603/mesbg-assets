@@ -208,7 +208,7 @@ func panel():
 	if j.at_stop():
 		mark(here.kind,Vector2(x+193,230),5)
 		h.royal(j.NAMES[here.kind],x,352,36,GOLD,386)
-		m.text({"rest":"회복 · 훈련 · 군기 중 1","trade":"유물 · 병력 · 훈련 · 보급","event":"선택과 결과"}[here.kind],x,392,20,TEXT,386)
+		m.text({"rest":"회복 · 훈련 · 군기 중 1","trade":"장비 · 병력 · 훈련 · 보급","event":"선택과 결과"}[here.kind],x,392,20,TEXT,386)
 		m.button(Rect2(x+22,600,342,76),"입장","enter",null,true)
 		return
 	var job = r.job

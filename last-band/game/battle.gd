@@ -77,6 +77,9 @@ var floats = []
 var glow = preload("res://glow.gd").new()
 var supplies = preload("res://supplies.gd").new()
 var arts = preload("res://arts.gd").new()
+var foley = preload("res://foley.gd").new()
+var omens = preload("res://omens.gd").new()
+var omen = {} # the omen on its way, kept with the battle
 var deeds = preload("res://deeds.gd").new()
 var magic = preload("res://magic.gd").new()
 var legion = preload("res://legion.gd").new()
@@ -111,6 +114,8 @@ var freeze = 0.0 # hit stop: the battle clock holds on contact
 var drag = 0.0 # slow motion after the deciding blow
 var shake = 0.0
 var kick = Vector2.ZERO
+var kick_at = -9.0 # the camera is driven along the blow first and swings back afterwards
+var tremor = {} # heavy blows lift whoever stands near
 var punch = 0.0
 var punch_at = Vector2.ZERO
 var swung = false
@@ -143,6 +148,8 @@ func _exit_tree():
 	run.recruits.r = null
 	run.perks.r = null
 	arts.g = null
+	foley.g = null
+	omens.g = null
 	deeds.g = null
 	magic.g = null
 	legion.g = null
@@ -171,6 +178,8 @@ func _ready():
 	glow.g = self
 	supplies.g = self
 	arts.g = self
+	foley.g = self
+	omens.g = self
 	deeds.g = self
 	magic.g = self
 	suspend.g = self
@@ -259,6 +268,8 @@ func make_unit(id,cell):
 	u.down = false # prone: no blow back, twice the blows taken, two points to get up
 	u.down_at = -9.0
 	u.rise_at = -9.0
+	u.watch = false # arrow on the string for whoever comes into range
+	u.rip = false # this blow is judged by strength against strength
 	u.raised = false # the shield is up for this one blow only
 	u.facing = -1 if u.evil else 1
 	u.serial = units.size()
@@ -285,6 +296,10 @@ func make_unit(id,cell):
 	u.slide = {}
 	u.trail = 0.0
 	u.hit_at = -9.0
+	u.fling = 1.0
+	u.shot_at = -9.0
+	u.shot_to = Vector2.ZERO
+	u.shot_miss = false
 	u.safe = false
 	u.order_at = -5.0
 	profile.ready(u)
@@ -354,6 +369,8 @@ func begin():
 	current.spree = false
 	current.guard = false
 	current.brace = false
+	current.watch = false
+	current.rip = false
 	current.sly = false
 	current.charge = false
 	current.done = {}
@@ -400,6 +417,7 @@ func topple(v,sure=false):
 	v.guard = false
 	v.raised = false
 	v.brace = false
+	v.watch = false
 	v.facing = -1 if v.push.x>0 else 1
 	say(v,"프론",RED)
 	sound(preload("res://push.wav"),-4)
@@ -498,6 +516,10 @@ func next_turn():
 			cycle += 1
 			line_up()
 			hud.round_at = clock
+			omens.turn()
+			check_end()
+			if halted():
+				return
 			if run.siege.on:
 				run.siege.volley()
 				check_end()
@@ -796,7 +818,7 @@ func pincer(a,b,stand):
 func show_cutin(u,text):
 	u.order_at = clock
 	cutin = {unit=u,text=text,at=clock}
-	sound(preload("res://war_horn.wav"),-7)
+	foley.horn(u)
 
 # ---- direct control: drag the fighter onto a tile or an enemy
 func can_order(p):
@@ -1093,7 +1115,7 @@ func answer(yes):
 
 var recent_sound = {}
 
-func sound(stream,loud=0.0):
+func sound(stream,loud=0.0,pitch=1.0):
 	if not run.state.get("sound",true):
 		return
 	var now = Time.get_ticks_msec()
@@ -1111,7 +1133,7 @@ func sound(stream,loud=0.0):
 	voices.append(voice)
 	voice.stream = stream
 	voice.volume_db = loud - 3 - minf(5,active*1.4) - (7 if run.state.get("quiet",false) else 0)
-	voice.pitch_scale = 1.0+.022*sin(clock*37.0) # repeated blows never sound identical
+	voice.pitch_scale = pitch*(1.0+.035*sin(clock*37.0)) # repeated blows never sound identical
 	voice.play()
 
 var tune = ""
@@ -1264,6 +1286,7 @@ func decide():
 				score -= 2*int(c in land.woods)+2.5*int(c in land.hills and u.cell not in land.hills)
 			if c in land.fires:
 				score += 12
+			score += 7*int(omens.hot(c))
 			if run.active and c in run.warning and not current.evil:
 				score += 70 if current.hp<2 else 14
 			if score<best and d>1 and d<=far and not sees(c,u):
@@ -1303,7 +1326,7 @@ func decide():
 		var near = way.get(current.cell,999)
 		best_path = []
 		for c in paths:
-			var d = way.get(c,999)+((70 if current.hp<2 else 3) if run.active and c in run.warning and not current.evil else 0)
+			var d = way.get(c,999)+4*int(omens.hot(c))+((70 if current.hp<2 else 3) if run.active and c in run.warning and not current.evil else 0)
 			if d<near:
 				near = d
 				best_path = paths[c]
@@ -1342,7 +1365,8 @@ func decide():
 	elif target:
 		strike()
 	else:
-		current.guard = ap>=2 and not current.bound
+		if not arts.take_aim(current):
+			current.guard = ap>=2 and not current.bound
 		next_turn()
 
 func can_zoom():
@@ -1355,7 +1379,7 @@ func update_view():
 
 # Shake and punch move only the battlefield. The HUD and touch mapping stay put.
 func jolt():
-	var offset = (kick*cos(clock*62)+Vector2(sin(clock*91),cos(clock*77))*.45)*shake
+	var offset = (kick*cos((clock-kick_at)*46)*1.25+Vector2(sin(clock*91),cos(clock*77))*.4)*shake
 	var zoom = 1.0+.045*punch*punch
 	return Transform2D(0,Vector2.ONE*zoom,0,offset.round()+punch_at*(1-zoom))
 
@@ -1395,6 +1419,7 @@ func pace():
 
 func _process(delta):
 	ambience.update(self,delta)
+	foley.update(delta)
 	clock += delta
 	settle(delta)
 	glow.settle(delta)
@@ -1497,6 +1522,7 @@ func _process(delta):
 				if target:
 					strike()
 				elif auto or current.evil:
+					arts.take_aim(current)
 					next_turn()
 				else:
 					# A last step can still be taken back for a moment.
@@ -1514,6 +1540,7 @@ func _process(delta):
 			if auto:
 				answer(wants_shield(ask.u,ask.by))
 		"art":
+			arts.settle(elapsed)
 			if elapsed>.62:
 				check_end()
 				if halted():
@@ -1530,7 +1557,8 @@ func _process(delta):
 				if current.id==GIANT.TYRANT or current.kit=="firelord":
 					sound(ambience.FLAME,-5)
 				elif current.id!=GIANT.WATCHER and not result.ranged:
-					sound(preload("res://spear_thrust.wav") if STRIKES.style(current) in [STRIKES.SPEAR,STRIKES.LANCE] else preload("res://sword_swing.wav"),-3)
+					sound(preload("res://spear_thrust.wav") if STRIKES.style(current) in [STRIKES.SPEAR,STRIKES.LANCE] else preload("res://sword_swing.wav"),-6)
+					foley.play("heave" if STRIKES.heavy(current) else "whip",-3)
 			if elapsed>=CONTACT:
 				contact()
 		"hit":
@@ -1638,7 +1666,12 @@ func contact():
 	history = history.slice(0,9)
 	if result.block:
 		arts.stir(target.evil) # a blow turned aside lifts the whole side
-	freeze = STRIKES.stop(result,victim,big)+(.07 if result.block else 0.0)
+	freeze = STRIKES.stop(result,victim,big,striker.mm)+(.07 if result.block else 0.0)
+	kick_at = clock
+	# How far the dead are thrown: by the weight of the blow against the weight of the man.
+	victim.fling = 1.0+.55*int(big)+.7*int(current.charge and striker==current)+.35*mini(result.damage-1,3)+.6*int(striker.mm>=60 and victim.mm<50)
+	if result.damage and (big or striker.mm>=50) and not result.ranged:
+		tremor = {at=clock,from=pos(victim.cell),cell=victim.cell,size=1.6 if striker.mm>=60 else 1.0}
 	flash_until = clock+.065
 	if run.state.get("shake",true):
 		shake = STRIKES.quake(result,victim,big)
@@ -1646,24 +1679,21 @@ func contact():
 		if dead or result.damage>1:
 			punch = 1.0
 			punch_at = field.camera*pos(victim.cell)
-			if not current.evil:
-				Input.vibrate_handheld(28)
+			if striker==current and not current.evil or victim.leader:
+				Input.vibrate_handheld(48 if dead and big else 30)
+		elif result.damage or result.block:
+			Input.vibrate_handheld(14)
 	if dead and not units.any(func(u):return u.hp>0 and u.evil==victim.evil and (u.leader or not victim.leader)):
 		drag = .75
+	elif dead and (victim.hero or victim.mm>=60):
+		drag = .34
 	if current.id==GIANT.WATCHER:
 		sound(ambience.SPLASH,-2)
 	if result.missed:
 		pass
-	elif not result.damage:
-		sound(preload("res://sword_shield.wav") if victim.guard or "shield" in victim.weapon else preload("res://sword_parry.wav"))
 	else:
-		if result.ranged and not STRIKES.breath(current):
-			sound(preload("res://arrow_impact.wav"))
-		elif big:
-			sound(preload("res://axe_hit.wav"))
-			sound(preload("res://push.wav"),2)
-		else:
-			sound(preload("res://sword_flesh.wav") if victim.d<6 else preload("res://sword_armor.wav"))
+		foley.blow(striker,victim,result,big,dead)
+	if result.damage:
 		if result.damage>1:
 			sound(preload("res://critical_hit.wav"),-2)
 		elif victim.mm>=50:
@@ -1764,6 +1794,7 @@ func paint_tiles():
 	if run.active and run.screen=="":
 		for c in run.arrivals():
 			hex(c,RED,.10+.06*sin(clock*4),.55,2)
+	omens.ground()
 	if run.sagas.now() and run.screen=="":
 		for w in run.sagas.coming():
 			for c in run.sagas.doors(w):
@@ -1818,6 +1849,7 @@ func paint_board():
 	if run.siege.on:
 		run.siege.draw_marks()
 	glow.draw(true)
+	omens.air()
 	draw_floats()
 	if phase in ["strike","hit"]:
 		combat_fx()
@@ -1908,6 +1940,15 @@ func draw_route():
 				else:
 					draw_rect(Rect2((at/2).round()*2-Vector2(3,3),Vector2(6,6)),GOLD if lit else Color("8a6a35"))
 			gone += a.distance_to(b)
+	# Who is waiting for the walker, and where.
+	var met = arts.ambush(current,route)
+	if met:
+		var spot = pos(route[met[0]])
+		var tone = Color("ff6a4a")
+		if fmod(clock,.6)<.42:
+			pixel_streak(pos(met[1].cell)-Vector2(0,height(met[1])*.5),spot-Vector2(0,20),Color(tone,.55),2)
+		hex(route[met[0]],tone,.22,1,3)
+		outlined("경계 사격" if met[1].watch else "창벽",spot+Vector2(0,-34+sin(clock*6)*2),tone)
 	var last = line[-1]
 	var dir = line[-2].direction_to(last)
 	var side_way = dir.orthogonal()
@@ -1959,6 +2000,7 @@ func combat_fx():
 	if result.counter and result.damage:
 		STRIKES.swing(self,dst,src,CONTACT-.05+elapsed,STRIKES.style(striker),STRIKES.heavy(striker),striker.mm)
 	STRIKES.landed(self,hit,victim,from,elapsed,result,big)
+	STRIKES.force(self,hit,result.get("impact",pos(target.cell)) if hit==dst else result.get("launch",pos(current.cell)),victim,elapsed,result,big,striker.mm)
 	if result.block:
 		STRIKES.turned(self,dst,1 if src.x>dst.x else -1,elapsed)
 	if result.damage and big:
@@ -2151,7 +2193,10 @@ func actor(u):
 				pixel_streak(center+Vector2(x,y),center+Vector2(x-face*(18+j%3*7),y),Color(PALE,.34),1)
 		frame = GIANT.walk_frame(self,u.art,step)
 		center.y += GIANT.flight_offset(self,u.art,frame)*GIANT.scale_for(self,u.art)
-	elif phase=="art" and (u==current and arts.info(u)[3]=="foe" or u==current and u.skill=="sweep" or clock-u.get("lunge_at",-9.0)<.6):
+	elif clock-u.shot_at<.62 and phase=="art":
+		face = 1 if u.shot_to.x>pos(u.cell).x else -1
+		frame = attack_frame(u.art,clock-u.shot_at+.02,true)
+	elif phase=="art" and (u==current and arts.info(u)[3]=="foe" and clock-current.shot_at>.7 or u==current and u.skill in ["sweep","barge"] or clock-u.get("lunge_at",-9.0)<.6):
 		var t = (elapsed if u==current else clock-u.lunge_at)+.22
 		frame = attack_frame(u.art,t,false)
 		if not u.slide:
@@ -2203,6 +2248,11 @@ func actor(u):
 		idle = false
 		breath = 0
 	# Whoever was pushed, thrown or leapt slides to his new tile.
+	if tremor and u!=victim and u!=current and idle and not GIANT.flies(self,u.art) and clock-tremor.at<.5:
+		var d = RULES.distance(u.cell,tremor.cell)
+		var k = (clock-tremor.at-.04*d)/.17
+		if d<=2 and k>0 and k<1:
+			center.y -= (7-2*d)*tremor.size*sin(PI*k)*(.4 if u.mm>=50 else 1.0)
 	if u.slide and u!=victim and clock-u.slide.at<.3:
 		var k = smoothstep(0,.28,clock-u.slide.at)
 		center = u.slide.from.lerp(center,k)-Vector2(0,sin(PI*k)*(34 if u==current or current.skill=="hurl" else 4))
@@ -2296,6 +2346,8 @@ func actor_status(u):
 		draw_texture_rect_region(hud.ACTIONS,Rect2(shadow.x+20,shadow.y-6,24,24),Rect2(48,0,24,24))
 	if u.brace:
 		draw_texture_rect_region(arts.SHEET,Rect2(shadow.x+20,shadow.y-6,24,24),Rect2(24,0,24,24))
+	if u.watch:
+		draw_texture_rect_region(hud.MINI,Rect2(shadow.x+19,shadow.y-6,28,28),Rect2(hud.MARK.find("eye")*14,0,14,14))
 	if u.stun:
 		for j in 3:
 			var a = clock*4+j*TAU/3
@@ -2338,13 +2390,16 @@ func collapse(u,ground):
 		u.seen={frame=3,at=drop,shadow=drop,face=face,turn=0.0}
 		return
 	var flying=GIANT.flies(self,u.art)
-	var stop=.38 if giant or flying else .245
+	var far=1.0 if giant or flying else u.fling
+	var stop=.38 if giant or flying else .245+.05*(far-1)
 	var impact=clampf(age/stop,0,1)
 	var frame=3 if impact<1 else 9
 	var volume=1-smoothstep(.57,FALL,age)
 	var weight=GIANT.scale_for(self,u.art)
-	var shadow=ground+u.push*(9 if giant else 22)*(1-pow(1-impact,2))
-	var at=shadow-Vector2(0,(4 if giant else 8)*sin(PI*impact))
+	# Thrown, dropped, and a last slide through the dust.
+	var skid=clampf((age-stop)/.2,0,1)
+	var shadow=ground+u.push*(9 if giant else 22*far)*(1-pow(1-impact,2))+u.push*(0 if giant else 7*(far-1))*(1-pow(1-skid,2))
+	var at=shadow-Vector2(0,(4 if giant else 8*far*far)*sin(PI*impact)+(5*(far-1)*sin(PI*skid) if far>1.4 else 0.0))
 	if flying:
 		at.y-=32*(1-impact)
 	if u.id==GIANT.WATCHER:

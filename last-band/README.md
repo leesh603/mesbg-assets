@@ -54,6 +54,13 @@ Twelve one-use items live in `game/supplies.gd` (eight to a bag, 2 action points
 - Cavalry charge: a mounted fighter who runs two clear tiles or more (one for expert riders; woods, hills and fire spoil it) has a duel die more. If he wins, infantry below strength 6 on bases up to 32 mm are knocked prone and take twice the blows. Defending no longer cancels a charge. The weapon art of riders finds a path with enough run-up; the old ride-through is gone.
 - Prone (`u.down`): no blow back, twice the blows taken, no hold on neighbours, no spear or banner support. Winning a duel or two action points at the start of the turn gets him up; whoever is held by magic stays down. Hurls, blasts, Wrath of Nature, the flood, smashes and every knock rule use it (`topple`). Riders, flyers and bases from 60 mm keep their feet. Drawn with the fallen pose (frame 9).
 
+### Watch, brutal powers, omens, grades
+- Watch (`u.watch`): an archer's defend button keeps the arrow for the first enemy who steps into range and sight (3 action points). `arts.ambush` finds the step for spear walls and archers alike, the route preview marks it, `arts.loose` shoots. The walker keeps what action points he has left.
+- Brutal powers (`arts.POWERS`): whoever hurls (bases from 60 mm, not mounted) chooses between hurl, barge (everybody adjacent two tiles away and prone) and rend (wounds on strength against strength, one better). `arts.best` weighs all three and avoids repeating the last one.
+- Omens (`game/omens.gd`): one event per battle in most expedition and faction battles, never in story battles, strongholds or against bosses. Told one round ahead, with its own dice so the battle's stay the same. `rear` and `flank` bring raiders of the enemy's people (`RAIDERS`); a marked tile that is occupied stays shut.
+- Grade (`expedition.judge`): survivors, heroes, rounds and the extra task give S, A, B or C, worth 15, 8 or 3 gold.
+- Relics are won in battle or found on the road. No shop sells them.
+
 ## Profiles
 
 `game/profile.gd` holds what stands on a tabletop profile: `HEROES` and `TROOPS` assign heroic actions and special rules to every unit (longest matching id wins, `name:value` for rules with a parameter), `RULES` describes each rule as name, text and hooks. A hook is `[key, amount, against, when, how, radius, filter]`; one with a radius is shared with companions. `rules.gd` asks `book.sum/top/best/hooks` for duel dice, fight value, wounds, rerolls, damage and saves, so forecast, computer and dice use the same numbers. `won()`, `hurt()`, `fell()` and `round_end()` run what happens after a blow. Figures without a tabletop profile (most of the First Age) carry comparable rules. `hud.show_profile(id, member)` opens the profile window from any screen.
@@ -98,6 +105,8 @@ English names: short names and buttons are drawn by `royal()` in the Ringbearer 
 A battle left in the middle: `suspend.gd` writes the battle to `user://battle-v1.dat` at the start of every turn of the player's side; the title offers it as the main button. `check-suspend.gd` closes and reopens seven kinds of battle. A page that no longer fits the game version is dropped.
 
 Difficulty: `EDGE` in `expedition.gd` sets host size, veterans, wounds of lords and Fate per level, `levy` in `journey.gd` trims or fills the host, and each defeat step (`grit`) thins it by a tenth. Win rate of the same bands under automatic play: easy 91%, normal 79%, hard 69%, despair 61% (140 battles each; before the change 81, 79, 74, 69).
+
+Battle sounds: `python3 last-band/blows.py` (needs ffmpeg) writes `game/fx/` and the older names `sword_flesh`, `sword_armor`, `sword_shield`, `sword_parry`, `axe_hit`, `critical_hit`, `arrow_impact`, `monster_hit`, `push` and `dice_roll`. Blows must not hold a pitch between 200 and 1500 Hz: the first set did and rang like a chime. `game/foley.gd` picks a take by what struck and what it met, plays the horn of a people (`HORNS`) and the bed under a battle (`bed`).
 
 Interface sounds: `python3 last-band/uisounds.py` (tap, forge, deny, page, gate, coin).
 

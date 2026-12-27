@@ -1,8 +1,8 @@
 extends RefCounted
 # A battle in progress, kept on disk at the start of every turn the player takes.
 # A phone may drop the page at any moment; the title then offers to go on from that turn.
-const FORM = 1
-const BATTLE = ["units","index","cycle","ap","spirit","lead","toss","support_used","history","team","commander","arena"]
+const FORM = 2
+const BATTLE = ["units","index","cycle","ap","spirit","lead","toss","support_used","history","team","commander","arena","omen"]
 const RUN = ["trial","custom","faction","opponent","active","job","pending","marked","progress","rescued","cart","warning","rage","goal_met","notes","strength","later"]
 const LAND = ["blocks","pits","hills","fires","theme","arena_id","chasm","woods","sky"]
 const FORT = ["on","walls","works","stock","gate","gate_max","keep","keep_max","supply","gain","wave","waves","queue","total","ramp","fort","burns","leaked","lost_gate"]

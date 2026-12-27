@@ -2,7 +2,6 @@ extends RefCounted
 
 # Save the camp, never a half-resolved action. Re-entry restarts the encounter.
 const DRILLS = {f="fight",s="strength",d="defence",a="attacks",w="wounds"}
-const PRICES = [60,100,180,300]
 const LEVELS = ["easy","normal","hard","despair"]
 # What sets the levels apart beyond the stage tables: size of the host, how early its veterans come, wounds of its lords, Fate of the heroes.
 const EDGE = {"easy":{host=.72,tier=-1,lord=-1,fate=1},"normal":{host=1.0,tier=0,lord=0,fate=0},"hard":{host=1.05,tier=1,lord=1,fate=0},"despair":{host=1.25,tier=3,lord=3,fate=0}}
@@ -70,6 +69,9 @@ var chronicle = preload("res://chronicle.gd").new()
 var perks = preload("res://perks.gd").new()
 var later = false # specialties put off until after the next battle
 var goal_met = false
+var mark = "" # how well the last battle went: S A B C
+var prize = 0 # gold for it
+const PRIZE = {"S":15,"A":8,"B":3,"C":0}
 var notes = []
 var strength = [0,0]
 var rage = 0
@@ -219,6 +221,8 @@ func lobby():
 func record_trial():
 	g.suspend.clear()
 	ended = g.clock
+	mark = judge()
+	prize = 0
 	var won = g.outcome=="승리"
 	g.sound(preload("res://victory.wav") if won else preload("res://defeat.wav"),-4)
 	notes = []
@@ -293,15 +297,6 @@ func enlist(id):
 	state.army.append({id=id,field=field,xp=0,battles=0,drills=[],drill=drill,hurt=false,x=-1,y=-1})
 	company.r = self
 	company.dress(state.army.back())
-
-func unlock(id):
-	var item = data.relics[id]
-	var cost = PRICES[int(item.rarity)]
-	if id in state.relics or item.unlock>state.cleared or state.gold<cost:
-		return
-	state.relics.append(id)
-	state.gold-=cost
-	save()
 
 func drill_cost(member):
 	return 40+member.drills.size()*25
@@ -837,6 +832,7 @@ func fight():
 		siege.march()
 		save()
 		return
+	g.omens.lots(true)
 	if active:depot.begin()
 	for u in g.units:
 		if active and not u.evil:
@@ -859,6 +855,8 @@ func finish(win):
 				state.devices.append(kind)
 	g.outcome = "승리" if win else "패배"
 	ended = g.clock
+	mark = judge() if win else ""
+	prize = 0
 	g.sound(preload("res://victory.wav") if win else preload("res://defeat.wav"),-4)
 	if win:
 		var xp = data.experience
@@ -871,6 +869,9 @@ func finish(win):
 		goal_met = job.get("goal","") and company.met(job.goal)
 		if goal_met:
 			last_reward += company.GOALS[job.goal][1]
+		mark = judge()
+		prize = PRIZE[mark]
+		last_reward += prize
 		state.gold+=last_reward
 		for n in company.reflect():
 			notes.append(["%s  %s"%[n[0].name,n[1]],n[2]])
@@ -898,6 +899,20 @@ func finish(win):
 			m.x=-1
 			notes.append([g.roster[m.id].name+" 낙마",false])
 	save()
+
+# Who is still standing, how soon it was over, whether the captain and the heroes live and the extra task was done.
+const PATIENT = ["hold","rescue","survive","escort"]
+
+func judge():
+	var men = g.units.filter(func(u):return not u.evil and not u.get("guest",false))
+	if not men:
+		return "C"
+	var score = 45.0*men.filter(func(u):return u.hp>0).size()/men.size()
+	score += 15 if men.all(func(u):return u.hp>0 or not u.hero and not u.leader) else 0
+	var slow = siege.on or sagas.now() or active and job.get("mission","") in PATIENT
+	score += 25 if slow else clampi(25-5*(g.cycle-5),0,25)
+	score += 15 if not active or not job.get("goal","") or company.met(job.goal) else 0
+	return "S" if score>=90 else ("A" if score>=74 else ("B" if score>=54 else "C"))
 
 func heal_cost():
 	return journey.injured().size()*8

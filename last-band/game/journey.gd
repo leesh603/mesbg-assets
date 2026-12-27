@@ -239,7 +239,7 @@ func spoils(rich):
 		others.append("heal")
 	if s.morale<MORALE:
 		others.append("morale")
-	if find and not rich and randf()<.3:
+	if find and not rich and randf()<.4:
 		others.append("relic")
 	others.shuffle()
 	for kind in others:
@@ -321,28 +321,30 @@ func take(i):
 	r.save()
 
 # ---- stops
+# What the merchant has. Relics are won in battle or found on the road, never sold.
+func stall():
+	var out = []
+	var ware = r.company.find(s.cleared>=10 and randf()<.4)
+	if ware:
+		out.append({kind="gear",id=ware,cost=int(r.company.price(ware)*.7)})
+	out.append({kind="troop",id=recruit(),cost=12})
+	var lesson = offer("drill")
+	lesson.cost = 25
+	out.append(lesson)
+	var pack = offer("item")
+	pack.cost = 30
+	if out.size()>3 or randf()<.5:
+		out[-1] = pack
+	out.append({kind="room",cost=int((45+25*s.bought)*.7)})
+	return out
+
 func enter():
 	var kind = node().kind
 	var stop = {kind=kind,done=[],text=""}
 	match kind:
 		"rest": stop.offers = [{kind="heal",n=1},{kind="xp",n=6},{kind="morale",n=1}]
 		"trade":
-			stop.offers = []
-			var find = relic()
-			if find:
-				stop.offers.append({kind="relic",id=find,cost=int(r.PRICES[int(r.data.relics[find].rarity)]*.7)})
-			stop.offers.append({kind="troop",id=recruit(),cost=12})
-			var lesson = offer("drill")
-			lesson.cost = 25
-			stop.offers.append(lesson)
-			var ware = r.company.find(s.cleared>=10 and randf()<.4)
-			if ware:
-				stop.offers[1] = {kind="gear",id=ware,cost=int(r.company.price(ware)*.7)} if stop.offers.size()>2 else stop.offers[1]
-			var pack = offer("item")
-			pack.cost = 30
-			if stop.offers.size()>3 or randf()<.5:
-				stop.offers[-1] = pack
-			stop.offers.append({kind="room",cost=int((45+25*s.bought)*.7)})
+			stop.offers = stall()
 		"event": stop.event = draw_tale()
 	s.stop = stop
 	advance()

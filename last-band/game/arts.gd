@@ -16,10 +16,13 @@ const LIST = {
 	"hurl":["내던지기",3,1,"foe",1,"2칸 던짐  ·  프론",false],
 	"blast":["충격파",3,1,"foe",4,"2칸 밀침  ·  프론",false],
 	"cheer":["고무",3,1,"self",2,"주변 2칸 아군 다음 행동점 +2",true],
-	"leap":["도약",4,1,"foe",3,"3칸 도약 공격  ·  협공 판정",true]
+	"leap":["도약",4,1,"foe",3,"3칸 도약 공격  ·  협공 판정",true],
+	"barge":["밀어붙이기",3,1,"self",0,"인접한 적 전원 2칸 밀침  ·  프론",false],
+	"rend":["찢기",3,1,"foe",1,"공격  ·  방어 대신 힘으로 부상 판정  ·  부상 +1",true]
 }
 const SHORT = {"bash":"밀치기","flurry":"연격","pin":"제압","hurl":"던지기","charge":"차지"} # button names
-const ORDER = ["bash","brace","sweep","smash","flurry","slip","pin","charge","hurl","blast","cheer","leap"]
+const ORDER = ["bash","brace","sweep","smash","flurry","slip","pin","charge","hurl","blast","cheer","leap","barge","rend"]
+const POWERS = ["hurl","barge","rend"] # what a troll or a giant chooses from
 const MOST = 6 # spirit a side can hold
 const ACROSS = [1,0,5,4,3,2] # opposite direction in RULES.neighbours
 var g
@@ -54,6 +57,8 @@ func pick(u):
 
 func ready(u):
 	u.skill = pick(u)
+	u.spent_power = ""
+	u.powers = POWERS if u.skill=="hurl" else [u.skill]
 	u.brace = false
 	u.sly = false
 	u.stun = false
@@ -196,7 +201,7 @@ func cells(u):
 	if not can(u):
 		return out
 	if info(u)[3]=="self":
-		if u.skill!="sweep" or around(u,u.cell):
+		if u.skill not in ["sweep","barge"] or around(u,u.cell):
 			out[u.cell] = u.cell
 		return out
 	for v in g.units:
@@ -248,13 +253,15 @@ func use(u,c):
 	g.ap -= price(u)
 	stir(u.evil,-spirit(u))
 	at = g.pos(c)
+	u.spent_power = id
 	if v and v!=u:
 		u.facing = 1 if at.x>g.pos(u.cell).x else -1
 	over = info(u)[6]
 	if id!="charge":
 		g.say(u,info(u)[0],g.GOLD)
 	# Blows with their own animation run through the ordinary strike.
-	if id in ["smash","flurry","pin","leap","charge"]:
+	if id in ["smash","flurry","pin","leap","charge","rend"]:
+		u.rip = id=="rend"
 		if id=="leap":
 			var to = landing(u,v)
 			u.slide = {from=g.pos(u.cell),at=g.clock}
@@ -289,6 +296,19 @@ func use(u,c):
 			loud = 7.0
 			for w in around(u,u.cell):
 				brawl(u,w,int(u.a))
+		"barge":
+			F.at_unit(F.QUAKE,u,1.9)
+			F.scar(u.cell,"crack")
+			g.sound(preload("res://monster_hit.wav"))
+			g.foley.play("crush",1,.86)
+			loud = 11.0
+			g.tremor = {at=g.clock,from=g.pos(u.cell),cell=u.cell,size=1.8}
+			var near_ = around(u,u.cell)
+			# The far ones first, so that nobody is stopped by a man who is about to fly himself.
+			near_.sort_custom(func(a,b):return throw(a,way(u.cell,a.cell),2)[0].size()>throw(b,way(u.cell,b.cell),2)[0].size())
+			for w in near_:
+				if w.hp>0 and push(w,u,way(u.cell,w.cell),2) and not w.fell:
+					g.topple(w,true)
 		"brace":
 			u.brace = true
 			u.order_at = g.clock
@@ -303,7 +323,7 @@ func use(u,c):
 		"cheer":
 			u.order_at = g.clock
 			loud = 0
-			g.sound(preload("res://war_horn.wav"),-4)
+			g.foley.horn(u,-7)
 			for w in g.circle(u,2):
 				if w!=u:
 					w.rally += 2
@@ -317,8 +337,70 @@ func use(u,c):
 		g.kick = g.pos(u.cell).direction_to(at)
 	g.clear_picks()
 
+# ---- the watch: an archer keeps his arrow for whoever comes into range
+const WATCH = 3 # action points
+var arrow = [] # [archer, mark, wounds] while the shaft is in the air
+
+func can_watch(u): return u.bow and not u.bound and g.ap>=WATCH
+
+func take_aim(u):
+	if not can_watch(u) or not g.units.any(func(v):return v.hp>0 and v.evil!=u.evil and not v.bow):
+		return false
+	u.watch = true
+	return true
+
+func loose(archer,u):
+	archer.watch = false
+	at = g.pos(u.cell)
+	over = false
+	archer.facing = 1 if at.x>g.pos(archer.cell).x else -1
+	g.phase = "art"
+	g.elapsed = 0
+	g.target = null
+	archer.shot_at = g.clock
+	archer.shot_to = at
+	g.say(archer,"경계 사격",g.GOLD)
+	g.foley.play("draw",-4)
+	g.sound(preload("res://arrow_release.wav"),-1)
+	g.size_up(archer,u,archer.cell)
+	var n = 0
+	archer.shot_miss = randf()>=RULES.chance(archer,u,0,0,0,true)
+	if not archer.shot_miss:
+		n = int(randf()<RULES.bite(archer,u,true,false))
+		if n and u.t>0:
+			u.t -= 1
+			n -= int(randi_range(1,6)>=4)
+	arrow = [archer,u,n]
+
+# The arrow lands while the scene is still running.
+func settle(elapsed):
+	if not arrow or elapsed<g.CONTACT:
+		return
+	var archer = arrow[0]
+	var u = arrow[1]
+	var n = arrow[2]
+	arrow = []
+	if archer.shot_miss:
+		g.say(u,"빗나감",g.PALE)
+		g.glow.scar(u.cell,"arrow")
+		return
+	g.foley.play("shaft")
+	if n:
+		g.hurt(u,archer,n)
+		g.shake = 4.0 if g.run.state.get("shake",true) else 0.0
+		g.kick = u.push
+		g.kick_at = g.clock
+		if u.hp<=0:
+			g.foley.later(.2,"dropmail" if u.d>=5 else "drop",-3)
+	else:
+		g.foley.play("parry",-7,1.15)
+		g.say(u,"막음",g.PALE)
+
 # A braced spearman strikes whoever steps in front of him.
 func meet(spear,u):
+	if spear.watch:
+		loose(spear,u)
+		return
 	spear.brace = false
 	at = g.pos(spear.cell)
 	over = false
@@ -332,18 +414,35 @@ func meet(spear,u):
 	g.sound(preload("res://spear_thrust.wav"))
 	brawl(spear,u,int(spear.a)+1)
 
-# First step of a route that a braced enemy covers.
+# First step of a route that a braced spear or a watching archer covers.
 func ambush(u,steps_taken):
 	var last = u.cell
 	for i in steps_taken.size():
 		for v in g.units:
 			if v.hp>0 and v.brace and v.evil!=u.evil and RULES.distance(v.cell,steps_taken[i])==1 and RULES.distance(v.cell,last)>1:
 				return [i,v]
+			if v.hp>0 and v.watch and v.evil!=u.evil and RULES.distance(v.cell,steps_taken[i]) in range(2,int(v.reach)+1) and g.land.sight(v.cell,steps_taken[i]) and not g.profile.veiled(u,v.cell):
+				return [i,v]
 		last = steps_taken[i]
 	return []
 
 # ---- the computer's use of arts: worth in the same unit as battle.appraise()
 func best(u,rival):
+	if u.powers.size()<2:
+		return weigh(u,rival)
+	var top = {value=rival,cell=g.ZERO}
+	var chosen = u.skill
+	for id in u.powers:
+		u.skill = id
+		var e = weigh(u,rival)
+		e.value -= 9*int(u.spent_power==id) # a beast does not do the same thing twice running
+		if e.cell!=g.ZERO and e.value>top.value:
+			top = e
+			chosen = id
+	u.skill = chosen
+	return top
+
+func weigh(u,rival):
 	var out = {value=rival,cell=g.ZERO}
 	if not can(u):
 		return out
@@ -363,6 +462,19 @@ func best(u,rival):
 				out = {value=n*1.7,cell=u.cell,stand=u.cell}
 			return out
 		"slip": return out
+		"barge":
+			for c in g.paths:
+				if g.spent[c]+price(u)<=g.ap and c not in g.land.fires:
+					var sum = -.35*g.spent[c]
+					var near_ = around(u,c)
+					for v in near_:
+						if firm(v):
+							continue
+						var t = throw(v,way(c,v.cell),2,u if c!=u.cell else null)
+						sum += 3.6*(1.6 if v.hero else 1.0)+({"fall":11.0 if dies(v) else 7.0,"drop":4.0,"hit":2.6,"fire":3.0}.get(t[1],0.0))
+					if near_.size()>1 and sum>out.value+.8:
+						out = {value=sum,cell=c,stand=c}
+			return out
 		"sweep":
 			for c in g.paths:
 				if g.spent[c]+price(u)<=g.ap and c not in g.land.fires:
@@ -404,6 +516,10 @@ func best(u,rival):
 				"flurry": worth += e.value*1.7
 				"pin": worth += e.value+2.2*rank
 				"leap": worth += e.value+2.5
+				"rend":
+					u.rip = true
+					worth += g.appraise(v).value+.6
+					u.rip = false
 				"charge": worth += e.value+2.2
 			if worth>out.value+.8:
 				out = {value=worth,cell=v.cell,stand=c}

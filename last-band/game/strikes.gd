@@ -124,13 +124,47 @@ static func landed(g,at,victim,from,age,res,blunt):
 	else:
 		frame(g,CLANG if victim.guard or res.counter else SPARK,k,at,0.0 if flip>0 else PI,flip,.9)
 
+# Speed lines behind whoever is struck, chips of what he wore, and a ring of dust under a heavy blow.
+static func force(g,at,floor_at,victim,age,res,big,mass):
+	if res.missed:
+		return
+	var dir = victim.push
+	var side_ = dir.orthogonal()
+	var strong = res.damage>1 or victim.hp<=0 or big
+	if res.damage and strong and age<.2:
+		var k = age/.2
+		for i in 9:
+			var off = side_*((i-4)*9.0+((i*37)%7))
+			var from = at+off+dir*(16+90*k+(i*23)%19)
+			var long = (30+(i*31)%34)*(1-k)
+			g.pixel_streak(from,from+dir*long,Color(Color("fff6d8") if i%3 else Color("ffcf7a"),.85*(1-k)),3 if i%2 else 2)
+	if age<.55:
+		var hard = victim.d>=5
+		var n = (13 if victim.hp<=0 else 8) if res.damage else 5
+		for i in n:
+			var v = dir*(70+(i*61)%130)+side_*(((i*47)%120)-60)+Vector2(0,-120-(i*29)%90)
+			var p = at+v*age+Vector2(0,430*age*age)
+			if p.y>floor_at.y+6:
+				p.y = floor_at.y+6-(i%3)
+			var c = [Color("e8eef5"),Color("8d99ac"),Color("4d5563")][i%3] if hard else [Color("a26b3e"),Color("6b4326"),Color("cf9759")][i%3]
+			var s = 4 if i%4 else 6
+			g.draw_rect(Rect2((p/2).round()*2,Vector2(s,s-2 if int(age*30+i)%2 else s)),Color(c,1-smoothstep(.38,.55,age)))
+	if big and res.damage and not res.ranged and age<.42:
+		var k = age/.42
+		var wide = (34 if mass<60 else 62)+(64 if mass<60 else 110)*(1-pow(1-k,3))
+		for i in 26:
+			var a = TAU*i/26+.13*(i%3)
+			var p = floor_at+Vector2(cos(a),sin(a)*.42)*wide-Vector2(0,(6+(i*13)%11)*sin(PI*k))
+			var s = 8 if i%3 else 5
+			g.draw_rect(Rect2((p/2).round()*2-Vector2.ONE*s/2,Vector2.ONE*s*(1-.4*k)),Color(Color("cbb68e") if i%2 else Color("8f7c5c"),.8*(1-k)))
+
 # Seconds the whole scene holds on contact, and how hard the ground jumps.
-static func stop(res,victim,big):
+static func stop(res,victim,big,mass=25):
 	if res.missed:
 		return 0.0
 	if not res.damage:
-		return .05
-	return .085+.03*mini(res.damage-1,2)+(.055 if victim.hp<=0 else 0.0)+(.035 if big else 0.0)
+		return .055+(.025 if big else 0.0)
+	return .085+.035*mini(res.damage-1,2)+(.07 if victim.hp<=0 else 0.0)+(.04 if big else 0.0)+(.04 if mass>=60 else 0.0)
 
 static func quake(res,victim,big):
 	if res.missed:
