@@ -376,8 +376,9 @@ func royal_size(t,size,width=0):
 		n -= 1
 	return n
 
+var hangul = false # the title page keeps its buttons in Korean
 func royal(text,x,y,size=20,color=PALE,width=0,align=HORIZONTAL_ALIGNMENT_CENTER):
-	var t = text if SPEECH.latin(str(text)) else SPEECH.tongue(text)
+	var t = "" if hangul else text if SPEECH.latin(str(text)) else SPEECH.tongue(text)
 	if t=="":
 		write(text,x,y,fit(str(text),width-8,size) if width else size,color,width,align)
 		return
@@ -567,6 +568,7 @@ func paint():
 	last_beat = g.clock
 	born = 0
 	ink = false
+	hangul = g.run.screen=="title"
 	bent = false
 	if feel.size()>240:
 		feel = feel.duplicate()
