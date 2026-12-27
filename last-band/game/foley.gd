@@ -1,14 +1,34 @@
 extends RefCounted
+const Strike = preload("res://strikes.gd")
 # The voices of a fight. Every blow has a few takes, never the same one twice running, and what falls is heard when it lands.
 const TAKES = {
+	"aircut":[preload("res://field_audio/aircut_1.wav"),preload("res://field_audio/aircut_2.wav"),preload("res://field_audio/aircut_3.wav")],
+	"axe":[preload("res://field_audio/axe_1.wav"),preload("res://field_audio/axe_2.wav"),preload("res://field_audio/axe_3.wav")],
+	"beast":[preload("res://field_audio/beast.wav")],
+	"bow":[preload("res://field_audio/bow.wav")],
+	"claw":[preload("res://field_audio/claw_1.wav"),preload("res://field_audio/claw_2.wav"),preload("res://field_audio/claw_3.wav")],
+	"drawstring":[preload("res://field_audio/drawstring_1.wav"),preload("res://field_audio/drawstring_2.wav"),preload("res://field_audio/drawstring_3.wav")],
+	"dread":[preload("res://field_audio/dread.wav")],
+	"flame":[preload("res://field_audio/flame.wav")],
+	"flyby":[preload("res://field_audio/flyby_1.wav"),preload("res://field_audio/flyby_2.wav"),preload("res://field_audio/flyby_3.wav")],
+	"giant":[preload("res://field_audio/giant.wav")],
+	"horse":[preload("res://field_audio/horse.wav")],
+	"host":[preload("res://field_audio/host.wav")],
+	"lance":[preload("res://field_audio/lance_1.wav"),preload("res://field_audio/lance_2.wav"),preload("res://field_audio/lance_3.wav")],
+	"maul":[preload("res://field_audio/maul_1.wav"),preload("res://field_audio/maul_2.wav"),preload("res://field_audio/maul_3.wav")],
+	"rattle":[preload("res://field_audio/rattle_1.wav"),preload("res://field_audio/rattle_2.wav"),preload("res://field_audio/rattle_3.wav")],
+	"riders":[preload("res://field_audio/riders.wav")],
+	"shieldwall":[preload("res://field_audio/shieldwall.wav")],
+	"sorcery":[preload("res://field_audio/sorcery.wav")],
+
 	"flesh":[preload("res://fx/flesh_1.wav"),preload("res://fx/flesh_2.wav"),preload("res://fx/flesh_3.wav")],
-	"plate":[preload("res://fx/plate_1.wav"),preload("res://fx/plate_2.wav"),preload("res://fx/plate_3.wav")],
-	"board":[preload("res://fx/board_1.wav"),preload("res://fx/board_2.wav"),preload("res://fx/board_3.wav")],
-	"parry":[preload("res://fx/parry_1.wav"),preload("res://fx/parry_2.wav"),preload("res://fx/parry_3.wav")],
+	"plate":[preload("res://field_audio/mail_1.wav"),preload("res://field_audio/mail_2.wav"),preload("res://field_audio/mail_3.wav"),preload("res://fx/plate_1.wav"),preload("res://fx/plate_2.wav"),preload("res://fx/plate_3.wav")],
+	"board":[preload("res://field_audio/shield_1.wav"),preload("res://field_audio/shield_2.wav"),preload("res://field_audio/shield_3.wav"),preload("res://fx/board_1.wav"),preload("res://fx/board_2.wav"),preload("res://fx/board_3.wav")],
+	"parry":[preload("res://field_audio/clash_1.wav"),preload("res://field_audio/clash_2.wav"),preload("res://field_audio/clash_3.wav"),preload("res://fx/parry_1.wav"),preload("res://fx/parry_2.wav"),preload("res://fx/parry_3.wav")],
 	"crush":[preload("res://fx/crush_1.wav"),preload("res://fx/crush_2.wav"),preload("res://fx/crush_3.wav")],
-	"shaft":[preload("res://fx/shaft_1.wav"),preload("res://fx/shaft_2.wav")],
+	"shaft":[preload("res://field_audio/splinter_1.wav"),preload("res://field_audio/splinter_2.wav"),preload("res://field_audio/splinter_3.wav"),preload("res://fx/shaft_1.wav"),preload("res://fx/shaft_2.wav")],
 	"drop":[preload("res://fx/drop_1.wav"),preload("res://fx/drop_2.wav")],
-	"dropmail":[preload("res://fx/dropmail_1.wav"),preload("res://fx/dropmail_2.wav")],
+	"dropmail":[preload("res://field_audio/fall.wav"),preload("res://fx/dropmail_1.wav"),preload("res://fx/dropmail_2.wav")],
 	"dropgiant":[preload("res://fx/dropgiant.wav")],"whip":[preload("res://fx/whip.wav")],"heave":[preload("res://fx/heave.wav")],"draw":[preload("res://fx/draw.wav")],
 	"west":[preload("res://fx/horn_west.wav")],"elven":[preload("res://fx/horn_elf.wav")],"deep":[preload("res://fx/horn_deep.wav")],"black":[preload("res://fx/horn_black.wav")],"south":[preload("res://fx/horn_sun.wav")],
 	"drums":[preload("res://fx/drums.wav")],"screech":[preload("res://fx/screech.wav")],"eagle":[preload("res://fx/eagle.wav")],"howl":[preload("res://fx/howl.wav")],"rockfall":[preload("res://fx/rockfall.wav")],"seal":[preload("res://fx/seal.wav")]
@@ -30,6 +50,28 @@ func play(kind,loud=0.0,pitch=1.0):
 
 func later(wait,kind,loud=0.0,pitch=1.0): waiting.append([wait,kind,loud,pitch])
 
+# Keep long voices out of rapid multi-hit stacks. Use battle time, not combat RNG.
+var next_call = {}
+func call_once(kind,db,seconds):
+	if not g.run.state.get("sound",true) or g.clock<next_call.get(kind,-1.0):
+		return
+	next_call[kind] = g.clock+seconds
+	play(kind,db)
+
+func cavalry(u,contact):
+	if u.kit=="wargRider" or "warg" in u.id:
+		if contact: call_once("howl",-8,4.0)
+	elif u.kit in ["knight","rider","steed","lancer","horseBow","blackHorse","highKing","marshal","scoutHorse","whiteHorse"] or (not u.kit and "mounted" in u.traits):
+		if contact: call_once("horse",-7,4.0)
+		else: call_once("riders",-6,3.2)
+
+func muster():
+	waiting.clear()
+	next_call.clear()
+	if not g.run.state.get("sound",true):
+		return
+	play("dread" if g.run.trial>=0 or g.run.siege.on or (g.run.active and g.run.boss) or g.run.faction in [2,3] else "host",-7)
+
 func horn(u,loud=-9.0):
 	var h = HORNS[g.hud.people(u)]
 	play(h[0],loud,h[1])
@@ -37,6 +79,8 @@ func horn(u,loud=-9.0):
 # What a blow sounds like: what struck, what it met and who falls.
 func blow(striker,victim,res,big,dead):
 	if res.missed:
+		if not (res.ranged and Strike.breath(striker)):
+			play("flyby" if res.ranged else "aircut",-6)
 		return
 	var weight = clampf((victim.mm-25)/60.0,0,1)
 	if not res.damage:
@@ -48,8 +92,17 @@ func blow(striker,victim,res,big,dead):
 		play("shaft",0,1.0-.15*weight)
 	else:
 		play("plate" if victim.d>=6 else "flesh",-1,1.0-.2*weight)
+		match Strike.style(striker):
+			Strike.CLEAVE: play("axe",-5)
+			Strike.SMASH: play("maul",-6)
+			Strike.LANCE,Strike.SPEAR: play("lance",-6)
+			Strike.CLAW,Strike.BITE: play("claw",-6)
 		if big or striker.mm>=50:
 			play("crush",-2 if striker.mm>=50 else -5,1.0-.14*clampf((striker.mm-40)/60.0,0,1))
+	if dead and victim.kit in ["wyvern","dragon"]:
+		call_once("beast",-6,2.5)
+	elif dead and victim.mm>=50 and ("monster" in victim.traits or victim.kit in ["giant","troll"]):
+		call_once("giant",-6,2.5)
 	if dead:
 		later(.32 if victim.mm>=50 else .24,"dropgiant" if victim.mm>=50 or "mounted" in victim.traits else ("dropmail" if victim.d>=5 else "drop"),-3,.96+.02*(victim.serial%5))
 

@@ -455,3 +455,8 @@ Three new 11-pose flight sheets in game/flight include an internal glide in cell
 
 Verified pack-lances, 5098 unique atlas poses plus the watcher animation, check-art including flight and 153 indexed entries, motion, gallery, quartermaster, charge, shield, host and 15 test.gd passes (existing resource warnings at exit), all 5100 web cells and all 14 changed lossless atlas pages. Chromium touch 960×540, eight units reported zero errors before the 95-second script timeout, remaining three passed in a separate run. No physical phone test.
 Next Isengard 30 in /tmp/w14. Reference and 32-colour candidates ready. Recheck troll arms, captain, crossbows, warg rider edge cleanup, gathered flock, corrected Saruman and sapper poses.
+
+## Field sounds
+- Source baseline 0668746, Pages baseline 8e97c62. 11 original ElevenLabs effects plus 36 deterministic variations from node last-band/field-sounds.cjs. The generated WAV files and imports are checked in. Re-running the generator does not replace the ElevenLabs takes.
+- Godot 4.6.2 check-sounds.gd passed (47 streams, battle calls, mounted units, misses, plate hits, defeat, rotation, mute). Full test.gd passed its assertions with resource warnings on shutdown. Web export preserved all original pack paths and adds 47 sample/import pairs. Local Chromium 915x412 boot and score playback passed with the score folder present. No physical device test.
+- Next check on a phone: compare mounted charges, ranged misses and a siege volley at normal and quiet settings.

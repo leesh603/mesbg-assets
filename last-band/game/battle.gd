@@ -945,7 +945,8 @@ func move_to(steps):
 	current.moved = true
 	if gallop(current,steps):
 		current.charge = true
-		sound(preload("res://cavalry_charge.wav"))
+		foley.cavalry(current,false)
+		sound(preload("res://cavalry_charge.wav"),-4)
 	path = [current.cell]+steps
 	phase = "walk"
 	elapsed = 0
@@ -995,6 +996,7 @@ func raise(b):
 	b.raised = true
 	b.brace = false
 	say(b,"방패",BLUE)
+	foley.play("rattle",-6)
 	sound(preload("res://sword_shield.wav"),-9)
 
 func strike():
@@ -1033,7 +1035,8 @@ func strike():
 	ap -= 3
 	if not result.ranged and RULES.ridden(current,target):
 		say(current,"카발리 차지",GOLD)
-		sound(preload("res://cavalry_charge.wav"),-2)
+		foley.cavalry(current,true)
+		sound(preload("res://cavalry_charge.wav"),-4)
 	sound(preload("res://dice_roll.wav"))
 	settle_dice()
 
@@ -1071,7 +1074,12 @@ func settle_dice(keep=false):
 	elapsed = 0
 	swung = false
 	if result.ranged:
-		sound(ambience.FLAME if STRIKES.breath(current) else preload("res://arrow_release.wav"))
+		if STRIKES.breath(current):
+			foley.call_once("flame",-4,1.5)
+			sound(ambience.FLAME,-6)
+		else:
+			foley.play("drawstring",-5)
+			sound(preload("res://arrow_release.wav"),-2)
 
 func worth_might(u,n):
 	var foe = target if u==current else current
@@ -1720,10 +1728,7 @@ func contact():
 		drag = .34
 	if current.id==GIANT.WATCHER:
 		sound(ambience.SPLASH,-2)
-	if result.missed:
-		pass
-	else:
-		foley.blow(striker,victim,result,big,dead)
+	foley.blow(striker,victim,result,big,dead)
 	if result.damage:
 		if result.damage>1:
 			sound(preload("res://critical_hit.wav"),-2)

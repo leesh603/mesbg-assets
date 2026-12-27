@@ -286,6 +286,8 @@ func use(u,c):
 			F.at_unit(F.RUSH if id!="blast" else F.WARD,v,1.1)
 			g.sound(preload("res://push.wav"),3)
 			g.sound(preload("res://sword_shield.wav") if id=="bash" else (preload("res://cast.wav") if id=="blast" else preload("res://monster_hit.wav")))
+			if id=="blast":
+				g.foley.call_once("sorcery",-5,1.6)
 			if id=="hurl":
 				loud = 9.0
 			if push(v,u,k,steps(u)) and id!="bash" and not v.fell:
@@ -311,6 +313,7 @@ func use(u,c):
 					g.topple(w,true)
 		"brace":
 			u.brace = true
+			g.foley.call_once("shieldwall",-6,2.0)
 			u.order_at = g.clock
 			loud = 0
 			F.at_unit(F.WARD,u)

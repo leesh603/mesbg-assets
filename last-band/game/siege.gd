@@ -318,6 +318,7 @@ func lit(c): return on and works.keys().any(func(w):return works[w].kind=="firep
 
 # Engines speak at the start of every round while somebody serves them.
 func volley():
+	var before = shots.size()
 	for c in works:
 		var kind = works[c].kind
 		if kind not in ["ballista","scorpion"] or not crew(c):
@@ -336,8 +337,10 @@ func volley():
 				g.hurt(u,by,mini(int(u.hp),2 if kind=="ballista" else 1))
 			else:
 				g.say(u,"막음",g.PALE)
-	if shots:
-		g.sound(preload("res://arrow_release.wav"),2)
+	if shots.size()>before:
+		g.sound(preload("res://arrow_release.wav"),0)
+		if shots.size()-before>1:
+			g.foley.play("bow",-4)
 
 # ---- waves
 func alive(evil): return g.units.filter(func(u):return u.hp>0 and u.evil==evil)
@@ -423,6 +426,7 @@ func march():
 	g.index = 0
 	g.begin()
 	r.curtain = g.clock
+	g.foley.muster()
 	volley()
 
 func round_end():

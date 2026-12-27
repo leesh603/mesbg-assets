@@ -860,6 +860,7 @@ func fight():
 	g.index = 0
 	screen = ""
 	g.begin()
+	g.foley.muster()
 	curtain = g.clock
 	save()
 
