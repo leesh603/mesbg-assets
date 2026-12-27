@@ -105,7 +105,7 @@ static func accent(g,art,at,face,h,t):
 	if id in ["glorfindel_foot","glorfindel_mounted"]:
 		# The two painted swords point in opposite directions. Register
 		# this glint at the actual blade tip rather than above the head.
-		var tip=Vector2(14,-102) if art==7 else Vector2(-64,-105)
+		var tip=Vector2(27,-107) if art==7 else Vector2(-64,-108)
 		var point=at+tip*Vector2(face,1)
 		var focus=smoothstep(.16,.27,t)*(1-smoothstep(.44,.59,t))
 		for i in 15:

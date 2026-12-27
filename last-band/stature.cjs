@@ -56,7 +56,7 @@ const tall={
 }
 const scale={
   // Match mounted body height despite the banners occupying the top of each tile.
-  guthlaf_mounted:1.13,gamling_mounted:1.19,rohan_banner:1.07,guthlaf:1.08,
+  guthlaf_mounted:1.13,gamling_mounted:1.19,rohan_banner:1.07,guthlaf:1.08,uruk_banner:1.16,
   balrog:2.26,gothmog_balrog:2.06,mumakil:2.59,great_beast_gorgoroth:2.1,
   smaug:2.64,ancalagon:3,glaurung:2.46,scatha:2.16,cave_drake:1.83,
   stone_giant:2.21,war_troll:1.69,cave_troll:1.57,hill_troll:1.42,stone_troll:1.6,

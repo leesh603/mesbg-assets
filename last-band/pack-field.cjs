@@ -33,17 +33,18 @@ const uniform={
 // Pin decoded pixels so a PNG recompression is harmless. These are the
 // approved eight-pose reference strips, including transparency and pivots.
 function verifyGlorfindel(){
-  const image=PNG.sync.read(fs.readFileSync(__dirname+'/game/band.png'))
+  // The original eight poses stay archived while the active rows can be redrawn.
+  const image=PNG.sync.read(fs.readFileSync(__dirname+'/art/reference/glorfindel.png'))
   const rows=[
     [7,'glorfindel_foot','a679f9d6328737e1cec43a93e582e840e79b2b035478081f34129735cc781c38'],
     [8,'glorfindel_mounted','4ad63083c99604370ccf22926386aa12eb7121cb8bf559cd20c65ff75f3128b0']
   ]
   const stride=stripWidth*cellHeight*4
   for(const [i,id,expected] of rows){
-    const pixels=image.data.subarray(i*stride,(i+1)*stride)
+    const pixels=image.data.subarray((i-7)*stride,(i-6)*stride)
     const actual=createHash('sha256').update(pixels).digest('hex')
-    if(image.width!==stripWidth || reference[i]!==id || actual!==expected)
-      throw Error(id+' reference art changed. Compare band.png with the approved Glorfindel poses in e1bfa125.')
+    if(image.width!==stripWidth || image.height!==2*cellHeight || reference[i]!==id || actual!==expected)
+      throw Error(id+' reference art changed. Compare the archived rows with the approved Glorfindel poses in e1bfa125.')
   }
 }
 const seenPixels=new Map(),seenShape=new Map()

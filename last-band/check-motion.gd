@@ -12,6 +12,8 @@ func verify():
 	for art in g.SHOWCASE.size():
 		var id=g.SHOWCASE[art]
 		var unit=g.roster[id]
+		if id in ["glorfindel_foot","glorfindel_mounted"]:
+			assert(g.DETAILED_POSES[id].get_size()==Vector2(g.FRAME.x*20,g.FRAME.y*2))
 		if id=="mablung":
 			assert(g.MABLUNG_BOW.get_size()==Vector2(g.FRAME.x*5,g.FRAME.y))
 			var cycle = []

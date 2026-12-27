@@ -3,6 +3,11 @@ extends Node2D
 const FONT = preload("res://Galmuri11-Bold.ttf")
 const MABLUNG_BOW = preload("res://mablung-bow.png")
 const BOW_COLUMNS = {5:0, 2:1, 6:2, 0:3, 4:4}
+# Same world-space registration as BAND, with twice the linear resolution.
+const DETAILED_POSES = {
+	"glorfindel_foot": preload("res://glorfindel_foot.png"),
+	"glorfindel_mounted": preload("res://glorfindel_mounted.png")
+}
 const BAND = preload("res://band.png")
 const BOARD = Vector2i(17,11)
 const PITCH = Vector2(66,42)
@@ -1915,6 +1920,13 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 		on.draw_set_transform_matrix(Transform2D(Vector2(face,0)*zoom,Vector2(face*lean,rise)*zoom,center.round()))
 	else:
 		on.draw_set_transform(center.round(),turn,Vector2(face,1)*zoom)
+	var detail = DETAILED_POSES.get(SHOWCASE[art])
+	if detail != null:
+		var cell_size = FRAME * 2
+		var source = Rect2(Vector2(frame * cell_size.x, 0), cell_size)
+		on.draw_texture_rect_region(detail, Rect2(-FOOT, FRAME), source, tint)
+		on.draw_set_transform(Vector2.ZERO)
+		return
 	var still = showcase_index>=0 and pose_idx>=0
 	if frame==9:
 		if signals.has_fall(art):

@@ -5,4 +5,5 @@ const slots = Object.freeze(['new','step','attack','hurt','brace','ready','follo
 const special = new Set(['watcher_in_the_water','witchking_fellbeast'])
 const width = 160, height = 120, baseline = 114
 const stripWidth = slots.length * width
-module.exports = {slots, special, width, height, baseline, stripWidth}
+const density = id => (id === "glorfindel_foot" || id === "glorfindel_mounted") ? 2 : 1
+module.exports = {density, slots, special, width, height, baseline, stripWidth}

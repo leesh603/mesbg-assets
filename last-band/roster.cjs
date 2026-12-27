@@ -5,7 +5,7 @@ const sharp=require('sharp')
 const fs=require('node:fs')
 const path=require('node:path')
 const game=path.join(__dirname,'game')
-const {slots,special,width,height}=require('./field-poses.cjs')
+const {density,slots,special,width,height}=require('./field-poses.cjs')
 const read=name=>PNG.sync.read(fs.readFileSync(path.join(game,name+'.png')))
 const code=name=>fs.readFileSync(path.join(game,name+'.gd'),'utf8')
 const roster=require('./game/roster.json')
@@ -60,7 +60,9 @@ async function strips(){
      PNG.bitblt(orders,strip,x,y,width,height,8*width,0)
      PNG.bitblt(falls,strip,x,y,width,height,9*width,0)
    }
-   await sharp(strip.data,{raw:{channels:4,width:strip.width,height}})
+   const pixels=density(id)===2?read(id):strip
+   if(pixels.width!==strip.width*density(id)||pixels.height!==height*density(id))throw Error('Pose dimensions: '+id)
+   await sharp(pixels.data,{raw:{channels:4,width:pixels.width,height:pixels.height}})
      .webp({lossless:true,effort:2}).toFile(path.join(folder,id+'.webp'))
  }
  console.log('Wrote',ids.length,'on-demand pose strips')

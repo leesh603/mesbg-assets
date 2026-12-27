@@ -5,21 +5,21 @@
 const sharp = require('sharp')
 const path = require('node:path')
 const roster = require('./game/roster.json')
-const { width, height } = require('./field-poses.cjs')
+const { density, width, height } = require('./field-poses.cjs')
 const [dir, output] = process.argv.slice(2)
 const file = id => path.join(dir, 'moves', id+'.webp')
 
-async function inspect(id) {
+async function inspect(id, w=width*density(id), h=height*density(id)) {
   const {data, info} = await sharp(file(id)).ensureAlpha().raw().toBuffer({resolveWithObject:true})
-  if (info.width!==10*width || info.height!==height) throw Error('Invalid sheet: '+id)
+  if (info.width!==10*w || info.height!==h) throw Error('Invalid sheet: '+id)
   let edges=0, pale=0, peak=-1, frame=0
   const stride=4*info.width
   for (let k=0;k<10;k++) {
     let count=0
-    for (let y=0;y<height;y++) for (let x=0;x<width;x++) {
-      const i=y*stride+4*(x+k*width)
+    for (let y=0;y<h;y++) for (let x=0;x<w;x++) {
+      const i=y*stride+4*(x+k*w)
       if (!data[i+3]) continue
-      if (x && x<width-1 && data[i-1] && data[i+7] && data[i+3-stride] && data[i+3+stride]) continue
+      if (x && x<w-1 && data[i-1] && data[i+7] && data[i+3-stride] && data[i+3+stride]) continue
       edges++
       const low=Math.min(data[i],data[i+1],data[i+2])
       if (low>141 && Math.max(data[i],data[i+1],data[i+2])-low<42) count++
@@ -40,7 +40,7 @@ async function main() {
     const {id,pale,edges,ratio,peak,frame}=row
     console.log([id,pale,edges,(100*ratio).toFixed(2),peak,frame].join('\t'))
     if (i>=16) continue
-    const input=await sharp(file(id)).extract({left:frame*width,top:0,width,height})
+    const input=await sharp(file(id)).extract({left:frame*width*density(id),top:0,width:width*density(id),height:height*density(id)})
       .resize(2*width,2*height,{kernel:'nearest'}).png().toBuffer()
     tiles.push({input,left:(i%4)*2*width,top:Math.floor(i/4)*2*height})
   }

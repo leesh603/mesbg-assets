@@ -4,7 +4,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const sharp = require('sharp')
-const {special,width,height} = require('./field-poses.cjs')
+const {density,special,width,height} = require('./field-poses.cjs')
 const rows = require('./game/field/catalog.json')
 const original = JSON.parse(fs.readFileSync(__dirname+'/game/battle.gd','utf8').match(/const ORIGINAL = (\[[^\]]+\])/)[1])
 const [dir, output, ...ids] = process.argv.slice(2)
@@ -23,10 +23,11 @@ async function main() {
   for (const [row,{id,scale,poses}] of entries.entries()) {
     const src=sharp(path.join(dir,'moves',id+'.webp'))
     const meta=await src.metadata()
-    if(meta.width!==width*10 || meta.height!==height)throw Error('Bad strip: '+id)
+    const cw=width*density(id), ch=height*density(id)
+    if(meta.width!==cw*10 || meta.height!==ch)throw Error('Bad strip: '+id)
     const sw=Math.round(scale*width),sh=Math.round(scale*height)
     for (const [index,pose] of poses.entries()){
-      const input=await src.clone().extract({left:pose*width,top:0,width,height})
+      const input=await src.clone().extract({left:pose*cw,top:0,width:cw,height:ch})
         .resize(sw,sh,{kernel:'nearest',fit:'fill'}).png().toBuffer()
       cells.push({input,left:index*w+Math.floor((w-sw)/2),top:(row+1)*h-sh})
     }

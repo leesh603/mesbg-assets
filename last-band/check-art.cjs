@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const {createHash} = require('node:crypto')
 const {PNG} = require('pngjs')
 const assert = require('node:assert/strict')
-const {width,height,slots,special} = require('./field-poses.cjs')
+const {width,height,slots,special,density} = require('./field-poses.cjs')
 const roster = require('./game/roster.json')
 const catalog = require('./game/field/catalog.json')
 const original = JSON.parse(fs.readFileSync(__dirname+'/game/battle.gd','utf8').match(/const ORIGINAL = (\[[^\]]+\])/)[1])
@@ -15,7 +15,7 @@ const silhouettes = new Map(), comparisons = []
 const stats = Array(10).fill(0)
 const N=48
 
-function check(src,sx,sy,index,k){
+function check(src,sx,sy,index,k,width,height){
   const id=order[index], left=sx*width, top=sy*height
   let x0=width, y0=height, x1=-1, y1=-1
   const mask=Buffer.alloc(width*height)
@@ -60,12 +60,19 @@ for(const [i,id] of order.entries()){
   const j=i-original.length
   if(j>=0&&j%8===0)sheet=read('field/page'+Math.floor(j/8))
   if(!proof&&j>=0)assert(!('frames' in catalog[j]),id+' uses a draft pose table')
-  for(let k=0;k<slots.length;k++)check(sheet,k,j<0?i:j%8,i,k)
+  const scale=density(id)
+  if(scale>1){
+    const hd=read(id), w=width*scale, h=height*scale
+    assert(hd.width===w*10&&hd.height===h,id+' detailed strip size')
+    for(let k=0;k<10;k++)check(hd,k,0,i,k,w,h)
+  }else{
+    for(let k=0;k<slots.length;k++)check(sheet,k,j<0?i:j%8,i,k,width,height)
+  }
 }
 for(const [name,slot] of [['actions',8],['fallen',9]]){
   for(let i=0;i<order.length;i++){
     if(i%100===0)sheet=read('field/'+name+Math.floor(i/100))
-    check(sheet,i%10,Math.floor(i%100/10),i,slot)
+    if(density(order[i])===1)check(sheet,i%10,Math.floor(i%100/10),i,slot,width,height)
   }
 }
 if(!proof)assert.deepEqual(stats,Array(slots.length).fill(order.length).concat([order.length-special.size,order.length-special.size]))
