@@ -59,6 +59,13 @@ func portrait(id,c,size,limit=999):
 		h.draw_texture_rect_region(g.sheet(art),Rect2(-g.FOOT,g.FRAME),g.region(art,0))
 		h.draw_set_transform(Vector2.ZERO)
 
+func art_of(id):
+	var u = g.roster[id].duplicate()
+	u.kit = g.companies.kit(g.SHOWCASE.find(id))
+	u.caster = id=="saruman"
+	u.bow = u.shootRange>0
+	return g.arts.pick(u)
+
 # Marks a fighter whose sheet is still on its way.
 func waiting(art,c,size):
 	if art<g.companies.first or g.sheets.ready_for("page%d"%int((art-g.companies.first)/8.0)):
@@ -321,6 +328,10 @@ func shop():
 		portrait(id,Vector2(x+62,y+92),128,115)
 		text(u.name,x+124,y+37,h.fit(u.name,260,22),GOLD if u.hero else TEXT)
 		text(("%s · %s"%[g.companies.FACTIONS.get(u.faction,u.faction),"영웅" if u.hero else "병사"]),x+124,y+68,17,TEAL)
+		# The weapon art is what a recruit adds to the band.
+		var kind = art_of(id)
+		h.draw_texture_rect_region(g.arts.SHEET,Rect2(x+288,y+48,28,28),Rect2(g.arts.ORDER.find(kind)*24,0,24,24))
+		text(g.arts.SHORT.get(kind,g.arts.LIST[kind][0]),x+320,y+68,16,GOLD)
 		var stats = "%d금  ·  %d pt  ·  결투 %d  방어 %d"%[u.price,u.points,u.f,u.d]
 		text(stats,x+124,y+102,h.fit(stats,260,17),TEXT)
 		if u.unique:
