@@ -492,7 +492,7 @@ Next Moria, 18 pending including the layered Watcher. Keep moria_goblin in band 
 - User: a random build per soldier so that sizes differ. `company.BUILDS`. check-builds.gd.
 - User: too much English. Only Victory, Defeat, Battle and Round stay. `game/letters.ttf` is our own Hangul from letters.py. **After adding Korean words to buttons run `python3 letters.py`.**
 - Automatic muster fielded too many when several recruits were identical (dictionaries compare by value). Uses is_same now.
-- Hosts, pay and heal prices were rebalanced for permanent death. Not deployed yet.
+- Hosts, pay and heal prices were rebalanced for permanent death. Command bar letters all one size (user request).
 
 ### Wave 16, Moria
 Wave 15 live, 42fd48c6 / 3fee2c1f, Pages 8879157182. Repainted 18 Moria fighters × 10 poses including the Watcher's independent raised tentacles and whirlpool. Fixed baseline, blade and quill hands, shield edges and guard poses. Reviewed the 180 release frames alongside Dáin. All 510 rows now require independent command and defeat drawings. 312/510 reviewed including two protected Glorfindel references, 198 pending.

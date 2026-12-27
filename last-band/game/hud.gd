@@ -434,7 +434,7 @@ static func cut():
 
 func royal_size(f,t,size,width=0):
 	var n = roundi(size*(1.32 if f==RING else 1.18))
-	while width and n>15 and f.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,n).x>width-(6 if f==RING else 18):
+	while width and n>15 and f.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,n).x>width-(6 if f==RING else (8 if width<100 else 18)):
 		n -= 1
 	return n
 
@@ -1219,14 +1219,14 @@ func draw_actions():
 	if mode()=="aim":
 		draw_aim()
 		return
-	royal("행동점",d.position.x+8,d.position.y+26,18,DIM,68,HORIZONTAL_ALIGNMENT_LEFT)
+	royal("행동점",d.position.x+8,d.position.y+25,15,DIM,74,HORIZONTAL_ALIGNMENT_LEFT)
 	var most = maxi(g.current.budget,ap)
 	for j in most:
 		var spent = j>=after and j<ap
 		gem(Vector2(d.position.x+84+j*(22 if most<12 else 17),d.position.y+19),12 if most<12 else 9,GOLD if spent else GREEN,j<ap and (not spent or fmod(g.clock,.8)<.5))
 	# The side's shared spirit; the part an aimed art would use blinks.
 	var use = g.arts.spirit(g.current) if g.arting else 0
-	royal("기세",d.end.x-192,d.position.y+26,18,DIM,60,HORIZONTAL_ALIGNMENT_LEFT)
+	royal("기세",d.end.x-176,d.position.y+25,15,DIM,60,HORIZONTAL_ALIGNMENT_LEFT)
 	for j in g.arts.MOST:
 		var full = j<g.spirit[0]
 		var going = full and j>=g.spirit[0]-use
@@ -1248,7 +1248,7 @@ func draw_actions():
 				glyph("eye",r.position+spot+Vector2(3,3),Color.WHITE if on else Color(.42,.40,.40,.75),3)
 			else:
 				draw_texture_rect_region(ACTIONS,Rect2(r.position+spot,Vector2(48,48)),Rect2(icon*24,0,24,24),Color.WHITE if on else Color(.42,.40,.40,.75))
-		royal([g.arts.SHORT.get(g.current.skill,art[0]),"사격" if g.current.bow else "공격","경계" if g.current.bow else ("방패" if RULES.bears(g.current) else "방어"),"마법","영웅","소모품"][i],r.position.x,r.position.y+71,19,(GOLD if lit else PALE) if on else Color("766d5e"),r.size.x)
+		royal([g.arts.SHORT.get(g.current.skill,art[0]),"사격" if g.current.bow else "공격","경계" if g.current.bow else ("방패" if RULES.bears(g.current) else "방어"),"마법","영웅","소모품"][i],r.position.x,r.position.y+68,17,(GOLD if lit else PALE) if on else Color("766d5e"),r.size.x)
 		var spot2 = Vector2(r.end.x-15,r.position.y+16)
 		if i==4:
 			if g.current.hero:
@@ -1269,18 +1269,18 @@ func draw_turn():
 	var e = metal(end_button()) if done else knob(end_button())
 	var ink = INKED if done else PALE
 	glyph("next",e.position+Vector2(26,12),Color("5a3a12") if done else Color.WHITE,3)
-	royal("턴 종료",e.position.x,e.position.y+80,17,ink,e.size.x)
+	royal("턴 종료",e.position.x,e.position.y+78,17,ink,e.size.x)
 	if g.fuse>0:
 		draw_rect(Rect2(e.position+Vector2(8,e.size.y-10),Vector2((e.size.x-16)*g.fuse/1.4,4)),INKED)
 	if g.memo:
 		var u = knob(wait_button(),GOLD,Color("2e2415"))
 		draw_texture_rect_region(ACTIONS,Rect2(u.position+Vector2(7,16),Vector2(48,48)),Rect2(168,0,24,24))
-		royal("무르기",u.position.x,u.position.y+80,18,GOLD,u.size.x)
+		royal("무르기",u.position.x,u.position.y+78,17,GOLD,u.size.x)
 		return
 	var hold = not g.current.waited and not g.current.moved and ap>=g.current.budget and g.index<g.units.size()-1
 	var q = knob(wait_button(),EDGE,FILL,hold)
 	glyph("round",q.position+Vector2(10,14),Color.WHITE if hold else Color(.45,.45,.45),3)
-	royal("대기",q.position.x,q.position.y+80,19,PALE if hold else Color("6f6a5e"),q.size.x)
+	royal("대기",q.position.x,q.position.y+78,17,PALE if hold else Color("6f6a5e"),q.size.x)
 
 func chevron(r):
 	var b = knob(r)
