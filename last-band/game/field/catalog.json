@@ -102,10 +102,10 @@
  {
   "id": "dol_amroth_knight",
   "kit": "knight",
-  "width": 96,
-  "height": 104,
-  "reach": 130,
-  "extent": 109,
+  "width": 134,
+  "height": 107,
+  "reach": 150,
+  "extent": 107,
   "scale": 1,
   "trail": "215daa"
  },
@@ -172,10 +172,10 @@
  {
   "id": "imrahil_mounted",
   "kit": "knight",
-  "width": 106,
-  "height": 102,
-  "reach": 128,
-  "extent": 108,
+  "width": 136,
+  "height": 111,
+  "reach": 156,
+  "extent": 111,
   "scale": 1,
   "trail": "143879"
  },

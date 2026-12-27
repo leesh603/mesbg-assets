@@ -25,9 +25,9 @@ orc_sword2	reviewed	0d078b48258d3eda50ae6479db4ebca4646d9fe83bdac498bf45d2d2d8d2
 uruk_scout	reviewed	b88d69d76a3b044f61ff97f4d3beac26d142e7262114836ccf5790b170a66b98	올리브색 두건의 흰 손 표식과 등 화살통. 갈고리 칼 끝과 휘두르는 팔 확인.
 cave_troll	reviewed	61115eed8baf1c4ec05d4297cb6d7ae1fcd96392d4415b44739025e063f1a3be	낮게 쥔 돌망치와 쇠사슬. 준비와 타격에서 양손이 자루에 닿는지, 팔과 어깨가 이어지는지 확인.
 olog_hai	reviewed	334d8b487d0b6e44b9c5e2efd7d46dda3783f3c68e10a7fda8bdbfc13edf52c1	철제 안면 가리개와 가시 어깨 갑옷. 한 손 철퇴를 뻗는 팔과 반대편 주먹, 회수 확인.
-dol_amroth_knight	reviewed	1bf24622c4c9d6e9eab805b6fe2f1b78c5c0bafbb5d2d49731ad14beaad1a0c6	날개 투구와 백마의 금테 마의. 창을 뻗거나 거둘 때와 낙마 자세에 백조 방패가 보이도록 교체.
+dol_amroth_knight	reviewed	31db4b09afe26cd6fdf2503d96081960c4d1891f1b3857fae825fcb961b3f6cd	제공 그림의 은빛 날개 투구와 부채꼴 마면갑, 흑마와 남색 마의. 열 자세 모두 장갑에 동일 랜스를 고정하고 회수 때의 손과 창끝 확인.
 gondor_knight	reviewed	3bf09acfd8327ec0c577ac017922ee3ff7db5060333cbf2dab3c1f9cd67666a0	흑마와 흰 나무 마의. 몸을 숙인 돌격 컷에서 전면 방패 복원, 접힌 뒷발과 뻗은 앞발 확인.
-imrahil_mounted	reviewed	d4b84161e872eb7dbec711c33f5e610e854095ed10e73488f31f39c608779db7	투구 없이 갈색 머리, 백조 방패와 줄무늬 창. 준비·돌격·집결을 교체해 기수와 백마 비율 점검.
+imrahil_mounted	reviewed	3cdde7a980bea4a0143814f850287e3f16d12e8a5fd6c106bfc27022a6b37119	제공 사진의 갈색 머리와 은색 판갑, 흰 말과 남색 백조 마의. 고정 96픽셀 목제 랜스의 금색 손막이·은제 촉과 장갑 위치, 수평 돌격 확인.
 aragorn_mounted	reviewed	0f7a375af5c663bf5286daa8c0b623f47c046e5ef13fdf2233647c7292af0b4b	초록 여행 망토와 장식 없는 갈색 말. 찌르기 직전 검을 드는 팔과 피격 때 말의 앞굽 확인.
 aragorn_blackgate_mounted	reviewed	ee3efc7d9d1da23ea7a5b6c2b3c79f9880351ba1a8c80e71810aeb18fe5fee47	흑마의 나무 문양과 붉은 망토. 돌격 시 검을 잡은 손, 무너질 때 땅을 짚는 칼끝 확인.
 boromir_mounted	reviewed	077de6ae92cbe5eefb4201744eaf14f11a765a1030d368bf696d6df59ca14542	짙은 청색 망토와 원형 나무 방패. 피격·방어 및 검을 치켜든 컷에서 방패 빠짐 수정.
