@@ -671,6 +671,7 @@ func start():
 				guard.cell = boss.cell
 				boss.cell = c
 				break
+	headroom()
 	if "cart" in state.relics and int(state.cleared)%3==2:
 		for c in ALLY:
 			if not g.occupant(c) and c not in g.land.blocks:
@@ -690,6 +691,20 @@ func start():
 	var evolving=allies.map(func(m):return depot.evolution(m)).filter(func(e):return not e.is_empty()).map(func(e):return e.target)
 	g.expect(g.units.map(func(u):return u.id)+job.ids+evolving)
 	save()
+
+# Whoever would stand with his head under the turn strip changes places with a smaller one further down.
+func headroom():
+	var tall = func(u):return g.HEIGHTS[u.art]*g.size_of(u) if u.art>=0 else 0.0
+	var over = func(u,c):return g.pos(c).y-tall.call(u)<96
+	for u in g.units.filter(func(v):return v.evil and v.hp>0):
+		if not over.call(u,u.cell):
+			continue
+		var below = g.units.filter(func(v):return v.evil and v.cell.y>u.cell.y and not over.call(u,v.cell) and not over.call(v,u.cell) and tall.call(v)<150)
+		below.sort_custom(func(a,b):return a.cell.y>b.cell.y)
+		if below:
+			var c = u.cell
+			u.cell = below[0].cell
+			below[0].cell = c
 
 # The last column the player may set his fighters on.
 func edge(): return siege.LINE if siege.on else 5

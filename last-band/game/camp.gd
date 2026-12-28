@@ -772,6 +772,17 @@ func music_label():
 
 var plan_goal = 20
 
+# A lord rising out of the frame, `tall` pixels high from his feet; what does not fit is cut at the edge.
+func loom(id,box,tall):
+	var art = g.SHOWCASE.find(id)
+	var f = tall/float(g.GIANT.display_height(g,art))
+	var part = g.region(art,0)
+	var base = Vector2(box.get_center().x,box.position.y+maxf(tall+6,box.size.y-8))
+	var all = Rect2((base-g.FOOT*f).round(),g.FRAME*f)
+	var cut = all.intersection(box)
+	if cut.has_area():
+		h.draw_texture_rect_region(g.sheet(art),cut,Rect2(part.position+(cut.position-all.position)/f,cut.size/f))
+
 # Length, level, go.
 func new_run():
 	h.plate(Rect2(200,112,880,568),LINE,INK)
@@ -783,7 +794,7 @@ func new_run():
 		var lit = plan_goal==e[0]
 		buttons.append([box,"length",e[0]])
 		h.plate(box,GOLD if lit else LINE,Color("3a2a14f5") if lit else Color("0d1216"))
-		portrait(r.data.stages[s.difficulty][e[0]-1].boss,box.position+Vector2(130,64),150,84)
+		loom(r.data.stages[s.difficulty][e[0]-1].boss,Rect2(box.position+Vector2(6,6),Vector2(248,130)),[142,178,232][i])
 		h.draw_rect(Rect2(box.position+Vector2(6,118),Vector2(248,72)),Color("0a0e10e8"))
 		text(e[1],box.position.x,box.position.y+146,24,GOLD if lit else TEXT,260)
 		text("%s  ·  %d전"%[e[2],e[0]],box.position.x,box.position.y+176,19,TEAL if lit else GRAY,260)

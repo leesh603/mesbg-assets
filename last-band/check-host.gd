@@ -68,5 +68,21 @@ func go():
 	men[2].cell = Vector2i(16,2)
 	r.check()
 	assert(g.outcome=="승리")
+	# the great powers stand taller than any troll, and nobody's head is under the turn strip when a chapter ends
+	var tall = func(id):return g.HEIGHTS[g.SHOWCASE.find(id)]*g.GIANT.scale_for(g,g.SHOWCASE.find(id))
+	for id in ["cave_troll","war_troll","mountain_troll","olog_hai"]:
+		assert(tall.call("morgoth")>1.3*tall.call(id) and tall.call("melkor")>1.25*tall.call(id) and tall.call("gothmog_balrog")>tall.call(id))
+	assert(tall.call("sauron")>1.8*tall.call("mt_spear") and tall.call("ungoliant")>1.3*tall.call("shelob"))
+	r.state.difficulty = "normal"
+	for stage in range(4,70,5):
+		r.active = false
+		r.state.cleared = stage
+		J.generate()
+		r.state.road.col = 6
+		r.state.road.lane = 0
+		r.refresh()
+		r.start()
+		for u in g.units:
+			assert(not u.evil or g.pos(u.cell).y-tall.call(u.id)>=60 and g.occupant(u.cell)==u)
 	print("PASS hosts: worth %d / %d / %d / %d by level, captains, missions"%[mean.easy,mean.normal,mean.hard,mean.despair])
 	quit()

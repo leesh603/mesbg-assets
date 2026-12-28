@@ -614,3 +614,7 @@ Motion, gallery, sounds, omens, charge, facing, shield, entrust, skills, siege, 
 - Dice: wounds were capped at 6+, so defence more than two points above strength did nothing, and every blow of a monster ignored armour. Now 6/4+ and on, monsters count armour two lower, only the brutal power ignores it. Boss hosts got bigger (`raise`, .55 to .72) because gains take some away.
 - Bot, 16 runs of 20 battles: easy 13 finished (before the retry limit), normal 9, hard 3. Boss battles, 60 each: no gains 32 won and 70% lost men, four mixed gains 44 won and 49%.
 - Fixed: 새 원정 on the end screen did nothing.
+
+### Size of the great powers (Claude)
+- User: Morgoth is far too small, adjust sizes overall. Drawn body heights on the field (a spearman is about 75): Morgoth 140 to 252, Melkor 154 to 232, Sauron 114 to 158, Ungoliant 170 to 213, Glaurung 201 to 233, Gothmog the Balrog 210 to 245, Shelob 117 to 144, Carcharoth 124 to 153; Huan, Draugluin, the werewolves, the spider queen and the goblin king a little. Scales are in `stature.cjs` and `game/field/catalog.json`; keep both when redrawing.
+- `expedition.headroom()` keeps giants out of rows where the turn strip would cut their heads. `camp.loom()` draws the lords on the new expedition page.
