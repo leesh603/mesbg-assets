@@ -11,12 +11,15 @@ RAMPS={
  'blue':'10183c 1e3a74 2e68b0 58a4dc a8dcf4','violet':'1e1238 40286c 7048a8 a884dc e0c8f8','rose':'541838 98305c d86c90','stone':'22211f 403e3a 666258 928c7c c0baa4'}
 PAL=np.array([[int(h[i:i+2],16) for i in (0,2,4)] for r in RAMPS.values() for h in r.split()],np.uint8)
 INK=(18,13,20)
+# Drawings whose colour falls between two ramps: the ramps they may not use.
+SHUN={'relic_vilya':'violet rose','relic_cloak':'steel iron stone bone teal','elven_cloak_eq':'stone bone teal iron wood hide gold fire'}
+OF=[k for k,v in RAMPS.items() for _ in v.split()]
 def lab(a): return cv2.cvtColor(np.asarray(a,np.float32).reshape(1,-1,3)/255,cv2.COLOR_RGB2LAB)[0]
 PLAB=lab(PAL)
 def near(rgb,pal=None):
     pal=np.arange(len(PAL)) if pal is None else pal
     q=lab(rgb); d=((q[:,None]-PLAB[pal][None])**2*np.array([1.,1.25,1.25])).sum(2); return pal[d.argmin(1)],d.min(1)
-def dots(im,colours=16,fit=FIT):
+def dots(im,colours=16,fit=FIT,shun=''):
     a=np.asarray(im.convert('RGBA')).astype(np.float32); A=a[...,3]/255
     ys,xs=np.where(A>.5); a=a[ys.min():ys.max()+1,xs.min():xs.max()+1]; A=a[...,3:]/255
     h,w=a.shape[:2]; k=fit/max(h,w); tw,th=max(1,round(w*k)),max(1,round(h*k))
@@ -29,7 +32,7 @@ def dots(im,colours=16,fit=FIT):
     f=np.clip((c@np.array([.3,.59,.11])-lo)/max(hi-lo,40),0,1.1); want=(26+f*204)*.45+(c@np.array([.3,.59,.11]))*.55*1.12
     c=c*(.45+.55*want/np.maximum(c@np.array([.3,.59,.11]),6))[...,None]
     b=cv2.GaussianBlur(c,(0,0),1.1); c=np.clip(c+.55*(c-b),0,255)
-    px=c[on]; i,_=near(px); n=np.bincount(i,minlength=len(PAL)); keep=np.argsort(-n)[:colours]; keep=keep[n[keep]>0]
+    px=c[on]; may=np.array([j for j in range(len(PAL)) if OF[j] not in shun.split()]); i,_=near(px,may); n=np.bincount(i,minlength=len(PAL)); keep=np.argsort(-n)[:colours]; keep=keep[n[keep]>0]
     i,_=near(px,keep); g=np.full((th,tw),-1); g[on]=i
     # Lone dots go with their neighbours unless they are a spark of light.
     for _ in range(3):
@@ -48,4 +51,4 @@ def dots(im,colours=16,fit=FIT):
     out[ring&~s]=(*INK,255); return Image.fromarray(out)
 if __name__=='__main__':
     names=sys.argv[1:] or [f[6:-4] for k in ('relics','gear','items') for f in sorted(glob.glob('icons/%s/*.png'%k))]
-    for n in names: dots(Image.open('icons/%s.png'%n)).resize((G*UP,G*UP),Image.NEAREST).save('game/%s.png'%n)
+    for n in names: dots(Image.open('icons/%s.png'%n),shun=SHUN.get(n.split('/')[-1],'')).resize((G*UP,G*UP),Image.NEAREST).save('game/%s.png'%n)

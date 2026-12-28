@@ -553,12 +553,11 @@ def _(p):
 @icon('relics/relic_smaug_scale.png')
 def _(p):
     C=hexes('1c0406','5c0c10','a82018','e45a30','ffc880')
-    def scale(cx,cy,k,a):
-        q=[(-20,-46),(20,-46),(34,-22),(32,10),(0,52),(-32,10),(-34,-22)]; m=spin(poly([(cx+x*k,cy+y*k) for x,y in q]),a,cx,cy)
-        p.put(m,C,9*k,'metal',.05,.6); p.put(spin(poly([(cx-5*k,cy-46*k),(cx+5*k,cy-46*k),(cx+3*k,cy+10*k),(cx,cy+46*k),(cx-3*k,cy+10*k)]),a,cx,cy),C,3*k,gloss=.5,base=.12,cast=2)
-        for y in (-26,-6,14):
-            for e in (-1,1): p.flat(spin(line([(cx+e*7*k,cy+(y+6)*k),(cx+e*(27-max(0,y)*.5)*k,cy+(y-4)*k)],2.6*k),a,cx,cy),(70,8,10),.85,True)
-    scale(36,46,.62,-24); scale(94,48,.62,24); scale(64,68,1.,0)
+    def scale(cx,cy):
+        p.put(poly(curve([(cx-17,cy-20),(cx+17,cy-20),(cx+18,cy+4),(cx,cy+24),(cx-18,cy+4)],True)),C,8,'metal',.05,.6,cast=4); p.flat(line([(cx,cy-12),(cx,cy+16)],2.6),(255,196,120),.75); p.flat(line([(cx-12,cy+4),(cx,cy+18),(cx+12,cy+4)],3),(70,8,12),.75,True)
+    for y,xs in ((98,(64,)),(78,(46,82)),(58,(28,64,100)),(36,(46,82)),(20,(28,64,100))):
+        for x in xs: scale(x,y)
+    p.put(line([(8,14),(40,8),(88,8),(120,14)],9),GOLD,4,amt=.02,gloss=.6); p.gem(64,10,6,6,GREEN)
 @icon('relics/relic_watcher_arm.png')
 def _(p):
     T=hexes('08201e','16483e','2e7c64','62b48e','c8f0cc')
