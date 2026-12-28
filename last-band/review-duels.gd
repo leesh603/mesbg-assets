@@ -30,7 +30,10 @@ func shot():
 	var u = g.units[0]
 	var s = u.seen
 	var screen = g.transform * s.at
-	frames.append([tick,g.phase,s.frame,roundi(screen.x),roundi(screen.y),s.face,snappedf(g.elapsed,.001)])
+	var v = g.units[1]
+	var other = g.transform * v.seen.at
+	frames.append([tick,g.phase,s.frame,roundi(screen.x),roundi(screen.y),s.face,snappedf(g.elapsed,.001),
+		v.seen.frame,roundi(other.x),roundi(other.y),u.hp,v.hp])
 	if g.cues:
 		snd.append([tick,g.cues])
 		g.cues=[]

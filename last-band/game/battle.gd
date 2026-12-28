@@ -285,6 +285,8 @@ func make_unit(id,cell):
 	u.kills = 0
 	u.moved = false
 	u.died = -9.0
+	u.recoil = Vector2.ZERO
+	u.landing_cue = false
 	u.push = Vector2.RIGHT
 	u.cover = false
 	u.foul = 0
@@ -462,7 +464,10 @@ func topple(v,sure=false):
 	v.watch = false
 	v.facing = -1 if v.push.x>0 else 1
 	say(v,"프론",RED)
-	sound(preload("res://push.wav"),-4)
+	if phase=="art":
+		foley.expect_landing(v)
+	else:
+		sound(preload("res://push.wav"),-4)
 	return true
 
 func rise(v):
@@ -794,6 +799,8 @@ func hurt(v,by,n):
 		profile.hurt(v)
 	if v.hp==0 and not v.fled:
 		v.died = clock
+		v.recoil = Vector2.ZERO
+		foley.expect_landing(v)
 		profile.fell(v)
 		valor.undo(v)
 		legion.fall(v)
@@ -1697,11 +1704,16 @@ func contact():
 	victim.hp = maxi(0,victim.hp-result.damage)
 	victim.hit_at = clock
 	victim.push = pos(striker.cell).direction_to(pos(victim.cell))
+	# Capture the contact point before shove() changes the board cell.
+	victim.recoil = Vector2.ZERO
+	if result.counter and not result.ranged:
+		victim.recoil = (pos(striker.cell)-pos(victim.cell))*attack_step(victim,CONTACT)
 	var dead = victim.hp==0
 	if dead:
 		striker.kills += 1
 		arts.stir(striker.evil,1+int("reap" in striker.perks))
 		victim.died = clock
+		foley.expect_landing(victim)
 		valor.undo(victim)
 		deeds.ended(striker,victim)
 		legion.fall(victim)
@@ -1940,7 +1952,6 @@ func paint_board():
 		run.siege.draw_marks()
 	glow.draw(true)
 	omens.air()
-	draw_floats()
 	if phase in ["strike","hit"]:
 		combat_fx()
 	elif phase=="art" and arts.arrow:
@@ -1950,6 +1961,7 @@ func paint_board():
 	var view = field.camera.affine_inverse()*Rect2(hud.L,hud.T,hud.R-hud.L,hud.B-hud.T)
 	land.draw_sky(self,view)
 	glow.air(view)
+	draw_floats()
 
 # Item targets, and the tiles a thrown or shared one covers.
 func paint_aim():
@@ -2369,7 +2381,9 @@ func actor(u):
 		face = 1 if pos(current.cell).x>center.x else -1
 		frame = 2 if elapsed<.22 else 6
 		breath = 0
-		center = center.lerp(result.get("launch",pos(current.cell)),.27*sin(PI*elapsed/.38))
+		var reach = clampf(attack_step(u,.38),.045,.19)
+		center = center.lerp(result.get("launch",pos(current.cell)),reach*sin(PI*elapsed/.38))
+		shadow = center
 	if phase in ["strike","hit"] and u==target and u.guard and not result.ranged:
 		# Steps into the blow behind the shield, then is driven back half a pace by it.
 		var from = result.get("launch",pos(current.cell))
@@ -2378,7 +2392,7 @@ func actor(u):
 		frame = 4
 		idle = false
 		breath = 0
-		center += center.direction_to(from)*(11*smoothstep(.04,.2,t)*(1-smoothstep(CONTACT-.02,CONTACT+.05,t))-(13*exp(-9*(t-CONTACT)) if t>CONTACT+.05 and result.block else 0.0))
+		center += center.direction_to(from)*(11*smoothstep(.04,.2,t)*(1-smoothstep(CONTACT-.02,CONTACT+.05,t))-(12*smoothstep(0,.09,t-CONTACT)*(1-smoothstep(.09,.38,t-CONTACT)) if result.block else 0.0))
 		shadow = center
 		if result.block and phase=="hit" and elapsed<.07:
 			tint = Color(1.35,1.4,1.5)
@@ -2403,15 +2417,18 @@ func actor(u):
 		if u!=current:
 			frame = 3
 	if u==victim and not result.missed and elapsed<.42:
-		# Thrown back at once, then pulled upright. Everything trembles while held.
-		var far = 15.0 if result.damage else 6.0
+		# Hold the point of contact through hit stop, then transfer weight.
+		# A countered attacker is already part way into the defender's tile.
+		var origin = u.slide.from if u.slide else pos(u.cell)
+		if result.counter:
+			center = pos(u.cell)+u.recoil*(1-smoothstep(0,.22,elapsed))
 		if u.slide:
-			center = u.slide.from.lerp(center,smoothstep(0,.30,elapsed))+u.push*8*sin(PI*clampf(elapsed/.36,0,1))
-			shadow = center
-		else:
-			center += u.push*far*(1-smoothstep(.06,.42,elapsed))*(.35 if u.mm>=50 else 1.0)
-		if freeze>0:
-			center.x += 3 if int(clock*60)%2 else -3
+			var k = smoothstep(0,.32,elapsed)
+			center = (origin+u.recoil).lerp(pos(u.cell),k)+u.push*6*sin(PI*k)
+		elif not (u.guard and result.block):
+			var far = (15.0 if result.damage else 6.0)*(.35 if u.mm>=50 else 1.0)
+			center += u.push*far*smoothstep(0,.09,elapsed)*(1-smoothstep(.11,.41,elapsed))
+		shadow = center
 		breath = 0
 		frame = 3 if result.damage else (4 if u.guard or result.block else 0)
 		if result.damage:
@@ -2423,6 +2440,8 @@ func actor(u):
 		var k = clampf(age/.3,0,1) if age>=0 else 1.0
 		fallen = k>=1
 		frame = 9 if k>.8 else 3
+		if frame==9 and u.landing_cue:
+			foley.landed(u)
 		idle = false
 		breath = 0
 		center += Vector2(u.push.x*16,0)*sin(PI*k)-Vector2(0,24*sin(PI*k))
@@ -2458,15 +2477,8 @@ func actor(u):
 	if u==current and (u.chain>0 or u.van>0 or u.foe>=0) and phase in ["ready","walk","strike"]:
 		glow.aura(u,shadow)
 	u.seen = {frame=frame,at=center,shadow=shadow,face=face,turn=turn}
-	# Fade only a foreground giant that hides the fighter being targeted.
-	if size_of(u)>1.24 and u!=current and u!=target:
-		for marked in [current,target,inspect]:
-			if not marked or marked==u or marked.hp<=0:
-				continue
-			var delta = center-pos(marked.cell)
-			if delta.y>0 and delta.y<height(u)*.78 and absf(delta.x)<height(u)*.52:
-				tint.a=.53
-				break
+	if u!=current and u!=target and u!=inspect and (mounted(u.art) or heavy(u.art) or size_of(u)>1.24):
+		tint.a = foreground_alpha(u,center)
 	# A sentry can be shooting while someone else owns the turn.
 	var shooting = not giving_order and not u.down and (
 		(u==current and phase in ["strike","hit"] and result.ranged)
@@ -2477,6 +2489,24 @@ func actor(u):
 		STRIKES.frame(self,STRIKES.FALL,int((clock-u.down_at-.3)/.05),shadow-Vector2(0,26),0,1,.87)
 	if giving_order:
 		signals.accent(self,u.art,center,face,height(u),order_age)
+
+# Compare the foreground body with the marked fighter's torso. Draw order
+# follows board rows, so fighters behind this one already have a live anchor.
+func foreground_alpha(u,center):
+	var h = height(u)
+	var half = clampf(companies.width(u.art)*size_of(u)*.32,h*.28,h*.72)
+	var cover = 0.0
+	for marked in [current,target,inspect]:
+		if not marked or marked==u or marked.hp<=0:
+			continue
+		var foot = marked.seen.at if marked.get("seen") else pos(marked.cell)
+		var d = center-foot
+		if d.y<=0:continue
+		var depth = d.y+height(marked)*.48
+		var overlap = (1-smoothstep(half*.5,half+14,absf(d.x)))*(1-smoothstep(h*.81,h*1.1,depth))
+		cover = maxf(cover,overlap*smoothstep(0,18,d.y))
+	# A whole tower or wing can cover both participants at once.
+	return 1.0-lerpf(.54,.82,smoothstep(105,195,h))*cover
 
 func actor_status(u):
 	var shadow = u.seen.shadow
@@ -2550,14 +2580,14 @@ func collapse(u,ground):
 	var weight=size_of(u)
 	# Thrown, dropped, and a last slide through the dust.
 	var skid=clampf((age-stop)/.2,0,1)
-	var shadow=ground+u.push*(9 if giant else 22*far)*(1-pow(1-impact,2))+u.push*(0 if giant else 7*(far-1))*(1-pow(1-skid,2))
+	var shadow=ground+u.recoil*(1-smoothstep(0,stop,age))+u.push*(9 if giant else 22*far)*(1-pow(1-impact,2))+u.push*(0 if giant else 7*(far-1))*(1-pow(1-skid,2))
 	var at=shadow-Vector2(0,(4 if giant else 8*far*far)*sin(PI*impact)+(5*(far-1)*sin(PI*skid) if far>1.4 else 0.0))
 	if flying:
 		at.y-=32*(1-impact)
 	if u.id==GIANT.WATCHER:
 		at=ground
-	if age==0 and freeze>0:
-		at.x+=2 if int(clock*60)%2 else -2
+	if frame==9 and u.landing_cue:
+		foley.landed(u)
 	u.seen={frame=frame,at=at,face=face,turn=0.0}
 	var tint=Color(.88,.81,.8,volume)
 	if u.id==GIANT.WATCHER:

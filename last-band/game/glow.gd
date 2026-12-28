@@ -76,7 +76,8 @@ func draw(front):
 			continue
 		if front:
 			kept.append(e)
-		if age<0 or over or (e.row in [MIGHT,RUSH])==front:
+		var behind = e.row in [MIGHT,RUSH] or (e.row==QUAKE and e.has("point"))
+		if age<0 or over or behind==front:
 			continue
 		var at = g.pos(e.unit.cell) if e.has("unit") else e.point
 		if e.has("unit") and e.unit.has("seen") and e.unit.hp>0:

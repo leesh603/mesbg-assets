@@ -16,8 +16,9 @@ func open():
 func picture(g):
 	var rows = []
 	for u in g.units:
-		var keys = u.keys().filter(func(k):return not (k in ["seen","trail","push","member"] or u[k] is float))
-		keys.sort()
+		var keys = u.keys().filter(func(k):return not (k in ["seen","trail","push","member","recoil","landing_cue"] or u[k] is float))
+		# Mixed StringName and String keys need a stable lexical comparison.
+		keys.sort_custom(func(a,b):return str(a)<str(b))
 		rows.append(keys.map(func(k):return [k,g.suspend.seal(u[k])]))
 	return var_to_str([g.index,g.cycle,g.ap,g.spirit,g.lead,rows,g.land.fires,g.land.woods,g.run.pending,g.run.progress,g.run.siege.works,g.run.siege.gate,g.run.siege.keep])
 
@@ -85,7 +86,13 @@ func go():
 		# The first game has already ended and cleared its page, so it is written again from its own copy.
 		assert(FileAccess.file_exists("user://qa-copy.dat"))
 		assert(h.suspend.waiting() and h.suspend.title())
+		# A page saved before contact offsets and landing cues existed.
+		for u in h.suspend.kept.battle.units:
+			u.erase("recoil")
+			u.erase("landing_cue")
+		assert(h.suspend.sound(h.suspend.kept))
 		h.suspend.resume()
+		assert(h.units.all(func(u):return not u.landing_cue and u.recoil==Vector2.ZERO))
 		var after = picture(h)
 		if after!=before:
 			var a = before.split("\n")
@@ -95,6 +102,8 @@ func go():
 					print(plan," line ",i,": ",a[i].left(160)," | ",b[i].left(160))
 					break
 		assert(after==before)
+		# Both paths must reseed on the same future autosaves.
+		h.suspend.on = true
 		var again = finish(h)
 		assert(again[0]!="" or h.run.screen=="deploy")
 		same += int(again==end)

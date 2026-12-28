@@ -127,6 +127,10 @@ func sound(page):
 	var fresh = g.make_unit("aragorn",Vector2i.ZERO)
 	g.units = before
 	for u in page.battle.units:
+		# Older saves predate these transient fields. Resuming at a turn
+		# boundary must never replay the previous blow or its landing.
+		u.recoil = Vector2.ZERO
+		u.landing_cue = false
 		if u.id not in g.roster or not u.has_all(fresh.keys()):
 			return false
 	return page.map!="" and ResourceLoader.exists(page.map)

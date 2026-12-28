@@ -141,7 +141,7 @@ func push(v,by,k,steps):
 				v.cell = t[3]
 				v.fell = true
 				g.hurt(v,by,v.hp)
-				g.sound(preload("res://death_02.wav"),-3)
+				g.foley.call_once("sweep",-14,.3)
 			else:
 				g.hurt(v,by,mini(2,v.hp))
 		"hit":
@@ -268,7 +268,10 @@ func use(u,c):
 			u.slide = {from=g.pos(u.cell),at=g.clock}
 			u.cell = to
 			u.sly = true
-			g.sound(preload("res://wingbeat.wav") if "flying" in u.traits else preload("res://push.wav"),-3)
+			if "flying" in u.traits:
+				g.sound(preload("res://wingbeat.wav"),-10)
+			else:
+				g.foley.play("soil",-12,.88)
 		elif id=="flurry":
 			u.again += 1
 		g.stamp = id
@@ -285,26 +288,25 @@ func use(u,c):
 		"bash","hurl","blast":
 			var k = way(u.cell,v.cell)
 			F.at_unit(F.RUSH if id!="blast" else F.WARD,v,1.1)
-			g.sound(preload("res://push.wav"),-3)
-			if id!="blast":
-				g.sound(preload("res://sword_shield.wav") if id=="bash" else preload("res://monster_hit.wav"),-3)
-			if id=="blast":
-				g.foley.call_once("sorcery",-5,1.6)
-			if id=="hurl":
-				loud = 9.0
+			# Keep the art's own voice clear of a second full-volume hit.
+			match id:
+				"bash": g.foley.play("wood",-10,.87)
+				"blast": g.foley.call_once("sorcery",-11,1.6)
+				"hurl":
+					g.foley.play("sweep",-11,.72)
+					loud = 9.0
 			if push(v,u,k,steps(u)) and id!="bash" and not v.fell:
 				g.topple(v,true)
 		"sweep":
 			F.at_unit(F.RUSH,u,1.7)
-			g.sound(preload("res://axe_hit.wav"))
+			g.foley.play("sweep",-11,.82)
 			loud = 7.0
 			for w in around(u,u.cell):
 				brawl(u,w,int(u.a))
 		"barge":
-			F.at_unit(F.QUAKE,u,1.9)
+			F.at_cell(F.QUAKE,u.cell,1.65,0,Color(1,1,1,.8))
 			F.scar(u.cell,"crack")
-			g.sound(preload("res://monster_hit.wav"))
-			g.foley.play("crush",1,.86)
+			g.foley.play("stomp",-9,.82)
 			loud = 11.0
 			g.tremor = {at=g.clock,from=g.pos(u.cell),cell=u.cell,size=1.8}
 			var near_ = around(u,u.cell)
@@ -315,11 +317,10 @@ func use(u,c):
 					g.topple(w,true)
 		"brace":
 			u.brace = true
-			g.foley.call_once("shieldwall",-6,2.0)
+			g.foley.call_once("shieldwall",-11,2.0)
 			u.order_at = g.clock
 			loud = 0
 			F.at_unit(F.WARD,u)
-			g.sound(preload("res://spear_thrust.wav"),-4)
 		"slip":
 			u.sly = true
 			loud = 0
@@ -401,8 +402,6 @@ func settle(elapsed):
 		g.shake = 4.0 if g.run.state.get("shake",true) else 0.0
 		g.kick = u.push
 		g.kick_at = g.clock
-		if u.hp<=0:
-			g.foley.later(.25,"land",-8)
 	else:
 		g.say(u,"막음",g.PALE)
 
@@ -421,8 +420,10 @@ func meet(spear,u):
 	spear.lunge_at = g.clock
 	g.say(spear,"창벽",g.GOLD)
 	g.glow.at_unit(g.glow.RUSH,u,.9)
-	g.sound(preload("res://spear_thrust.wav"))
-	brawl(spear,u,int(spear.a)+1)
+	g.foley.play("lance",-10)
+	var wounds = brawl(spear,u,int(spear.a)+1)
+	if wounds:
+		g.foley.play("iron" if u.d>=6 else "pierce",-6)
 
 # First step of a route that a braced spear or a watching archer covers.
 func ambush(u,steps_taken):

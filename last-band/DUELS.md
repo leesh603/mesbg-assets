@@ -17,7 +17,7 @@ set -eu
 node ../tools/work-session.cjs status
 tmp=$(mktemp -d)
 cp -a game review-duels.gd "$tmp/"
-printf '[display]\\nwindow/size/viewport_width=448\\nwindow/size/viewport_height=288\\n' > "$tmp/game/override.cfg"
+printf '[display]\nwindow/size/viewport_width=448\nwindow/size/viewport_height=288\n' > "$tmp/game/override.cfg"
 export HOME="$tmp/home"
 mkdir -p "$HOME"
 (
@@ -34,8 +34,13 @@ node check-duels.cjs "$tmp/final.jsonl" "$tmp/throws.jsonl"
 python3 duel-clips.py "$tmp/final" "$tmp/web/duels"
 ```
 
-To refresh individual fighters, run the recorder with their IDs after the trace path and use `duel-clips.py --replace` with the new run prefix and existing viewer directory. Use a matching AVI and JSONL. The trace records tick, phase, pose, screen x and y, facing, and phase time. Timings in the index are local to each clip. Serve the output under warband/duels/.
+To refresh individual fighters, run the recorder with their IDs after the trace path and use `duel-clips.py --replace` with the new run prefix and existing viewer directory. Use a matching AVI and JSONL. The trace records tick, phase, pose, screen x and y, facing, and phase time, followed by the opponent’s pose, x and y, then both HP values. The audit checks relative displacement on counters and the first grounded pose against the landing sound. Timings in the index are local to each clip. Serve the output under warband/duels/.
 
 ## Effects
 
 Run `python3 battle-foley.py` with NumPy and SciPy to regenerate the 36 short effects in game/fx, then import in Godot. These are original synthesis, separate from the existing score, horns and spell effects. The material selection and active unit determine which take plays. Rotation does not use gameplay randomness.
+
+
+## Crowded fights and speed checks
+
+Run `godot --disable-vsync --audio-driver Dummy -s ../check-impact.gd` from the game directory with an X display. The test waits for actual rendered frames. It includes a forced lethal roll at each playback speed for infantry, cavalry, a troll, a flying mount and the Watcher. It also checks a sentry kill, mute, simultaneous falls, foreground cover and a ten-fighter barge. Set CROWD_CAPTURE to an absolute PNG path to save the crowded field. The tested timing is the frame where the game requests playback. Device output latency is separate.

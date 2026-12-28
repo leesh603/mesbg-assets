@@ -186,9 +186,22 @@ func blow(striker,victim,res,big,dead):
 		call_once("beast",-11,2.5)
 	elif dead and victim.mm>=50 and ("monster" in victim.traits or victim.kit in ["giant","troll"]):
 		call_once("giant",-12,2.5)
-	if dead:
-		var large = victim.mm>=50 or "mounted" in victim.traits
-		later((.38 if victim.mm>=50 else .25)/g.speed+g.freeze/g.speed,"land",-11,.75 if large else 1.0)
+
+# Contact freeze, fling distance and flight change when the body settles.
+# Consume the cue exactly once on the first grounded drawing, even if muted.
+func expect_landing(u):
+	u.landing_cue = g.run.state.get("sound",true) and not u.fell and not u.fled
+
+func landed(u):
+	if not u.landing_cue:return
+	u.landing_cue = false
+	if not g.run.state.get("sound",true) or g.clock<next_call.get("land",-1.0):return
+	next_call.land = g.clock+.065
+	if u.id==g.GIANT.WATCHER:
+		g.sound(g.ambience.SPLASH,-12,.84)
+	else:
+		var large = u.mm>=50 or g.heavy(u.art) or g.mounted(u.art)
+		play("land",-9 if large else -11,.76 if large else 1.0)
 
 # ---- what lies under the battle: wind, a hall, leaves, or a great fight all around
 func bed():
