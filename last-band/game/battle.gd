@@ -109,6 +109,7 @@ var message = ""
 var timer = 0.0
 var outcome = ""
 var voices = []
+var struck_at = -9.0 # the moment of contact; runs on through hit stop
 var freeze = 0.0 # hit stop: the battle clock holds on contact
 var drag = 0.0 # slow motion after the deciding blow
 var shake = 0.0
@@ -1785,6 +1786,7 @@ func contact():
 	history = history.slice(0,9)
 	if result.block:
 		arts.stir(target.evil) # a blow turned aside lifts the whole side
+	struck_at = clock
 	freeze = STRIKES.stop(result,victim,big,striker.mm)+(.07 if result.block else 0.0)
 	kick_at = clock
 	# How far the dead are thrown: by the weight of the blow against the weight of the man.
@@ -1930,7 +1932,7 @@ func paint_board():
 		if u.hp>0 or clock-u.died<FALL:
 			var row = u.cell.y
 			if u==current and phase=="walk":
-				row = path[clampi(roundi(elapsed/pace()),0,path.size()-1)].y
+				row = path[clampi(roundi(LIMBS.stride(minf(elapsed/pace(),path.size()-1.0),path.size()-1.0)),0,path.size()-1)].y
 			ranks[row].append(u)
 	for y in BOARD.y:
 		land.draw(self,y,false)
@@ -2097,7 +2099,9 @@ func pixel_streak(a:Vector2, b:Vector2, color:Color, width=2):
 func combat_fx():
 	var src = result.get("launch",pos(current.cell))-Vector2(0,height(current)*.52)
 	var dst = result.get("impact",pos(target.cell))-Vector2(0,height(target)*.52)
-	var t = elapsed if phase=="strike" else CONTACT+elapsed
+	# Glare and arcs run their course through hit stop: what is held is the body, not the light in front of it.
+	var life = maxf(elapsed,(clock-struck_at)*speed*.8)
+	var t = elapsed if phase=="strike" else CONTACT+(elapsed if result.ranged else life)
 	var row = STRIKES.style(current)
 	var big = STRIKES.heavy(current) or current.charge
 	if current.id==GIANT.WATCHER:
@@ -2115,13 +2119,13 @@ func combat_fx():
 	var hit = src if result.counter and not result.block else dst
 	var from = dst if hit==src else src
 	if result.counter and result.damage:
-		STRIKES.swing(self,dst,src,CONTACT-.05+elapsed,STRIKES.style(striker),STRIKES.heavy(striker),striker.mm)
-	STRIKES.landed(self,hit,victim,from,elapsed,result,big)
+		STRIKES.swing(self,dst,src,CONTACT-.05+life,STRIKES.style(striker),STRIKES.heavy(striker),striker.mm)
+	STRIKES.landed(self,hit,victim,from,life,result,big)
 	STRIKES.force(self,hit,result.get("impact",pos(target.cell)) if hit==dst else result.get("launch",pos(current.cell)),victim,elapsed,result,big,striker.mm)
 	if result.block:
 		STRIKES.turned(self,dst,1 if src.x>dst.x else -1,elapsed)
 	if result.damage and big:
-		FX.shock(self,hit+Vector2(0,height(victim)*.52),elapsed/.43)
+		FX.shock(self,hit+Vector2(0,height(victim)*.52),life/.43)
 	var text = "-%d"%result.damage if result.damage else ("빗나감" if result.missed else ("방패 막기" if result.block and RULES.bears(target) else "막음"))
 	var strong = victim.hp<=0 or result.damage>1
 	STRIKES.number(self,text,hit,elapsed,(GOLD if victim.hp<=0 else RED) if result.damage else PALE,strong)
@@ -2217,15 +2221,19 @@ const COSTUME_TONES = {
 	"aragorn_mounted": Color(.94,.98,1.035),
 }
 
+const LIMBS = preload("res://limbs.gd")
+var bend = LIMBS.REST # how the figure drawn next is bent, see limbs.gd
+
 func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, shooting=false):
 	tint *= COSTUME_TONES.get(SHOWCASE[art],Color.WHITE)
 	zoom *= GIANT.even(SHOWCASE[art],frame)
-	if breath:
+	if breath or bend!=LIMBS.REST:
 		# Pivot at the feet, never split the weapon at waist level.
-		var weight = .48 if mounted(art) or heavy(art) else 1.0
-		var lean = sin(breath)*.027*weight
-		var rise = 1.0+sin(breath+.93)*.019*weight
-		on.draw_set_transform_matrix(Transform2D(Vector2(face,0)*zoom,Vector2(face*lean,rise)*zoom,center.round()))
+		var weight = (.48 if mounted(art) or heavy(art) else 1.0)*float(breath!=0)
+		var lean = sin(breath)*.027*weight+bend[0]
+		var rise = (1.0+sin(breath+.93)*.019*weight)*bend[1]
+		var form = Transform2D(Vector2(face*bend[3],0)*zoom,Vector2(face*lean,rise)*zoom,Vector2.ZERO)
+		on.draw_set_transform_matrix(Transform2D(turn+bend[2],center.round())*form)
 	else:
 		on.draw_set_transform(center.round(),turn,Vector2(face,1)*zoom)
 	# Large flyers use the same registration on the field and in the gallery.
@@ -2333,6 +2341,7 @@ func actor(u):
 	var turn = 0.0
 	var breath = 0
 	var idle = false
+	var way = {kind="still"}
 	var victim = null
 	if phase=="hit":
 		victim = current if result.counter else target
@@ -2343,7 +2352,8 @@ func actor(u):
 			collapse(u,center)
 		return
 	if u==current and phase=="walk":
-		var step = minf(elapsed/pace(),path.size()-1.001)
+		var step = minf(LIMBS.stride(elapsed/pace(),path.size()-1.0),path.size()-1.001)
+		way = {kind="walk",step=step,part=step/(path.size()-1.0)}
 		var a = pos(path[int(step)])
 		var b = pos(path[int(step)+1])
 		shadow = a.lerp(b,fmod(step,1))
@@ -2365,12 +2375,14 @@ func actor(u):
 		frame = attack_frame(u.art,elapsed,true)
 	elif phase=="art" and (u==current and arts.info(u)[3]=="foe" and not arts.sentry or u==current and u.skill in ["sweep","barge"] or clock-u.get("lunge_at",-9.0)<.6):
 		var t = (elapsed if u==current else clock-u.lunge_at)+.22
+		way = {kind="blow",t=t,far=false}
 		frame = attack_frame(u.art,t,false)
 		if not u.slide:
 			center = center.lerp(arts.at,lunge(t)*.9)
 	elif u==current and phase in ["strike","hit"]:
 		var t = elapsed if phase=="strike" else elapsed+CONTACT
 		frame = attack_frame(u.art,t,result.ranged)
+		way = {kind="blow",t=t,far=result.ranged}
 		if not result.ranged:
 			center = center.lerp(result.get("impact",pos(target.cell)),attack_step(u,t))
 			shadow.x = center.x
@@ -2378,8 +2390,9 @@ func actor(u):
 			center.x -= face*4*smoothstep(.17,.22,t)*(1-smoothstep(.22,.45,t))
 	else:
 		idle = true
+		way = {kind="rest"}
 		if not GIANT.flies(self,u.art) and u.id!=GIANT.WATCHER:
-			breath = clock*(2.5+.11*(u.serial%7))+u.serial*2.4
+			breath = clock*(2.5+.11*(u.serial%7))*(1.7 if u.w>1 and u.hp*2<=u.w else 1.0)+u.serial*2.4
 	var order_age = clock-u.order_at
 	var giving_order = order_age>=0 and order_age<.86 and (phase in ["ready","art"] or u!=current and u!=target)
 	if giving_order:
@@ -2438,7 +2451,10 @@ func actor(u):
 			var far = (15.0 if result.damage else 6.0)*(.35 if u.mm>=50 else 1.0)
 			center += u.push*far*smoothstep(0,.09,elapsed)*(1-smoothstep(.11,.41,elapsed))
 		shadow = center
+		if freeze>0 and result.damage: # shudders on the blade while time stands still
+			center.x += (3.0 if u.mm<50 else 2.0)*(1 if int(clock*45)%2 else -1)
 		breath = 0
+		way = {kind="struck",t=elapsed,hard=result.damage>0}
 		frame = 3 if result.damage else (4 if u.guard or result.block else 0)
 		if result.damage:
 			tint = Color(1.5,.78,.70).lerp(Color.WHITE,smoothstep(.08,.36,elapsed))
@@ -2459,6 +2475,13 @@ func actor(u):
 		frame = 9 if age<.1 else (3 if age<.27 else 4)
 		idle = false
 		breath = 0
+	# The field is won: arms up, one after the other.
+	if outcome and not u.fled and not u.down and u.evil==(outcome!="승리") and idle:
+		var joy = LIMBS.cheer(self,u)
+		center.y -= joy[0]
+		if joy[1]:
+			frame = 8
+			breath = 0
 	# Resolve recovery from strikes, orders and assists here as well.
 	if frame==0:
 		frame = waiting_pose(u)
@@ -2485,7 +2508,8 @@ func actor(u):
 		GIANT.eddy(self,shadow,114+sin(clock*4)*6,clock*7,.7)
 	if u==current and (u.chain>0 or u.van>0 or u.foe>=0) and phase in ["ready","walk","strike"]:
 		glow.aura(u,shadow)
-	u.seen = {frame=frame,at=center,shadow=shadow,face=face,turn=turn}
+	var form = LIMBS.flex(self,u,face,way)
+	u.seen = {frame=frame,at=center,shadow=shadow,face=face,turn=turn,bend=form}
 	if u!=current and u!=target and u!=inspect and (mounted(u.art) or heavy(u.art) or size_of(u)>1.24):
 		tint.a = foreground_alpha(u,center)
 	# A sentry can be shooting while someone else owns the turn.
@@ -2493,7 +2517,17 @@ func actor(u):
 		(u==current and phase in ["strike","hit"] and result.ranged)
 		or (phase=="art" and u==arts.sentry)
 		or (frame==5 and taking_aim(u)))
+	bend = form
+	# The last pose lingers for a blink, so that a blow runs from one into the next.
+	if u.get("posed",frame)!=frame:
+		u.trace = {frame=u.posed,at=u.posed_at,when=clock}
+	u.posed = frame
+	u.posed_at = center
+	var trace = u.get("trace",{})
+	if trace and way.kind in ["blow","struck"] and frame in [2,3,6] and clock>=trace.when and clock-trace.when<.085:
+		body(self,u,trace.frame,trace.at.lerp(center,.45),face,Color(tint,.42*(1-(clock-trace.when)/.085)),turn,0,shooting)
 	body(self,u,frame,center,face,tint,turn,breath,shooting)
+	bend = LIMBS.REST
 	if fallen and clock-u.down_at<.8:
 		STRIKES.frame(self,STRIKES.FALL,int((clock-u.down_at-.3)/.05),shadow-Vector2(0,26),0,1,.87)
 	if giving_order:
@@ -2597,13 +2631,15 @@ func collapse(u,ground):
 		at=ground
 	if frame==9 and u.landing_cue:
 		foley.landed(u)
-	u.seen={frame=frame,at=at,face=face,turn=0.0}
+	u.seen={frame=frame,at=at,face=face,turn=0.0,bend=LIMBS.falling(self,u,impact,maxf(0,age-stop))}
 	var tint=Color(.88,.81,.8,volume)
 	if u.id==GIANT.WATCHER:
 		GIANT.sink(self,u.art,ground,face,age,tint)
 		return
 	ellipse(shadow,(34 if mounted(u.art) else 24)*weight,.4*volume)
+	bend = LIMBS.falling(self,u,impact,maxf(0,age-stop))
 	body(self,u,frame,at,face,tint)
+	bend = LIMBS.REST
 	if impact>=1:
 		if u.kit in ["wraith","firelord","wyvern"] or "witchking" in u.id:
 			GIANT.ash(self,shadow,height(u),u.kit=="firelord",age-stop,volume)
@@ -2669,6 +2705,9 @@ func tap(p):
 		stage_input(p)
 		return
 	if outcome:
+		if run.ended>clock:
+			run.ended = clock # enough cheering
+			return
 		if run.active:
 			for i in 2:
 				if hud.result_button(i).grow(6).has_point(p):

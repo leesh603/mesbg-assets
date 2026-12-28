@@ -77,7 +77,8 @@ var strength = [0,0]
 var rage = 0
 var curtain = -9.0 # opening banner
 var retreat = false
-var ended = -1.0
+const REJOICE = 1.15 # the field is left to the victors this long before the reckoning
+var ended = -1.0 # when the reckoning opens
 var g
 var map
 var job
@@ -236,7 +237,7 @@ func lobby():
 
 func record_trial():
 	g.suspend.clear()
-	ended = g.clock
+	ended = g.clock+REJOICE
 	mark = judge()
 	prize = 0
 	var won = g.outcome=="승리"
@@ -922,7 +923,7 @@ func finish(win):
 			for i in siege.stock[kind]:
 				state.devices.append(kind)
 	g.outcome = "승리" if win else "패배"
-	ended = g.clock
+	ended = g.clock+(REJOICE if win else .45)
 	mark = judge() if win else ""
 	prize = 0
 	g.sound(preload("res://victory.wav") if win else preload("res://defeat.wav"),-4)

@@ -12,4 +12,6 @@ func _draw():
 		return
 	var u = g.current if g.result.counter else g.target
 	if u.has("seen"):
+		g.bend = u.seen.get("bend",g.LIMBS.REST)
 		g.body(self,u,u.seen.frame,u.seen.at,u.seen.face,Color("fff4e0"),u.seen.turn)
+		g.bend = g.LIMBS.REST

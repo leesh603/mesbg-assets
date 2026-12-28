@@ -45,6 +45,8 @@ func verify():
 			turns.append(g.cycle if g.outcome=="승리" else -g.cycle)
 			if n==0:
 				await process_frame
+			assert(r.ended>g.clock) # the victors cheer first; a tap cuts it short
+			g.tap(Vector2(640,300))
 			g.tap(g.hud.result_button(0).get_center())
 			assert(r.screen=="trial_menu")
 		var victories=turns.filter(func(v):return v>0)

@@ -135,10 +135,12 @@ static func landed(g,at,victim,from,age,res,blunt):
 	if res.missed:
 		return
 	if res.damage:
-		var size = 1.0+.25*mini(res.damage-1,2)+(.25 if victim.hp<=0 else 0.0)
-		frame(g,BLOOD,k,at,from.angle_to_point(at),flip,size)
+		var size = 1.0+.2*mini(res.damage-1,2)+(.2 if victim.hp<=0 else 0.0)
+		# Glaring for an instant, then thin enough to see who was hit.
+		var glare = Color(1,1,1,lerpf(1.0,.34,smoothstep(.05,.16,age)))
+		frame(g,BLOOD,k,at,from.angle_to_point(at),flip,size,Color(1,1,1,lerpf(1.0,.7,smoothstep(.05,.2,age))))
 		if victim.hp<=0 or blunt:
-			frame(g,SPARK,k,at,.4,1,size)
+			frame(g,SPARK,k,at,.4,1,size*lerpf(1.0,.8,smoothstep(.04,.14,age)),glare)
 	else:
 		frame(g,CLANG if victim.guard or res.counter else SPARK,k,at,0.0 if flip>0 else PI,flip,.9)
 

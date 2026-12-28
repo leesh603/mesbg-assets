@@ -680,6 +680,8 @@ func paint_page():
 	if g.can_zoom():
 		draw_zoom()
 	if g.outcome:
+		if g.run.ended>g.clock:
+			return
 		draw_outcome()
 		return
 	band(Rect2(L,T,R-L,74),"under")
