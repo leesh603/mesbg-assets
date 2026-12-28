@@ -36,18 +36,18 @@ const BASE = {
 	"whetstone":[{f=1}],"plate":[{d=1}],"tower_shield":[{d=2,budget=-1}],"mithril_helm":[{d=1,t=1}],"pike":[{s=1}],
 	"ranger_boots":[{budget=1}],"war_horn":[{courage=2}],"gondor_shield":[{d=1,courage=1}],"war_gauntlets":[{s=1,f=1}],
 	"star_flower":[{courage=1,t=1}],"dunedain_star":[{m=1}],"wizard_powder":[{will=1}],"guardian_feather":[{t=1}],
-	"elven_cloak_eq":[{veil=1}],"elfstone":[{courage=1,t=1}],"north_map":[{budget=1,courage=1}],"galadriel_phial":[{t=2,calm=1}],
+	"elven_cloak_eq":[{veil=1}],"elfstone":[{t=1,rule="healer"}],"north_map":[{budget=1,rule="ghost"}],"galadriel_phial":[{t=2,calm=1}],
 	"hunting_bow":[{bow=4},"melee"],"galadhrim_quiver":[{reach=2},"bow"],"lorien_arrow":[{shootValue=-1},"bow"],"arrowhead":[{pull=1},"bow"],
 	"rohan_lance":[{a=1},"mounted"],"rohan_saddle":[{budget=1},"mounted"],"war_pennant":[{f=1,courage=2},"mounted"],
 	"anduril":[{a=1,f=1,edge=1,hunt=1},"aragorn"],"barrow_blade":[{f=1,orc=1}],"mithril_shirt_eq":[{d=1,t=1,tough=1}],
-	"king_standard":[{courage=3,reroll=1}],"glamdring":[{a=1,f=1,orc=1},"gandalf"],"erebor_plate":[{d=2}],
+	"king_standard":[{courage=3,reroll=1}],"glamdring":[{a=1,f=1,orc=1},"gandalf"],"erebor_plate":[{d=2,rule="stout"}],
 	"durin_axe":[{s=1,any=1},"dwarf"],"twin_knives":[{a=1,edge=1}],"oath_stone":[{w=1,d=1}],"sting":[{a=1,f=1,orc=1},"shire"],
 	"palantir":[{m=1,will=1,courage=1}],"horn_gondor":[{courage=3,m=1},"boromir"],"orcrist":[{a=1,f=1,orc=1},"dwarf"],
-	"lorien_bow":[{reach=1,shootValue=-1},"bow"],"shadowfax":[{budget=3,calm=1},"mounted"],"asfaloth":[{budget=2,courage=1},"mounted"],
-	"brego":[{budget=2,courage=1},"mounted"],"firefoot":[{budget=2,f=1},"mounted"],"hasufel":[{budget=2},"mounted"],
+	"lorien_bow":[{reach=1,shootValue=-1},"bow"],"shadowfax":[{budget=3,calm=1},"mounted"],"asfaloth":[{budget=2,rule="swift"},"mounted"],
+	"brego":[{budget=2,rule="fearless"},"mounted"],"firefoot":[{budget=2,rule="rush"},"mounted"],"hasufel":[{budget=2,rule="rider"},"mounted"],
 	"ringil":[{a=1,edge=1,spree=1}],"guthwine":[{f=1,edge=1},"eomer"],"herugrim":[{f=1,courage=1,reroll=1},"theoden"],
-	"aeglos":[{any=1,s=1}],"grond_eq":[{any=2,s=1}],"belthronding":[{shootValue=-1,aimed=1},"bow"],"dragon_helm":[{d=1,tough=1,t=1,calm=1}],
-	"gurthang":[{a=1,monster=2}],"black_arrow":[{monster=2,pull=1},"bow"],"angrist":[{any=2}],"elendilmir":[{m=2}],"arkenstone":[{w=1,courage=2,t=1}]
+	"aeglos":[{any=1,s=1,rule="cleave"}],"grond_eq":[{any=1,s=1,rule="mattock"}],"belthronding":[{shootValue=-1,aimed=1},"bow"],"dragon_helm":[{d=1,tough=1,t=1,calm=1}],
+	"gurthang":[{a=1,monster=1,rule="bearheart"}],"black_arrow":[{monster=2,pull=1},"bow"],"angrist":[{f=1,rule="ironbane"}],"elendilmir":[{m=2}],"arkenstone":[{w=1,courage=2,t=1}]
 }
 var GEAR = {} # the older pieces and those of hoard.gd
 

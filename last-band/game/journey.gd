@@ -195,7 +195,9 @@ func worth(ids): return ids.reduce(func(sum,id):return sum+cost(id),0)
 func target(stage):
 	var room = along(ROOM,stage)
 	room += .5*maxf(0,r.limit_points()-room)
-	return room*along(WEIGHT,stage)*float(r.EDGE[s.difficulty].host)*(1-.1*int(s.grit))
+	# Treasure draws a bigger host, up to a fifth more.
+	var lure = 1+minf(.2,.015*s.relics.size())*int(s.difficulty!="easy")
+	return room*along(WEIGHT,stage)*float(r.EDGE[s.difficulty].host)*(1-.1*int(s.grit))*lure
 
 func raise(out,stage):
 	var lords = out.bossAll.duplicate() if out.bossAll else ([out.boss] if out.boss else []) # some ride in threes

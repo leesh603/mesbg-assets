@@ -1,5 +1,6 @@
 # Icons for the newer relics, gear and supplies. Shapes are puffed up by their distance to the edge, lit from the
-# upper left, grained, then cut down to 128 pixels like the older ones. Some start from an older icon and are re-metalled.
+# upper left and grained. Some start from an older icon and are re-metalled. They land in icons/; dots.py then turns
+# everything there, old and new, into pixel art of one kind.
 # python3 wares.py [id ...]
 import sys, math
 import numpy as np, cv2
@@ -101,7 +102,7 @@ class Pic:
         s.put(ell(cx,cy,rx,ry,a),ramp,max(rx,ry),'none',0,.8,.06,.55)
         s.flat(ell(cx-rx*.32,cy-ry*.36,rx*.24,ry*.2,a-30),(255,255,255),.85); s.glow(cx+rx*.3,cy+ry*.4,rx*.7,ramp[3]*.35); return s
     def old(s,path,flip=False,f=None):
-        im=Image.open('game/'+path).convert('RGBA').resize((W,W),Image.LANCZOS)
+        im=Image.open('icons/'+path).convert('RGBA').resize((W,W),Image.LANCZOS)
         if flip: im=im.transpose(Image.FLIP_LEFT_RIGHT)
         px=np.asarray(im).astype(np.float32); s.c=px[...,:3].copy(); s.a=(px[...,3]/255).copy(); return s
     # Re-metal the parts of an older icon that sel(hue, sat, val, x, y) picks.
@@ -121,7 +122,7 @@ class Pic:
         ring=np.zeros_like(a)
         for dx,dy in ((1,0),(-1,0),(0,1),(0,-1)): ring|=np.roll(a,(dy,dx),(0,1))
         out[ring&~a]=(14,14,20,255)
-        Image.fromarray(out).resize((256,256),Image.NEAREST).save('game/'+path)
+        Image.fromarray(out).resize((256,256),Image.NEAREST).save('icons/'+path)
 
 ICONS={}
 def icon(path):

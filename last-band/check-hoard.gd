@@ -152,6 +152,80 @@ func go():
 	for id in S.GEAR:
 		assert(r.company.effect(id) and r.state.army.is_empty()==false)
 	assert(not r.company.fits("aranruth",{id="warrior_minas_tirith"}) and r.company.fits("aranruth",{id="aragorn"}) and r.company.fits("hadhafang",{id="legolas"}))
+	# the third load: what the first round lends goes with it
+	field(["gaffer_spade","smoke_ring","wayfarer_staff"])
+	var guard = who("warrior_minas_tirith")
+	assert(guard.dug==1 and guard.hazy==1)
+	var dug = [guard.d,guard.veil]
+	g.cycle = 2
+	H.turn()
+	assert(guard.d==dug[0]-1 and guard.veil==dug[1]-1)
+	field(["bullroarer_club","ent_bark","mumak_bell","mearas_bridle","golden_harp","balrog_whip","feanor_lamp","sceptre","durin_crown","smaug_scale","leaf_crown","iron_crown"])
+	guard = who("warrior_minas_tirith")
+	assert(guard.hooks.has("knock") and guard.hooks.has("armour") and guard.hooks.has("calm") and guard.hooks.has("stand") and guard.hooks.has("save") and not guard.hooks.has("six"))
+	assert(who("legolas").hooks.has("sure") and who("legolas").hooks.has("wood") and who("rohan_rider").hooks.has("zest") and who("aragorn").hooks.has("six") and who("aragorn").hooks.has("prize"))
+	var bark = g.profile.armour(guard)
+	g.land.woods[guard.cell] = true
+	assert(g.profile.armour(guard)==bark+1)
+	field(["watcher_arm","mirror","broken_staff"])
+	who("aragorn").t = 0
+	g.cycle = 2
+	for u in foes(): u.bound = 0
+	H.turn()
+	assert(foes().filter(func(u):return u.bound==1).size()==1 and who("aragorn").t==1)
+	field(["dead_crown","scatha_tooth","feast_cup"])
+	var lord = foes()[0]
+	lord.hero = true
+	lord.leader = true
+	lord.hp = 0
+	var rally = who("legolas").rally
+	for i in 5:
+		H.felled(who("aragorn"),lord,{})
+	assert(foes().filter(func(u):return u.calm<=0).all(func(u):return u.shaken) and who("legolas").rally==rally+2)
+	g.cycle = 2
+	H.turn()
+	assert(g.units.any(func(u):return u.id=="dead_soldier" and u.guest))
+	field(["riddle_box","esgaroth_barrel","pony_sign"])
+	r.state.market_units = {rerolls=0}
+	assert(g.supplies.fee()==1 and r.recruits.cost()==0)
+	r.state.market_units.rerolls = 1
+	assert(r.recruits.cost()==10)
+	# every kind of supply does what it says
+	field([])
+	var me = who("aragorn")
+	g.current = me
+	for id in g.supplies.ITEMS:
+		g.ap = 6
+		r.state.bag = {id:1}
+		var c = me.cell
+		var near = foes()[0]
+		match g.supplies.ITEMS[id][2]:
+			"foe": c = near.cell
+			"tile": c = near.cell
+			"archer": c = who("legolas").cell
+			"empty": c = g.cells.filter(func(q):return not g.occupant(q) and q not in g.land.blocks)[0]
+		near.bound = 0
+		near.down = false
+		near.hp = near.w
+		var then = [me.d,who("legolas").reach,me.rally]
+		g.supplies.use(me,id,c)
+		assert(int(r.state.bag[id])==0,id)
+		if id=="stone_brew": assert(me.d==then[0]+2)
+		if id=="long_shafts": assert(who("legolas").reach==then[1]+3)
+		if id=="rider_brew": assert(me.rally==then[2]+3)
+		if id=="lamp_oil": assert(g.land.fires.has(c))
+	g.valor.undo(me)
+	# gear of the third load gives its rule to whoever may carry it
+	for id in S.GEAR:
+		var mods = S.GEAR[id][3]
+		if mods.has("rule"):
+			assert(g.profile.RULES.has(mods.rule),id)
+	field([],["aragorn","legolas"],[],{"legolas":["fire_arrows"],"aragorn":["morgul_blade","black_cloak"]})
+	var mark = foes()[0]
+	mark.shaken = false
+	mark.calm = 0
+	g.profile.won(who("legolas"),mark,{ranged=true,damage=1})
+	assert(mark.shaken and who("aragorn").hooks.has("dread"))
 	# prices, pay, the road
 	field([])
 	var ware = r.company.price("plate")

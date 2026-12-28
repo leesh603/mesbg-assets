@@ -97,7 +97,8 @@ func open():
 	r.screen="hire"
 
 func cost():
-	return 10+5*int(s.market_units.rerolls)
+	var free = int("pony_sign" in s.relics) # the first round is on the house
+	return 0 if int(s.market_units.rerolls)<free else 10+5*(int(s.market_units.rerolls)-free)
 
 func reroll():
 	var fee=cost()

@@ -72,6 +72,20 @@ const RULES = {
 	"healer":["약초의","차례마다 인접 아군 상처 1 회복",[["mend",1]]],
 	"shroud":["고분의 냉기","상대 결투 -1",[["daze",1,"","","m"]]],
 	"silverplume":["은깃","주변 2칸 아군 결투 +1",[["fight",1,"","","m",2]]],
+	"boarspear":["멧돼지창","기병 상대 부상 +1",[["wound",1,"mounted","","m"]]],
+	"bodkin":["송곳 화살촉","사격 부상 1 재굴림",[["again",1,"","","s"]]],
+	"firearrow":["불화살","사격 피해 시 대상 공포",[["scare",1,"","","s"]]],
+	"watchhorn":["경계","주변 2칸 아군 용기 판정 통과",[["calm",1],["calm",1,"","","",2]]],
+	"brownstaff":["덩굴","결투 승리 시 5+ 마비",[["snare",5,"","","m"]]],
+	"blackcloak":["검은 숨결","주변 4칸 적 용기 -1",[["dread",4]]],
+	"maglor":["마글로르의 노래","주변 3칸 아군 부상 1 재굴림",[["again",1],["again",1,"","","",3]]],
+	"ironbane":["무쇠를 베는 칼","상대 방어 -2로 부상 판정",[["rend",1,"","","m"]]],
+	"bullroar":["황소울음","돌진 승리 시 4+ 프론",[["knock",4,"","charge","m"]]],
+	"treebark":["나무껍질","수풀 안 방어 +1",[["armour",1,"","inwood"]]],
+	"bigame":["큰 사냥","괴수 상대 부상 +1",[["wound",1,"monster"]]],
+	"bridle":["메아라스의 고삐","처치 시 다음 행동점 +2",[["zest",2]]],
+	"sceptre":["안누미나스의 홀","처치 시 위력 1 회복",[["prize",1]]],
+	"dragonscale":["용비늘","사격 피해 5+ 무시",[["save",5,"","","s"]]],
 	"kingsword":["아란루스","결투 승리 시 다른 인접 적 타격",[["sweep",1]]],
 	"men":["인간의 시대는 끝났다","인간 상대 결투 +1",[["fight",1,"r=man","","m"]]],
 	# ---- Free Peoples
@@ -430,6 +444,7 @@ func when(a,b,text):
 		"charge": return a.charge or a.rush>0
 		"mounted": return "mounted" in a.traits
 		"bleeding": return a.hp<a.w
+		"inwood": return a.cell in g.land.woods
 		"trapped": return b!=null and b.caught
 		"crowded": return g.valor.foes(a,1).size()>1
 		"single": return g.valor.foes(a,1).size()<2
@@ -562,6 +577,9 @@ func won(striker,victim,res):
 	if victim.hp>0 and res.damage and hooks("slow",striker,victim) and not victim.stun:
 		victim.stun = true
 		g.say(victim,"중독",g.GREEN)
+	if victim.hp>0 and res.damage and hooks("scare",striker,victim,shoot) and victim.calm<=0 and not victim.shaken:
+		victim.shaken = true
+		g.say(victim,"공포",g.RED)
 	if res.get("block",false) and hooks("bash",striker,victim):
 		g.topple(victim,true)
 	if not shoot and hooks("sweep",striker,victim):

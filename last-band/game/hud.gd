@@ -1232,7 +1232,7 @@ func draw_actions():
 	if near:
 		after -= g.cost_to(g.target)+3
 	elif g.using:
-		after -= g.supplies.PRICE_AP
+		after -= g.supplies.fee()
 	elif g.spell:
 		after -= g.magic.PRICE
 	elif g.arting:
@@ -1265,7 +1265,7 @@ func draw_actions():
 	var bold = ready or g.current.menu.any(func(id):return g.deeds.can(g.current,id))
 	for i in keys():
 		var art = g.arts.info(g.current)
-		var on = [g.arts.can(g.current),ap>=3 and not g.current.bound,g.arts.can_watch(g.current) if g.current.bow else ap>=2 and not g.current.bound,g.magic.can(g.current),bold,stock>0 and ap>=g.supplies.PRICE_AP][i]
+		var on = [g.arts.can(g.current),ap>=3 and not g.current.bound,g.arts.can_watch(g.current) if g.current.bow else ap>=2 and not g.current.bound,g.magic.can(g.current),bold,stock>0 and ap>=g.supplies.fee()][i]
 		var lit = [g.arting or book=="powers",near,false,book=="magic" or g.spell!="",book=="deeds",tray or g.using!=""][i]
 		var r = knob(action(i),GOLD if lit else EDGE,Color("4a3417") if lit else (Color("1a2133") if on else Color("10131c")),on)
 		var icon = 3 if i==1 and g.current.bow else [0,1,2,8,5,6][i]
@@ -1283,7 +1283,7 @@ func draw_actions():
 			if g.current.hero:
 				badge(spot2,int(g.current.m),GOLD,on and g.current.m>0)
 			continue
-		badge(spot2,[g.arts.price(g.current),3,3 if g.current.bow else 2,g.magic.PRICE,0,g.supplies.PRICE_AP][i],GREEN,on)
+		badge(spot2,[g.arts.price(g.current),3,3 if g.current.bow else 2,g.magic.PRICE,0,g.supplies.fee()][i],GREEN,on)
 		if i==0 and g.arts.spirit(g.current):
 			badge(spot2+Vector2(0,27),g.arts.spirit(g.current),Color("ff9b4a"),on)
 		if i==5:
@@ -1427,7 +1427,7 @@ func draw_aim():
 		words = item[4]
 		on = g.focus in open
 		why = "대상 선택" if open else "대상 없음"
-		price = g.supplies.PRICE_AP
+		price = g.supplies.fee()
 	elif g.arting:
 		var art = g.arts.info(u)
 		var open = g.arts.cells(u)
@@ -2065,7 +2065,7 @@ func perform():
 
 func pick_item(id):
 	g.clear_selection()
-	if g.ap<g.supplies.PRICE_AP:
+	if g.ap<g.supplies.fee():
 		g.note("행동점 부족")
 		return
 	g.using = id

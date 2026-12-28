@@ -27,7 +27,7 @@ def tome(p,cover,trim,ang=-10,worn=False):
     def r(m): return spin(m,ang)
     p.put(r(rect(26,18,78,94,3)),cover,3,'leather',.05,.05,-.25)
     p.put(r(rect(30,100,72,9)),PARCH,1,'wood',.16,.0,.0); p.put(r(rect(96,20,7,88)),PARCH,1,'woodv',.16,.0,-.05)
-    p.put(r(rect(24,14,74,88,3)),cover,4,'leather',.10 if worn else .06,.18)
+    p.put(r(rect(24,14,74,88,3)),cover,4,'leather',.035 if worn else .06,.18)
     p.put(r(rect(24,14,11,88,3)),cover,5,'leather',.08,.2,-.06)
     for y in (26,46,68,88): p.put(r(rect(23,y,13,4,2)),trim,2)
     for x,y in ((82,14),(82,86)): p.put(r(poly([(x,y),(x+16,y),(x+16,y+16)] if y<50 else [(x+16,y),(x+16,y+16),(x,y+16)])),trim,2.4,gloss=.5)
@@ -471,3 +471,351 @@ def _(p):
     for q in ([(30,72),(44,66),(58,74),(72,66),(86,74),(98,68)],[(28,84),(44,78),(58,86),(72,78),(86,86),(100,80)]): p.flat(line(q,2.6),(110,230,170),.9,True)
     leaf(p,40,106,-70,26,8); leaf(p,42,108,-24,30,8); leaf(p,38,108,-130,22,7)
     p.flat(line([(54,31),(52,46),(54,58)],4,2.4),(130,245,190),.9); p.flat(ell(54,60,2.8),(190,255,220))
+
+# ---- the third load
+def staff(p,a,b,ramp=WOOD,w=6,w2=5): p.put(line([a,b],w,w2),ramp,2.6,'wood',.1,.15)
+def star(cx,cy,R,r,n=8,rot=0): return poly([(cx+(R if i%2==0 else r)*math.sin(rot+i*math.pi/n),cy-(R if i%2==0 else r)*math.cos(rot+i*math.pi/n)) for i in range(2*n)])
+def potion(p,liquid,glass=PALE,neck=20,body=36,cork=WOOD):
+    p.put(join(ell(64,82,body),rect(64-neck/2,24,neck,40)),glass,14,'none',0,.7,-.06)
+    p.put(both(ell(64,82,body-5),rect(20,66,90,60)),liquid,22,'none',0,.7,.06); p.put(ell(64,67,body-9,5),liquid,3,'none',0,.3,.22,cast=0)
+    p.put(rect(64-neck/2-4,26,neck+8,8,3),GOLD,4,amt=.02,gloss=.5); p.put(rect(64-neck/2+2,8,neck-4,20,3),cork,6,'wood')
+    p.flat(line([(64-body*.62,76),(64-body*.5,96)],4,2),(255,255,255),.8); p.flat(ell(64-body*.55,68,3),(255,255,255),.8)
+@icon('relics/relic_gaffer_spade.png')
+def _(p):
+    staff(p,(22,112),(76,46),WOOD,9,8); p.put(line([(12,100),(32,122)],9),WOOD,4,'wood')
+    p.put(poly([(62,52),(84,72),(108,52),(116,22),(118,10),(104,12),(78,22)]),STEEL,7,amt=.05,gloss=.5); p.put(poly([(70,40),(92,60),(82,72),(60,50)]),IRON,4)
+    p.flat(line([(96,28),(84,48)],2),(240,250,255),.7); leaf(p,40,112,-20,34,8); leaf(p,42,114,10,30,7); p.put(ell(92,110,13,11),HIDE,9,'leather',.12); p.put(ell(76,116,9,8),HIDE,7,'leather',.12)
+@icon('relics/relic_esgaroth_barrel.png')
+def _(p):
+    e=poly(curve([(36,18),(22,58),(36,98),(64,103),(92,98),(106,58),(92,18),(64,13)],True))
+    p.put(e,WOOD,26,'woodv',.16,.15)
+    for x in (42,54,66,78): p.flat(line([(x+3,16),(64+(x-62)*1.4,58),(x+3,102)],2),(40,20,8),.9,True)
+    for y in (30,82): p.put(both(line([(10,y),(64,y+6),(118,y)],10),e),IRON,4,gloss=.5)
+    p.put(ell(64,18,29,8),WOOD,4,'wood',.14,.1,.08); p.put(ell(64,56,9),GOLD,6,amt=.02,gloss=.5)
+    p.put(poly(curve([(6,102),(24,94),(42,102),(64,94),(86,102),(106,94),(122,104),(112,118),(64,122),(16,118)],True)),BLUE,8,'cloth',.1,.5); 
+    for q in ([(16,106),(28,102),(40,108)],[(60,106),(74,102),(90,110)]): p.flat(line(q,3),(230,248,255),.9)
+@icon('relics/relic_pony_sign.png')
+def _(p):
+    staff(p,(16,120),(16,8),WOOD,9,9); staff(p,(12,18),(112,18),WOOD,8,7); p.put(line([(18,44),(42,20)],6),WOOD,3,'wood')
+    for x in (42,96): p.put(line([(x,20),(x,40)],3.4),IRON,1.6)
+    p.put(rect(30,38,82,66,7),WOOD,6,'wood',.14,.1,-.04); p.put(rect(37,45,68,52,4),GREEN,3,'cloth',.05,.1,-.1)
+    p.put(poly(curve([(46,68),(52,58),(66,58),(76,52),(82,46),(90,50),(95,60),(88,62),(82,62),(80,70),(88,78),(84,82),(76,76),(62,74),(54,86),(48,84),(54,74),(44,80),(42,74)],True)),BONE,5,'fur',.05,.2,.08); p.put(line([(48,62),(40,68),(40,80)],5,2),BONE,2,'fur')
+    p.flat(line([(74,52),(70,60)],4),(150,90,40)); p.flat(ell(88,54,1.6),(20,14,10))
+    for q in ((34,42),(108,42),(34,100),(108,100)): p.put(ell(*q,3),GOLD,3,amt=0,gloss=.5)
+@icon('relics/relic_wayfarer_staff.png')
+def _(p):
+    p.put(line([(26,120),(60,68),(82,34),(88,18),(78,10),(66,18),(70,28)],10,7),WOOD,5,'wood',.16,.15)
+    p.put(spin(rect(46,68,20,12,2),-56,56,74),LEATHER,4,'leather'); p.put(line([(62,78),(86,88),(92,104)],3),LEATHER,1.5)
+    p.put(rect(78,56,30,40,5),IRON,4,gloss=.4); p.put(rect(84,62,18,28,2),FIRE,9,'none',0,.4,.2); p.put(poly([(74,58),(93,42),(112,58)]),IRON,5,gloss=.5); p.put(cut(ell(93,40,6),ell(93,40,3)),IRON,1.6); p.put(rect(75,94,36,7,2),IRON,3)
+    p.flat(rect(91.6,62,3,28),(40,36,44)); p.glow(93,76,26,(120,70,0),.6); p.put(line([(86,30),(94,30),(93,38)],4),LEATHER,2)
+@icon('relics/relic_broken_staff.png')
+def _(p):
+    p.put(poly([(8,112),(18,120),(58,76),(64,60),(54,66),(48,58)]),BLACK,5,'metal',.1,.7,.1); p.put(poly([(66,54),(74,46),(78,56),(100,30),(90,22)]),BLACK,5,'metal',.1,.7,.1)
+    for q in ([(88,30),(82,14),(92,4)],[(92,30),(104,34),(116,26)],[(94,26),(108,16),(110,4)],[(88,26),(74,26),(70,14)]): p.put(line(q,7,3),BLACK,3,'metal',.06,.7,.12)
+    p.put(ell(96,20,11),PALE,11,'none',0,.9,.05); p.flat(ell(92,16,3.4),(255,255,255))
+    for x,y,a in ((78,80,10),(90,92,50),(70,96,-20)): p.put(spin(poly([(x-6,y-2),(x+3,y-5),(x+6,y+4),(x-3,y+4)]),a,x,y),BLACK,3,'metal',.05,.7,.15)
+    p.flat(line([(18,110),(48,74)],2),(180,190,210),.8)
+@icon('relics/relic_mirror.png')
+def _(p):
+    p.put(poly([(46,78),(82,78),(76,96),(92,112),(92,120),(36,120),(36,112),(52,96)]),STONE,7,'stone',.12,.1); p.put(rect(56,82,16,8,2),STONE,4,'stone')
+    p.put(blob([(8,50),(18,72),(42,86),(64,88),(86,86),(110,72),(120,50)]),STEEL,16,amt=.04,gloss=.6); p.put(ell(64,48,57,18),STEEL,5,amt=.03,gloss=.6,base=.08)
+    p.put(ell(64,49,47,12.6),hexes('0a1440','20408c','4a86d0','9cd8f4','f0ffff'),12,'cloth',.08,.5); p.glow(64,48,30,(60,90,110),.8)
+    p.flat(star(64,44,14,3,4),(255,255,255),.95); 
+    for q in ([(30,50),(44,56),(60,57)],[(84,54),(98,50)]): p.flat(line(q,2.4),(214,244,255),.9)
+    for x,y in ((34,20),(92,16),(64,8)): p.flat(star(x,y,7,2,4),(220,240,255))
+    leaf(p,18,66,60,26,7,LEAF); leaf(p,110,66,120,26,7,LEAF)
+@icon('relics/relic_balrog_whip.png')
+def _(p):
+    p.put(line([(18,118),(44,86)],13,11),BLACK,5,'leather',.1,.4,.1)
+    for t in (0,.35,.7,1): p.put(ell(18+26*t,118-32*t,8,4.4,40),IRON,3,gloss=.5)
+    q=[(46,84),(78,82),(102,62),(94,34),(62,30),(44,46),(56,64),(82,58)]
+    p.flat(line(q,17,8),(150,30,8)); p.flat(line(q,11,5),(252,130,26)); p.flat(line(q,5,2),(255,232,130))
+    for x,y in ((78,80),(103,60),(92,34),(60,30),(45,48),(80,58)): fire(p,x,y+3,.36)
+@icon('relics/relic_ent_bark.png')
+def _(p):
+    p.put(poly(curve([(34,10),(24,40),(30,72),(22,104),(44,120),(74,118),(102,110),(98,76),(106,44),(92,12),(64,18)],True)),WOOD,10,'woodv',.22,.1)
+    for q in ([(44,24),(40,60),(46,108)],[(64,28),(66,50)],[(84,24),(88,60),(80,106)],[(62,86),(64,112)]): p.flat(line(q,4,2),(38,20,8),.85,True)
+    for x in (50,78): p.put(ell(x,60,9,7),hexes('20180a','4c3812','a87c1c','f0c850','fffac0'),6,'none',0,.7,.1); p.flat(ell(x,60,3),(20,14,8)); p.put(line([(x-11,48),(x+11,50)],6,5),WOOD,3,'wood',.1,.1,-.08)
+    p.put(line([(64,58),(60,78),(68,80)],7),WOOD,3,'wood'); p.put(line([(50,92),(64,96),(78,91)],4),hexes('100804','1c0e06','2a160a','3a2010','4a2c18'),2,'none')
+    for x,y,a in ((36,18,-150),(42,14,-110),(94,18,-30),(88,12,-70),(28,92,160),(100,88,20)): leaf(p,x,y,a,22,7)
+@icon('relics/relic_golden_harp.png')
+def _(p):
+    p.put(line([(30,112),(24,64),(34,18),(56,12),(66,28),(88,34),(108,20)],11,9),GOLD,5,amt=.03,gloss=.6,base=.04); p.put(line([(30,112),(62,102),(92,70),(108,22)],14,9),GOLD,6,amt=.03,gloss=.6,base=.02)
+    for i in range(7): t=i/6; p.flat(line([(38+t*54,20+t*12+8*math.sin(t*3)),(42+t*46,104-t*40-6*math.sin(t*3))],2.2),(255,250,226))
+    p.put(ell(108,20,8),GOLD,7,amt=0,gloss=.7); p.gem(30,106,5,5,RED); p.gem(26,62,4,5,GREEN); p.put(rect(20,112,34,9,3),GOLD,4,amt=.02,gloss=.4)
+@icon('relics/relic_feanor_lamp.png')
+def _(p):
+    p.put(cut(ell(64,16,11),ell(64,16,6)),STEEL,2.4,gloss=.6); p.put(poly([(44,40),(64,22),(84,40)]),STEEL,7,gloss=.6)
+    p.put(rect(38,38,52,8,2),STEEL,3,gloss=.6); p.put(rect(38,100,52,9,2),STEEL,3,gloss=.6); p.put(poly([(48,108),(80,108),(64,122)]),STEEL,5)
+    p.put(poly([(42,46),(86,46),(92,74),(86,100),(42,100),(36,74)]),hexes('10307c','2a70cc','6cbcf4','c4f0ff','ffffff'),18,'none',0,.6,.18); p.flat(star(64,73,24,6,4),(255,255,255),.95); p.glow(64,73,24,(80,80,60),.8)
+    for x in (40,64,88): p.put(line([(x,46),(64+(x-64)*1.18,74),(x,100)],3.4),STEEL,1.6,gloss=.4,cast=1) if x!=64 else 0
+    for a in range(0,360,45): p.flat(line([(64+44*math.cos(math.radians(a+22)),73+44*math.sin(math.radians(a+22))),(64+54*math.cos(math.radians(a+22)),73+54*math.sin(math.radians(a+22)))],3,1.4),(190,236,255))
+@icon('relics/relic_smaug_scale.png')
+def _(p):
+    C=hexes('1c0406','5c0c10','a82018','e45a30','ffc880')
+    def scale(cx,cy,k,a):
+        q=[(-20,-46),(20,-46),(34,-22),(32,10),(0,52),(-32,10),(-34,-22)]; m=spin(poly([(cx+x*k,cy+y*k) for x,y in q]),a,cx,cy)
+        p.put(m,C,9*k,'metal',.05,.6); p.put(spin(poly([(cx-5*k,cy-46*k),(cx+5*k,cy-46*k),(cx+3*k,cy+10*k),(cx,cy+46*k),(cx-3*k,cy+10*k)]),a,cx,cy),C,3*k,gloss=.5,base=.12,cast=2)
+        for y in (-26,-6,14):
+            for e in (-1,1): p.flat(spin(line([(cx+e*7*k,cy+(y+6)*k),(cx+e*(27-max(0,y)*.5)*k,cy+(y-4)*k)],2.6*k),a,cx,cy),(70,8,10),.85,True)
+    scale(36,46,.62,-24); scale(94,48,.62,24); scale(64,68,1.,0)
+@icon('relics/relic_watcher_arm.png')
+def _(p):
+    T=hexes('08201e','16483e','2e7c64','62b48e','c8f0cc')
+    p.put(line([(20,118),(30,86),(62,78),(94,66),(100,38),(78,18),(52,26),(50,46),(66,50)],25,8),T,11,'leather',.12,.5)
+    for x,y,r in ((40,92,5),(56,88,4.6),(72,83,4.4),(87,77,4),(98,64,3.6),(104,50,3.2),(98,32,3)): p.put(ell(x,y,r),ROSE if 0 else hexes('4c2030','8a4458','c87c88','f0b8b4','ffe8dc'),3,'none',0,.4,.05); p.flat(ell(x,y,r*.4),(70,24,40))
+    p.put(poly(curve([(4,116),(30,108),(58,114),(84,108),(116,116),(90,124),(30,124)],True)),BLUE,6,'cloth',.1,.4,-.1)
+@icon('relics/relic_sceptre.png')
+def _(p):
+    staff(p,(18,118),(82,40),STEEL,8,7); 
+    for t in (.05,.4,.75): x,y=18+64*t,118-78*t; p.put(spin(rect(x-7,y-4,14,8,2),-51,x,y),GOLD,4,amt=.02,gloss=.5)
+    p.put(poly([(70,46),(62,24),(80,28),(90,6),(98,26),(118,18),(106,40),(90,56)]),STEEL,5,gloss=.7); p.gem(90,34,8,9,BLUE,20); p.put(ell(16,120,6),GOLD,5,amt=.02,gloss=.6)
+    p.flat(star(104,12,9,2.4,4),(255,255,255))
+@icon('relics/relic_leaf_crown.png')
+def _(p):
+    p.put(cut(ell(64,86,54,24),ell(64,82,46,16)),WOOD,5,'wood',.14,.1)
+    A=hexes('2c0c04','7c2a0a','c85a18','f49a34','ffe08c')
+    for i in range(11):
+        a=math.pi+math.pi*i/10; x,y=64+52*math.cos(a),84+20*math.sin(a)*.6; leaf(p,x,y,-90+(i-5)*9,30+12*math.sin(math.pi*i/10),8,[A,LEAF,GOLD][i%3])
+    p.put(both(cut(ell(64,86,54,24),ell(64,80,46,17)),rect(0,84,128,40)),WOOD,5,'wood',.14,.15)
+    for i in range(7): t=i/6; x=16+96*t; y=92+17*math.sin(math.pi*t); leaf(p,x,y,-30+(i%2)*60-90*(i>3),18,6,[LEAF,A][i%2]); 
+    for x,y in ((40,106),(64,110),(88,106)): p.put(ell(x,y,4.6),RED,4,'none',0,.7,.05)
+@icon('relics/relic_iron_crown.png')
+def _(p):
+    p.put(cut(ell(64,92,54,22),ell(64,87,46,14)),BLACK,4,gloss=.4)
+    p.put(poly([(10,92),(4,38),(26,66),(34,14),(50,62),(64,4),(78,62),(94,14),(102,66),(124,38),(118,92),(104,108),(64,115),(24,108)]),BLACK,7,'metal',.12,.6,.06); p.flat(both(ell(64,84,42,11),rect(0,60,128,60)),(10,8,14),0)
+    for x,y in ((34,82),(94,82)): p.put(ell(x,y,8,10),IRON,3); p.flat(ell(x,y,4.6,6.6),(8,6,10))
+    p.put(ell(64,84,11,13),IRON,3,gloss=.5); p.put(ell(64,84,7.6,9.6),FIRE,7,'none',0,.8,.1); p.glow(64,84,16,(120,40,0),.8)
+    p.flat(line([(10,100),(40,110),(64,113),(88,110),(118,100)],2.4),(130,140,160),.7,True)
+@icon('relics/relic_smoke_ring.png')
+def _(p):
+    for cx,cy,rx,ry,w,a in ((82,28,34,17,11,-12),(40,56,24,12,8,8)): p.put(spin(cut(ell(cx,cy,rx,ry),ell(cx,cy,rx-w,ry-w*.62)),a,cx,cy),hexes('4a5670','8090ac','b4c2d4','dce6ee','ffffff'),5,'fur',.05,.2,.05)
+    p.put(line([(40,104),(66,100),(92,88),(118,72)],8,5),WOOD,3.5,'wood',.1,.4); p.put(blob([(20,80),(18,102),(26,116),(42,118),(52,106),(52,80)]),WOOD,12,'wood',.1,.4); p.put(ell(36,80,17,6),WOOD,3,'wood',base=.08); p.put(ell(36,80,12,4),FIRE,4,'leather',.2,.2)
+    p.put(line([(108,79),(119,71)],6),GOLD,3,amt=0,gloss=.5); p.flat(line([(36,76),(32,68),(38,62)],4,2),(210,220,232),.85)
+@icon('relics/relic_riddle_box.png')
+def _(p):
+    p.put(poly([(14,50),(64,34),(114,50),(114,96),(64,118),(14,96)]),GOLD,4,amt=.04,gloss=.4,base=-.14); p.put(poly([(14,50),(64,66),(64,118),(14,96)]),WOOD,3,'wood',.12,.1); p.put(poly([(64,66),(114,50),(114,96),(64,118)]),WOOD,3,'wood',.12,.05,-.12); p.put(poly([(14,50),(64,34),(114,50),(64,66)]),WOOD,3,'wood',.12,.1,.12)
+    for a,b in (((14,50),(64,66)),((64,66),(114,50)),((64,66),(64,118)),((14,96),(64,118)),((114,96),(64,118)),((14,50),(14,96)),((114,50),(114,96)),((14,50),(64,34)),((64,34),(114,50))): p.put(line([a,b],6),GOLD,2.6,amt=.02,gloss=.5,cast=1)
+    q=[(30,76),(32,68),(40,68),(46,76),(42,84),(40,90)]; p.flat(line(q,6),(255,226,120)); p.flat(ell(40,99,3.6),(255,226,120))
+    p.put(ell(89,84,12,14),GOLD,3,amt=.02,gloss=.5); p.put(ell(89,84,8,10),BLUE,7,'none',0,.8,.05); p.put(ell(64,24,11,14),BONE,12,'none',0,.4,.04)
+@icon('relics/relic_mumak_bell.png')
+def _(p):
+    p.put(line([(28,8),(50,24),(78,24),(100,8)],7),RED,3,'cloth'); p.put(cut(ell(64,28,11),ell(64,28,5.6)),GOLD,3,amt=.02,gloss=.5)
+    p.put(poly(curve([(52,36),(42,56),(34,84),(20,100),(64,106),(108,100),(94,84),(86,56),(76,36),(64,32)],True)),GOLD,20,amt=.04,gloss=.6); p.put(ell(64,101,45,8),GOLD,4,amt=.03,gloss=.4,base=-.1); p.put(ell(64,112,9),IRON,7,gloss=.6)
+    for y,w in ((60,24),(86,32)): p.flat(line([(64-w,y),(64,y+5),(64+w,y)],4),(150,40,20),.9,True)
+    for x in (48,64,80): p.flat(poly([(x,64),(x+5,72),(x,80),(x-5,72)]),(255,236,150),.9)
+@icon('relics/relic_bullroarer_club.png')
+def _(p):
+    p.put(line([(16,116),(54,74),(82,44)],10,20),WOOD,8,'wood',.18,.15); p.put(blob([(66,54),(62,32),(78,14),(102,10),(116,26),(112,50),(94,64),(76,66)]),WOOD,16,'wood',.18,.15)
+    for x,y in ((78,30),(96,24),(104,42),(86,48)): p.put(ell(x,y,4),IRON,4,gloss=.6)
+    p.put(spin(rect(10,106,26,16,3),-48,24,112),LEATHER,5,'leather'); p.put(line([(18,114),(8,104),(18,94),(28,104)],3),LEATHER,1.5)
+    p.flat(line([(84,58),(92,50)],3),(50,24,10),.8)
+@icon('relics/relic_scatha_tooth.png')
+def _(p):
+    p.put(poly(curve([(30,16),(22,40),(34,78),(66,106),(112,118),(84,92),(76,62),(80,28),(56,14)],True)),BONE,18,'woodv',.07,.6); p.put(poly(curve([(24,12),(18,34),(28,48),(56,42),(84,38),(86,18),(56,8)],True)),STEEL,6,gloss=.6)
+    for i in range(4): x=30+i*15; p.gem(x,29-i*1.6,4,5,[BLUE,RED,GREEN,BLUE][i])
+    for q in ([(44,54),(54,82),(74,102)],[(64,50),(66,74)]): p.flat(line(q,2.4,1),(140,104,70),.7,True)
+@icon('relics/relic_feast_cup.png')
+def _(p):
+    p.put(poly(curve([(26,28),(32,64),(56,80),(72,80),(96,64),(102,28)],True)),GOLD,18,amt=.03,gloss=.7); p.put(poly([(58,76),(70,76),(74,102),(54,102)]),GOLD,5,amt=.02,gloss=.5); p.put(ell(64,108,28,9),GOLD,6,amt=.02,gloss=.5); p.put(ell(64,90,9,6),GOLD,5,amt=.02,gloss=.5)
+    for k in (-1,1): p.put(line([(64+k*36,36),(64+k*54,40),(64+k*50,60),(64+k*30,64)],6),GOLD,3,amt=.02,gloss=.5)
+    p.put(ell(64,28,39,10),GOLD,3,amt=.02,gloss=.5,base=.1); p.put(ell(64,29,33,7),hexes('501c04','a8541c','e89a34','ffd880','fffbe8'),5,'leather',.1,.5,.1)
+    for x,y,r in ((48,22,8),(62,18,10),(78,22,8)): p.put(ell(x,y,r),PALE,7,'none',0,.3,.1)
+    p.gem(64,56,6,7,GREEN); p.gem(44,50,3.6,4.6,RED); p.gem(84,50,3.6,4.6,RED)
+@icon('relics/relic_durin_crown.png')
+def _(p):
+    p.put(cut(ell(64,96,52,20),ell(64,91,44,12)),IRON,4,gloss=.4); p.put(poly([(12,94),(14,48),(32,40),(50,54),(50,30),(64,14),(78,30),(78,54),(96,40),(114,48),(116,94),(100,110),(64,116),(28,110)]),STEEL,6,amt=.05,gloss=.5,base=-.05)
+    p.put(line([(13,94),(34,104),(64,108),(94,104),(115,94)],9),GOLD,4,amt=.02,gloss=.5); p.put(line([(14,52),(32,44),(50,58)],5),GOLD,2.4,amt=.02,gloss=.5); p.put(line([(114,52),(96,44),(78,58)],5),GOLD,2.4,amt=.02,gloss=.5)
+    for i in range(7): a=math.pi*(1+i/6); p.flat(star(64+32*math.cos(a),84+34*math.sin(a),6.5,2,4),(255,255,255))
+    p.gem(64,84,8,10,BLUE)
+@icon('relics/relic_dead_crown.png')
+def _(p):
+    G=hexes('0c1c1a','2a4c44','5c8c7c','a4d4bc','eafff2')
+    p.put(blob([(26,58),(24,84),(36,98),(42,116),(64,120),(86,116),(92,98),(104,84),(102,58),(64,40)]),BONE,16,'leather',.08,.2,-.06)
+    for x in (47,81): p.flat(ell(x,82,10,11),(12,20,20)); p.flat(ell(x,83,4),(110,255,190)); p.glow(x,83,12,(20,110,70),.9)
+    p.flat(poly([(64,92),(69,102),(59,102)]),(12,20,20)); [p.flat(line([(x,108),(x,117)],2),(60,44,30)) for x in (50,57,64,71,78)]
+    p.put(poly([(20,64),(16,24),(34,42),(44,12),(54,40),(64,8),(74,40),(84,12),(94,42),(112,24),(108,64),(64,72)]),G,5,amt=.06,gloss=.5); p.gem(64,54,5,6,GHOST)
+@icon('relics/relic_mearas_bridle.png')
+def _(p):
+    p.put(cut(ell(56,66,46,44),ell(56,66,37,35)),LEATHER,5,'leather',.1,.2); p.put(line([(18,40),(96,44)],9),LEATHER,4,'leather',.1,.2); p.put(line([(12,84),(100,82)],9),LEATHER,4,'leather',.1,.2)
+    for x,y in ((18,42),(94,44),(14,84),(98,82)): p.put(ell(x,y,9),GOLD,6,amt=.02,gloss=.6); p.put(ell(x,y,4),GREEN,4,'none',0,.6)
+    p.put(line([(98,84),(114,96),(110,116),(84,118)],6),LEATHER,3,'leather'); p.put(star(56,42,14,6,6),GOLD,4,amt=.02,gloss=.6,base=.05)
+    for x in (30,42,54,66,78): p.flat(ell(x,84,2.4),(255,226,130))
+
+# gear
+@icon('gear/hobbit_sling.png')
+def _(p):
+    p.put(line([(20,10),(34,50),(54,76)],4),LEATHER,2,'cloth'); p.put(line([(108,14),(96,52),(78,76)],4),LEATHER,2,'cloth'); p.put(cut(ell(18,12,8),ell(18,12,4)),LEATHER,2)
+    p.put(blob([(44,72),(52,98),(68,106),(84,96),(90,70),(68,82)]),LEATHER,8,'leather',.12,.2); p.put(ell(67,76,17,15),STONE,14,'stone',.1,.3); p.put(ell(26,108,13,11),STONE,11,'stone',.1,.3); p.put(ell(104,110,12,10),STONE,10,'stone',.1,.3)
+@icon('gear/goat_boots.png')
+def _(p):
+    p.old('gear/ranger_boots.png',True).remap(hexes('1a1208','4c3818','8a6c34','c0a060','ecdca8'),lambda h,s,v,x,y:~((h>45)&(h<100)&(s>.3)),1.6,.02).remap(BLUE,lambda h,s,v,x,y:(h>45)&(h<100)&(s>.3),1.5)
+    for x,y in ((30,22),(92,22)): p.put(blob([(x-22,y+2),(x-12,y-10),(x+12,y-10),(x+22,y+2),(x+16,y+12),(x-16,y+12)]),PALE,8,'fur',.12,.1)
+    for x in (24,36,92,104): p.put(poly([(x-4,110),(x+4,110),(x,122)]),IRON,2)
+@icon('gear/bronze_helm.png')
+def _(p):
+    B=hexes('2a1206','6c3a14','b0702c','e4b060','fff0c0')
+    p.put(poly([(58,18),(64,2),(70,18)]),B,3); p.put(line([(64,10),(88,6),(108,22),(114,46)],10,3),RED,4,'fur',.16)
+    p.put(poly(curve([(64,14),(40,28),(26,60),(26,100),(40,114),(50,84),(64,76),(78,84),(88,114),(102,100),(102,60),(88,28)],True)),B,16,amt=.05,gloss=.6); p.put(rect(60,18,8,72,2),B,4,gloss=.5,base=.08)
+    for k in (-1,1): p.flat(poly([(64+k*8,66),(64+k*30,60),(64+k*30,72),(64+k*10,76)]),(18,10,10))
+    p.put(line([(26,56),(64,48),(102,56)],6),GOLD,3,amt=.02,gloss=.5)
+@icon('gear/gambeson.png')
+def _(p):
+    C=hexes('1e1a14','4c4230','86764e','bcaa78','ece0b8')
+    p.put(poly([(44,14),(84,14),(116,34),(108,62),(94,56),(98,116),(30,116),(34,56),(20,62),(12,34)]),C,8,'cloth',.06,.1)
+    for i in range(-6,8):
+        for k in (-1,1): m=both(line([(64+i*16-k*60,4),(64+i*16+k*60,124)],2.2),poly([(46,20),(82,20),(110,38),(104,54),(90,50),(94,112),(34,112),(38,50),(24,54),(18,38)])); p.flat(m,(70,56,34),.8)
+    p.put(rect(61,18,6,98),LEATHER,2,'leather'); p.put(line([(30,86),(98,86)],8),LEATHER,3,'leather'); p.put(cut(rect(56,80,16,13,2),rect(60,84,8,5)),IRON,2)
+    p.flat(ell(64,14,14,5),(26,18,14))
+@icon('gear/war_paint.png')
+def _(p):
+    p.put(blob([(14,58),(22,92),(48,110),(80,110),(106,92),(114,58)]),CLAY,20,'leather',.1,.2); p.put(ell(64,56,51,17),CLAY,5,'leather',.08,.2,.06); p.put(ell(64,57,42,12),hexes('0a1838','1c3c84','2e68c4','68a8ec','d0ecff'),8,'leather',.12,.5,.02)
+    for x in (34,64,94): p.flat(line([(x-10,78),(x,90),(x+10,78)],4.4),(40,90,180),.95,True)
+    p.put(line([(60,54),(92,14)],7,6),WOOD,3,'wood'); p.put(blob([(48,64),(52,48),(64,44),(70,54),(62,66)]),hexes('0a1838','1c3c84','2e68c4','68a8ec','d0ecff'),6,'fur',.1)
+@icon('gear/boar_spear.png')
+def _(p):
+    staff(p,(12,120),(74,48),WOOD,8,7); p.put(poly([(70,54),(64,34),(84,20),(118,4),(104,40),(90,60)]),STEEL,8,gloss=.6); p.flat(line([(76,48),(112,10)],2.6),(240,248,255),.8,True)
+    p.put(poly([(48,54),(58,48),(84,74),(78,84)]),IRON,4,gloss=.5); p.put(spin(rect(52,56,26,10,2),-49,65,61),LEATHER,4,'leather'); p.put(line([(26,104),(34,112)],10),LEATHER,4); p.put(line([(40,88),(48,96)],10),LEATHER,4)
+@icon('gear/bodkin.png')
+def _(p):
+    for dx,dy in ((-20,-14),(0,0),(20,14)):
+        a,b=(24+dx,104+dy),(84+dx,36+dy); staff(p,a,b,WOOD,5,4.6); p.put(poly([(b[0]-5,b[1]-1),(b[0]+22,b[1]-29),(b[0]+4,b[1]+7)]),STEEL,3,gloss=.7)
+        for k in (-1,1): p.put(poly([(a[0]+4,a[1]-4),(a[0]+18,a[1]-20),(a[0]+18+k*7,a[1]-14+k*7),(a[0]+2+k*8,a[1]+4+k*5)]),RED,3,'cloth',.12)
+@icon('gear/fire_arrows.png')
+def _(p):
+    staff(p,(10,118),(74,54),WOOD,6,5)
+    for k in (-1,1): p.put(poly([(14,114),(32,96),(32+k*9,96+k*9),(10+k*10,116+k*6)]),RED,3,'cloth',.12)
+    fire(p,84,56,.95); p.put(ell(82,48,9,11,40),LEATHER,6,'cloth',.16,.1,-.1); p.flat(line([(76,48),(90,50)],2),(255,200,80)); p.put(poly([(92,40),(104,22),(100,44)]),IRON,3,gloss=.5)
+@icon('gear/watch_horn.png')
+def _(p):
+    p.put(line([(18,12),(22,32),(58,96)],0+3),IRON,1.5); p.put(line([(18,12),(104,20),(108,36)],3),IRON,1.5)
+    p.put(poly(curve([(16,46),(26,42),(56,62),(82,58),(96,26),(118,34),(114,70),(88,96),(54,96),(26,74)],True)),hexes('2a1206','6c3a14','b0702c','e4b060','fff0c0'),14,amt=.04,gloss=.6); p.put(ell(107,30,13,8,18),hexes('2a1206','6c3a14','b0702c','e4b060','fff0c0'),4,gloss=.5,base=.08); p.flat(ell(107,30,8,4.6,18),(30,14,8))
+    for q in ([(48,58),(44,92)],[(78,58),(88,94)]): p.put(line(q,6),IRON,3,gloss=.5)
+@icon('gear/chain_hook.png')
+def _(p):
+    staff(p,(12,120),(70,54),BLACK,8,7); p.put(poly([(64,60),(76,46),(96,18),(112,6),(104,30),(120,44),(112,64),(92,66),(104,52),(94,44),(80,64)]),IRON,6,amt=.1,gloss=.6,base=.05); p.flat(line([(84,46),(104,14)],2.4),(200,206,220),.8,True)
+    for i in range(6): p.put(cut(ell(40+i*9,104+(i%2)*4+i*1.4,6.4,4.6,20*(i%2)),ell(40+i*9,104+(i%2)*4+i*1.4,3,1.8,20*(i%2))),IRON,1.6,gloss=.5)
+    for t in (.1,.3): x,y=12+58*t,120-66*t; p.put(spin(rect(x-6,y-4,12,8),-48,x,y),RED,3,'cloth')
+@icon('gear/rear_shield.png')
+def _(p):
+    p.put(poly(curve([(64,6),(96,14),(112,40),(108,84),(64,122),(20,84),(16,40),(32,14)],True)),IRON,5,gloss=.5); p.put(poly(curve([(64,15),(91,22),(103,44),(100,79),(64,111),(28,79),(25,44),(37,22)],True)),RED,6,'woodv',.1,.15)
+    p.put(poly([(60,14),(68,14),(68,112),(60,112)]),IRON,3,gloss=.4); p.put(line([(24,54),(104,54)],8),IRON,3,gloss=.4); p.put(ell(64,54,15),STEEL,12,gloss=.7)
+    for x,y in ((36,30),(92,30),(36,78),(92,78),(64,24),(64,96)): p.put(ell(x,y,3.6),GOLD,3,amt=0,gloss=.5)
+@icon('gear/barding.png')
+def _(p):
+    p.old('gear/brego.png').remap(STEEL,lambda h,s,v,x,y:(x+y*.4>74)|(y>70),1.5,.04)
+    for x,y in ((58,96),(70,106),(84,100),(50,110)): p.put(ell(x,y,3),GOLD,3,amt=0,gloss=.5)
+    p.put(poly([(82,10),(88,22),(76,24)]),RED,3,'fur')
+@icon('gear/drake_glaive.png')
+def _(p):
+    staff(p,(10,122),(72,52),RED,8,7); p.put(poly(curve([(66,58),(62,38),(80,12),(112,4),(98,22),(100,42),(86,62)],True)),STEEL,9,gloss=.7); p.put(poly([(62,48),(50,38),(64,34)]),GOLD,3); p.put(spin(rect(60,50,24,10,2),-49,72,55),GOLD,4,amt=.02,gloss=.6)
+    p.flat(line([(80,52),(82,30),(104,10)],2.4),(255,255,255),.8,True); p.put(poly(curve([(66,62),(86,72),(84,100),(74,88),(64,96),(62,76)],True)),RED,5,'fur',.14)
+    for t in (.12,.4,.68): x,y=10+62*t,122-70*t; p.put(spin(rect(x-6,y-3,12,6),-48,x,y),GOLD,3,amt=.02)
+@icon('gear/angmar_mace.png')
+def _(p):
+    staff(p,(12,120),(68,58),BLACK,9,8); p.put(ell(80,44,24),BLACK,20,amt=.08,gloss=.7,base=.08)
+    for a in range(0,360,45): r=math.radians(a+20); x,y=80+22*math.cos(r),44+22*math.sin(r); p.put(poly([(x+17*math.cos(r),y+17*math.sin(r)),(x+7*math.sin(r),y-7*math.cos(r)),(x-7*math.sin(r),y+7*math.cos(r))]),IRON,4,gloss=.7,base=.04)
+    p.put(poly([(74,34),(86,34),(88,52),(80,60),(72,52)]),IRON,3,gloss=.5); p.put(spin(rect(56,54,20,9,2),-48,66,58),IRON,4); p.glow(80,44,20,(40,20,70),.6)
+    for t in (0,.18,.36): x,y=16+50*t,116-56*t; p.put(spin(rect(x-7,y-4,14,7,2),-48,x,y),LEATHER,3)
+@icon('gear/morgul_blade.png')
+def _(p):
+    p.put(poly(curve([(48,82),(56,62),(82,40),(118,4),(104,38),(82,66),(62,88)],True)),hexes('0a1414','20383a','4a7272','90c4b8','ecfff6'),7,amt=.06,gloss=.8); p.flat(line([(60,76),(104,20)],2.6),(130,255,190),.9,True); p.glow(80,50,30,(0,70,40),.7)
+    p.put(line([(34,68),(48,78),(62,96)],9),IRON,4,gloss=.6); p.put(poly([(30,58),(40,72),(30,74)]),IRON,3); p.put(poly([(72,100),(56,92),(56,102)]),IRON,3)
+    p.put(line([(46,84),(18,112)],10),BLACK,5,'leather',.1,.3,.08); p.put(ell(15,115,8),IRON,6,gloss=.6); p.flat(ell(15,115,3),(120,255,180))
+@icon('gear/rivendell_circlet.png')
+def _(p):
+    p.put(cut(ell(64,72,56,34),ell(64,68,50,27)),STEEL,4,gloss=.6,base=-.06); 
+    for k in (-1,1):
+        p.put(line([(64+k*52,60),(64+k*34,86),(64+k*14,92),(64,80)],6,4),GOLD,3,amt=.02,gloss=.6,base=.05); p.put(line([(64+k*46,84),(64+k*26,100),(64,98)],5,4),GOLD,2.4,amt=.02,gloss=.6)
+        leaf(p,64+k*30,88,-90+k*30,22,6,GOLD); leaf(p,64+k*44,78,-90+k*20,18,5,GOLD)
+    p.gem(64,90,10,13,BLUE); p.flat(star(80,66,7,2,4),(255,255,255))
+@icon('gear/brown_staff.png')
+def _(p):
+    p.put(line([(20,122),(52,74),(74,40)],9,8),WOOD,5,'wood',.16,.1)
+    for q in ([(72,44),(62,22),(76,6)],[(74,42),(96,40),(108,22)],[(72,40),(84,22),(98,8)]): p.put(line(q,8,4),WOOD,4,'wood',.16,.1)
+    p.put(ell(86,28,11,13),hexes('2c1804','7c4a10','d8942c','ffdc7c','fffbe0'),10,'none',0,.8,.08); p.glow(86,28,20,(70,40,0),.6)
+    for x,y,a in ((62,60,190),(66,54,20),(48,82,200),(76,8,-120),(108,24,-20)): leaf(p,x,y,a,20,6)
+    p.put(ell(38,62,10,8),BONE,7,'fur',.1); p.put(ell(28,58,6),BONE,5,'fur',.1); p.put(poly([(22,58),(14,61),(23,62)]),GOLD,2); p.flat(ell(27,57,1.8),(20,14,10))
+@icon('gear/black_cloak.png')
+def _(p):
+    p.old('gear/elven_cloak_eq.png',True).remap(hexes('060508','14121a','2a2732','4c4856','8a8698'),gain=1.6,lift=.02); p.put(ell(41,44,8),RED,5,'none',0,.7); p.put(cut(ell(41,44,10),ell(41,44,7)),IRON,2,gloss=.6)
+@icon('gear/dwarf_mask.png')
+def _(p):
+    p.put(poly([(30,14),(98,14),(108,48),(100,86),(82,118),(64,106),(46,118),(28,86),(20,48)]),IRON,9,amt=.06,gloss=.5,base=.03); p.put(poly([(30,14),(98,14),(104,34),(64,28),(24,34)]),GOLD,4,amt=.03,gloss=.5)
+    for k in (-1,1):
+        p.put(poly([(64+k*6,40),(64+k*40,30),(64+k*38,44),(64+k*8,54)]),GOLD,4,amt=.02,gloss=.5); p.flat(poly([(64+k*10,54),(64+k*34,47),(64+k*30,60),(64+k*14,62)]),(12,8,10)); p.flat(ell(64+k*22,55,3),(255,170,60))
+    p.put(poly([(59,48),(69,48),(75,74),(64,82),(53,74)]),GOLD,5,amt=.02,gloss=.5); p.flat(poly([(44,86),(84,86),(76,96),(52,96)]),(12,8,10))
+    for x in (49,57,65,73): p.put(poly([(x,86),(x+7,86),(x+3.5,93)]),BONE,2)
+@icon('gear/helm_gauntlet.png')
+def _(p):
+    p.put(poly([(28,72),(24,118),(82,118),(88,74)]),STEEL,8,gloss=.5); p.put(rect(20,104,68,12,3),GOLD,4,amt=.02,gloss=.5); p.put(rect(24,70,68,10,3),GOLD,4,amt=.02,gloss=.5)
+    for i,x in enumerate((26,44,62,80)): p.put(rect(x,22+abs(i-1.4)*3,19,34,7),STEEL,8,gloss=.6); p.put(rect(x,46,19,28,5),STEEL,7,gloss=.5)
+    p.put(poly(curve([(92,72),(110,62),(112,44),(98,38),(84,52)],True)),STEEL,8,gloss=.6)
+    for x in (35,53,71,89): p.put(poly([(x-6,24),(x+6,24),(x,12)]),IRON,3)
+    p.flat(line([(32,92),(80,92)],2.4),(60,70,90),.8)
+@icon('gear/yew_bow.png')
+def _(p):
+    Y=hexes('100a08','34180e','6c3418','a85c2c','e8a868')
+    p.flat(line([(20,14),(114,108)],2.6),(226,220,200)); p.put(line([(18,12),(58,14),(92,36),(112,70),(116,110)],7,7),Y,4,'wood',.08,.4)
+    p.put(line([(80,26),(102,50)],13),LEATHER,5,'leather'); p.put(line([(12,18),(20,12),(30,12)],6),GOLD,3,amt=0,gloss=.5); p.put(line([(110,118),(116,110),(116,98)],6),GOLD,3,amt=0,gloss=.5)
+@icon('gear/miner_lamp.png')
+def _(p):
+    p.put(cut(ell(64,18,16),ell(64,18,10)),IRON,3,gloss=.5); p.put(poly([(36,46),(48,28),(80,28),(92,46)]),IRON,7,gloss=.5,base=.03); p.put(rect(32,44,64,9,3),GOLD,4,amt=.02,gloss=.5); p.put(rect(32,100,64,14,3),IRON,5,gloss=.5,base=.03)
+    p.put(rect(38,53,52,48),FIRE,24,'none',0,.3,.05); fire(p,64,98,.62); 
+    for x in (36,54,74,92): p.put(line([(x,52),(x,102)],4.4),IRON,2,gloss=.4,cast=1)
+@icon('gear/dunland_totem.png')
+def _(p):
+    p.put(line([(64,124),(64,60)],10),WOOD,5,'woodv',.14,.1); p.put(poly([(34,50),(30,12),(48,28),(80,28),(98,12),(94,50),(82,66),(76,88),(64,96),(52,88),(46,66)]),BONE,12,'leather',.08,.2)
+    for k in (-1,1): p.flat(poly([(64+k*8,56),(64+k*24,46),(64+k*20,60)]),(20,12,14)); p.flat(ell(64+k*6,84,2.6),(20,12,14)); p.put(line([(64+k*10,96),(64+k*26,112)],3),LEATHER,1.5); leaf(p,64+k*26,108,90,18,5,RED)
+    p.flat(line([(64,34),(64,60)],5),(170,40,26),.9); p.put(rect(54,98,20,8,2),RED,3,'cloth')
+@icon('gear/maglor_harp.png')
+def _(p):
+    S_=hexes('1c2030','4a5674','8a9cbc','ccdcec','ffffff')
+    p.put(line([(34,114),(26,70),(36,22),(54,10)],10,7),S_,4,amt=.03,gloss=.6); p.put(line([(54,10),(60,30),(84,36),(106,16)],8,6),S_,4,amt=.03,gloss=.6); p.put(line([(34,114),(70,98),(96,62),(106,16)],10,6),S_,5,amt=.03,gloss=.6)
+    for i in range(6): t=i/5; p.flat(line([(40+t*48,22+t*12+8*math.sin(t*3)),(44+t*42,104-t*40-6*math.sin(t*3))],2.2),(160,210,255))
+    p.gem(34,112,6,6,BLUE); p.gem(54,10,5,5,BLUE)
+    for x,y in ((108,60),(116,82),(16,40)): p.flat(star(x,y,8,2.2,4),(220,240,255))
+@icon('gear/gamgee_pan.png')
+def _(p):
+    p.put(line([(70,60),(114,14)],11,10),IRON,5,gloss=.5,base=.04); p.put(cut(ell(114,14,8),ell(114,14,3.4)),IRON,3,gloss=.5)
+    p.put(ell(48,82,42,34),IRON,7,gloss=.5,base=.02); p.put(ell(48,79,35,27),BLACK,5,gloss=.3,base=.04)
+    p.put(blob([(28,72),(36,60),(52,62),(66,68),(66,84),(52,94),(34,90)]),PALE,7,'none',0,.3,.06); p.put(ell(48,77,9.5),GOLD,8,'none',0,.7,.08)
+    for x,y in ((26,92),(66,98)): p.put(ell(x,y,9,5,20),RED,4,'leather',.1,.3)
+
+# supplies
+@icon('items/athelas_kettle.png')
+def _(p):
+    p.put(line([(22,58),(28,14),(64,4),(100,14),(106,58)],5),IRON,2.4,gloss=.5); p.put(blob([(14,56),(16,90),(36,112),(64,116),(92,112),(112,90),(114,56)]),IRON,22,amt=.06,gloss=.5,base=.04); p.put(ell(64,55,52,15),IRON,4,gloss=.5,base=.08); p.put(ell(64,56,44,11),GHOST,8,'cloth',.1,.5,.08)
+    leaf(p,60,56,-150,30,8); leaf(p,66,56,-30,32,8); leaf(p,64,54,-90,26,8)
+    for q in ([(40,40),(34,28),(42,16)],[(88,40),(94,28),(86,16)]): p.flat(line(q,4,1.6),(214,240,226),.85)
+@icon('items/signal_horn.png')
+def _(p):
+    p.old('gear/war_horn.png',True).remap(BLUE,lambda h,s,v,x,y:(s>.5)&(v<.5),1.8); p.put(poly([(16,70),(40,78),(36,112),(26,102),(14,112)]),RED,4,'cloth',.1); p.put(line([(14,72),(42,78)],5),GOLD,2,amt=0)
+@icon('items/stone_brew.png')
+def _(p):
+    potion(p,STONE,PALE); 
+    for x,y in ((50,90),(70,98),(76,82),(60,106)): p.put(ell(x,y,6,5),STONE,5,'stone',.1,.3,.05)
+@icon('items/star_vial.png')
+def _(p):
+    potion(p,hexes('0a1450','2040b0','5494f0','bce4ff','ffffff'),PALE,18,34,STEEL); p.flat(star(64,86,24,5,4),(255,255,255)); p.glow(64,86,22,(80,80,40),.7)
+    for x,y in ((22,38),(106,42),(110,100)): p.flat(star(x,y,8,2.2,4),(220,240,255))
+@icon('items/lamp_oil.png')
+def _(p):
+    p.put(blob([(36,48),(20,78),(28,112),(60,120),(92,112),(100,78),(84,48)]),CLAY,24,'leather',.08,.4); p.put(rect(44,28,32,24,4),CLAY,10,'leather'); p.put(ell(60,28,20,6),CLAY,4,'leather',base=.08); p.put(line([(80,44),(106,54),(94,84)],8),CLAY,4,'leather')
+    p.put(line([(60,30),(62,20),(66,16)],7),BONE,3,'cloth'); fire(p,66,20,.42); p.flat(poly([(60,64),(70,80),(68,92),(60,97),(52,92),(50,80)]),(255,180,50)); p.flat(poly([(60,78),(65,86),(60,93),(55,86)]),(255,246,190))
+@icon('items/long_shafts.png')
+def _(p):
+    L_=hexes('0c2418','2c5a40','5a9a70','a0d4a8','e0ffe4')
+    for dx,dy in ((-18,-16),(18,16),(0,0)):
+        a,b=(20+dx*.8,108+dy*.8),(96+dx*.8,26+dy*.8); staff(p,a,b,BONE,4.6,4.4); p.put(poly([(b[0]-6,b[1]-4),(b[0]+17,b[1]-19),(b[0]+4,b[1]+8)]),GOLD,3,amt=.02,gloss=.6)
+        for k in (-1,1): p.put(poly([(a[0]+4,a[1]-4),(a[0]+24,a[1]-26),(a[0]+24+k*8,a[1]-18+k*8),(a[0]+2+k*8,a[1]+4+k*5)]),L_,3,'cloth',.1)
+    p.put(line([(46,58),(80,90)],9),LEATHER,4,'leather')
+@icon('items/rider_brew.png')
+def _(p):
+    p.put(line([(26,50),(18,16),(64,6),(104,18),(100,50)],4),LEATHER,2); p.put(blob([(22,56),(16,86),(34,112),(64,118),(94,112),(112,86),(106,56),(64,42)]),LEATHER,20,'leather',.1,.3); p.put(rect(52,26,24,22,3),GOLD,8,amt=.03,gloss=.5); p.put(rect(55,14,18,16,3),WOOD,6,'wood')
+    p.put(cut(ell(64,82,26),ell(64,82,21)),GOLD,2.6,amt=.02,gloss=.5); p.put(cut(line([(52,94),(50,76),(64,66),(78,76),(76,94)],8),blank()),STEEL,3,gloss=.5)
+@icon('items/field_banner.png')
+def _(p):
+    staff(p,(26,122),(26,8),WOOD,7,7); p.put(poly([(18,16),(26,0),(34,16)]),STEEL,4,gloss=.6)
+    p.put(poly([(30,20),(114,24),(92,48),(114,74),(30,78)]),hexes('10301c','1e5c34','3c8c4c','80c070','dcf4b0'),4,'cloth',.08,.15,add=2*np.sin(xx*.17)); p.put(poly(curve([(48,34),(74,34),(74,52),(61,66),(48,52)],True)),STEEL,5,gloss=.6); p.put(line([(61,34),(61,62)],4),GOLD,2,amt=0)
+    p.put(blob([(4,120),(14,106),(38,106),(50,120)]),STONE,7,'stone',.12)

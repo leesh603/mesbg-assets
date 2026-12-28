@@ -482,6 +482,7 @@ func verify_control(g):
 		g.reset()
 		g.run.state.bag = {id:1}
 		g.units[0].hp = 1
+		g.units[0].bow = id=="long_shafts" or g.units[0].shootRange>0
 		g.units[1].cell = Vector2i(8,5)
 		var health = g.units[1].hp
 		g.rebuild()
@@ -495,7 +496,7 @@ func verify_control(g):
 		assert(g.focus==c)
 		assert(hud.press(hud.confirm_box().get_center()))
 		assert(g.using=="" and g.ap=={"miruvor":8,"cram":6}.get(id,4) and g.supplies.total()==0)
-		assert(g.units[0].hp==(1 if id not in ["salve","athelas_leaf","lembas"] else (int(g.units[0].w) if id=="lembas" else 2)))
+		assert(g.units[0].hp==(1 if id not in ["salve","athelas_leaf","lembas","athelas_kettle"] else (int(g.units[0].w) if id=="lembas" else 2)))
 		g._process(.05)
 		used += 1
 	for i in 12:

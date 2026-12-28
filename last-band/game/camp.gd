@@ -345,8 +345,12 @@ var kin_page = false
 
 func kindred():
 	var H = r.hoard
-	for j in H.SETS.size():
-		var key = H.SETS.keys()[j]
+	var pages = ceili(H.SETS.size()/8.0)
+	page = clampi(page,0,pages-1)
+	var order = H.SETS.keys().filter(func(k):return H.count(k)>0)+H.SETS.keys().filter(func(k):return H.count(k)==0)
+	order.sort_custom(func(a,b):return float(H.count(a))/H.SETS[a][2]>float(H.count(b))/H.SETS[b][2])
+	for j in mini(8,order.size()-page*8):
+		var key = order[page*8+j]
 		var e = H.SETS[key]
 		var x = 32+(j%2)*615
 		var y = 164+int(j/2)*112
@@ -357,6 +361,9 @@ func kindred():
 		text(e[3],x+16,y+58,18,TEAL if full else GRAY)
 		for k in e[1].size():
 			h.draw_texture_rect(texture("res://relics/relic_%s.png"%e[1][k]),Rect2(x+586-(e[1].size()-k)*46,y+48,44,44),false,Color.WHITE if e[1][k] in s.relics else Color(.3,.29,.32))
+	button(Rect2(336,622,120,66),"이전","page",-1,false,page>0)
+	text("%d / %d"%[page+1,pages],456,662,21,TEXT,128)
+	button(Rect2(584,622,120,66),"다음","page",1,false,page+1<pages)
 
 func relics():
 	button(Rect2(880,622,180,66),"목록" if kin_page else "세트 효과","kindred",not kin_page,kin_page)

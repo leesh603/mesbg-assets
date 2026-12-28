@@ -627,3 +627,10 @@ Motion, gallery, sounds, omens, charge, facing, shield, entrust, skills, siege, 
 - Bot, runs of 20 battles: normal 7 of 10, hard 1 of 8 (before 9 of 16, 3 of 16).
 - Fixed: the page of a lost expedition broke off when a fighter without kills was on it. ㅢ in our letters stands clear of the ring, 의 read as 이.
 - On the branch, not deployed: everything since main c8862f3d. Built and run in a phone-size browser (emulated, not a real phone).
+
+### More treasures, all icons one pixel-art style (Claude)
+- User: more of them, check the older relics and gear too, one design, "도트화풍으로".
+- All 203 icons (76 relics, 100 gear, 27 supplies) go through `last-band/dots.py`: 48x48 grid, shared palette, 16 colours, one outline. Drawings are in `last-band/icons/`.
+- 24 relics, 25 gear, 8 supplies more, sets 8 to 12. Older gear that was only one more number got an effect (Angrist, Gurthang, Aeglos, Grond, the named horses, the Elfstone, the map of the north, the plate of Erebor).
+- Host grows 1.5% per relic (max 20%, not on easy). Bot, runs of 20 battles: normal 7 of 10, hard 1 of 8.
+- Not deployed.
