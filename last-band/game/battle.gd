@@ -1233,7 +1233,7 @@ func warband_score():
 			return "02-riders" if run.faction<=1 else "03-iron"
 	match run.screen:
 		"gear": return "06-basalt"
-		"map": return "05-silver"
+		"map","route": return "05-silver"
 		"reward","finale","over": return "04-ashes"
 		"trial_menu","saga_menu": return "03-iron"
 	return "01-embers"
@@ -1779,7 +1779,7 @@ func contact():
 		if not victim.guard and not victim.down and victim.hold<=0 and not profile.stands(victim) and (victim.mm<50 or striker.mm>=50 or current.charge):
 			if not shove(victim,striker,1+int(RULES.marked(striker,victim,"push")>0)) and victim.caught:
 				say(victim,"포위",RED)
-		if victim.riposte>0 and randi_range(1,6)>=RULES.wound(victim.riposte,striker.d):
+		if victim.riposte>0 and RULES.pierces(RULES.wound(victim.riposte,striker.d)):
 			hurt(striker,victim,1)
 	history.push_front("%s > %s   %s"%[current.name,target.name,result.log])
 	history = history.slice(0,9)

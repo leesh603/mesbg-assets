@@ -31,19 +31,32 @@ func fought(col):
 # Regenerate whenever the saved map does not belong to the current progress.
 func sync():
 	var road = s.get("road")
-	if road is Dictionary and int(road.chapter)==chapter() and fought(int(road.col))==int(s.cleared)%5 and s.cleared<70:
+	if road is Dictionary and int(road.chapter)==chapter() and fought(int(road.col))==int(s.cleared)%5 and s.cleared<r.front.last():
 		return
 	generate()
 
-func generate():
-	var road = {chapter=chapter(),col=BATTLES[int(s.cleared)%5],lane=-1,pick=-1,trail=[],seed=randi()%100000,cols=[]}
+# `way` is the road the band has chosen. Without it the common one is laid and the choice stays open.
+func generate(way=""):
+	var F = r.front
+	var held = s.get("road")
+	var plan = F.ROUTES[way if way else "road"]
+	var road = {chapter=chapter(),route=way,choices=[],scheme=F.PLOTS[chapter()],foiled=false,gains=[],col=BATTLES[int(s.cleared)%5],lane=-1,pick=-1,trail=[],seed=randi()%100000,cols=[]}
+	if way: # the same chapter, only laid out anew
+		road.choices = held.choices
+	elif chapter()>0 and int(road.col)==0 and s.cleared<F.last():
+		var all = F.ROUTES.keys()
+		all.shuffle()
+		road.choices = all.slice(0,3)
+		if int(s.get("paged",0))!=chapter():
+			s.paged = chapter()
+			F.turn_page()
 	for i in road.col: # a save made before this map existed has no recorded path
 		road.trail.append(-1)
 	var elite = randi_range(1,3)
 	for col in 7:
 		var lanes = []
 		var n = 1 if col==6 else 3
-		var stops = STOPS.duplicate()
+		var stops = plan[2].duplicate()
 		stops.shuffle()
 		var tasks = r.TASKS.keys()
 		tasks.shuffle()
@@ -63,9 +76,9 @@ func generate():
 			elif col==6:
 				lanes.append({kind="boss",mission="commander",sky=table.modifier,links=[]})
 			else:
-				var strong = col>0 and i==(elite+col)%3 and (col!=1 or chapter()>0)
+				var strong = col>0 and (i==(elite+col)%3 or plan[3]>1 and col>1 and i==(elite+col+1)%3) and (col!=1 or chapter()>0)
 				lanes.append({kind="elite" if strong else "battle",mission=table.mission if i==own else tasks[i],
-					sky=table.modifier if i==own else SKIES.pick_random(),links=links})
+					sky=table.modifier if i==own else (plan[4] if way else SKIES).pick_random(),links=links})
 		road.cols.append(lanes)
 	# Rivals still waiting on an abandoned road return to the pool first.
 	var old = s.get("road")
@@ -120,8 +133,8 @@ func job():
 	var way = s.road
 	var stage = mini(chapter()*5+int(s.cleared)%5,69)
 	var out = r.data.stages[s.difficulty][stage].duplicate()
-	out.reward = roundi((95+2.6*stage)*r.EDGE[s.difficulty].pay)
-	if at_stop() or s.cleared>=70:
+	out.reward = roundi((95+2.6*stage)*r.EDGE[s.difficulty].pay*r.front.pay())
+	if at_stop() or s.cleared>=r.front.last():
 		return out
 	var here = node()
 	out.mission = here.mission
@@ -191,7 +204,7 @@ func raise(out,stage):
 	dice.seed = hash([stage,int(way.seed) if way.has("seed") else 0,out.get("twist","")])
 	var goal = target(stage)*(1.25 if out.get("elite",false) else 1.0)*(1+.3*mini(2,int(s.get("tour",0))))
 	if lords:
-		goal *= .45 if stage<5 else .55
+		goal *= .5 if stage<5 else .72 # what the chapter has gained takes some of it away again
 	var ids = out.ids.filter(func(id):return id not in lords)
 	var most = mini(22,11+stage/2)+int(out.get("elite",false))*2
 	most += {"easy":-2,"normal":0,"hard":2,"despair":5}[s.difficulty]
@@ -242,6 +255,7 @@ func raise(out,stage):
 		if out_:
 			ids.erase(out_)
 		ids.append(fit[dice.randi()%fit.size()])
+	r.front.host(ids,lords,dice)
 	# Whoever leads stands among the first.
 	ids.sort_custom(func(a,b):return int(r.g.roster[a].hero)*100+dice_of(a)>int(r.g.roster[b].hero)*100+dice_of(b))
 	out.ids = lords+ids
@@ -255,19 +269,22 @@ func advance():
 	road.lane = lane
 	road.pick = -1
 	road.col = int(road.col)+1
+	if int(road.col)==6:
+		r.front.arrive()
 
 # ---- result of a battle
 func won():
 	var last = r.job
 	s.cleared += 1
 	settle_injuries()
+	r.front.won(last)
 	if last.boss:
 		s.morale = mini(MORALE,int(s.morale)+1)
 		s.grit = 0
 		cure(99)
 	elif "lembas" in s.relics:
 		cure(1)
-	if s.cleared>=70:
+	if s.cleared>=r.front.last():
 		s.loot = []
 		return
 	s.loot = spoils(last.get("elite",false) or last.boss!=null)
@@ -290,10 +307,23 @@ func lose_flag():
 		s.cleared = chapter()*5
 		s.morale = MORALE
 		s.retreats += 1
+		s.beaten = int(s.get("beaten",0))+1
+		s.spent = r.front.tries()<0
 		s.grit = mini(3,int(s.grit)+1) # lasts until the chapter boss falls
 		s.loot = []
 		s.stop = {}
 		cure(99)
+		# Beaten back to the start of the chapter: money and men to try again, or the same fight is lost for ever.
+		var aid = 90+30*chapter()
+		s.gold += aid
+		r.notes.append(["재정비 지원  금화 +%d"%aid,true])
+		for i in 2+chapter()/2 if s.army else 0: # a band wiped out is raised anew or not at all
+			var id = recruit()
+			if id and s.army.size()<24:
+				r.enlist(id)
+				r.notes.append(["%s 합류"%r.g.roster[id].name,true])
+		if not s.spent:
+			r.notes.append(["남은 재도전 %d회"%r.front.tries(),false])
 		generate()
 		return true
 	return false
@@ -377,7 +407,7 @@ func spoils(rich):
 		others.append("heal")
 	if s.morale<MORALE:
 		others.append("morale")
-	if find and not rich and randf()<.4:
+	if find and not rich and randf()<(.8 if r.front.route()=="ruin" else .4):
 		others.append("relic")
 	others.shuffle()
 	for kind in others:

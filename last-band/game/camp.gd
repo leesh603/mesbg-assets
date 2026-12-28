@@ -209,7 +209,8 @@ func draw(hud):
 			"hire": shop()
 			"member": member()
 			"gear": gear()
-			"new","settings": settings()
+			"new": new_run()
+			"settings": settings()
 			"auto": auto_battle()
 	if r.alert:
 		if toast==0:
@@ -307,9 +308,9 @@ func camp():
 	h.draw_texture_rect(r.map,Rect2(796,109,448,268),false,Color(.76,.75,.78))
 	h.draw_rect(Rect2(796,109,448,55),Color("060e10cf"))
 	h.trim(Rect2(790,103,460,583))
-	var complete = s.cleared>=70
+	var complete = s.cleared>=r.front.last()
 	text("원정 완수" if complete else "%d막   %s"%[r.journey.chapter()+1,job.name],815,146,22,GOLD)
-	text("%d / 70전"%s.cleared,1080,146,20,TEXT,144,HORIZONTAL_ALIGNMENT_RIGHT)
+	text("%d / %d전"%[s.cleared,r.front.last()],1080,146,20,TEXT,144,HORIZONTAL_ALIGNMENT_RIGHT)
 	for i in [1,2,0]:
 		if i<field.size():
 			var c = Vector2([1010,884,1138][i],274 if i else 262)
@@ -333,8 +334,10 @@ func camp():
 		portrait(last.boss,Vector2(849,505),64,66)
 		text("결전",905,498,18,RED)
 		text(last.title,905,530,h.fit(last.title,320,24),TEXT)
+		if r.front.plot():
+			text("계략  "+r.front.SCHEMES[r.front.plot()][0],960,498,18,h.RED,268,HORIZONTAL_ALIGNMENT_RIGHT)
 	else:
-		text("70전 완수",811,470,28,TEXT)
+		text("%d전 완수"%r.front.last(),811,470,28,TEXT)
 	button(Rect2(808,566,424,102),"새 원정" if complete else ("전리품" if s.loot else "원정 지도"),"new" if complete else "map",null,true)
 
 func relics():
@@ -767,14 +770,35 @@ func log_book():
 func music_label():
 	return "음악   "+["꺼짐","작게","켜짐"][int(s.get("music",2))]
 
+var plan_goal = 20
+
+# Length, level, go.
+func new_run():
+	h.plate(Rect2(200,112,880,568),LINE,INK)
+	h.trim(Rect2(200,112,880,568))
+	text("원정 길이",240,162,22,GOLD)
+	for i in 3:
+		var e = r.front.LENGTHS[i]
+		var box = Rect2(240+i*270,182,260,196)
+		var lit = plan_goal==e[0]
+		buttons.append([box,"length",e[0]])
+		h.plate(box,GOLD if lit else LINE,Color("3a2a14f5") if lit else Color("0d1216"))
+		portrait(r.data.stages[s.difficulty][e[0]-1].boss,box.position+Vector2(130,64),150,84)
+		h.draw_rect(Rect2(box.position+Vector2(6,118),Vector2(248,72)),Color("0a0e10e8"))
+		text(e[1],box.position.x,box.position.y+146,24,GOLD if lit else TEXT,260)
+		text("%s  ·  %d전"%[e[2],e[0]],box.position.x,box.position.y+176,19,TEAL if lit else GRAY,260)
+	text("난이도",240,424,22,GOLD)
+	for i in 4:
+		button(Rect2(240+i*203,440,191,66),r.TITLES[i],"level",i,r.LEVELS[i]==s.difficulty)
+	var begun = not (s.get("draft",false) and s.army.is_empty())
+	if begun:
+		text("진행 중인 원정 초기화",200,556,20,h.RED,880)
+	button(Rect2(240,580,260,78),"취소","title")
+	button(Rect2(520,580,520,78),"원정 시작","reset",null,true)
+
 func settings():
-	h.plate(Rect2(248,145,784,430 if r.screen=="new" else 500),LINE,INK)
-	h.trim(Rect2(248,145,784,430 if r.screen=="new" else 500))
-	if r.screen=="new":
-		text("기존 원정 초기화",248,309,30,GOLD,784)
-		button(Rect2(304,400,320,80),"취소","title")
-		button(Rect2(656,400,320,80),"새 원정 시작","reset",null,true)
-		return
+	h.plate(Rect2(248,145,784,500),LINE,INK)
+	h.trim(Rect2(248,145,784,500))
 	h.royal("원정 난이도",289,206,26,GOLD)
 	for i in 4:
 		button(Rect2(289+i*178,234,166,69),r.TITLES[i],"level",i,r.LEVELS[i]==s.difficulty)
@@ -853,6 +877,13 @@ func handle(action,arg):
 		"trial_menu","saga_menu","fort_menu","honours","rules","finale","factions","graves": r.screen = action
 		"grave_page": r.chronicle.leaf = arg
 		"again": r.chronicle.again()
+		"march_on": r.front.march_on()
+		"length": plan_goal = arg
+		"peek": road.peek = arg
+		"route":
+			r.front.take(arg)
+			r.open_map()
+			r.save()
 		"perk":
 			r.perks.take(s.army[arg[0]],arg[1])
 			g.sound(preload("res://reward_select.wav"),-4)
@@ -952,6 +983,8 @@ func handle(action,arg):
 			r.save()
 		"reset":
 			r.fresh()
+			s = r.state
+			s.goal = plan_goal
 			g.speed = 1
 			r.camp()
 			page = 0

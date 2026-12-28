@@ -19,8 +19,17 @@ static func best_roll(n):
 		high = maxi(high,randi_range(1,6))
 	return high
 
+# What a blow has to roll. Above 6 it takes a six and then a second roll: 7 is 6/4+, 8 is 6/5+, 9 is 6/6.
+const WORST = 9
 static func wound(s,d):
-	return clampi(4+ceili((d-s)/2.0),3,6)
+	return clampi(4+ceili((d-s)/2.0),3,WORST)
+
+static func pierces(n,first=0):
+	var roll = first if first else randi_range(1,6)
+	return roll>=n if n<=6 else roll==6 and randi_range(1,6)>=n-3
+
+static func share(n): return (7.0-n)/6 if n<=6 else (10.0-n)/36
+static func label(n): return "%d+"%n if n<=6 else "6/%d+"%(n-3)
 
 # Cover and foul weather each make a shot one harder.
 static func aim(a,b):
@@ -73,9 +82,11 @@ static func threshold_for(a,b,shoot,charge):
 		if marked(a,b,"shotCap"):
 			base = mini(base,marked(a,b,"shotCap"))
 	else:
-		if (a.rip or book.hooks("rend",a,b)) and not book.has(b,"tight"):
-			base = mini(base,wound(a.s,b.s))
-		base -= int(a.rip)
+		if not book.has(b,"tight"):
+			if a.rip: # the brutal power: strength against strength
+				base = mini(base,wound(a.s,b.s))
+			elif book.hooks("rend",a,b): # a monster's common blow only bites deeper
+				base = wound(a.s+book.sum("force",a,b),b.d-2+b.wall+book.armour(b))
 		if book.hooks("spectral",a,b):
 			base = mini(base,wound(a.s,maxi(2,book.nerve(b))))
 		base -= heavy(a)+int(charge and a.weapon=="lance")
@@ -96,7 +107,7 @@ static func threshold_for(a,b,shoot,charge):
 		base = mini(base,cap)
 	if b.bulwark or book.hooks("shell",b,a):
 		return 6
-	return clampi(base-bane(a,b)+b.tough,2,6)
+	return clampi(base-bane(a,b)+b.tough,2,WORST)
 
 static func ward(u):
 	return "nenya" in u.relics and not u.ward_used
@@ -191,6 +202,7 @@ static func strike_out(a,b,r):
 		striker.first_strike = false
 	r.hits = 0
 	r.short = 99
+	var need = r.threshold
 	var again = maxi(2 if keen(striker,victim,r.ranged) or r.ranged and a.rank>=3 and not a.moved else 0,book.top("again",striker,victim,r.ranged))
 	var blow = maxi(1,book.top("blow",striker,victim,r.ranged))
 	var six = maxi(blow,book.top("six",striker,victim,r.ranged))
@@ -198,20 +210,23 @@ static func strike_out(a,b,r):
 	if not striker.bound and (r.wins or (not r.ranged and not b.guard and not b.down)):
 		for i in (int(striker.a) if r.ranged else blows(striker,victim,r.charge)):
 			var roll = randi_range(1,6)
-			if roll<r.threshold and (again==2 or again==1 and roll==1):
+			var through = pierces(need,roll)
+			if not through and (again==2 or again==1 and roll==1):
 				roll = randi_range(1,6)
-			elif roll<r.threshold and spare>0:
+				through = pierces(need,roll)
+			elif not through and spare>0:
 				spare -= 1
 				roll = randi_range(1,6)
-			if roll>=r.threshold:
+				through = pierces(need,roll)
+			if through:
 				r.hits += six if roll==6 else blow
-			else:
-				r.short = mini(r.short,r.threshold-roll)
+			elif need<=6: # no single point of Might opens the heaviest armour
+				r.short = mini(r.short,need-roll)
 	return r
 
 # Chance that one strike wounds, rerolls included.
 static func bite(a,b,shoot,charge):
-	var p = (7.0-threshold_for(a,b,shoot,charge))/6
+	var p = share(threshold_for(a,b,shoot,charge))
 	var again = 2 if keen(a,b,shoot) else book.top("again",a,b,shoot)
 	return 1-(1-p)*(1-p) if again==2 else (p+p/6 if again==1 else p)
 
@@ -268,7 +283,7 @@ static func finish(a,b,r):
 		r.verb = "포위"
 	if prevented:
 		r.verb = "운명 방어"
-	r.log = "%s%s   ·   %s   ·   부상 %d+   ·   피해 %d"%[head,"   ·   위력 %d"%r.spent if r.spent else "",r.verb,r.threshold,damage]
+	r.log = "%s%s   ·   %s   ·   부상 %s   ·   피해 %d"%[head,"   ·   위력 %d"%r.spent if r.spent else "",r.verb,label(r.threshold),damage]
 	return r
 
 static func attack(a,b,boost,extra,ally_f):

@@ -204,7 +204,7 @@ func affect(u,v,verb,key,n,list):
 				g.say(v,"공포",g.RED)
 		"push": g.shove(v,u,1+int(int(key)>90))
 		"hit":
-			if randi_range(1,6)>=RULES.wound(int(key),v.d):
+			if RULES.pierces(RULES.wound(int(key),v.d)):
 				g.hurt(v,u,1)
 			else:
 				g.say(v,"막음",g.PALE)

@@ -607,3 +607,10 @@ Motion, gallery, sounds, omens, charge, facing, shield, entrust, skills, siege, 
 - User: improve further. Measured automatic play on nine missions (32 battles each): it won almost only by killing everyone. `game/aims.gd` sends men to the marked places. Won by the task: scouting 0 to 18, purge 1 to 21, hold 8 to 15, rescue 3 to 7, breakthrough 0 to 5. Wins: scouting 16 to 21, purge 18 to 23, the others within two or three of before. The cart now moves three tiles with two men beside it.
 - Names from kills with a small bonus (`perks.NAMES`), the roll of the fallen in 업적, progress of escort and breakthrough in the objective.
 - Tried and dropped: a penalty for tiles many enemies can reach. Losses stayed the same.
+
+### Chapters that hang together (Claude)
+- User: make the game far tighter, everywhere. Found by measuring: missions won changed nothing at the chapter's end, all fourteen chapters were alike, a run was always 70 battles.
+- `game/front.gd`: schemes of the lord, gains for the last battle, three roads to choose from, run length 20 / 40 / 70 with an option to march on, limited retries (`beaten`, `spent`) with relief when beaten back. Screens "route" and the new "new"; places ahead on the map can be tapped.
+- Dice: wounds were capped at 6+, so defence more than two points above strength did nothing, and every blow of a monster ignored armour. Now 6/4+ and on, monsters count armour two lower, only the brutal power ignores it. Boss hosts got bigger (`raise`, .55 to .72) because gains take some away.
+- Bot, 16 runs of 20 battles: easy 13 finished (before the retry limit), normal 9, hard 3. Boss battles, 60 each: no gains 32 won and 70% lost men, four mixed gains 44 won and 49%.
+- Fixed: 새 원정 on the end screen did nothing.

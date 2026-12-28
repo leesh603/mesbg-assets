@@ -18,7 +18,7 @@ const LIST = {
 	"cheer":["고무",3,1,"self",2,"주변 2칸 아군 다음 행동점 +2",true],
 	"leap":["도약",4,1,"foe",3,"3칸 도약 공격  ·  협공 판정",true],
 	"barge":["밀어붙이기",3,1,"self",0,"인접한 적 전원 2칸 밀침  ·  프론",false],
-	"rend":["찢기",3,1,"foe",1,"공격  ·  방어 대신 힘으로 부상 판정  ·  부상 +1",true]
+	"rend":["찢기",3,1,"foe",1,"공격  ·  방어 대신 힘으로 부상 판정",true]
 }
 const SHORT = {"bash":"밀치기","flurry":"연격","pin":"제압","hurl":"던지기","charge":"차지"} # button names
 const ORDER = ["bash","brace","sweep","smash","flurry","slip","pin","charge","hurl","blast","cheer","leap","barge","rend"]

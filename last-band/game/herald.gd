@@ -81,11 +81,11 @@ func title(h,m,g,s):
 	if held:
 		m.button(Rect2(60,284,412,80),"전투 계속","resume",null,true)
 	else:
-		m.button(Rect2(60,284,412,80),"원정 시작" if fresh else ("원정 완수" if s.cleared>=70 else "원정 계속"),"finale" if s.cleared>=70 else "camp",null,true)
+		m.button(Rect2(60,284,412,80),"원정 시작" if fresh else ("원정 완수" if s.cleared>=m.r.front.last() else "원정 계속"),"new" if fresh and not s.army else ("finale" if s.cleared>=m.r.front.last() else "camp"),null,true)
 	for i in 8:
 		var box = Rect2(60+i%2*211,376+int(i/2)*72,201,64)
 		m.buttons.append([box,["saga_menu","quick","fort_menu","trial_menu","gallery","rules","honours","settings"][i],null])
 		box = h.knob(box,m.LINE,Color("161d2a"))
 		h.glyph(["scroll","blades","keep","skull","grid","book","crown","cog"][i],box.position+Vector2(18,18))
 		h.royal(["역사 전투","진영 전투","요새 방어","시련의 장","도트 도감","규칙","업적","설정"][i],box.position.x+54,box.position.y+41,21,Color("f3ead2"),box.size.x-58,HORIZONTAL_ALIGNMENT_LEFT)
-	h.outlined(g.suspend.title() if held else "%s%d막    ·    %s    ·    %d / 70전"%[m.r.chronicle.label(),m.r.journey.chapter()+1,m.r.job.name,s.cleared],60,690,20,SUN,412)
+	h.outlined("" if fresh and not held else g.suspend.title() if held else "%s%d막    ·    %s    ·    %d / %d전"%[m.r.chronicle.label(),m.r.journey.chapter()+1,m.r.job.name,s.cleared,m.r.front.last()],60,690,20,SUN,412)

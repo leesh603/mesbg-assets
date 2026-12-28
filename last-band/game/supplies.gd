@@ -131,7 +131,7 @@ func use(u,id,c):
 	g.run.save()
 
 func strike(v,u,s):
-	if randi_range(1,6)>=clampi(g.RULES.wound(s,v.d)+v.tough,2,6):
+	if g.RULES.pierces(clampi(g.RULES.wound(s,v.d)+v.tough,2,g.RULES.WORST)):
 		g.hurt(v,u,1)
 	else:
 		g.say(v,"막음",g.PALE)

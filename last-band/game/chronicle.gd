@@ -28,7 +28,7 @@ func setup(run):
 
 # A new expedition keeps the honours, the records and the player's settings.
 func carry(old):
-	for key in ["legacy","records","sound","music","might","shield","heroic","thrift","shake","speed","difficulty"]:
+	for key in ["legacy","records","sound","music","might","shield","heroic","thrift","shake","speed","difficulty","goal"]:
 		if old.has(key):
 			s[key] = old[key]
 	s.gold += PURSE*s.legacy.won.size()
@@ -86,7 +86,7 @@ func review():
 	return fresh
 
 func act_cleared():
-	top("act",r.journey.chapter() if s.cleared<70 else 14)
+	top("act",int(s.cleared)/5)
 	if int(s.get("slips",0))==0:
 		top("steady",1)
 	s.slips = 0
@@ -101,6 +101,8 @@ func again():
 	s.cleared = 0
 	s.morale = r.journey.MORALE
 	s.grit = 0
+	s.paged = 0
+	s.beaten = 0
 	s.loot = []
 	s.stop = {}
 	s.tally = {fights=0,won=0,kills=0,rounds=0,lost=0}
@@ -234,8 +236,18 @@ const FORT_PAGE = [["성채","적이 도달하면 내구 감소  ·  0이면 패
 
 func rules(m):
 	var h = m.h
-	for k in 4:
-		m.button(Rect2(32+k*204,106,196,50),["기본","기술 · 지형","영웅 · 마법","요새 · 전투단"][k],"rulepage",k,m.rule_page==k)
+	for k in 5:
+		m.button(Rect2(32+k*184,106,176,50),["기본","기술 · 지형","영웅 · 마법","요새 · 전투단","원정"][k],"rulepage",k,m.rule_page==k)
+	if m.rule_page==4:
+		var F = r.front
+		m.text("결전 효과   정예 승리 2배",32,184,20,m.TEAL)
+		m.text("군주의 계략   정예 격파 시 해제",648,184,20,m.TEAL)
+		table(m,Rect2(32,204,600,484),F.GAINS.keys().map(func(k):return [r.TASKS[k],F.text(k,1)]),180)
+		var rows = F.SCHEMES.values().duplicate()
+		rows.append(["재도전","군기 0  →  막 처음으로  ·  재정비 지원"])
+		rows.append(["원정 종료","재도전 소진 · 부대 전멸"])
+		table(m,Rect2(648,204,600,484),rows,180)
+		return
 	if m.rule_page==3:
 		table(m,Rect2(32,170,600,392),FORT_PAGE,132)
 		var S = r.siege
@@ -254,9 +266,9 @@ func rules(m):
 			m.text("병사 %d명"%tiers[i][2],54+i*142,650,18,m.TEXT)
 		return
 	if m.rule_page==2:
+		m.text("영웅적 행동  위력 1     마법  행동점 2 · 교전 중 불가",960,137,h.fit("영웅적 행동  위력 1     마법  행동점 2 · 교전 중 불가",290,17),m.GRAY)
 		var D = m.g.deeds.LIST
 		table(m,Rect2(32,170,560,518),D.keys().map(func(id):return D[id]),150)
-		m.text("영웅적 행동  위력 1     마법  행동점 2 · 교전 중 불가",848,137,17,m.GRAY)
 		var M = m.g.magic.LIST
 		h.sheet_of(Rect2(608,170,640,518).grow(4))
 		for i in M.size():
@@ -293,12 +305,13 @@ func rules(m):
 	for i in 5:
 		var x = 190+i*208
 		h.draw_rect(Rect2(x,582,2,94),Color(m.LINE,.5))
-		m.text(["+2 이상","0 ~ +1","-1 ~ -2","-3 이하",""][i],x+14,610,18,m.GRAY)
+		m.text(["+2 이상","0 ~ +1","-1 ~ -2","-3 ~ -4","-5 이하"][i],x+14,610,18,m.GRAY)
 		if i<4:
 			for k in 6:
 				var on = k+1>=[3,4,5,6][i]
 				h.die(Rect2(x+14+k*30,628,26,26),k+1,on,m.TEAL if on else Color("33383a"))
-	m.text("성공 눈",1040,612,18,m.TEAL)
+	h.die(Rect2(1036,628,26,26),6,true,m.TEAL)
+	m.text("이후 4+ ~ 6+",1072,648,18,m.TEXT)
 
 func table(m,box,rows,indent):
 	m.h.sheet_of(box.grow(4))
@@ -377,7 +390,7 @@ func finale(m,over=false):
 	h.outlined("원정 종료" if over else "원정 완수",240,118,58,h.RED if over else m.GOLD,800)
 	h.herald.divider(h,Vector2(640,146),250)
 	h.outlined("%s%s"%[label(),r.TITLES[r.LEVELS.find(s.difficulty)]],240,184,22,m.TEXT,800)
-	var line = (s.graves if over else s.army).duplicate()
+	var line = s.graves+s.army if over else s.army.duplicate()
 	line.sort_custom(func(a,b):return int(a.kills)>int(b.kills))
 	var n = mini(line.size(),8)
 	for i in n:
@@ -396,8 +409,14 @@ func finale(m,over=false):
 		m.text(["전투","승리","처치","전사"][i],220+i*220,563,19,m.GRAY)
 		m.text(int([t.fights,t.won,t.kills,t.lost][i]),280+i*220,565,27,m.GOLD)
 	if over:
-		h.outlined("%d / 70전"%int(s.cleared),240,216,22,m.GRAY,800)
-		m.button(Rect2(330,612,360,78),"새 원정","restart",null,true)
+		h.outlined("%d / %d전"%[int(s.cleared),r.front.last()],240,216,22,m.GRAY,800)
+		m.button(Rect2(330,612,360,78),"새 원정","new",null,true)
 	else:
+		var more = r.front.further()
+		if more:
+			m.button(Rect2(170,612,360,78),"%s까지 진군"%more[2],"march_on",null,true)
+			m.button(Rect2(546,612,220,78),"%d회차"%(int(s.tour)+2),"again")
+			m.button(Rect2(782,612,196,78),"메인 메뉴","title")
+			return
 		m.button(Rect2(330,612,360,78),"%d회차 원정"%(int(s.tour)+2),"again",null,true)
 	m.button(Rect2(714,612,236,78),"메인 메뉴","title")

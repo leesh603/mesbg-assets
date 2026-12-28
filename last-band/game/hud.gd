@@ -618,7 +618,7 @@ func odds():
 		hurt = (1-win)*wound_odds(1,RULES.blows(b,a,false),RULES.bite(b,a,false,false),a.t,RULES.ward(a))
 	var hit = RULES.bite(a,b,shoot,charge)
 	if shoot and a.rank>=3 and not a.moved and not g.route:
-		hit = maxf(hit,1.0-pow(1.0-(7-need)/6.0,2))
+		hit = maxf(hit,1.0-pow(1.0-RULES.share(need),2))
 	var blow = maxi(1,g.profile.top("blow",a,b,shoot))
 	var swings = int(a.a) if shoot else RULES.blows(a,b,charge)
 	return {win=win,blow=win*swings*hit*blow+.25,kill=win*wound_odds(ceili(b.hp/float(blow)),int(a.a) if shoot else RULES.blows(a,b,charge),hit,b.t,RULES.ward(b)),hurt=hurt,shoot=shoot,charge=charge}
@@ -837,7 +837,10 @@ func draw_curtain():
 	write(intro[0],470,c-54,22,RED)
 	write(boss.name,470,c,fit(boss.name,740,48),GOLD)
 	write(intro[1],470,c+44,fit(intro[1],760,20),PALE)
-	write("%s   %s"%["예고 공격",g.run.power()],470,c+86,19,DIM)
+	write("%s   %s"%["예고 공격",g.run.power()],470,c+80,19,DIM)
+	var gained = joined(g.run.front.lines(),760,19)
+	if gained:
+		write("결전 효과   "+gained,470,c+110,19,GREEN)
 
 # A story battle opens with its name, its year and what decides it.
 func tell(e):
@@ -1628,7 +1631,7 @@ func draw_duel():
 		line = "피해 %d"%int(res.damage) if res.damage else "피해 없음"
 		tone = RED if res.damage else DIM
 	elif deciding and res.step=="wound":
-		head = "부상 %d+"%res.threshold
+		head = "부상 "+RULES.label(res.threshold)
 		line = "%d 부족"%g.ask.n if not res.hits else "피해 %d"%res.hits
 		tone = DIM
 	elif not rolling:
@@ -1896,7 +1899,7 @@ func draw_outcome():
 	if g.run.trial>=0 and g.run.lobby()!="factions":
 		next = "요새 방어" if g.run.siege.on else ("역사 전투" if g.run.sagas.now() else "시련의 장")
 	if g.run.active:
-		next = ("원정 완수" if g.run.state.cleared==70 else "전리품") if win else ("원정 지도" if g.run.retreat else "다시 도전")
+		next = ("원정 완수" if g.run.state.cleared>=g.run.front.last() else "전리품") if win else ("원정 지도" if g.run.retreat else "다시 도전")
 	var b = metal(result_button(0))
 	royal(next,b.position.x,b.position.y+53,28,INKED,b.size.x)
 	b = knob(result_button(1))

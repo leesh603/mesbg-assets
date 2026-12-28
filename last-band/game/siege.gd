@@ -333,7 +333,7 @@ func volley():
 			shots.append({from=g.pos(c)-Vector2(0,34),to=g.pos(u.cell)-Vector2(0,g.height(u)*.5),at=g.clock+shots.size()*.05})
 			if randi_range(1,6)<3:
 				g.say(u,"빗나감",g.PALE)
-			elif randi_range(1,6)>=clampi(RULES.wound(8 if kind=="ballista" else 4,u.d)+u.tough,2,6):
+			elif RULES.pierces(clampi(RULES.wound(8 if kind=="ballista" else 4,u.d)+u.tough,2,RULES.WORST)):
 				g.hurt(u,by,mini(int(u.hp),2 if kind=="ballista" else 1))
 			else:
 				g.say(u,"막음",g.PALE)

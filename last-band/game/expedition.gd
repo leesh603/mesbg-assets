@@ -31,6 +31,7 @@ const COURT = preload("res://court.png")
 var trial = -1
 var sagas = preload("res://sagas.gd").new()
 var aims = preload("res://aims.gd").new()
+var front = preload("res://front.gd").new()
 var siege = preload("res://siege.gd").new()
 var custom = {} # chosen faction battle
 var faction = -1
@@ -94,6 +95,7 @@ func setup(game):
 	screen = "title"
 	g = game
 	aims.setup(self)
+	front.r = self
 	if FileAccess.file_exists(file):
 		var old = JSON.parse_string(FileAccess.get_file_as_string(file))
 		if old is Dictionary and old.get("version")==1 and old.get("army") is Array and (old.army.size()>0 or old.get("draft",false) or old.get("graves",[]).size()>0) and old.get("difficulty") in LEVELS and int(old.get("cleared",-1)) in range(71):
@@ -135,7 +137,10 @@ func refresh():
 
 func open_map():
 	refresh()
-	screen = "finale" if state.cleared>=70 else ("reward" if state.loot else ("perk" if perks.waiting()>=0 and not later else ("stop" if state.stop else "map")))
+	if state.get("spent",false):
+		screen = "over"
+		return
+	screen = "finale" if state.cleared>=front.last() else ("reward" if state.loot else ("perk" if perks.waiting()>=0 and not later else ("stop" if state.stop else ("route" if front.waiting() else "map"))))
 
 func pay():
 	return int(job.reward)+10*int("numenor_map" in state.relics)+10*int("palantir" in state.relics)
@@ -143,13 +148,13 @@ func pay():
 # Buttons under the result: left goes on, right returns to camp.
 func after_battle(onward):
 	var win = g.outcome=="승리"
-	if active and state.army.is_empty():
+	if active and (state.army.is_empty() or state.get("spent",false)):
 		active = false
 		fold()
 		return
 	if not win and field_count()==0:
 		onward = false
-	if state.cleared>=70 and win:
+	if state.cleared>=front.last() and win:
 		active = false
 		open_map()
 	elif not onward:
@@ -259,6 +264,9 @@ func record_trial():
 
 func camp():
 	g.suspend.clear()
+	if state.get("spent",false):
+		fold()
+		return
 	if state.army.is_empty() and not state.get("draft",false) and state.get("graves",[]):
 		fold()
 		return
@@ -534,7 +542,7 @@ func change(i,id):
 
 func start():
 	trial = -1
-	if state.cleared>=70 or not field_count():
+	if state.cleared>=front.last() or not field_count():
 		return
 	if points()>limit_points():
 		alert = "편성 한도 초과"
@@ -624,10 +632,10 @@ func start():
 		siege.waves = siege.split(pending)
 		pending = []
 	g.units.clear()
-	for i in maxi(allies.size(),mini(FRONT.size(),pending.size())):
+	for i in maxi(allies.size(),mini(front.line(),pending.size())):
 		if i<allies.size():
 			field_member(allies[i],cells[i])
-		if i<FRONT.size() and pending:
+		if i<front.line() and pending:
 			var enemy = muster(FRONT[i])
 			enemy.leader = i<leaders.size()
 			if i==0 and job.boss:
@@ -671,6 +679,7 @@ func start():
 				eagle.guest = true
 				eagle.member = {tactic="free"}
 				break
+	front.open()
 	depot.deploy()
 	if walled:
 		siege.arrange(g.units.duplicate())
@@ -751,6 +760,7 @@ func field_member(m,c):
 		u.d += 1
 	if "mithril" in state.relics and u.hero:
 		u.w += 1
+	front.friend(u)
 	u.hp = int(u.w)
 	if "eagle_feather" in state.relics:
 		u.budget += 1
@@ -776,7 +786,7 @@ const DOORS = [5,1,9,3,7,0,10,2,8,4,6]
 # Where the next wave will step onto the field. A tile somebody stands on stays shut.
 func arrivals():
 	var out = []
-	var room = FRONT.size()-alive(true).size()
+	var room = front.line()-alive(true).size()
 	for y in DOORS:
 		if out.size()>=mini(room,pending.size()):
 			break
@@ -823,6 +833,7 @@ func muster(c):
 	for b in state.next:
 		if b.side=="evil":
 			company.add(u,{b.stat:int(b.n)})
+	front.enemy(u)
 	return u
 
 func order(u):
@@ -880,6 +891,7 @@ func fight():
 			u.member.y = u.cell.y
 	g.index = 0
 	screen = ""
+	front.strike_first()
 	g.begin()
 	g.foley.muster()
 	curtain = g.clock
@@ -932,6 +944,8 @@ func finish(win):
 			last_reward = int(pay()*.4)
 			state.gold += last_reward
 		retreat = journey.lost()
+	if active:
+		front.note(win)
 	for name in chronicle.battle(win):
 		notes.push_front(["업적   "+name,true])
 	for u in g.units:
@@ -988,7 +1002,7 @@ func withdraw():
 const LEVY = 120
 
 func fold():
-	if state.gold>=LEVY:
+	if state.gold>=LEVY and not state.get("spent",false):
 		state.draft = true
 		state.erase("market_units")
 		alert = "부대 전멸"
@@ -1118,7 +1132,7 @@ func round_end():
 			threaten(good.filter(func(u):return u.hp>0))
 	# Reinforcements replace losses. Append only at round boundaries.
 	for y in DOORS:
-		if not pending or alive(true).size()>=FRONT.size():
+		if not pending or alive(true).size()>=front.line():
 			break
 		var c = Vector2i(16,y)
 		if not g.occupant(c):

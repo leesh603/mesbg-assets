@@ -8,7 +8,8 @@ const TEAL = Color("85d6cb")
 const RED = Color("f58667")
 const LINE = Color("796440")
 const INK = Color("111515f4")
-const SCREENS = ["title","map","reward","stop","perk"]
+const SCREENS = ["title","map","reward","stop","perk","route"]
+var peek = null # a place further on that is being looked at: [col,lane]
 var m # menu (camp.gd): text, button and portrait helpers
 var h
 var g
@@ -26,6 +27,7 @@ func draw(menu):
 	match r.screen:
 		"title": title()
 		"map": map()
+		"route": routes()
 		"reward": reward()
 		"stop": stop()
 		"perk": specialty()
@@ -46,7 +48,7 @@ func backdrop(file,shade):
 const YEARS = ["제3시대 3019년","제3시대 3019년","제3시대 3019년","제3시대 3019년","제3시대 2941년","제3시대 2941년","제3시대 2941년","","제1시대 455년","제1시대 466년","제1시대 472년","제1시대 510년","제1시대 545년",""]
 
 func header(name):
-	m.topbar(name,"camp" if r.screen=="map" else "",true,YEARS[j.chapter()] if r.screen=="map" and j.chapter()<YEARS.size() else "")
+	m.topbar(name,"camp" if r.screen in ["map","route"] else "",true,YEARS[j.chapter()] if r.screen=="map" and j.chapter()<YEARS.size() else "")
 
 func purse():
 	var gold = m.chip(h.R-16,134)
@@ -128,7 +130,7 @@ func survey():
 				clear = clear and (absf(c.x-p.x)>84 or absf(c.y-p.y)>76)
 		for q in river:
 			clear = clear and q.distance_to(p)>44
-		if clear and not (p.x<h.L+(128 if h.L<=-90 else 10)+190 and p.y>540) and not (p.x<h.L+400 and p.y<160):
+		if clear and not (p.x<h.L+(128 if h.L<=-90 else 10)+190 and p.y>540) and p.y<580 and not (p.x<h.L+400 and p.y<180) and not (p.x>600 and p.y<180):
 			marks.append([kinds[rng.randi()%kinds.size()],p])
 	marks.sort_custom(func(a,b):return a[1].y<b[1].y)
 
@@ -162,8 +164,12 @@ func map():
 	h.hall()
 	chart()
 	header("%s%d막   %s"%[r.chronicle.label(),j.chapter()+1,r.data.stages[s.difficulty][j.chapter()*5+4].title])
+	tidings()
+	var sheet_end = 846
+	h.write("남은 재도전 %d"%maxi(0,r.front.tries()),sheet_end-250,140,18,Color("7c2f12"),236,HORIZONTAL_ALIGNMENT_RIGHT)
 	if s.grit:
-		m.text("절치부심 %d단계   결투 · 용기 +%d%s"%[s.grit,s.grit,"   방어 +1" if s.grit>1 else ""],40,680,19,TEAL)
+		var page = h.L+(128 if h.L<=-90 else 10)
+		h.write("절치부심 %d단계   결투 · 용기 +%d%s"%[s.grit,s.grit,"  · 방어 +1" if s.grit>1 else ""],page+38,174,18,Color("7c2f12"))
 	var ways = j.open()
 	for col in 6:
 		for lane in road.cols[col].size():
@@ -196,10 +202,132 @@ func map():
 					m.portrait(here.rival.id,c-Vector2(0,9),50,60)
 				else:
 					mark(here.kind,c-Vector2(0,8),2,tint)
-				h.write("숙적" if here.get("rival") and not passed else j.NAMES[here.kind],box.position.x,box.end.y-9,16,RED if (here.kind=="elite" or here.get("rival")) and ready else (TEXT if ready else GRAY),size)
+				h.write("숙적" if here.get("rival") and not passed else (r.front.SHORT[here.mission] if here.get("mission") else j.NAMES[here.kind]),box.position.x,box.end.y-9,16,RED if (here.kind=="elite" or here.get("rival")) and ready else (TEXT if ready else GRAY),size)
+			if peek and int(peek[0])==col and int(peek[1])==lane:
+				h.draw_rect(box.grow(5),Color("1c5f63"),false,4)
 			if ready:
 				m.buttons.append([box.grow(8),"node",lane])
-	panel()
+			elif not passed:
+				m.buttons.append([box.grow(8),"peek",[col,lane]])
+	if peek and (int(peek[0])<=now or int(peek[1])>=road.cols[int(peek[0])].size()):
+		peek = null
+	if peek:
+		ahead(road.cols[int(peek[0])][int(peek[1])])
+	else:
+		panel()
+
+# The lord's scheme and what the band has won for the last battle, under the chart.
+func tidings():
+	var F = r.front
+	var x = h.L+(128 if h.L<=-90 else 10)+134
+	var w = 846-x
+	h.draw_rect(Rect2(x,594,w,100),Color("0c1113ec"))
+	h.draw_rect(Rect2(x,594,w,100),LINE,false,2)
+	h.draw_line(Vector2(x+12,644),Vector2(x+w-12,644),Color(LINE,.6),1)
+	var gone = s.road.get("foiled",false)
+	var plot = s.road.get("scheme","")
+	if plot:
+		m.text("계략",x+14,627,18,GRAY)
+		m.text(F.SCHEMES[plot][0],x+62,627,20,GRAY if gone else RED)
+		var from = x+76+h.span(F.SCHEMES[plot][0],20)
+		var tip = "격파" if gone else "정예 격파 시 해제"
+		m.text(F.SCHEMES[plot][1],from,627,h.fit(F.SCHEMES[plot][1],x+w-from-h.span(tip,17)-26,18),GRAY if gone else TEXT)
+		m.text(tip,x+14,627,17,TEAL,w-28,HORIZONTAL_ALIGNMENT_RIGHT)
+	else:
+		m.text("계략",x+14,627,18,GRAY)
+		m.text("없음",x+62,627,19,GRAY)
+	var won = F.lines()
+	m.text("결전",x+14,677,18,GRAY)
+	var line = "  ·  ".join(won) if won else "승리마다 효과 1개"
+	m.text(line,x+62,677,h.fit(line,w-76,19),TEAL if won else GRAY)
+
+# Something further on: only what can be known from here.
+func ahead(here):
+	var F = r.front
+	var x = 872
+	h.sheet_of(Rect2(x-8,96,402,604))
+	var boss = here.kind=="boss"
+	var last = r.data.stages[s.difficulty][j.chapter()*5+4]
+	if here.kind in j.STOPS:
+		mark(here.kind,Vector2(x+193,230),5)
+		h.royal(j.NAMES[here.kind],x,352,36,GOLD,386)
+		m.text({"rest":"회복 · 훈련 · 군기 중 1","trade":"장비 · 병력 · 훈련 · 보급","event":"선택과 결과"}[here.kind],x,392,20,TEXT,386)
+	elif boss:
+		h.plate(Rect2(x+22,116,342,232),RED,Color("291b18"))
+		m.portrait(last.boss,Vector2(x+193,236),230,160)
+		h.royal(last.title,x+10,392,28,GOLD,366)
+		m.text(g.roster[last.boss].name,x,422,h.fit(g.roster[last.boss].name,360,20),RED,386)
+		m.text("결전 효과",x+24,464,19,GRAY)
+		var won = F.lines()
+		for i in mini(won.size(),4):
+			m.text(won[i],x+24,494+i*27,h.fit(won[i],340,20),TEAL)
+		if not won:
+			m.text("없음",x+24,494,20,GRAY)
+	else:
+		mark(here.kind,Vector2(x+50,150),2.5)
+		h.royal(j.NAMES[here.kind],x+92,162,28,RED if here.kind=="elite" else GOLD,284,HORIZONTAL_ALIGNMENT_LEFT)
+		h.draw_line(Vector2(x+20,200),Vector2(x+366,200),LINE,1)
+		m.text(r.TASKS[here.mission],x+24,236,25,TEXT)
+		m.text(r.GOALS[here.mission],x+24,268,h.fit(r.GOALS[here.mission],340,19),GRAY)
+		var sky = g.land.WEATHER.get(here.sky,null)
+		m.text((sky[0]+"  ·  "+sky[1]) if sky else "맑음",x+24,306,19,TEAL if sky else GRAY)
+		h.draw_line(Vector2(x+20,326),Vector2(x+366,326),LINE,1)
+		var n = 2 if here.kind=="elite" else 1
+		m.text("결전 효과",x+24,366,19,GRAY)
+		m.text(F.text(here.mission,n),x+24,398,h.fit(F.text(here.mission,n),340,23),TEAL)
+		if n>1:
+			m.text("유물 전리품  ·  보상 +50%",x+24,436,20,GOLD)
+			if F.plot():
+				m.text("계략 해제   %s"%F.SCHEMES[F.plot()][0],x+24,468,20,RED)
+	m.button(Rect2(x+22,604,342,74),"현재 위치","peek",null)
+
+# ---- a new chapter: what the last one brought, and three roads to choose from
+func routes():
+	var F = r.front
+	var last = r.data.stages[s.difficulty][j.chapter()*5+4]
+	backdrop(last.map,.62)
+	header("%s%d막   행로 선택"%[r.chronicle.label(),j.chapter()+1])
+	var old = s.get("recap",{})
+	h.plate(Rect2(40,108,330,578),LINE,INK)
+	m.text("%d막 결산"%int(old.get("chapter",j.chapter())),40,150,26,GOLD,330)
+	var fell = old.get("fell",[])
+	var rows = [["전투","%d승 %d패"%[int(old.get("won",0)),int(old.get("fights",0))-int(old.get("won",0))]],["처치",int(old.get("kills",0))],["획득 금화",int(old.get("gold",0))],["전사","%d명"%fell.size()]]
+	for i in 4:
+		m.text(rows[i][0],64,196+i*36,20,GRAY)
+		m.text(rows[i][1],64,196+i*36,22,TEXT,282,HORIZONTAL_ALIGNMENT_RIGHT)
+	for i in mini(fell.size(),4):
+		var box = Rect2(60+i*73,324,68,84)
+		h.draw_rect(box,Color("0b0e12"))
+		m.stand(fell[i],Vector2(box.get_center().x,box.end.y-8),.8,box.grow(-3))
+		h.draw_rect(box,Color(.35,.05,.03,.25))
+	h.draw_line(Vector2(60,424),Vector2(350,424),LINE,1)
+	h.plate(Rect2(60,440,92,104),RED,Color("291b18"))
+	m.portrait(last.boss,Vector2(106,492),80,94)
+	m.text("다음 결전",166,464,18,RED)
+	m.text(last.title,166,494,h.fit(last.title,188,22),TEXT)
+	m.text(g.roster[last.boss].name,166,522,h.fit(g.roster[last.boss].name,188,18),GRAY)
+	var plot = s.road.get("scheme","")
+	if plot:
+		m.text("계략   "+F.SCHEMES[plot][0],60,580,h.fit("계략   "+F.SCHEMES[plot][0],290,21),RED)
+		m.text(F.SCHEMES[plot][1],60,610,h.fit(F.SCHEMES[plot][1],290,20),TEXT)
+		m.text("정예 격파 시 해제",60,640,18,TEAL)
+	var list = F.choose_from()
+	for i in list.size():
+		var e = F.ROUTES[list[i]]
+		var late = smoothstep(i*.07,.24+i*.07,g.clock-h.wiped-.12)
+		var box = Rect2(400,108+i*197+(1-late)*40,840,184)
+		h.plate(box,LINE,INK)
+		h.draw_rect(Rect2(box.position+Vector2(8,8),Vector2(10,168)),Color(GOLD,.55))
+		h.royal(e[0],box.position.x+40,box.position.y+54,30,GOLD,0,HORIZONTAL_ALIGNMENT_LEFT)
+		m.text(e[1],box.position.x+40,box.position.y+90,22,TEAL)
+		var x = box.position.x+58
+		for kind in e[2]:
+			mark(kind,Vector2(x,box.position.y+136),1.8)
+			m.text(j.NAMES[kind],x+26,box.position.y+143,18,GRAY)
+			x += 116
+		mark("elite",Vector2(x,box.position.y+136),1.8)
+		m.text("정예 %s"%("많음" if e[3]>1 else "보통"),x+26,box.position.y+143,18,RED if e[3]>1 else GRAY)
+		m.button(Rect2(box.end.x-210,box.position.y+53,186,78),"선택","route",list[i],true)
 
 func panel():
 	var here = j.node()
@@ -214,7 +342,7 @@ func panel():
 	var job = r.job
 	mark(here.kind,Vector2(x+50,150),2.5)
 	h.royal(job.title if job.boss else j.NAMES[here.kind],x+92,148,27,GOLD if here.kind!="elite" else RED,284,HORIZONTAL_ALIGNMENT_LEFT)
-	m.text("%d / 70전  ·  %s"%[job.n,job.name],x+92,176,18,GRAY)
+	m.text("%d / %d전  ·  %s"%[job.n,r.front.last(),job.name],x+92,176,18,GRAY)
 	h.draw_line(Vector2(x+20,200),Vector2(x+366,200),LINE,1)
 	m.text(r.TASKS[job.mission],x+24,236,25,TEXT)
 	m.text(r.GOALS[job.mission],x+24,268,h.fit(r.GOALS[job.mission],292,19),GRAY)
@@ -236,20 +364,24 @@ func panel():
 	for id in ids:
 		if i==8:
 			break
-		var box = Rect2(x+22+(i%4)*87,366+int(i/4)*84,81,78)
+		var box = Rect2(x+22+(i%4)*87,362+int(i/4)*83,81,78)
 		h.plate(box,Color("825249"),Color("291b18"))
 		m.stand(id,Vector2(box.get_center().x,box.end.y-8),.84,box.grow(-4))
 		if ids[id]>1:
 			h.outlined("×%d"%ids[id],box.position.x,box.end.y-8,16,TEXT,box.size.x-8,HORIZONTAL_ALIGNMENT_RIGHT)
 		i += 1
+	if not job.boss:
+		m.text("결전 효과",x+24,552,17,GRAY)
+		var brings = r.front.text(job.mission,2 if job.elite else 1)
+		m.text(brings,x+110,552,h.fit(brings,252,19),TEAL,252,HORIZONTAL_ALIGNMENT_RIGHT)
 	if job.get("goal"):
 		var side = r.company.GOALS[job.goal]
-		m.text("추가 목표",x+24,561,17,GRAY)
-		m.text("%s   +%d"%[side[0],side[1]],x+110,561,18,TEXT,252,HORIZONTAL_ALIGNMENT_RIGHT)
-	mark("gold",Vector2(x+38,582),1.2)
-	m.text("+%d"%r.pay(),x+58,589,19,GOLD)
-	m.text("전리품  유물 확정" if (here.kind in ["elite","boss"] and j.relic()!="") else "전리품  3택 1",x+140,588,17,TEXT,222,HORIZONTAL_ALIGNMENT_RIGHT)
-	m.button(Rect2(x+22,604,342,74),"출전 배치","start",null,true)
+		m.text("추가 목표",x+24,577,17,GRAY)
+		m.text("%s   +%d"%[side[0],side[1]],x+110,577,18,TEXT,252,HORIZONTAL_ALIGNMENT_RIGHT)
+	mark("gold",Vector2(x+38,594),1.2)
+	m.text("+%d"%r.pay(),x+58,601,19,GOLD)
+	m.text("전리품  유물 확정" if (here.kind in ["elite","boss"] and j.relic()!="") else "전리품  3택 1",x+140,600,17,TEXT,222,HORIZONTAL_ALIGNMENT_RIGHT)
+	m.button(Rect2(x+22,612,342,72),"출전 배치","start",null,true)
 
 # ---- cards shared by spoils and stops
 func offer(box,item,action,arg,state=""):
@@ -375,15 +507,17 @@ func happening(st):
 
 func handle(action,arg):
 	match action:
-		"node": j.pick(arg)
+		"node":
+			peek = null
+			j.pick(arg)
 		"take":
 			g.sound(preload("res://reward_select.wav"))
 			j.take(arg)
-			r.screen = "map"
+			r.screen = "route" if r.front.waiting() else "map"
 		"skip":
 			s.loot = []
 			r.save()
-			r.screen = "map"
+			r.screen = "route" if r.front.waiting() else "map"
 		"enter":
 			j.enter()
 			r.screen = "stop"
@@ -396,5 +530,5 @@ func handle(action,arg):
 			g.sound(preload("res://ui_confirm.wav"))
 		"leave":
 			j.leave()
-			r.screen = "map"
+			r.screen = "route" if r.front.waiting() else "map"
 		"map": r.open_map()

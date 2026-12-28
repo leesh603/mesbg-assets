@@ -307,6 +307,9 @@ func verify_journey(g):
 	while r.state.cleared<70:
 		r.later = true
 		r.open_map()
+		if r.screen=="route":
+			r.front.take(r.front.choose_from().pick_random())
+			r.open_map()
 		step += 1
 		assert(step<400 and r.screen=="map")
 		var ways = j.open()
@@ -702,7 +705,15 @@ func verify_profiles(g):
 	p = duel.call("orc_sword","cave_troll")
 	p[0].s = 2
 	p[0].d = 9
-	assert(R.threshold_for(p[1],p[0],false,false)==R.wound(6,2)) # rend
+	assert(R.threshold_for(p[1],p[0],false,false)==R.wound(6,7)) # a monster bites two points deeper
+	p[1].rip = true
+	assert(R.threshold_for(p[1],p[0],false,false)==R.wound(6,2)) # the brutal power
+	# armour goes on counting above a six
+	assert(R.wound(3,8)==7 and R.wound(3,12)==R.WORST and R.label(7)=="6/4+" and R.label(5)=="5+")
+	for n in range(3,10):
+		var through = 0
+		for k in 20000:through += int(R.pierces(n))
+		assert(absf(through/20000.0-R.share(n))<.015)
 	# shields locked together
 	p = duel.call("warrior_minas_tirith","orc_sword")
 	var bare = P.armour(p[0])
