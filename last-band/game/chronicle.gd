@@ -246,6 +246,9 @@ func rules(m):
 		var rows = F.SCHEMES.values().duplicate()
 		rows.append(["재도전","군기 0  →  막 처음으로  ·  재정비 지원"])
 		rows.append(["원정 종료","재도전 소진 · 부대 전멸"])
+		rows.append(["유물 세트","구성 유물 수집 시 추가 효과"])
+		rows.append(["병사 장비","전 병력용 장비 1개"])
+		rows.append(["장비 노획","장비를 든 적 영웅 처치"])
 		table(m,Rect2(648,204,600,484),rows,180)
 		return
 	if m.rule_page==3:
@@ -391,7 +394,7 @@ func finale(m,over=false):
 	h.herald.divider(h,Vector2(640,146),250)
 	h.outlined("%s%s"%[label(),r.TITLES[r.LEVELS.find(s.difficulty)]],240,184,22,m.TEXT,800)
 	var line = s.graves+s.army if over else s.army.duplicate()
-	line.sort_custom(func(a,b):return int(a.kills)>int(b.kills))
+	line.sort_custom(func(a,b):return int(a.get("kills",0))>int(b.get("kills",0)))
 	var n = mini(line.size(),8)
 	for i in n:
 		var x = 640+(i-(n-1)*.5)*146
@@ -402,7 +405,7 @@ func finale(m,over=false):
 		m.stand(line[i].id,c+Vector2(0,64),1.6,Rect2(c-Vector2(70,86),Vector2(140,160)),false)
 		h.outlined(g.roster[line[i].id].name,x-70,474,h.fit(g.roster[line[i].id].name,138,18),m.GOLD if i==0 else m.TEXT,140)
 		var named = r.perks.title_name(line[i])
-		h.outlined("%s%d 처치"%[named+"  " if named else "",int(line[i].kills)],x-72,499,h.fit("%s%d 처치"%[named+"  " if named else "",int(line[i].kills)],144,18),m.TEAL,144)
+		h.outlined("%s%d 처치"%[named+"  " if named else "",int(line[i].get("kills",0))],x-72,499,h.fit("%s%d 처치"%[named+"  " if named else "",int(line[i].get("kills",0))],144,18),m.TEAL,144)
 	h.plate(Rect2(190,522,900,66),m.LINE,m.INK)
 	var t = s.tally
 	for i in 4:

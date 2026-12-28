@@ -76,6 +76,7 @@ func promote(m,id):
 	if not m.has("lost_mount"):m.promoted=m.get("promoted",0)+1
 	m.erase("lost_mount")
 	m.id=id
+	g.run.company.refit(m)
 	m.x=-1
 	g.run.screen="camp"
 	g.run.save()

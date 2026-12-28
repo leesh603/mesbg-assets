@@ -31,7 +31,8 @@ const TIES = {
 }
 const TIE = ["군심 결속","용기 +2",{courage=2}]
 # Mods add to a fighter's numbers. Second entry limits who may carry it. Prices come from lore.json.
-const GEAR = {
+const HOARD = preload("res://hoard.gd")
+const BASE = {
 	"whetstone":[{f=1}],"plate":[{d=1}],"tower_shield":[{d=2,budget=-1}],"mithril_helm":[{d=1,t=1}],"pike":[{s=1}],
 	"ranger_boots":[{budget=1}],"war_horn":[{courage=2}],"gondor_shield":[{d=1,courage=1}],"war_gauntlets":[{s=1,f=1}],
 	"star_flower":[{courage=1,t=1}],"dunedain_star":[{m=1}],"wizard_powder":[{will=1}],"guardian_feather":[{t=1}],
@@ -48,13 +49,20 @@ const GEAR = {
 	"aeglos":[{any=1,s=1}],"grond_eq":[{any=2,s=1}],"belthronding":[{shootValue=-1,aimed=1},"bow"],"dragon_helm":[{d=1,tough=1,t=1,calm=1}],
 	"gurthang":[{a=1,monster=2}],"black_arrow":[{monster=2,pull=1},"bow"],"angrist":[{any=2}],"elendilmir":[{m=2}],"arkenstone":[{w=1,courage=2,t=1}]
 }
+var GEAR = {} # the older pieces and those of hoard.gd
+
+func _init():
+	GEAR = BASE.duplicate()
+	for id in HOARD.GEAR:
+		GEAR[id] = HOARD.GEAR[id].slice(3)
+
 const WORDS = {f="결투",s="힘",d="방어",a="공격",w="상처",courage="용기",m="위력",will="의지",t="운명",budget="이동",reach="사거리",pull="사격 힘"}
 const SPECIAL = {
 	veil="피사격 명중 -1",calm="공포 면역",bow="사격 4칸",edge="부상 1회 재굴림",hunt="처치 시 위력 +1",tough="피격 부상 -1",reroll="결투 주사위 +1",
-	spree="처치 시 추가 공격",aimed="명중 재굴림"
+	spree="처치 시 추가 공격",aimed="명중 재굴림",riposte="결투 패배 시 힘 4 반격"
 }
 const FOES = {orc="오크",monster="괴수",any=""}
-const WHO = {bow="궁수",melee="비궁수",mounted="기병",dwarf="드워프",shire="호빗"}
+const WHO = {bow="궁수",melee="비궁수",mounted="기병",dwarf="드워프",shire="호빗",elf="요정"}
 # id: [text, gold]
 const GOALS = {
 	"flawless":["무손실 승리",30],"blitz":["4라운드 내 승리",25],"headsman":["적 영웅 처치",25],"volley":["사격 처치 4",20],
@@ -69,6 +77,8 @@ var fled = [] # rivals made in this battle, kept only after a victory
 func setup(run):
 	r = run
 	s = run.state
+	for id in HOARD.GEAR:
+		r.g.valor.lore.costs[id] = HOARD.GEAR[id].slice(0,3)
 	for key in [["stash",[]],["bag",{"salve":2,"bandage":1}],["market",{at=-1,ids=[]}],["rivals",[]],["next",[]],["log",[]]]:
 		if not s.has(key[0]):
 			s[key[0]] = key[1]
@@ -120,8 +130,12 @@ func shape_any(u):
 func label(id):
 	return r.g.valor.lore.costs[id][0]
 
-func price(id):
+func worth(id):
 	return int(r.g.valor.lore.costs[id][1])
+
+# What the merchant asks; Thrain's key opens his better drawer.
+func price(id): return ask(worth(id))
+func ask(n): return ceili(n*.75) if "thrain_key" in s.relics else int(n)
 
 func rarity(id):
 	return int(r.g.valor.lore.costs[id][2])
@@ -135,6 +149,8 @@ func words(mods):
 			out.append("명중 %+d"%-mods[key])
 		elif key in SPECIAL:
 			out.append(SPECIAL[key])
+		elif key=="rule":
+			out.append(r.g.profile.RULES[mods.rule][1])
 		elif key in FOES:
 			out.append("%s부상 +%d"%[FOES[key]+" " if FOES[key] else "",mods[key]])
 	return "  ·  ".join(out)
@@ -143,11 +159,12 @@ func effect(id):
 	return words(GEAR[id][0])
 
 func bearer(id):
+	var plain = id in HOARD.COMMON
 	if GEAR[id].size()<2:
-		return "영웅"
+		return "전 병력" if plain else "영웅"
 	var who = GEAR[id][1]
 	if who in WHO:
-		return WHO[who]+" 영웅"
+		return WHO[who]+("" if plain else " 영웅")
 	for u in r.g.roster.values():
 		if u.unique==who or u.unique==who+"_foot":
 			return u.name.split("(")[0]+" 전용"
@@ -155,7 +172,7 @@ func bearer(id):
 
 func fits(id,m):
 	var u = r.g.roster[m.id]
-	if not u.hero:
+	if not u.hero and id not in HOARD.COMMON or u.role in ["civil","beast","monster"]:
 		return false
 	if GEAR[id].size()<2:
 		return true
@@ -165,6 +182,7 @@ func fits(id,m):
 		"mounted": return "mounted" in u.traits
 		"dwarf": return "dwarf" in u.traits or u.faction in ["dwarf","iron_hills"]
 		"shire": return u.faction=="shire"
+		"elf": return u.faction in r.g.RULES.ELVES
 	return m.id.begins_with(GEAR[id][1])
 
 func owned(id):
@@ -191,7 +209,20 @@ func find(rare):
 
 func room(m,id):
 	if id=="rohan_saddle":return not m.has("tack")
-	return m.gear.size()<2
+	return m.gear.size()<slots(m)
+
+func slots(m): return 2 if r.g.roster[m.id].hero else 1
+
+# Whatever a promoted or changed fighter can no longer use goes back to the store.
+func refit(m):
+	for id in m.gear.duplicate():
+		if not fits(id,m):
+			m.gear.erase(id)
+			s.stash.append(id)
+
+func eager():
+	for u in r.g.units:
+		u.rally += r.g.profile.top("eager",u)
 
 func buy(id,m=null):
 	if id not in s.market.ids or owned(id):return
@@ -210,13 +241,13 @@ func sell(id):
 	if id not in s.stash:return
 	s.stash.erase(id)
 	s.resale.append(id)
-	s.gold += price(id)/2
+	s.gold += worth(id)/2
 	r.save()
 
 func buyback(id,m):
-	if id not in s.resale or s.gold<price(id)/2:return
+	if id not in s.resale or s.gold<worth(id)/2:return
 	s.resale.erase(id)
-	s.gold-=price(id)/2
+	s.gold-=worth(id)/2
 	s.stash.append(id)
 	if fits(id,m) and room(m,id):equip(m,id)
 	else:r.save()
@@ -225,6 +256,11 @@ func equip(m,id):
 	if id not in s.stash:return
 	if not fits(id,m):
 		r.alert = bearer(id)
+	elif not room(m,id) and slots(m)==1 and id!="rohan_saddle": # his only piece is exchanged
+		s.stash.append(m.gear.pop_back())
+		s.stash.erase(id)
+		m.gear.append(id)
+		r.save()
 	elif not room(m,id):
 		r.alert = "장비 칸 없음"
 	else:
@@ -257,6 +293,9 @@ func add(u,mods):
 				u.reach = n
 				u.shootValue = 4
 			"hunt": u.hunt = true
+			"rule":
+				if u.has("hooks"):
+					r.g.profile.grant(u,n)
 			"spree": u.chain += 1
 			"budget": u.budget = maxi(4,u.budget+n)
 			_: u[key] = maxi(1 if key in ["f","s","d","a","w","courage"] else 0,int(u[key])+n)

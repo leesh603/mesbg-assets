@@ -54,6 +54,25 @@ const RULES = {
 	"horde":["떼거리","창 없이 창 지원",[["prop",1]]],
 	"voice12":["우렁찬 목소리","통솔 범위 6칸",[["voice",6]]],
 	"banner":["군기","주변 3칸 아군 결투 주사위 +1",[["die",1,"","","m",3]]],
+	# ---- lent by gear and relics
+	"ironfoot":["쇠장화","밀림 · 프론 3+ 무시",[["stand",3]]],
+	"woodcraft":["숲의 기술","수풀 감속 없음  ·  은신",[["wood",1],["stalk",1]]],
+	"looter":["약탈","처치 시 금화 +4",[["loot",4]]],
+	"wolfheart":["늑대의 심장","처치 시 다음 행동점 +2",[["zest",2]]],
+	"errand":["급보","1라운드 행동점 +3",[["eager",3]]],
+	"frenzy":["광기","부상 중 공격 +1",[["edge",1,"","bleeding","m"]]],
+	"slowing":["거미독","피해 준 적 행동점 -3",[["slow",1]]],
+	"shieldbash":["룬방패","방어 태세 승리 시 적 프론",[["bash",1]]],
+	"tusk":["상아창","돌진 시 힘 +1",[["force",1,"","charge","m"]]],
+	"galvorn":["갈보른","사격 피해 4+ 무시",[["save",4,"","","s"]]],
+	"charm":["곤돌린의 부적","치명상 전투당 1회 버팀",[["cling",1]]],
+	"lastring":["바라히르의 맹세","영웅 치명상 전투당 1회 버팀",[["cling",2]]],
+	"bearheart":["곰의 심장","처치 시 상처 1 회복",[["feast",1]]],
+	"nauglamir":["나우글라미르","적 영웅 처치 시 상처 1 회복",[["feast",1,"hero"]]],
+	"healer":["약초의","차례마다 인접 아군 상처 1 회복",[["mend",1]]],
+	"shroud":["고분의 냉기","상대 결투 -1",[["daze",1,"","","m"]]],
+	"silverplume":["은깃","주변 2칸 아군 결투 +1",[["fight",1,"","","m",2]]],
+	"kingsword":["아란루스","결투 승리 시 다른 인접 적 타격",[["sweep",1]]],
 	"men":["인간의 시대는 끝났다","인간 상대 결투 +1",[["fight",1,"r=man","","m"]]],
 	# ---- Free Peoples
 	"barahir":["바라히르의 반지","마법 저항 주사위 +1",[["resist",1]]],
@@ -337,16 +356,7 @@ func ready(u):
 		u.traits.append("terror")
 	u.hooks = {}
 	for id in u.rules:
-		for h in info(id)[2]:
-			var full = h+["","","",0,""].slice(h.size()-2)
-			if full[5]:
-				if not u.hooks.has("aura"):
-					u.hooks.aura = []
-				u.hooks.aura.append(full)
-			else:
-				if not u.hooks.has(h[0]):
-					u.hooks[h[0]] = []
-				u.hooks[h[0]].append(full)
+		hang(u,id)
 	u.gift = 0 # free Might not yet spent
 	u.boon = 0 # free Will
 	u.rush = 0 # carried forward by a heroic charge
@@ -371,6 +381,32 @@ func ready(u):
 		u.toss = false
 	stale = true
 
+func hang(u,id):
+	for h in info(id)[2]:
+		var full = h+["","","",0,""].slice(h.size()-2)
+		var key = "aura" if full[5] else h[0]
+		if not u.hooks.has(key):
+			u.hooks[key] = []
+		u.hooks[key].append(full)
+
+# A rule lent by what he carries.
+func grant(u,id):
+	if id not in u.rules:
+		u.rules.append(id)
+		hang(u,id)
+		stale = true
+
+# Struck to death he may yet hold on, once. Returns the damage that is left.
+func cling(v,n):
+	if n<v.hp or not v.hooks.has("cling") or v.get("clung",false):
+		return n
+	v.clung = true
+	if v.hooks.cling.all(func(h):return int(h[1])==2): # the ring keeps one of them only
+		for u in g.units:
+			if u.evil==v.evil and u.hooks.has("cling") and u.hooks.cling.all(func(h):return int(h[1])==2):
+				u.clung = true
+	return int(v.hp)-1
+
 func refresh():
 	stale = false
 	auras = []
@@ -393,6 +429,7 @@ func when(a,b,text):
 	match bits[0]:
 		"charge": return a.charge or a.rush>0
 		"mounted": return "mounted" in a.traits
+		"bleeding": return a.hp<a.w
 		"trapped": return b!=null and b.caught
 		"crowded": return g.valor.foes(a,1).size()>1
 		"single": return g.valor.foes(a,1).size()<2
@@ -522,11 +559,22 @@ func won(striker,victim,res):
 			victim.bound = 1
 			g.glow.at_unit(g.glow.SNARE,victim)
 			g.say(victim,"마비",g.RED)
+	if victim.hp>0 and res.damage and hooks("slow",striker,victim) and not victim.stun:
+		victim.stun = true
+		g.say(victim,"중독",g.GREEN)
+	if res.get("block",false) and hooks("bash",striker,victim):
+		g.topple(victim,true)
 	if not shoot and hooks("sweep",striker,victim):
 		for v in g.valor.foes(striker,1):
 			if v!=victim:
 				g.supplies.strike(v,striker,int(striker.s))
 	if victim.hp<=0:
+		if hooks("zest",striker,victim):
+			striker.rally += top("zest",striker,victim)
+			g.say(striker,"다음 행동점 +%d"%top("zest",striker,victim),g.GREEN)
+		if hooks("loot",striker,victim) and g.run.active and not striker.evil:
+			g.run.state.gold += top("loot",striker,victim)
+			g.say(striker,"금화 +%d"%top("loot",striker,victim),g.GOLD)
 		if hooks("feast",striker,victim) and striker.hp<striker.w:
 			striker.hp += 1
 			g.say(striker,"+1",g.GREEN)

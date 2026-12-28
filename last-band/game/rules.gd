@@ -74,7 +74,7 @@ static func bane(a,b):
 	return cut
 
 static func threshold_for(a,b,shoot,charge):
-	var base = wound(a.pull+a.lit if shoot else a.s+book.sum("force",a,b),b.d+int(b.guard and shoot)*(1+int(bears(b)))+b.wall+book.armour(b))
+	var base = wound(a.pull+a.lit if shoot else a.s+book.sum("force",a,b),b.d+2*int(b.caught and "mazarbul" in b.relics)+int(b.guard and shoot)*(1+int(bears(b)))+b.wall+book.armour(b))
 	if shoot:
 		if a.first_shot and "arrow" in a.relics and ("monster" in b.traits or b.mm>=60):
 			base-=2
@@ -268,6 +268,11 @@ static func finish(a,b,r):
 		victim.saved = true
 		damage = int(victim.hp)-1
 		r.tells.append([victim,"절대반지"])
+	if damage>=victim.hp and book.has(victim,"cling"):
+		var left = book.cling(victim,damage)
+		if left<damage:
+			damage = left
+			r.tells.append([victim,"버팀"])
 	r.damage = damage
 	var head = "사격 %d / %d+"%[r.left,r.need] if r.ranged else "결투 %d 대 %d"%[r.left,r.right]
 	r.verb = "빗나감" if r.missed else ("반격" if not r.wins and not b.guard else "공격")

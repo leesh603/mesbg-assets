@@ -440,9 +440,8 @@ func offer(kind,find=""):
 			return {kind=kind,id=id} if id else null
 	return {kind=kind,n=1}
 
-func relic():
-	var pool = r.data.relics.keys().filter(func(id):return id not in s.relics and r.data.relics[id].unlock<=s.cleared)
-	return pool.pick_random() if pool else ""
+func relic(blind=false):
+	return r.hoard.seek(r.data.relics.keys().filter(func(id):return id not in s.relics and r.data.relics[id].unlock<=s.cleared and not (blind and id in r.hoard.CURSED)))
 
 func recruit():
 	var pool = r.g.SHOWCASE.filter(func(id):
@@ -453,7 +452,7 @@ func recruit():
 func describe(item):
 	match item.kind:
 		"gold": return ["금화","+%d"%int(item.n)]
-		"relic": return [r.data.relics[item.id].name,r.EFFECTS[item.id]]
+		"relic": return [r.data.relics[item.id].name,r.effect(item.id)]
 		"troop": return [r.g.roster[item.id].name,"합류  ·  %d pt"%r.g.roster[item.id].points]
 		"drill": return [r.g.roster[s.army[int(item.who)].id].name,STATS[item.stat]+" +1"]
 		"item": return ["보급품","  ·  ".join(item.ids.map(func(id):return r.g.supplies.ITEMS[id][0]))]
@@ -498,7 +497,7 @@ func stall():
 	var out = []
 	var ware = r.company.find(s.cleared>=10 and randf()<.4)
 	if ware:
-		out.append({kind="gear",id=ware,cost=int(r.company.price(ware)*.7)})
+		out.append({kind="gear",id=ware,cost=int(r.company.worth(ware)*.7)})
 	out.append({kind="troop",id=recruit(),cost=12})
 	var lesson = offer("drill")
 	lesson.cost = 45
@@ -508,6 +507,8 @@ func stall():
 	if out.size()>3 or randf()<.5:
 		out[-1] = pack
 	out.append({kind="room",cost=int((45+25*s.bought)*.7)})
+	for e in out:
+		e.cost = r.company.ask(e.cost)
 	return out
 
 func enter():
@@ -552,7 +553,7 @@ func used():
 	return s.stop.done.map(func(v):return int(v))
 
 func spent():
-	return s.stop.kind!="trade" and not s.stop.done.is_empty()
+	return s.stop.kind!="trade" and s.stop.done.size()>=(2 if s.stop.kind=="rest" and "pipeweed" in s.relics else 1)
 
 func choose(i):
 	var stop = s.stop
@@ -600,7 +601,7 @@ func happen(e):
 			grant({kind="morale",n=e[1]})
 			return "군기 %+d"%e[1]
 		"relic":
-			var id = relic()
+			var id = relic(true)
 			if not id:
 				s.gold += 40
 				return "금화 +40"

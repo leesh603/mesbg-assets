@@ -1175,6 +1175,10 @@ func draw_sheet():
 			var from = x+span(g.run.company.label(id),17)+12
 			write(g.run.company.effect(id),from,y,fit(g.run.company.effect(id),x+w-from,16),TEAL)
 			y += 25
+	if u.has("trophy"):
+		var id = u.trophy
+		write("처치 시 노획  "+g.run.company.label(id),x,y,17,GOLD)
+		y += 25
 	var list = states(u)
 	for i in mini(list.size(),maxi(0,int((596-y)/25)*2)):
 		write(list[i][0],x+(i%2)*204,y+int(i/2)*25,fit(list[i][0],196,16),list[i][1])

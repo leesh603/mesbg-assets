@@ -340,8 +340,30 @@ func camp():
 		text("%d전 완수"%r.front.last(),811,470,28,TEXT)
 	button(Rect2(808,566,424,102),"새 원정" if complete else ("전리품" if s.loot else "원정 지도"),"new" if complete else "map",null,true)
 
+# Sets of relics: what belongs together and how much of it is here.
+var kin_page = false
+
+func kindred():
+	var H = r.hoard
+	for j in H.SETS.size():
+		var key = H.SETS.keys()[j]
+		var e = H.SETS[key]
+		var x = 32+(j%2)*615
+		var y = 164+int(j/2)*112
+		var full = H.whole(key)
+		h.plate(Rect2(x,y,600,104),GOLD if full else LINE,Color("2c2212f6") if full else INK)
+		text(e[0],x+16,y+31,21,GOLD if full else TEXT)
+		text("%d / %d"%[mini(H.count(key),e[2]),e[2]],x+16,y+31,20,h.GREEN if full else GRAY,566,HORIZONTAL_ALIGNMENT_RIGHT)
+		text(e[3],x+16,y+58,18,TEAL if full else GRAY)
+		for k in e[1].size():
+			h.draw_texture_rect(texture("res://relics/relic_%s.png"%e[1][k]),Rect2(x+586-(e[1].size()-k)*46,y+48,44,44),false,Color.WHITE if e[1][k] in s.relics else Color(.3,.29,.32))
+
 func relics():
-	var ids = r.data.relics.keys()
+	button(Rect2(880,622,180,66),"목록" if kin_page else "세트 효과","kindred",not kin_page,kin_page)
+	if kin_page:
+		kindred()
+		return
+	var ids = r.data.relics.keys().filter(func(id):return id in s.relics)+r.data.relics.keys().filter(func(id):return id not in s.relics)
 	var pages = ceili(ids.size()/8.0)
 	page = clampi(page,0,pages-1)
 	for j in 8:
@@ -355,12 +377,15 @@ func relics():
 		h.plate(Rect2(x,y,600,104),GOLD if has else LINE,INK)
 		h.draw_texture_rect(texture("res://relics/relic_%s.png"%id),Rect2(x+9,y+8,88,88),false,Color.WHITE if has else Color(.34,.33,.36))
 		text(item.name,x+112,y+41,23,GOLD if has else GRAY)
-		text(r.EFFECTS[id],x+112,y+77,19,GRAY)
+		text(r.effect(id),x+112,y+(65 if r.hoard.family(id) else 77),h.fit(r.effect(id),474,19),TEXT if has else GRAY)
+		if r.hoard.family(id):
+			var key = r.hoard.family(id)
+			text("%s  %d/%d"%[r.hoard.SETS[key][0],r.hoard.count(key),r.hoard.SETS[key][2]],x+112,y+91,16,TEAL if r.hoard.count(key) else GRAY)
 		var locked = item.unlock>s.cleared
 		text("보유 중" if has else ("%d전 이후"%item.unlock if locked else "미발견"),x+440,y+41,20,h.GREEN if has else GRAY,140,HORIZONTAL_ALIGNMENT_RIGHT)
-	button(Rect2(456,622,120,66),"이전","page",-1,false,page>0)
-	text("%d / %d"%[page+1,pages],576,662,21,TEXT,128)
-	button(Rect2(704,622,120,66),"다음","page",1,false,page+1<pages)
+	button(Rect2(336,622,120,66),"이전","page",-1,false,page>0)
+	text("%d / %d"%[page+1,pages],456,662,21,TEXT,128)
+	button(Rect2(584,622,120,66),"다음","page",1,false,page+1<pages)
 
 # Any faction against any other, both bands worth the same.
 var sides = ["gondor","mordor"]
@@ -475,7 +500,7 @@ func member():
 	stats.bow = stats.shootRange>0
 	stats.reach = clampi(roundi(stats.shootRange/160.0),3,8) if stats.bow else 1
 	stats.perks = []
-	for key in ["veil","calm","edge","tough","reroll","chain","aimed","hold"]:
+	for key in ["veil","calm","edge","tough","reroll","chain","aimed","hold","riposte"]:
 		stats[key] = 0
 	stats.pull = 3
 	stats.bane = {}
@@ -505,7 +530,8 @@ func member():
 			text("상처  %d / %d"%[maxi(1,int(u.get("full",2))-r.journey.scars(u)),int(u.get("full",2))],37,470,20,h.RED,274)
 		button(Rect2(44,544,260,50),"부상 치료  %d금"%bill,"treat",index,false,s.gold>=bill)
 	elif not base.hero:
-		button(Rect2(44,544,260,50),"탈것 구입","stable",index)
+		button(Rect2(44,544,126,50),"탈것","stable",index)
+		button(Rect2(178,544,126,50),"장비","gear",index)
 	if bill:
 		road.mark("heal",Vector2(66,142),2)
 	button(Rect2(44,606,260,64),"예비대로" if u.field else "출전 편성","toggle",index,not u.field)
@@ -546,24 +572,35 @@ func member():
 	else:
 		var q = c.QUIRKS[u.quirk]
 		var build = c.BUILDS[u.get("build","")]
+		var gap = 26
+		var bare = u.gear and not u.mark # nothing to tell of marks: his gear takes the line
+		if u.gear:
+			if not bare:
+				y -= 8
+				gap = 21
+			var line = y-4+gap*(2 if bare else 4)
+			text("장비",356,line,17,GRAY)
+			text(c.label(u.gear[0]),420,line,h.fit(c.label(u.gear[0]),108,19),TONES[c.rarity(u.gear[0])])
+			text(c.effect(u.gear[0]),534,line,h.fit(c.effect(u.gear[0]),260,17),TEAL)
 		text("체형",356,y-4,17,GRAY)
 		text(build[0],420,y-4,20,GOLD if build[1] else GRAY)
 		text(build[1],534,y-4,h.fit(build[1],260,17),TEAL)
-		text("특성",356,y+22,17,GRAY)
-		text(q[0],420,y+22,20,GOLD)
-		text(q[1],534,y+22,h.fit(q[1],260,17),TEAL)
-		text("흔적",356,y+48,17,GRAY)
+		text("특성",356,y-4+gap,17,GRAY)
+		text(q[0],420,y-4+gap,20,GOLD)
+		text(q[1],534,y-4+gap,h.fit(q[1],260,17),TEAL)
+		if not bare:
+			text("흔적",356,y-4+gap*2,17,GRAY)
 		if u.mark:
 			var mk = c.MARKS[u.mark]
-			text(mk[0],420,y+48,20,GOLD if mk[3] else RED)
-			text(mk[1]+("" if mk[3] else "  ·  %d전"%u.left),534,y+48,17,TEAL if mk[3] else RED)
-		else:
-			text("없음",420,y+48,18,GRAY)
-		text("숙련",356,y+74,17,GRAY)
-		text(r.data.veterancy[rank-1].name if rank else "신병",420,y+74,20,GOLD if rank else GRAY)
+			text(mk[0],420,y-4+gap*2,20,GOLD if mk[3] else RED)
+			text(mk[1]+("" if mk[3] else "  ·  %d전"%u.left),534,y-4+gap*2,17,TEAL if mk[3] else RED)
+		elif not bare:
+			text("없음",420,y-4+gap*2,18,GRAY)
+		text("숙련",356,y-4+gap*3,17,GRAY)
+		text(r.data.veterancy[rank-1].name if rank else "신병",420,y-4+gap*3,20,GOLD if rank else GRAY)
 		if rank:
 			var gain = "결투 주사위 +1"+("  ·  결투 · 방어 +1" if rank>1 else "")+("  ·  상처 +1" if rank>2 else "")
-			text(gain,534,y+74,h.fit(gain,260,17),TEAL)
+			text(gain,534,y-4+gap*3,h.fit(gain,260,17),TEAL)
 	# The weapon art he carries, and the specialties he has earned.
 	stats.kit = g.companies.kit(g.SHOWCASE.find(u.id))
 	var art = g.arts.LIST[g.arts.pick(stats)]
@@ -662,7 +699,11 @@ func kin(id,name):
 # ---- gear: who carries it, what is in store, what is for sale
 func gear():
 	var c = r.company
-	var heroes = range(s.army.size()).filter(func(i):return g.roster[s.army[i].id].hero)
+	var heroes = range(s.army.size())
+	heroes.sort_custom(func(a,b):
+		var x = int(g.roster[s.army[a].id].hero)*2+int(s.army[a].field)
+		var y = int(g.roster[s.army[b].id].hero)*2+int(s.army[b].field)
+		return x>y or x==y and a<b)
 	if index not in heroes:
 		index = heroes[0] if heroes else 0
 	for k in 5:
@@ -685,7 +726,7 @@ func gear():
 	if shelf==2:
 		stable(u)
 		return
-	for k in 2:
+	for k in c.slots(u):
 		var box = Rect2(572+k*344,163,336,70)
 		h.plate(box,LINE,INK)
 		if k<u.gear.size():
@@ -724,8 +765,13 @@ func pantry():
 	var P = g.supplies
 	text("소모품",32,222,23,GOLD)
 	text("가방  %d / %d"%[P.total(),P.LIMIT],150,221,20,TEAL if P.total()<P.LIMIT else RED)
-	for k in P.ITEMS.size():
-		var id = P.ITEMS.keys()[k]
+	var pages = ceili(P.ITEMS.size()/12.0)
+	page = clampi(page,0,pages-1)
+	button(Rect2(1000,170,76,54),"<","page",-1,false,page>0)
+	text("%d / %d"%[page+1,pages],1080,206,20,GRAY,90)
+	button(Rect2(1174,170,76,54),">","page",1,false,page+1<pages)
+	for k in mini(12,P.ITEMS.size()-page*12):
+		var id = P.ITEMS.keys()[page*12+k]
 		var item = P.ITEMS[id]
 		var box = Rect2(30+(k%3)*409,238+int(k/3)*112,402,106)
 		var n = int(P.bag().get(id,0))
@@ -736,7 +782,7 @@ func pantry():
 			h.outlined("×%d"%n,box.position.x+8,box.position.y+94,20,TEXT,86,HORIZONTAL_ALIGNMENT_RIGHT)
 		text(item[0],box.position.x+108,box.position.y+30,h.fit(item[0],284,20),GOLD)
 		fold(item[4],box.position.x+108,box.position.y+54,184,16,TEAL)
-		button(Rect2(box.end.x-106,box.position.y+44,96,52),"%d 금"%item[1],"stockup",id,true,s.gold>=item[1] and P.total()<P.LIMIT)
+		button(Rect2(box.end.x-106,box.position.y+44,96,52),"%d 금"%P.price(id),"stockup",id,true,s.gold>=P.price(id) and P.total()<P.LIMIT)
 
 func ware(box,id,u,mine):
 	var c = r.company
@@ -749,10 +795,10 @@ func ware(box,id,u,mine):
 	text(c.bearer(id),x,box.position.y+29,15,GRAY if fit else RED,w,HORIZONTAL_ALIGNMENT_RIGHT)
 	fold(c.effect(id),x,box.position.y+54,w,16,TEAL)
 	if mine and id in s.resale:
-		button(Rect2(box.end.x-190,box.position.y+13,178,63),"재구매 %d금"%(c.price(id)/2),"buyback",id,false,s.gold>=c.price(id)/2)
+		button(Rect2(box.end.x-190,box.position.y+13,178,63),"재구매 %d금"%(c.worth(id)/2),"buyback",id,false,s.gold>=c.worth(id)/2)
 	elif mine:
-		button(Rect2(box.end.x-190,box.position.y+13,94,63),"장착","equip",id,true,fit and c.room(u,id))
-		button(Rect2(box.end.x-90,box.position.y+13,82,63),"판매 %d"%(c.price(id)/2),"sell",id)
+		button(Rect2(box.end.x-190,box.position.y+13,94,63),"장착","equip",id,true,fit and (c.room(u,id) or c.slots(u)==1))
+		button(Rect2(box.end.x-90,box.position.y+13,82,63),"판매 %d"%(c.worth(id)/2),"sell",id)
 	else:
 		button(Rect2(box.end.x-126,box.position.y+13,116,63),("장착 " if fit and c.room(u,id) else "보관 ")+"%d금"%c.price(id),"purchase",id,true,s.gold>=c.price(id))
 
@@ -940,7 +986,11 @@ func handle(action,arg):
 			r.save()
 		"relics":
 			page = 0
+			kin_page = false
 			r.screen = action
+		"kindred":
+			page = 0
+			kin_page = arg
 		"heal": r.heal_all()
 		"shake":
 			s.shake = not s.shake
@@ -967,9 +1017,11 @@ func handle(action,arg):
 			page = 0
 			r.screen = "gear"
 		"wearer": index = arg
-		"shelf": shelf = arg
+		"shelf":
+			shelf = arg
+			page = 0
 		"stockup":
-			s.gold -= g.supplies.ITEMS[arg][1]
+			s.gold -= g.supplies.price(arg)
 			g.supplies.gain(arg)
 			g.sound(preload("res://reward_select.wav"),-6)
 			r.save()

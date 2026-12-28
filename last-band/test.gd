@@ -494,7 +494,7 @@ func verify_control(g):
 		g.tap(f.camera*g.pos(c)) if g.focus!=c else null
 		assert(g.focus==c)
 		assert(hud.press(hud.confirm_box().get_center()))
-		assert(g.using=="" and g.ap==(8 if id=="miruvor" else 4) and g.supplies.total()==0)
+		assert(g.using=="" and g.ap=={"miruvor":8,"cram":6}.get(id,4) and g.supplies.total()==0)
 		assert(g.units[0].hp==(1 if id not in ["salve","athelas_leaf","lembas"] else (int(g.units[0].w) if id=="lembas" else 2)))
 		g._process(.05)
 		used += 1
@@ -1046,8 +1046,15 @@ func verify_company(g):
 	c.equip(r.state.army[0],"war_gauntlets")
 	c.equip(r.state.army[0],"whetstone")
 	assert(r.state.army[0].gear.size()==2 and r.state.stash==["whetstone"])
+	# a soldier carries one plain piece and nothing made for heroes
 	c.equip(r.state.army[1],"whetstone")
-	assert(r.state.army[1].gear.is_empty())
+	assert(r.state.army[1].gear==["whetstone"])
+	r.state.stash.append_array(["pike","war_gauntlets"])
+	c.equip(r.state.army[1],"pike")
+	assert(r.state.army[1].gear==["pike"] and r.state.stash.has("whetstone"))
+	c.strip(r.state.army[1],"pike")
+	c.equip(r.state.army[1],"war_gauntlets")
+	assert(r.state.army[1].gear.is_empty() and r.state.stash.has("pike"))
 	r.start()
 	assert(g.units[0].d==g.roster[r.state.army[0].id].d+1 and g.units[0].f>=g.roster[r.state.army[0].id].f+1)
 	r.fight()

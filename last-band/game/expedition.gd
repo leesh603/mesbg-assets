@@ -65,6 +65,7 @@ var screen = "camp"
 var alert = ""
 var journey = preload("res://journey.gd").new()
 var company = preload("res://company.gd").new()
+var hoard = preload("res://hoard.gd").new()
 var chronicle = preload("res://chronicle.gd").new()
 var perks = preload("res://perks.gd").new()
 var later = false # specialties put off until after the next battle
@@ -127,6 +128,7 @@ func refresh():
 	depot.setup(self)
 	recruits.setup(self)
 	company.setup(self)
+	hoard.setup(self)
 	journey.setup(self)
 	chronicle.setup(self)
 	sagas.r = self
@@ -143,8 +145,10 @@ func open_map():
 		return
 	screen = "finale" if state.cleared>=front.last() else ("reward" if state.loot else ("perk" if perks.waiting()>=0 and not later else ("stop" if state.stop else ("route" if front.waiting() else "map"))))
 
+func effect(id): return EFFECTS.get(id,hoard.effect(id))
+
 func pay():
-	return int(job.reward)+10*int("numenor_map" in state.relics)+10*int("palantir" in state.relics)
+	return int(job.reward)+10*int("numenor_map" in state.relics)+10*int("palantir" in state.relics)+hoard.pay()
 
 # Buttons under the result: left goes on, right returns to camp.
 func after_battle(onward):
@@ -776,6 +780,7 @@ func field_member(m,c):
 		u.d += 1
 	if "mithril" in state.relics and u.hero:
 		u.w += 1
+	hoard.friend(u)
 	front.friend(u)
 	u.hp = int(u.w)
 	if "eagle_feather" in state.relics:
@@ -849,6 +854,7 @@ func muster(c):
 	for b in state.next:
 		if b.side=="evil":
 			company.add(u,{b.stat:int(b.n)})
+	hoard.enemy(u)
 	front.enemy(u)
 	return u
 
@@ -864,6 +870,7 @@ func broken(evil):
 func felled(killer,victim,res):
 	depot.on_kill(killer)
 	company.felled(killer,victim,res)
+	hoard.felled(killer,victim,res)
 	if victim.evil and victim.hero and not killer.evil and company.escape(victim,killer):
 		victim.fled = true
 		g.say(victim,"도주",g.GOLD)
@@ -908,6 +915,8 @@ func fight():
 	g.index = 0
 	screen = ""
 	front.strike_first()
+	hoard.open()
+	company.eager()
 	g.begin()
 	g.foley.muster()
 	curtain = g.clock
@@ -935,7 +944,7 @@ func finish(win):
 			if u.evil or u.get("guest",false):
 				continue
 			u.member.battles+=1
-			u.member.xp+=xp.participation+(xp.survival if u.hp>0 else 0)+mini(u.kills*xp.kill,xp.killCapPerBattle)
+			u.member.xp+=xp.participation+2*int("red_book" in state.relics)+(xp.survival if u.hp>0 else 0)+mini(u.kills*xp.kill,xp.killCapPerBattle)
 		last_reward = pay()
 		goal_met = job.get("goal","") and company.met(job.goal)
 		if goal_met:
@@ -952,6 +961,7 @@ func finish(win):
 				company.fled.append(u.rival)
 		state.rivals.append_array(company.fled)
 		journey.won()
+		hoard.won()
 		if job.boss:
 			chronicle.act_cleared()
 	else:

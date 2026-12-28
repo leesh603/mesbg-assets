@@ -393,7 +393,7 @@ func offer(box,item,action,arg,state=""):
 	var c = Vector2(box.get_center().x,box.position.y+96)
 	h.draw_rect(Rect2(box.position+Vector2(14,14),Vector2(box.size.x-28,166)),Color("0a0e10"))
 	match item.kind:
-		"relic": h.draw_texture_rect(m.texture("res://relics/relic_%s.png"%item.id),Rect2(c-Vector2(70,70),Vector2(140,140)),false)
+		"relic": h.draw_texture_rect(m.texture("res://relics/relic_%s.png"%item.id),Rect2(c-Vector2(62,76),Vector2(124,124)),false)
 		"troop": m.stand(item.id,c+Vector2(0,74),1.75,Rect2(box.position+Vector2(14,14),Vector2(box.size.x-28,166)))
 		"drill":
 			m.stand(s.army[int(item.who)].id,c+Vector2(-34,74),1.65,Rect2(box.position+Vector2(14,14),Vector2(box.size.x-28,166)))
@@ -402,7 +402,7 @@ func offer(box,item,action,arg,state=""):
 		"item":
 			for k in item.ids.size():
 				h.draw_texture_rect(m.texture("res://items/%s.png"%item.ids[k]),Rect2(c+Vector2(-112+k*114,-54),Vector2(108,108)),false)
-		"gear": h.draw_texture_rect(m.texture("res://gear/%s.png"%item.id),Rect2(c-Vector2(70,70),Vector2(140,140)),false)
+		"gear": h.draw_texture_rect(m.texture("res://gear/%s.png"%item.id),Rect2(c-Vector2(62,76),Vector2(124,124)),false)
 		_: mark(item.kind,c,5)
 	m.text(words[0],box.position.x+10,box.position.y+218,h.fit(words[0],box.size.x-24,24),GOLD if rare else TEXT,box.size.x-20)
 	var width = h.span(words[1],19)
@@ -414,6 +414,12 @@ func offer(box,item,action,arg,state=""):
 			m.text(row,box.position.x+10,box.position.y+245+k*24,h.fit(row,box.size.x-24,18),GRAY,box.size.x-20)
 	else:
 		m.text(words[1],box.position.x+10,box.position.y+252,h.fit(words[1],box.size.x-24,19),GRAY,box.size.x-20)
+	if item.kind=="relic" and r.hoard.family(item.id):
+		var key = r.hoard.family(item.id)
+		var have = r.hoard.count(key)+int(item.id not in s.relics)
+		m.text("%s  %d/%d"%[r.hoard.SETS[key][0],have,r.hoard.SETS[key][2]],box.position.x+10,box.position.y+172,16,h.GREEN if have>=r.hoard.SETS[key][2] else GOLD,box.size.x-20)
+	if item.kind=="gear" and r.company.bearer(item.id):
+		m.text(r.company.bearer(item.id),box.position.x+10,box.position.y+172,16,GRAY,box.size.x-20)
 	var tag = Rect2(box.position.x+14,box.end.y-72,box.size.x-28,58)
 	if state:
 		m.button(tag,state,"",null,false,false)

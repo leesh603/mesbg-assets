@@ -566,6 +566,7 @@ func next_turn():
 			line_up()
 			hud.round_at = clock
 			omens.turn()
+			run.hoard.turn()
 			check_end()
 			if halted():
 				return
@@ -792,6 +793,10 @@ func draw_floats():
 
 # Damage outside a duel: thrown spears, ripostes, boss powers.
 func hurt(v,by,n):
+	var left = profile.cling(v,n)
+	if left<n:
+		say(v,"버팀",GOLD)
+		n = left
 	v.hp = maxi(0,v.hp-n)
 	v.hit_at = clock
 	v.push = pos(by.cell).direction_to(pos(v.cell)) if by!=v else Vector2.RIGHT
