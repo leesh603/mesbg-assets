@@ -148,7 +148,7 @@ def syllable(ch):
         space=T-low; up=v in "ㅗㅛ"; down=v in "ㅜㅠ"
         vy=low+(p.h*.6 if not down else space*(.34 if f else .40)); 
         if v=="ㅡ": vy=low+p.h*.6+(0 if f else 70)
-        ib=vy+p.h*.5+(space*(.17 if f else .20) if up else 34)
+        ib=vy+p.h*.5+(space*(.17 if f else .20) if up else (58 if v=="ㅡ" else 34))
         jamo(p,i,190,ib,812,T,"h")
         p.bar(42,958,vy)
         tk=p.v*.88
@@ -161,8 +161,8 @@ def syllable(ch):
         r=600 if not two else 520
         if a=="ㅗ": vy=low+space*(.10 if f else .16); ib=vy+p.h*.5+space*.15
         elif a=="ㅜ": vy=low+space*(.36 if f else .42); ib=vy+p.h*.5+28
-        else: vy=low+space*(.12 if f else .20); ib=vy+p.h*.5+34
-        jamo(p,i,78,ib,r-60,T-14,"h"); p.bar(34,r+(40 if b!="ㅓ" else 20),vy,p.h*.95,right=.5)
+        else: vy=low+space*(.09 if f else .14); ib=vy+p.h*.5+165 # clear of the bar, or 의 reads as 이 when small
+        jamo(p,i,78,ib,r-60,T-14,"h"); p.bar(34,r+(40 if b!="ㅓ" else 20)+(70 if a=="ㅡ" else 0),vy,p.h*(.95 if a!="ㅡ" else 1.1),right=.5)
         cx=(78+r-60)/2+4
         if a=="ㅗ": p.stem(cx,ib-14,vy,p.v*.82,head=.5,foot=0)
         if a=="ㅜ": p.stem(cx,vy,low+space*.02,p.v*.82,head=0,foot=.4)

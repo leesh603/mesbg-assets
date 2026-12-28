@@ -619,3 +619,11 @@ Motion, gallery, sounds, omens, charge, facing, shield, entrust, skills, siege, 
 - User: Morgoth is far too small, adjust sizes overall. Drawn body heights on the field (a spearman is about 75): Morgoth 140 to 252, Melkor 154 to 232, Sauron 114 to 158, Ungoliant 170 to 213, Glaurung 201 to 233, Gothmog the Balrog 210 to 245, Shelob 117 to 144, Carcharoth 124 to 153; Huan, Draugluin, the werewolves, the spider queen and the goblin king a little. Scales are in `stature.cjs` and `game/field/catalog.json`; keep both when redrawing.
 - `expedition.headroom()` keeps giants out of rows where the turn strip would cut their heads. `camp.loom()` draws the lords on the new expedition page.
 - User: look through everybody else too. All 510 lined up by people, every pose measured (body without blades, median of the sheet). 33 changed: lone wargs as big as ridden ones, camels above horses, the banner bearers' horses, Mirkwood spiders, Scatha, the Necromancer, Thingol, Azog on foot up; Rúmil, Orophin, Arvedui, Ghân-buri-Ghân, Thrydan mounted down. `last-band/resize.py id=1.1 ...` writes both scale files. Three sheets got pose corrections in `colossus.gd` EVEN.
+
+### Motion and treasures (Claude)
+- User: better motion; more varied items and relics that belong to Middle-earth.
+- `game/limbs.gd`: weight between the painted poses (run, wind-up, recoil, about-turn, fall, victory cheer), a trail of the last pose in blows. The glare of a hit used to be frozen over the victim by hit stop for 0.3 s; it now runs on. The results open 1.15 s after a victory.
+- `game/hoard.gd`: 25 relics (52 in all), 8 sets, 20 gear (75), 7 supplies (19) with effects that change play. Soldiers carry one plain piece. Enemy captains carry gear and lose it with their lives. Icons: `wares.py`, `wares_set.py`.
+- Bot, runs of 20 battles: normal 7 of 10, hard 1 of 8 (before 9 of 16, 3 of 16).
+- Fixed: the page of a lost expedition broke off when a fighter without kills was on it. ㅢ in our letters stands clear of the ring, 의 read as 이.
+- On the branch, not deployed: everything since main c8862f3d. Built and run in a phone-size browser (emulated, not a real phone).
