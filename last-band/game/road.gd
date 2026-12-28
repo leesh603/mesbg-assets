@@ -217,7 +217,7 @@ func panel():
 	m.text("%d / 70전  ·  %s"%[job.n,job.name],x+92,176,18,GRAY)
 	h.draw_line(Vector2(x+20,200),Vector2(x+366,200),LINE,1)
 	m.text(r.TASKS[job.mission],x+24,236,25,TEXT)
-	m.text(r.GOALS[job.mission],x+24,268,19,GRAY)
+	m.text(r.GOALS[job.mission],x+24,268,h.fit(r.GOALS[job.mission],292,19),GRAY)
 	var sky = g.land.WEATHER.get(job.modifier,null)
 	var omen = g.land.HORDES.get(job.modifier,"")
 	m.text((sky[0]+"  ·  "+sky[1]) if sky else (omen if omen else "맑음"),x+24,306,19,TEAL if sky else GRAY)

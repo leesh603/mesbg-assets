@@ -109,12 +109,12 @@ func background():
 	road.h = h
 	road.j = r.journey
 	road.s = s
-	var name = {"camp":"부대 편성","factions":"진영 전투","trial_menu":"시련의 장","saga_menu":"역사 전투","fort_menu":"요새 방어","honours":"업적","rules":"규칙","relics":"전투단 유물","hire":"원정대 결성" if s.get("draft",false) else "병력 영입","member":"병력 정보","gear":"프랜싱 포니","settings":"설정","auto":"자동 전투","new":"새 원정"}.get(r.screen,"LAST WAR BAND")
+	var name = {"camp":"부대 편성","factions":"진영 전투","trial_menu":"시련의 장","saga_menu":"역사 전투","fort_menu":"요새 방어","honours":"업적","graves":"전사자","rules":"규칙","relics":"전투단 유물","hire":"원정대 결성" if s.get("draft",false) else "병력 영입","member":"병력 정보","gear":"프랜싱 포니","settings":"설정","auto":"자동 전투","new":"새 원정"}.get(r.screen,"LAST WAR BAND")
 	# The band's purse belongs to the expedition, not to single battles or settings.
-	var single = r.screen in ["settings","auto","new","factions","trial_menu","saga_menu","fort_menu","honours","rules"]
-	topbar(name,auto_from if r.screen=="auto" else "title" if single or r.screen=="camp" or s.get("draft",false) else "camp",not single)
+	var single = r.screen in ["settings","auto","new","factions","trial_menu","saga_menu","fort_menu","honours","rules","graves"]
+	topbar(name,auto_from if r.screen=="auto" else "honours" if r.screen=="graves" else "title" if single or r.screen=="camp" or s.get("draft",false) else "camp",not single)
 
-const RUNIC = {"camp":"MUSTER","factions":"WAR","trial_menu":"DOOM","saga_menu":"SAGA","fort_menu":"WALL","honours":"FAME","rules":"LORE","relics":"HOARD","hire":"OAÞ","member":"KIN","gear":"INN","settings":"RUNES","auto":"WILL","deploy":"BATTLE","reward":"SPOIL","perk":"GIFT"}
+const RUNIC = {"camp":"MUSTER","factions":"WAR","trial_menu":"DOOM","saga_menu":"SAGA","fort_menu":"WALL","honours":"FAME","graves":"SIMBELMYNE","rules":"LORE","relics":"HOARD","hire":"OAÞ","member":"KIN","gear":"INN","settings":"RUNES","auto":"WILL","deploy":"BATTLE","reward":"SPOIL","perk":"GIFT"}
 
 # One bar for every menu: back at the left edge, purse at the right.
 func topbar(name,to,purse=true,when=""):
@@ -203,6 +203,7 @@ func draw(hud):
 			"saga_menu": r.sagas.menu(self)
 			"fort_menu": FORTS.menu(self)
 			"honours": r.chronicle.honours(self)
+			"graves": r.chronicle.graves(self)
 			"rules": r.chronicle.rules(self)
 			"relics": relics()
 			"hire": shop()
@@ -508,7 +509,13 @@ func member():
 	h.trim(Rect2(24,100,300,590))
 	h.plate(Rect2(334,100,480,590),LINE,INK)
 	h.trim(Rect2(334,100,480,590))
-	text(stats.name,356,144,h.fit(stats.name,430,27),GOLD)
+	text(stats.name,356,144,h.fit(stats.name,250,27),GOLD)
+	var named = r.perks.title_name(u)
+	var nigh = r.perks.ahead(u)
+	if named:
+		text(named,616,142,h.fit(named,180,20),TEAL,180,HORIZONTAL_ALIGNMENT_RIGHT)
+	elif nigh:
+		text("%s  %d/%d"%nigh,596,142,h.fit("%s  %d/%d"%nigh,200,16),GRAY,200,HORIZONTAL_ALIGNMENT_RIGHT)
 	text("%d pt  ·  %d전  ·  처치 %d  ·  %d XP"%[r.depot.points(u),u.battles,int(u.get("kills",0)),u.xp],356,174,18,TEAL)
 	var cells = [["결투","f"],["힘","s"],["방어","d"],["공격","a"],["상처","w"],["이동","budget"],["용기","courage"],["위력","m"],["의지","will"],["운명","t"],["명중","shootValue"],["사거리","reach"]]
 	for i in 12:
@@ -562,6 +569,8 @@ func member():
 	text(art[5],534,449,h.fit(art[5],262,16),TEAL)
 	var owed = r.perks.owed(u)
 	var names = "  ·  ".join(u.get("perks",[]).map(func(id):return r.perks.LIST[id][0]))
+	if named: # what the name is worth comes first
+		names = r.perks.LIST[r.perks.title(u)][1]+("  ·  "+names if names else "")
 	text("특기",356,486,17,GRAY)
 	text(names if names else "없음",420,486,h.fit(names,370 if owed<1 else 220,18),GOLD if names else GRAY)
 	if owed>0:
@@ -841,7 +850,8 @@ func handle(action,arg):
 			sides[arg[0]] = all[posmod(all.find(sides[arg[0]])+arg[1],all.size())]
 		"reroll": seeds[arg] = randi()%100000
 		"duel": r.skirmish(0,2,r.TRIALS.LIST.size()+1)
-		"trial_menu","saga_menu","fort_menu","honours","rules","finale","factions": r.screen = action
+		"trial_menu","saga_menu","fort_menu","honours","rules","finale","factions","graves": r.screen = action
+		"grave_page": r.chronicle.leaf = arg
 		"again": r.chronicle.again()
 		"perk":
 			r.perks.take(s.army[arg[0]],arg[1])

@@ -1295,6 +1295,12 @@ func decide():
 			target = null
 			move_to(way)
 			return
+	run.aims.brief(current)
+	var errand = run.aims.steer(current)
+	if errand:
+		target = null
+		move_to(errand)
+		return
 	var best = INF
 	art_cell = ZERO
 	var foes = units.filter(func(v):return v.hp>0 and v.evil!=current.evil)
@@ -1311,6 +1317,7 @@ func decide():
 			prize -= 26 if current.bow else 10
 		if run.sagas.now() and u.id in run.sagas.now().lose:
 			prize -= 2
+		prize += run.aims.prize(u)
 		match order:
 			"weak": prize += u.hp*4+u.d
 			"strong": prize -= 12*int(u.hero)+8*int(u.mm>=50)+u.f
@@ -1320,7 +1327,7 @@ func decide():
 		for c in paths:
 			var d = RULES.distance(c,u.cell)
 			var far = reach_at(c)
-			var score = maxi(0,d-far)*20+spent[c]*.7+prize
+			var score = maxi(0,d-far)*20+spent[c]*.7+prize+run.aims.lure(c,current)
 			if run.siege.on:
 				if not current.evil:
 					score += run.siege.risk(c,current,nerve)
@@ -1377,6 +1384,8 @@ func decide():
 			if lords:
 				lords.sort_custom(func(a,b):return RULES.distance(a.cell,current.cell)<RULES.distance(b.cell,current.cell))
 				goal = lords[0].cell
+		elif run.aims.goal(current)!=ZERO:
+			goal = run.aims.goal(current)
 		# Walk around obstacles instead of toward them.
 		var way = land.field(goal,current)
 		var near = way.get(current.cell,999)

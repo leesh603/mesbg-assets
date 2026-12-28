@@ -245,7 +245,7 @@ func add(u,mods):
 	for key in mods:
 		var n = mods[key]
 		match key:
-			"orc","monster","any": u.bane[key] = u.bane.get(key,0)+n
+			"orc","monster","man","any": u.bane[key] = u.bane.get(key,0)+n
 			"shootValue":
 				if u.bow:
 					u.shootValue = maxi(2,int(u.shootValue)+n)
@@ -293,8 +293,17 @@ func open():
 
 func felled(killer,victim,res):
 	if killer.evil:
+		victim.slayer = killer.name
 		return
 	tally.kills += 1
+	if killer.has("member"):
+		if not killer.has("tale"):
+			killer.tale = {}
+		var big = "monster" in victim.traits or victim.mm>=60
+		var race = r.g.profile.race(victim)
+		for key in [["hero",victim.hero],["monster",big],["charge",killer.charge],["shot",res.get("ranged",false)],["orc",race=="orc"],["man",race=="man"]]:
+			if key[1]:
+				killer.tale[key[0]] = int(killer.tale.get(key[0],0))+1
 	tally.shot += int(res.get("ranged",false))
 	tally.charge += int(killer.charge)
 	tally.hero += int(victim.hero)

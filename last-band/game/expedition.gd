@@ -15,7 +15,7 @@ const TASKS = {
 const GOALS = {
 	"defense":"3웨이브 방어  ·  성채 사수", "annihilation":"모든 적 처치", "hold":"거점 우세 3회",
 	"purge":"고블린 소굴 2곳 파괴", "survive":"7라운드까지 생존", "commander":"적장 전원 처치",
-	"breakthrough":"동쪽 끝에 아군 절반", "rescue":"포로 확보 후 3라운드", "escort":"수레 인접 호위로 동진", "scouting":"정찰 지점 4곳 방문"
+	"breakthrough":"동쪽 끝에 아군 절반", "rescue":"포로 확보 후 3라운드", "escort": "수레 호위로 동진  ·  2명 3칸", "scouting":"정찰 지점 4곳 방문"
 }
 # What stands on a marked tile: column of props.png (props.py), 96x112 with the tile centre at (48,86).
 const PROPS = {"hold":0,"purge":1,"rescue":2,"scouting":3,"escort":4}
@@ -30,6 +30,7 @@ const TRIALS = preload("res://trials.gd")
 const COURT = preload("res://court.png")
 var trial = -1
 var sagas = preload("res://sagas.gd").new()
+var aims = preload("res://aims.gd").new()
 var siege = preload("res://siege.gd").new()
 var custom = {} # chosen faction battle
 var faction = -1
@@ -92,6 +93,7 @@ var boss
 func setup(game):
 	screen = "title"
 	g = game
+	aims.setup(self)
 	if FileAccess.file_exists(file):
 		var old = JSON.parse_string(FileAccess.get_file_as_string(file))
 		if old is Dictionary and old.get("version")==1 and old.get("army") is Array and (old.army.size()>0 or old.get("draft",false) or old.get("graves",[]).size()>0) and old.get("difficulty") in LEVELS and int(old.get("cleared",-1)) in range(71):
@@ -968,6 +970,7 @@ func toll():
 			notes.append(["%s  생환  ·  미루보르"%u.name,true])
 			continue
 		m.full = int(u.w)
+		m.by = str(u.get("slayer",""))
 		dead.append(u.name)
 		journey.bury(m)
 	if dead:
@@ -1085,7 +1088,7 @@ func round_end():
 				finish(true)
 		"escort":
 			if near(good,cart)>0 and not near(bad,cart):
-				cart.x+=2
+				cart.x+=3 if near(good,cart)>1 else 2
 				marked = [cart]
 				if cart.x>=16:
 					finish(true)
@@ -1210,5 +1213,7 @@ func goal():
 		"scouting": return "정찰  %d/4"%(4-marked.size())
 		"purge": return "소굴 파괴  %d/2"%(2-marked.size())
 		"defense": return siege.goal()
+		"escort": return "수레 호송  %d/16"%maxi(0,cart.x)
+		"breakthrough": return "방어선 돌파  %d/%d"%[alive(false).filter(func(u):return u.cell.x>=16).size(),mini(ceili(strength[0]/2.0),alive(false).size())]
 		"survive": return "생존  %d/%d"%[g.cycle,LAST]
 	return TASKS[job.mission]

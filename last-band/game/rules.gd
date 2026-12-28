@@ -60,6 +60,8 @@ static func bane(a,b):
 		cut += a.bane.get("monster",0)
 	if b.faction in ["mordor","moria","gundabad","isengard","angmar"]:
 		cut += a.bane.get("orc",0)
+	if a.bane.get("man",0) and book.race(b)=="man":
+		cut += a.bane.man
 	return cut
 
 static func threshold_for(a,b,shoot,charge):

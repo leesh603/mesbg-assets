@@ -1239,7 +1239,7 @@ func draw_actions():
 	if mode()=="aim":
 		draw_aim()
 		return
-	royal("행동점",d.position.x+8,d.position.y+25,15,DIM,74,HORIZONTAL_ALIGNMENT_LEFT)
+	royal("행동점",d.position.x+18,d.position.y+25,15,DIM,60,HORIZONTAL_ALIGNMENT_LEFT)
 	var most = maxi(g.current.budget,ap)
 	for j in most:
 		var spent = j>=after and j<ap

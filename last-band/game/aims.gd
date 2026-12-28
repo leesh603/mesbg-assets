@@ -1,0 +1,143 @@
+extends RefCounted
+# How automatic play goes after the task of an expedition battle instead of only the nearest enemy.
+# decide() asks steer() for a walk that comes before any fighting, lure() and prize() while it weighs blows,
+# and goal() where to go when nobody can be reached.
+const RULES = preload("res://rules.gd")
+const ZERO = Vector2i(-99,-99)
+var g
+var r
+var task = "" # of the fighter who is deciding, empty when he is on nobody's errand
+var mark = ZERO
+var foes = []
+var men = []
+var short = false # the marked tile needs him
+
+func setup(run):
+	r = run
+	g = run.g
+
+func at(list,c,far=1): return list.filter(func(v):return RULES.distance(v.cell,c)<=far)
+
+# Once per decision.
+func brief(u):
+	task = ""
+	mark = ZERO
+	short = false
+	if u.evil or not r.active or r.siege.on or r.order(u)!="free" and r.order(u)!="weak" and r.order(u)!="strong":
+		return
+	men = r.alive(false)
+	foes = r.alive(true)
+	match r.job.mission:
+		"scouting","purge":
+			mark = errand(u)
+			if mark!=ZERO:
+				task = "visit"
+		"hold":
+			task = "hold"
+			mark = r.marked[0]
+		"rescue":
+			task = "outlast" if r.rescued else "hold"
+			mark = r.marked[0]
+		"escort":
+			mark = r.cart
+			var near = men.duplicate()
+			near.sort_custom(func(a,b):return RULES.distance(a.cell,mark)*10+a.serial*.1<RULES.distance(b.cell,mark)*10+b.serial*.1)
+			task = "ward" if near.slice(0,2).any(func(v):return is_same(v,u)) else "clear"
+		"breakthrough":
+			task = "through"
+		"survive":
+			task = "outlast"
+	if task=="hold":
+		var ours = at(men,mark).filter(func(v):return not is_same(v,u)).size()
+		short = ours<=at(foes,mark).size()+(1 if r.job.mission=="hold" else 0)
+
+# Each marked place gets the man with the shortest way; nobody walks alone into a crowd.
+func errand(u):
+	var pairs = []
+	for c in r.marked:
+		var crowd = at(foes,c,2).size()
+		for v in men:
+			if v.bound:
+				continue
+			pairs.append([RULES.distance(v.cell,c)-int(v.budget)*.4+4*maxi(0,crowd-1),c,v])
+	pairs.sort_custom(func(a,b):return a[0]<b[0])
+	var taken = []
+	var busy = []
+	for p in pairs:
+		if p[1] in taken or p[2].serial in busy:
+			continue
+		taken.append(p[1])
+		busy.append(p[2].serial)
+		if is_same(p[2],u):
+			return p[1] if at(foes,p[1],2).size()<=1 or foes.size()<=men.size() or p[1] in g.paths else ZERO
+	return ZERO
+
+func odds():
+	var worth = func(list):return list.reduce(func(n,v):return n+(6.0+g.roster[v.id].points)*(.4+.6*v.hp/maxf(1,v.w)),0.0)
+	return worth.call(men)/maxf(1,worth.call(foes)+6.0*r.pending.size())
+
+func steer(u):
+	if u.bound:
+		return []
+	if task=="visit":
+		if mark in g.paths and mark!=u.cell:
+			return g.paths[mark]
+		if at(foes,u.cell).is_empty():
+			return toward([mark],u)
+	if task=="through" and u.cell.x<16:
+		var best = []
+		var least = 999
+		for c in g.paths:
+			if c.x>=16 and g.spent[c]<least:
+				least = g.spent[c]
+				best = g.paths[c]
+		return best
+	return []
+
+# The free tile from which the way is shortest, keeping clear of blades.
+func toward(goals,u):
+	var way = {}
+	for c in goals:
+		var f = g.land.field(c,u)
+		for k in f:
+			way[k] = mini(way.get(k,999),f[k])
+	var best = []
+	var least = way.get(u.cell,999)-.5
+	for c in g.paths:
+		if c in g.land.fires or c in r.warning:
+			continue
+		var d = way.get(c,999)+1.4*at(foes,c).size()
+		if d<least:
+			least = d
+			best = g.paths[c]
+	return best
+
+func lure(c,u):
+	match task:
+		"hold": return -8*int(RULES.distance(c,mark)<=1) if short else 0
+		"ward": return -9*int(RULES.distance(c,mark)<=1)
+		"through": return -.8*c.x-(10 if c.x>=16 else 0)
+	return 0
+
+func prize(v):
+	match task:
+		"hold": return -10*int(RULES.distance(v.cell,mark)<=1)
+		"ward","clear": return -9*int(RULES.distance(v.cell,mark)<=1)-4*int(RULES.distance(v.cell,mark+Vector2i(2,0))<=1)
+	return 0
+
+# ZERO: the nearest enemy, as always. His own tile: stay.
+func goal(u):
+	match task:
+		"visit":
+			return mark
+		"hold":
+			if RULES.distance(u.cell,mark)<=1:
+				return u.cell if short else ZERO
+			return mark if short or at(foes,mark,3) else ZERO
+		"ward":
+			return u.cell if RULES.distance(u.cell,mark)<=1 else mark
+		"through":
+			return u.cell if u.cell.x>=16 else Vector2i(16,u.cell.y)
+		"outlast":
+			return u.cell if odds()<1.0 else ZERO
+	return ZERO

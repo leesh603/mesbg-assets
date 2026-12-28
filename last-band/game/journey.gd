@@ -324,6 +324,7 @@ func bury(m):
 		s.stash.append(id)
 	m.gear = []
 	m.fell = int(s.cleared)
+	m.by = str(m.get("by",""))
 	s.graves.append(m)
 	if s.graves.size()>24:
 		s.graves.remove_at(0)

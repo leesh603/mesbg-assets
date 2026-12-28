@@ -116,6 +116,10 @@ Automatic play is for everybody (top button) or for one fighter for one turn: `u
 
 Automatic defenders of a wall leave it when the odds are fair (`siege.nerve()`: 0 hold, 1 strike up to four tiles out, 2 hunt what is left), foot over the wall, riders and giants by the gate. `siege.road()` counts comrades on the rampart as a detour, not as a wall.
 
+Automatic play goes after the task of an expedition battle (`game/aims.gd`): each marked place gets the nearest free man, two walk beside the cart, the line gathers on contested ground, breakthroughs run for the eastern edge. Fighters under the orders 사수 or 호위 keep to them. The cart moves two tiles a round, three with two or more beside it. `check-aims.gd` plays the missions through.
+
+Names (`perks.NAMES`): `u.tale` counts what a fighter has slain by kind, `chronicle.battle` adds it to the member, and `perks.title(m)` picks the greater, then the rarer name. It works like a specialty and is never on offer. The roll of the fallen (`chronicle.graves`, button in 업적) reads `state.graves`; `m.by` is the enemy who slew him.
+
 Portraits: the turn strip, the unit card and the reports show `game/heads.png`, one 60 px head per fighter cut by `faces.py` from the double-size drawings at the squares in `game/faces.json`. It is part of the pack, so a portrait never waits for a sheet and never shows an older one. After a redraw: `dump-idle.gd`, then `python3 faces.py /tmp/idle.png /tmp/idle.json game/faces.json game/heads.png [id] [id=x,y,size]` (middle of the head and side of the square). Head and collar only, creatures too.
 
 View: everything on the field is seen from the front and a little above. `props.py` draws the mission objects, barricade and stakes, `walls.py` the ramparts (needs `props.png`), and `expedition.GROUNDS` names the floor of every region for battles, strongholds and menus alike. The old top-down maps and tokens in `game/expedition/` are gone; do not bring them back.
