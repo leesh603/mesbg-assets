@@ -20,6 +20,10 @@ func go():
 	r = g.run; r.file = "user://lords.json"
 	var L = r.lords
 	seed(11)
+	for level in r.LEVELS: # no chapter of any level ends without its lord
+		for i in range(4,70,5):
+			var e = r.data.stages[level][i]
+			assert(e.boss in L.LORDS and e.boss in e.bossAll and e.mission=="commander","%s %d"%[level,i])
 	var n = 0
 	for id in L.LORDS:
 		var e = L.LORDS[id]

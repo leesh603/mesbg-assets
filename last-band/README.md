@@ -150,6 +150,10 @@ Camera of a fight: `game/director.gd` lays `field.lens` over the player's own zo
 
 Saves go through `game/vault.gd`. In a browser never rename or remove a file under `user://`: the background copy to the page's database breaks off with "Failed to save IDB file system" and progress is lost. Check for both: `check-camera.gd`.
 
+Words on a phone: nothing below size 18 (about 10 px on a phone held sideways), nothing cut, dropped, colliding or spilling out of its board. `check-letters.gd` reads 61 pages through `hud.ledger` and holds that; `-- list` prints the faults. Long lists of effects go through `camp.lines`/`fold`/`folded` (two lines) or `hud.close` (narrow dots) instead of shrinking.
+
+Random taps: `check-monkey.gd -- <seed> <taps> [deep]` presses whatever can be pressed in every mode; `deep` begins along the road with a full band. Compare fighters with `is_same`, never `==` or `!=` across two battles.
+
 Lords: `game/lords.gd` holds the fight of each chapter's end: attacks in turn (`moves`), the answer to each (`KINDS`), a weak point and two moods at two thirds and one third of his wounds. State is `r.job.lord` plus fields on the unit (`floor`, `open`, `gap`, `soft`), so a kept battle resumes. `floor` stops a lord from losing a whole mood in one round.
 
 Lands: `game/realms.gd` gives every map one trait: a danger told a round ahead (steam, lava, landslide, barrage, the eye) or places to hold (beacon, gold, webs, healing trees). State is `r.job.realm`. The props are `icons/realms`, laid by `dots.py realms`. Check for both: `check-lords.gd`.

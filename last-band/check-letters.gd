@@ -1,0 +1,136 @@
+extends SceneTree
+# Reads every page the way a phone shows it: how large the smallest words are, and whether any run into each other.
+# --list prints what is small or collides instead of failing.
+const LEAST = 18
+var g
+var r
+var bad = 0
+var pages = 0
+var listing = "list" in OS.get_cmdline_user_args()
+func _initialize(): call_deferred("go")
+
+func read(name):
+	var h = g.hud
+	h.wiped = -9.0
+	for i in 2:
+		g._process(.4)
+		h.ledger = []
+		h.queue_redraw()
+		await process_frame
+		await process_frame
+	var all = h.ledger
+	h.ledger = null
+	pages += 1
+	assert(all.size()>1,name+" is empty")
+	var seen = {}
+	var boxes = []
+	for e in all:
+		if e.has("box"):
+			boxes.append(e.box)
+			continue
+		if e.has("lost"):
+			if not seen.has(e.lost): tell(name,"lost  "+e.lost)
+			seen[e.lost] = null
+			continue
+		var key = "%s%s"%[e.text,e.rect.position]
+		if seen.has(key) or not e.text.strip_edges():
+			continue
+		seen[key] = e
+	var list = seen.values().filter(func(e):return e!=null)
+	for b in g.hud.menu.buttons if r.screen!="" else []:
+		var box = b[0].grow(-3)
+		if box.size.x>330 or box.size.y>110: continue
+		for e in list:
+			var o = e.rect.intersection(box)
+			if o.size.x>3 and o.size.y>4 and not b[0].grow(5).encloses(e.rect):
+				tell(name,"button %s  %s"%[b[1],e.text])
+	for e in list:
+		if e.size<LEAST:
+			tell(name,"small %d  %s"%[e.size,e.text])
+		if e.width and e.rect.size.x>e.width+2:
+			tell(name,"cut %d>%d  %s"%[e.rect.size.x,e.width,e.text])
+		if e.rect.end.x>h.R+2 or e.rect.position.x<h.L-2:
+			tell(name,"outside  %s"%e.text)
+		# The smallest board or button it begins on has to hold all of it.
+		var on = null
+		for b in boxes:
+			if b.has_point(e.rect.position+Vector2(2,e.rect.size.y/2)) and (on==null or b.get_area()<on.get_area()):
+				on = b
+		if on!=null and (e.rect.end.x>on.end.x+1 or e.rect.end.y>on.end.y+3 or e.rect.position.y<on.position.y-3):
+			tell(name,"spills %d,%d  %s"%[e.rect.end.x-on.end.x,maxf(e.rect.end.y-on.end.y,on.position.y-e.rect.position.y),e.text])
+	for i in list.size():
+		for k in i:
+			var o = list[i].rect.intersection(list[k].rect)
+			if o.size.x>3 and o.size.y>4:
+				tell(name,"over %dx%d  %s  |  %s"%[o.size.x,o.size.y,list[k].text,list[i].text])
+
+func tell(name,what):
+	bad += 1
+	if listing:
+		print("%-12s %s"%[name,what])
+
+func act(a,arg=null): g.hud.menu.handle(a,arg)
+
+func go():
+	root.size = Vector2i(915,412)
+	g = load("res://main.tscn").instantiate(); root.add_child(g); g.set_process(false)
+	r = g.run; r.file = "user://letters.json"; seed(12)
+	r.fresh(); r.state.sound = false; r.refresh(); r.camp()
+	r.screen = "title"; await read("title")
+	for p in ["new","factions","trial_menu","saga_menu","fort_menu","honours","graves","settings"]:
+		act(p); await read(p)
+	r.screen = "rules"
+	for k in 6:
+		g.hud.menu.rule_page = k; await read("rules%d"%k)
+	r.recruits.open(); await read("draft"); r.recruits.advise(); await read("draft+")
+	r.state.draft = false; r.state.gold = 900; r.state.cleared = 11; r.state.bought = 7; r.refresh()
+	for id in ["aragorn","legolas","gimli","rohan_rider","mt_spear","gondor_archer","mt_spear","gondor_archer","mt_swordshield","osgiliath_veteran","gandalf","ithilien_ranger"]:
+		if g.roster.has(id): r.enlist(id)
+	var army = r.state.army
+	army[3].hurt = true; army[4].xp = 60; army[4].battles = 6; army[0].xp = 90; army[0].kills = 9; army[5].scar = 1
+	r.state.relics = ["phial","elessar","cart","narya","palantir"]; r.state.stash = ["glamdring","erebor_plate","elven_cloak","sting","orcrist"].filter(func(i):return r.company.GEAR.has(i))
+	r.state.support = null if r.state.get("support")==null else r.state.support
+	r.journey.generate(); r.refresh(); r.camp(); await read("camp")
+	act("page",1); await read("camp2"); act("page",-1)
+	for i in [0,3,4,5]:
+		r.camp(); act("member",i); await read("member%d"%i)
+	r.camp(); act("gear",0)
+	for k in 5:
+		g.hud.menu.shelf = k; await read("shelf%d"%k)
+	r.camp(); act("relics"); await read("relics")
+	r.camp(); act("hire"); await read("hire")
+	r.camp(); act("annals"); await read("annals")
+	r.camp(); act("auto"); await read("auto")
+	r.screen = "map"; await read("map")
+	var done = {}
+	for round in 14:
+		r.journey.generate()
+		var cols = r.state.road.cols
+		for col in cols.size():
+			for lane in cols[col].size():
+				var k = cols[col][lane].kind
+				if k in ["trade","rest","event"] and done.get(k,0)<(16 if k=="event" else 1):
+					done[k] = done.get(k,0)+1
+					r.state.road.col = col; r.state.road.lane = lane; r.state.road.pick = lane; r.state.stop = {}
+					r.journey.enter(); r.screen = "stop"
+					await read("%s%d"%[k,done[k]])
+	r.state.stop = {}
+	r.state.cleared = 15; r.journey.generate(); r.refresh(); r.screen = "route"; await read("route")
+	if r.front.waiting(): r.front.take(r.front.choose_from()[0])
+	r.camp(); r.start(); await read("deploy"); r.fight(); g._process(3.0)
+	await read("battle")
+	g.phase = "ready"; g.auto = false; g.current = g.units.filter(func(u):return not u.evil)[0]; g.rebuild(); await read("turn")
+	for u in [g.units.filter(func(v):return not v.evil and v.hero)[0],g.units.filter(func(v):return v.evil)[0]]:
+		g.hud.sheet = u; r.screen = "sheet"; await read("sheet")
+	r.screen = "pause"; await read("pause"); r.screen = "log"; await read("log"); r.screen = ""
+	g.auto = true
+	for i in 9000:
+		g._process(1.0)
+		if g.outcome: break
+	for i in 12: g._process(.4)
+	await read("result")
+	if g.outcome=="승리":
+		r.state.stop = {}; r.screen = "reward"; await read("reward")
+	print("PASS letters: %d pages, %d faults"%[pages,bad])
+	assert(listing or bad==0)
+	quit()

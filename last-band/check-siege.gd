@@ -173,6 +173,15 @@ func rules(g):
 	r.camp()
 	assert(r.job.mission=="defense")
 	r.start()
+	# More of them on the field than a wave may hold: nobody else comes in, and nothing breaks.
+	var line = S.queue
+	S.queue = [{id="orc_sword"},{id="orc_sword"}]
+	var crowd = g.units.size()
+	for i in S.MOST+2:
+		g.make_unit("orc_sword",Vector2i(16,0))
+	assert(S.doors().is_empty())
+	g.units.resize(crowd)
+	S.queue = line
 	assert(S.on and S.waves.size()==3 and S.stock.ballista==1 and S.stock.oil==1)
 	var n = S.waves.reduce(func(sum,w):return sum+w.reduce(func(k,b):return k+b.size(),0),0)
 	assert(n>=r.job.ids.size())

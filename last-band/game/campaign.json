@@ -8067,10 +8067,13 @@
       },
       {
         "n": 5,
-        "boss": null,
-        "bossAll": null,
-        "mission": "survive",
+        "boss": "war_troll",
+        "bossAll": [
+          "war_troll"
+        ],
+        "mission": "commander",
         "ids": [
+          "war_troll",
           "moria_goblin",
           "moria_goblin",
           "orc_sword",
@@ -8088,7 +8091,7 @@
           "orc_captain"
         ],
         "map": "amon_sul",
-        "modifier": "ambush",
+        "modifier": "eclipse",
         "title": "모리아의 트롤",
         "reward": 175,
         "name": "아몬 술"
@@ -8236,10 +8239,13 @@
       },
       {
         "n": 10,
-        "boss": null,
-        "bossAll": null,
-        "mission": "scouting",
+        "boss": "saruman",
+        "bossAll": [
+          "saruman"
+        ],
+        "mission": "commander",
         "ids": [
+          "saruman",
           "cave_troll",
           "moria_goblin",
           "orc_sword",
@@ -8267,7 +8273,7 @@
           "orc_captain"
         ],
         "map": "orthanc",
-        "modifier": "mud",
+        "modifier": "eclipse",
         "title": "아이센가드의 배신",
         "reward": 245,
         "name": "오르상크 내부"
@@ -8445,10 +8451,13 @@
       },
       {
         "n": 15,
-        "boss": null,
-        "bossAll": null,
-        "mission": "survive",
+        "boss": "witchking_fellbeast",
+        "bossAll": [
+          "witchking_fellbeast"
+        ],
+        "mission": "commander",
         "ids": [
+          "witchking_fellbeast",
           "cave_troll",
           "moria_goblin",
           "haradrim_bow",
@@ -8486,7 +8495,7 @@
           "orc_captain"
         ],
         "map": "pelennor",
-        "modifier": "dark",
+        "modifier": "eclipse",
         "title": "펠렌노르 평원",
         "reward": 315,
         "name": "펠렌노르"
@@ -8956,10 +8965,13 @@
       },
       {
         "n": 25,
-        "boss": null,
-        "bossAll": null,
-        "mission": "survive",
+        "boss": "goblin_king",
+        "bossAll": [
+          "goblin_king"
+        ],
+        "mission": "commander",
         "ids": [
+          "goblin_king",
           "cave_troll",
           "moria_goblin",
           "moria_goblin",
@@ -8999,7 +9011,7 @@
           "orc_captain"
         ],
         "map": "mirkwood",
-        "modifier": "frost",
+        "modifier": "eclipse",
         "title": "고블린 도시",
         "reward": 455,
         "name": "머크우드"
@@ -9207,10 +9219,13 @@
       },
       {
         "n": 30,
-        "boss": null,
-        "bossAll": null,
-        "mission": "scouting",
+        "boss": "azog",
+        "bossAll": [
+          "azog"
+        ],
+        "mission": "commander",
         "ids": [
+          "azog",
           "cave_troll",
           "uruk_berserker",
           "uruk_berserker",
@@ -9252,7 +9267,7 @@
           "warg_rider"
         ],
         "map": "erebor",
-        "modifier": "warg",
+        "modifier": "eclipse",
         "title": "다섯 군대의 전투",
         "reward": 525,
         "name": "에레보르"
@@ -9466,10 +9481,13 @@
       },
       {
         "n": 35,
-        "boss": null,
-        "bossAll": null,
-        "mission": "survive",
+        "boss": "smaug",
+        "bossAll": [
+          "smaug"
+        ],
+        "mission": "commander",
         "ids": [
+          "smaug",
           "cave_troll",
           "uruk_berserker",
           "moria_goblin",
@@ -9971,10 +9989,13 @@
       },
       {
         "n": 45,
-        "boss": null,
-        "bossAll": null,
-        "mission": "survive",
+        "boss": "glaurung",
+        "bossAll": [
+          "glaurung"
+        ],
+        "mission": "commander",
         "ids": [
+          "glaurung",
           "warg_rider",
           "uruk_berserker",
           "warg_rider",
@@ -10014,7 +10035,7 @@
           "warg_rider"
         ],
         "map": "angband",
-        "modifier": "cavalry",
+        "modifier": "eclipse",
         "title": "다고르 브라골라흐",
         "reward": 735,
         "name": "앙그반드"
@@ -10228,10 +10249,13 @@
       },
       {
         "n": 50,
-        "boss": null,
-        "bossAll": null,
-        "mission": "scouting",
+        "boss": "carcharoth",
+        "bossAll": [
+          "carcharoth"
+        ],
+        "mission": "commander",
         "ids": [
+          "carcharoth",
           "cave_troll",
           "uruk_berserker",
           "warg_rider",
@@ -10271,7 +10295,7 @@
           "orc_captain"
         ],
         "map": "lothlorien",
-        "modifier": "gale",
+        "modifier": "eclipse",
         "title": "카르카로스의 추격",
         "reward": 805,
         "name": "로스로리엔"
@@ -10479,10 +10503,13 @@
       },
       {
         "n": 55,
-        "boss": null,
-        "bossAll": null,
-        "mission": "survive",
+        "boss": "ungoliant",
+        "bossAll": [
+          "ungoliant"
+        ],
+        "mission": "commander",
         "ids": [
+          "ungoliant",
           "cave_troll",
           "uruk_berserker",
           "uruk_berserker",
@@ -10522,7 +10549,7 @@
           "orc_captain"
         ],
         "map": "gorgoroth",
-        "modifier": "reinforce",
+        "modifier": "eclipse",
         "title": "니르에나스 아르노이디아드",
         "reward": 875,
         "name": "고르고로스"
@@ -10991,10 +11018,13 @@
       },
       {
         "n": 65,
-        "boss": null,
-        "bossAll": null,
-        "mission": "survive",
+        "boss": "ancalagon",
+        "bossAll": [
+          "ancalagon"
+        ],
+        "mission": "commander",
         "ids": [
+          "ancalagon",
           "cave_troll",
           "uruk_berserker",
           "uruk_berserker",
@@ -11034,7 +11064,7 @@
           "orc_captain"
         ],
         "map": "angband",
-        "modifier": "fog",
+        "modifier": "eclipse",
         "title": "분노의 전쟁",
         "reward": 1015,
         "name": "앙그반드"

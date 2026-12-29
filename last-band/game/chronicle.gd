@@ -246,9 +246,9 @@ func rules(m):
 			var e = L.LORDS[id]
 			var y = 204+i*35.4
 			var name = m.g.roster[id].name.split("(")[0]
-			m.text(name,48,y,h.fit(name,164,18),m.GOLD)
-			m.text("  ·  ".join(e.moves),220,y,h.fit("  ·  ".join(e.moves),180,17),h.RED)
-			m.text(e.weak,408,y,h.fit(e.weak,256,16),m.TEXT)
+			m.text(name,48,y,h.fit(name,164,20),m.GOLD)
+			m.text(" · ".join(e.moves),204,y,19,h.RED)
+			m.text(e.weak.replace("  ·  "," · "),396,y,h.fit(e.weak.replace("  ·  "," · "),264,19),m.TEXT,268,HORIZONTAL_ALIGNMENT_LEFT)
 		var R = r.realms
 		var seen = {}
 		for map in R.LANDS:
@@ -280,16 +280,17 @@ func rules(m):
 			var y = 176+i*72
 			h.draw_texture_rect_region(S.WORKS,Rect2(664,y,64,64),Rect2(i*72,0,72,72))
 			m.text(e[0],744,y+28,21,m.GOLD)
-			m.text("보급 %d"%e[1],648,y+28,18,m.TEAL,580,HORIZONTAL_ALIGNMENT_RIGHT)
-			m.text(e[4],744,y+55,h.fit(e[4],486,18),m.TEXT)
+			m.text("보급 %d"%e[1],648,y+28,20,m.TEAL,580,HORIZONTAL_ALIGNMENT_RIGHT)
+			m.text(e[4],744,y+55,h.fit(e[4],486,20),m.TEXT)
 		h.sheet_of(Rect2(32,572,600,116).grow(4))
 		var tiers = m.g.legion.TIERS
 		for i in 4:
 			m.text(tiers[i][1],54+i*142,612,21,m.GOLD)
-			m.text("병사 %d명"%tiers[i][2],54+i*142,650,18,m.TEXT)
+			m.text("병사 %d명"%tiers[i][2],54+i*142,650,20,m.TEXT)
 		return
 	if m.rule_page==2:
-		m.text("영웅적 행동  위력 1     마법  행동점 2 · 교전 중 불가",960,137,h.fit("영웅적 행동  위력 1     마법  행동점 2 · 교전 중 불가",290,17),m.GRAY)
+		m.text("영웅적 행동   위력 1",970,126,18,m.GRAY)
+		m.text("마법   행동점 2 · 교전 중 불가",970,150,18,m.GRAY)
 		var D = m.g.deeds.LIST
 		table(m,Rect2(32,170,560,518),D.keys().map(func(id):return D[id]),150)
 		var M = m.g.magic.LIST
@@ -297,51 +298,52 @@ func rules(m):
 		for i in M.size():
 			var e = M.values()[i]
 			var y = 200+i*28.6
-			m.text(e[0],626,y,17,m.GOLD)
-			m.text("%d+"%e[1],790,y,17,h.WILL)
-			m.text(e[4],838,y,h.fit(e[4],396,16),m.TEXT)
+			m.text(e[0],626,y,19,m.GOLD)
+			m.text("%d+"%e[1],790,y,19,h.WILL)
+			m.text(e[4],838,y,h.fit(e[4],396,19),m.TEXT)
 		return
 	if m.rule_page==1:
-		table(m,Rect2(32,170,600,392),RULES_PAGE[2],118)
+		table(m,Rect2(32,170,600,392),RULES_PAGE[2],136)
 		h.sheet_of(Rect2(648,170,600,518).grow(4))
 		var A = m.g.arts
 		for i in A.ORDER.size():
 			var e = A.LIST[A.ORDER[i]]
-			var y = 178+i*42
-			h.draw_texture_rect_region(A.SHEET,Rect2(660,y,36,36),Rect2(i*24,0,24,24))
-			m.text(e[0],706,y+25,18,m.GOLD)
-			m.text(e[5],824,y+25,h.fit(e[5],310,16),m.TEXT)
+			var y = 170+i*36.4
+			h.draw_texture_rect_region(A.SHEET,Rect2(662,y+1,34,34),Rect2(i*24,0,24,24))
+			m.text(e[0],706,y+25,20,m.GOLD)
+			m.text(h.close(e[5],306,19),828,y+25,h.fit(h.close(e[5],306,19),306,19),m.TEXT)
 			for n in e[1]+e[2]:
 				h.gem(Vector2(1160+n*14,y+19),7,h.GREEN if n<e[1] else Color("ff9b4a"))
 		h.sheet_of(Rect2(32,572,600,116).grow(4))
 		h.gem(Vector2(60,612),9,h.GREEN)
-		m.text("행동점",80,619,18,m.TEXT)
+		m.text("행동점",80,619,20,m.TEXT)
 		h.gem(Vector2(210,612),9,Color("ff9b4a"))
-		m.text("기세   아군 공용  ·  최대 %d"%A.MOST,230,619,18,m.TEXT)
-		m.text("기술은 무기에 따라 결정",54,660,18,m.GRAY)
+		m.text("기세   아군 공용  ·  최대 %d"%A.MOST,230,619,20,m.TEXT)
+		m.text("기술은 무기에 따라 결정",54,660,20,m.GRAY)
 		return
 	for side in 2:
 		table(m,Rect2(32+side*616,170,600,392),RULES_PAGE[side],142)
 	h.sheet_of(Rect2(32,572,1216,116).grow(4))
 	m.text("부상 굴림",54,612,21,m.GOLD)
-	m.text("힘 - 방어",54,658,18,m.GRAY)
+	m.text("힘 - 방어",54,658,20,m.GRAY)
 	for i in 5:
 		var x = 190+i*208
 		h.draw_rect(Rect2(x,582,2,94),Color(m.LINE,.5))
-		m.text(["+2 이상","0 ~ +1","-1 ~ -2","-3 ~ -4","-5 이하"][i],x+14,610,18,m.GRAY)
+		m.text(["+2 이상","0 ~ +1","-1 ~ -2","-3 ~ -4","-5 이하"][i],x+14,610,20,m.GRAY)
 		if i<4:
 			for k in 6:
 				var on = k+1>=[3,4,5,6][i]
 				h.die(Rect2(x+14+k*30,628,26,26),k+1,on,m.TEAL if on else Color("33383a"))
 	h.die(Rect2(1036,628,26,26),6,true,m.TEAL)
-	m.text("이후 4+ ~ 6+",1072,648,18,m.TEXT)
+	m.text("이후 4+ ~ 6+",1072,648,20,m.TEXT)
 
 func table(m,box,rows,indent):
 	m.h.sheet_of(box.grow(4))
 	for i in rows.size():
 		var y = box.position.y+38+i*minf(41,(box.size.y-54)/(rows.size()-1))
 		m.text(rows[i][0],box.position.x+22,y,m.h.fit(rows[i][0],indent-30,20),m.GOLD)
-		m.text(rows[i][1],box.position.x+indent,y,m.h.fit(rows[i][1],box.size.x-indent-18,18),m.TEXT)
+		var told = m.h.close(rows[i][1],box.size.x-indent-18,20)
+		m.text(told,box.position.x+indent,y,m.h.fit(told,box.size.x-indent-18,20),m.TEXT)
 		if i:
 			m.h.draw_rect(Rect2(box.position.x+20,y-27,box.size.x-40,1),Color(m.LINE,.35))
 
@@ -359,9 +361,9 @@ func honours(m):
 		h.plate(box,m.GOLD if on else m.LINE,Color("2d2412f0") if on else m.INK)
 		h.gem(box.position+Vector2(36,40),18,m.GOLD if on else Color("3a3d3c"),on)
 		m.text(e[0],box.position.x+68,box.position.y+32,21,m.GOLD if on else m.TEXT)
-		m.text(e[1],box.position.x+68,box.position.y+57,17,m.TEXT if on else m.GRAY)
+		m.text(e[1],box.position.x+68,box.position.y+57,19,m.TEXT if on else m.GRAY)
 		if not on:
-			m.text("%d / %d"%[n,e[3]],box.position.x+240,box.position.y+32,17,m.GRAY,144,HORIZONTAL_ALIGNMENT_RIGHT)
+			m.text("%d / %d"%[n,e[3]],box.position.x+240,box.position.y+32,19,m.GRAY,144,HORIZONTAL_ALIGNMENT_RIGHT)
 			h.draw_rect(Rect2(box.position+Vector2(68,66),Vector2(316,4)),Color("0a0d0f"))
 			h.draw_rect(Rect2(box.position+Vector2(68,66),Vector2(316.0*n/e[3],4)),m.TEAL)
 
@@ -389,19 +391,19 @@ func graves(m):
 		var name = g.roster[u.id].name
 		if u.get("call",""):
 			m.text(u.call,x,y+30,h.fit(u.call,160,22),m.GOLD)
-			m.text(name,x,y+50,h.fit(name,160,15),m.GRAY)
+			m.text(name,x,y+50,h.fit(name,160,18),m.GRAY)
 		else:
 			m.text(name,x,y+38,h.fit(name,160,21),m.GOLD)
 		var named = r.perks.title_name(u)
 		if named:
-			m.text(named,x,y+72,h.fit(named,160,17),m.TEAL)
+			m.text(named,x,y+72,h.fit(named,160,19),m.TEAL)
 		h.glyph("skull",Vector2(x-4,y+86))
 		m.text(int(u.get("kills",0)),x+28,y+110,23,m.TEXT)
-		m.text("%d전"%int(u.battles),x+80,y+109,18,m.GRAY)
-		m.text("%d막  %d전째"%[int(u.get("fell",0))/5+1,int(u.get("fell",0))+1],x,y+148,17,m.GRAY)
+		m.text("%d전"%int(u.battles),x+80,y+109,20,m.GRAY)
+		m.text("%d막  %d전째"%[int(u.get("fell",0))/5+1,int(u.get("fell",0))+1],x,y+148,19,m.GRAY)
 		if u.get("by",""):
-			m.text("처치한 적",x,y+184,16,m.GRAY)
-			m.text(u.by,x,y+210,h.fit(u.by,160,18),h.RED)
+			m.text("처치한 적",x,y+184,19,m.GRAY)
+			m.text(u.by,x,y+210,h.fit(u.by,160,20),h.RED)
 	if all.size()>8:
 		for k in ceili(all.size()/8.0):
 			m.button(Rect2(1010+k*78-(ceili(all.size()/8.0)-3)*78,100,70,50),str(k+1),"grave_page",k,k==leaf)
@@ -427,13 +429,13 @@ func finale(m,over=false):
 		h.draw_circle(Vector2.ZERO,50,Color(0,0,0,.5))
 		h.draw_set_transform(Vector2.ZERO)
 		m.stand(line[i].id,c+Vector2(0,64),1.6,Rect2(c-Vector2(70,86),Vector2(140,160)),false)
-		h.outlined(r.company.called(line[i]),x-70,474,h.fit(r.company.called(line[i]),138,18),m.GOLD if i==0 else m.TEXT,140)
+		h.outlined(r.company.called(line[i]),x-70,474,h.fit(r.company.called(line[i]),138,20),m.GOLD if i==0 else m.TEXT,140)
 		var named = r.perks.title_name(line[i])
-		h.outlined("%s%d 처치"%[named+"  " if named else "",int(line[i].get("kills",0))],x-72,499,h.fit("%s%d 처치"%[named+"  " if named else "",int(line[i].get("kills",0))],144,18),m.TEAL,144)
+		h.outlined("%s%d 처치"%[named+"  " if named else "",int(line[i].get("kills",0))],x-72,499,h.fit("%s%d 처치"%[named+"  " if named else "",int(line[i].get("kills",0))],144,20),m.TEAL,144)
 	h.plate(Rect2(190,522,900,66),m.LINE,m.INK)
 	var t = s.tally
 	for i in 4:
-		m.text(["전투","승리","처치","전사"][i],220+i*220,563,19,m.GRAY)
+		m.text(["전투","승리","처치","전사"][i],220+i*220,563,20,m.GRAY)
 		m.text(int([t.fights,t.won,t.kills,t.lost][i]),280+i*220,565,27,m.GOLD)
 	m.button(Rect2(h.R-196,h.T+16,180,60),"연대기","annals")
 	if over:

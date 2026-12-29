@@ -51,7 +51,7 @@ static func menu(m):
 	var g=m.g
 	var best = int(m.s.legacy.day.get(m.r.chronicle.today(),0))
 	var date = m.r.chronicle.today().split("-")
-	m.text("적 전멸  ·  편성 고정",36,132,19,m.GRAY)
+	m.text("적 전멸  ·  편성 고정",36,132,20,m.GRAY)
 	m.button(Rect2(842,95,398,52),"오늘의 전투   %d월 %d일%s"%[int(date[1]),int(date[2]),"   %dR"%best if best else ""],"trial",LIST.size(),true)
 	for i in LIST.size():
 		var test=LIST[i]
@@ -69,7 +69,7 @@ static func menu(m):
 			var a=g.SHOWCASE.find(test.army[j])
 			g.pose(a,0,Vector2(x+44+64*j,y+143-j*8),1,Color.WHITE,minf(1,82.0/g.HEIGHTS[a]),0,0,h)
 		m.text(test.name,x+14,y+185,23,m.GOLD)
-		m.text(test.goal,x+14,y+220,16,m.GRAY)
-		m.text("%dR"%record if record else "미정복",x+270,y+182,16,m.TEAL if record else m.GRAY,102)
+		m.text(test.goal,x+14,y+220,19,m.GRAY)
+		m.text("%dR"%record if record else "미정복",x+270,y+182,19,m.TEAL if record else m.GRAY,102)
 		m.button(Rect2(x+252,y+192,130,53),"도전","trial",i,true)
 		m.buttons.append([box,"trial",i])

@@ -206,7 +206,7 @@ func raise(out,stage):
 	dice.seed = hash([stage,int(way.seed) if way.has("seed") else 0,out.get("twist","")])
 	var goal = target(stage)*(1.25 if out.get("elite",false) else 1.0)*(1+.3*mini(2,int(s.get("tour",0))))
 	if lords:
-		goal *= .5 if stage<5 else .72 # what the chapter has gained takes some of it away again
+		goal *= .5 if stage<5 else (.6 if stage<20 else .68) # a lord is a fight of his own, and what the chapter has gained takes some of it away again
 	var ids = out.ids.filter(func(id):return id not in lords)
 	var most = mini(22,11+stage/2)+int(out.get("elite",false))*2
 	most += {"easy":-2,"normal":0,"hard":2,"despair":5}[s.difficulty]

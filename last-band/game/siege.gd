@@ -355,7 +355,7 @@ func open_doors():
 	return out
 
 # Tiles the rest of the wave will enter from at the next round.
-func doors(): return open_doors().slice(0,mini(queue.size(),MOST-alive(true).size())) if on else []
+func doors(): return open_doors().slice(0,clampi(MOST-alive(true).size(),0,queue.size())) if on else []
 
 func refill():
 	for c in doors():

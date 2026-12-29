@@ -657,3 +657,13 @@ Motion, gallery, sounds, omens, charge, facing, shield, entrust, skills, siege, 
 - Found: whoever fell before the last wave of a stronghold battle was dropped from the count, so he neither died nor showed in the result ("생존 6/6" of 12). `siege.prepare()` now keeps the fallen of an expedition; `check-siege.gd` holds it.
 - The first lord holds only once (`lords.gate()`), as he had become a wall. Bot, runs of 20 battles: normal 7 of 14; hard 0 of 4 before that change.
 - All checks pass. Not deployed.
+
+### Readable words, faults found by random taps (Claude)
+- User: "더개선해보자". Looked at every page at phone size (915x412) and let a random tapper loose on the game.
+- Words: 474 places were below size 18, some effects cut to fit. All small sizes raised, long effects on two lines, rules pages rearranged (one row lay outside its sheet). `check-letters.gd`: 61 pages, no fault.
+- Found: on the level 절망, 10 of 14 chapters had no lord at all in `campaign.json`: the last battle was an ordinary one and the camp and map pages broke off. The lords of 어려움 stand there now; `check-lords.gd` holds it for every level.
+- Found: a stronghold battle broke when more enemies stood on the field than a wave may hold (`siege.doors()` cut with a negative number).
+- Found: the card of a fighter was compared by value with one of the battle before ("Max recursion reached").
+- `check-monkey.gd`: 60,000 taps from the title and 48,000 deep in expeditions without a script error after the fixes. Two easy expeditions of 70 battles played through.
+- Hosts around lords smaller from the second chapter on, hard a little easier. Bot, runs of 20 battles: easy 3 of 4, normal 3 of 5 (about half over all runs), hard 2 of 14, despair 0 of 4.
+- Not deployed.

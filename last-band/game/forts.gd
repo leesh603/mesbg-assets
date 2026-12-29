@@ -39,7 +39,7 @@ static func menu(m):
 	var h = m.h
 	var g = m.g
 	var S = m.r.siege
-	m.text("웨이브마다 정비  ·  성채 함락 시 종료",36,132,19,m.GRAY)
+	m.text("웨이브마다 정비  ·  성채 함락 시 종료",36,132,20,m.GRAY)
 	for i in LIST.size():
 		var e = LIST[i]
 		var box = Rect2(32+(i%3)*408,155+int(i/3)*269,394,254)
@@ -58,6 +58,6 @@ static func menu(m):
 			var at = view.position+Vector2(312 if k else 72,142)
 			m.stand(e.foe.boss[0] if k else e.army[0],at,1.5,Rect2(at-Vector2(72,142),Vector2(144,150)))
 		m.text(e.name,box.position.x+16,box.position.y+190,25,m.GOLD)
-		m.text(e.when,box.position.x,box.position.y+189,16,m.GRAY,378,HORIZONTAL_ALIGNMENT_RIGHT)
-		m.text("%s  대  %s"%[e.people,e.rival],box.position.x+16,box.position.y+229,19,m.TEXT)
-		m.text("최고  %d웨이브"%done if done else "기록 없음",box.position.x,box.position.y+229,19,m.TEAL if done else m.GRAY,378,HORIZONTAL_ALIGNMENT_RIGHT)
+		m.text(e.when,box.position.x,box.position.y+189,19,m.GRAY,378,HORIZONTAL_ALIGNMENT_RIGHT)
+		m.text("%s  대  %s"%[e.people,e.rival],box.position.x+16,box.position.y+229,20,m.TEXT)
+		m.text("최고  %d웨이브"%done if done else "기록 없음",box.position.x,box.position.y+229,20,m.TEAL if done else m.GRAY,378,HORIZONTAL_ALIGNMENT_RIGHT)

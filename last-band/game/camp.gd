@@ -128,8 +128,8 @@ func topbar(name,to,purse=true,when=""):
 		x += 80
 	h.royal(name,x,53,31,GOLD)
 	if when:
-		text(when,x+h.royal_span(name,31)+20,49,18,GRAY)
-	h.runes(RUNIC.get(r.screen,"ROAD"),Vector2(x+h.royal_span(name,31)+24+(h.span(when,18)+20 if when else 0),29),2,Color(h.SPARK[h.folk],.5),h.wiped+.15)
+		text(when,x+h.royal_span(name,31)+20,49,20,GRAY)
+	h.runes(RUNIC.get(r.screen,"ROAD"),Vector2(x+h.royal_span(name,31)+24+(h.span(when,20)+20 if when else 0),29),2,Color(h.SPARK[h.folk],.5),h.wiped+.15)
 	if purse:
 		road.purse()
 
@@ -159,14 +159,14 @@ func draw(hud):
 		for evil in [false,true]:
 			var rule = g.legion.words(evil)
 			if rule:
-				h.outlined(rule,h.L+18,y,18,h.RED if evil else TEAL)
+				h.outlined(rule,h.L+18,y,20,h.RED if evil else TEAL)
 				y += 28
 		if r.realms.on():
-			h.outlined(r.realms.title(),h.L+18,y+6,18,Color("ff9a3c"))
-			h.outlined(r.realms.text(),h.L+18,y+30,17,TEXT)
+			h.outlined(r.realms.title(),h.L+18,y+6,20,Color("ff9a3c"))
+			h.outlined(r.realms.text(),h.L+18,y+30,19,TEXT)
 			y += 60
 		if r.active and r.boss and r.lords.book().weak:
-			h.outlined("약점   "+r.lords.book().weak,h.L+18,y+6,18,GOLD)
+			h.outlined("약점   "+r.lords.book().weak,h.L+18,y+6,20,GOLD)
 		h.band(Rect2(h.L,h.B-h.DEEP,h.R-h.L,h.DEEP),"over")
 		h.draw_card()
 		h.groove(356,h.B-104,96)
@@ -174,7 +174,7 @@ func draw(hud):
 		for k in mini(list.size(),6):
 			var at = Vector2(382+(k%2)*250,h.B-100+int(k/2)*31)
 			h.draw_rect(Rect2(at+Vector2(0,8),Vector2(4,16)),list[k][1])
-			text(list[k][0],at.x+13,at.y+23,h.fit(list[k][0],226,18))
+			text(list[k][0],at.x+13,at.y+23,h.fit(list[k][0],226,20))
 		var got = g.gathered()
 		button(Rect2(h.R-346,h.B-104,332,92),"전투 시작" if got>=1 else "불러오는 중  %d%%"%int(got*100),"fight",null,true,got>=1)
 	elif drawn=="pause":
@@ -186,7 +186,7 @@ func draw(hud):
 			text(r.GOALS[r.job.mission],373,246,21,TEAL,534)
 			if r.job.get("goal"):
 				var side = r.company.GOALS[r.job.goal]
-				text("추가 목표  %s  +%d"%[side[0],side[1]],373,273,18,GOLD,534)
+				text("추가 목표  %s  +%d"%[side[0],side[1]],373,273,20,GOLD,534)
 		button(Rect2(418,282,444,68),"계속","continue",null,true)
 		button(Rect2(418,365,216,68),"효과음   "+("켜짐" if s.sound else "꺼짐"),"sound")
 		button(Rect2(646,365,216,68),music_label(),"music")
@@ -245,11 +245,11 @@ func card(box,id,sub,price,action,arg,lit=false,called=""):
 	if called: # his own name first, his calling after it
 		text(called,x+111,y+37,21)
 		var from = h.span(called,21)+12
-		text(u.name,x+111+from,y+36,h.fit(u.name,box.size.x-126-from,17),GRAY)
+		text(u.name,x+111+from,y+36,h.fit(u.name,box.size.x-126-from,19),GRAY)
 	else:
 		text(u.name,x+111,y+37,h.fit(u.name,box.size.x-126,21))
-	text(sub,x+111,y+70,h.fit(sub,box.size.x-205,17),TEAL if lit else GRAY)
-	h.write(price,x+box.size.x-95,y+71,18,GOLD,80,HORIZONTAL_ALIGNMENT_RIGHT)
+	text(sub,x+111,y+70,h.fit(sub,box.size.x-205,19),TEAL if lit else GRAY)
+	h.write(price,x+box.size.x-95,y+71,20,GOLD,80,HORIZONTAL_ALIGNMENT_RIGHT)
 
 # A button with room for a picture on its left.
 func tile(box,name,note,action,arg=null):
@@ -257,13 +257,13 @@ func tile(box,name,note,action,arg=null):
 	box = h.knob(box,LINE,Color("1a2026"))
 	h.royal(name,box.position.x+68,box.position.y+(33 if note else 46),19,TEXT,box.size.x-72,HORIZONTAL_ALIGNMENT_LEFT)
 	if note:
-		text(note,box.position.x+70,box.position.y+57,18,GOLD)
+		text(note,box.position.x+70,box.position.y+57,20,GOLD)
 
 func camp():
 	text("출전",34,140,20,GRAY)
 	text("%d / %d"%[r.field_count(),r.MAX_ARMY],84,141,24,TEAL)
 	if s.graves and not r.journey.injured():
-		text("전사 %d"%s.graves.size(),196,140,19,h.RED)
+		text("전사 %d"%s.graves.size(),196,140,20,h.RED)
 	if r.journey.injured():
 		button(Rect2(196,102,168,54),"치료  %d금"%r.heal_cost(),"heal")
 	var undo = r.can_undo_pick()
@@ -272,7 +272,7 @@ func camp():
 		var t = r.company.TIES.get(f,r.company.TIE)
 		return "%s 결속   %s   %s"%[g.companies.FACTIONS.get(f,""),t[0],t[1]])
 	if bound:
-		text("     ".join(bound),34,601,h.fit("     ".join(bound),724,18),TEAL)
+		text("     ".join(bound),34,601,h.fit("     ".join(bound),724,20),TEAL)
 	var pages = ceili(s.army.size()/8.0)
 	page = clampi(page,0,pages-1)
 	for k in 8:
@@ -350,10 +350,10 @@ func camp():
 				road.mark("battle",c,1)
 		h.plate(Rect2(811,468,76,76),RED,Color("291b18"))
 		portrait(last.boss,Vector2(849,505),64,66)
-		text("결전",905,498,18,RED)
+		text("결전",905,498,20,RED)
 		text(last.title,905,530,h.fit(last.title,320,24),TEXT)
 		if r.front.plot():
-			text("계략  "+r.front.SCHEMES[r.front.plot()][0],960,498,18,h.RED,268,HORIZONTAL_ALIGNMENT_RIGHT)
+			text("계략  "+r.front.SCHEMES[r.front.plot()][0],960,498,20,h.RED,268,HORIZONTAL_ALIGNMENT_RIGHT)
 	else:
 		text("%d전 완수"%r.front.last(),811,470,28,TEXT)
 	button(Rect2(1118,566,114,102),"연대기","annals")
@@ -377,7 +377,7 @@ func kindred():
 		h.plate(Rect2(x,y,600,104),GOLD if full else LINE,Color("2c2212f6") if full else INK)
 		text(e[0],x+16,y+31,21,GOLD if full else TEXT)
 		text("%d / %d"%[mini(H.count(key),e[2]),e[2]],x+16,y+31,20,h.GREEN if full else GRAY,566,HORIZONTAL_ALIGNMENT_RIGHT)
-		text(e[3],x+16,y+58,18,TEAL if full else GRAY)
+		text(e[3],x+16,y+58,20,TEAL if full else GRAY)
 		for k in e[1].size():
 			h.draw_texture_rect(texture("res://relics/relic_%s.png"%e[1][k]),Rect2(x+586-(e[1].size()-k)*46,y+48,44,44),false,Color.WHITE if e[1][k] in s.relics else Color(.3,.29,.32))
 	button(Rect2(336,622,120,66),"이전","page",-1,false,page>0)
@@ -401,7 +401,7 @@ func closer():
 	text(r.effect(look),516,224,h.fit(r.effect(look),540,21),TEAL)
 	var key = r.hoard.family(look)
 	if key:
-		text("%s  %d/%d    %s"%[r.hoard.SETS[key][0],r.hoard.count(key),r.hoard.SETS[key][2],r.hoard.SETS[key][3]],516,256,18,GRAY)
+		text("%s  %d/%d    %s"%[r.hoard.SETS[key][0],r.hoard.count(key),r.hoard.SETS[key][2],r.hoard.SETS[key][3]],516,256,20,GRAY)
 	h.draw_line(Vector2(516,276),Vector2(1056,276),Color(.36,.2,.08,.5),2)
 	if has:
 		var rows = road.lines(FABLES.OF.get(look,""),21,540)
@@ -434,10 +434,10 @@ func relics():
 		h.plate(Rect2(x,y,600,104),GOLD if has or h.sunk(Rect2(x,y,600,104)) else LINE,INK)
 		h.draw_texture_rect(texture("res://relics/relic_%s.png"%id),Rect2(x+9,y+8,88,88),false,Color.WHITE if has else Color(.34,.33,.36))
 		text(item.name,x+112,y+41,23,GOLD if has else GRAY)
-		text(r.effect(id),x+112,y+(65 if r.hoard.family(id) else 77),h.fit(r.effect(id),474,19),TEXT if has else GRAY)
+		text(r.effect(id),x+112,y+(65 if r.hoard.family(id) else 77),h.fit(r.effect(id),474,20),TEXT if has else GRAY)
 		if r.hoard.family(id):
 			var key = r.hoard.family(id)
-			text("%s  %d/%d"%[r.hoard.SETS[key][0],r.hoard.count(key),r.hoard.SETS[key][2]],x+112,y+91,16,TEAL if r.hoard.count(key) else GRAY)
+			text("%s  %d/%d"%[r.hoard.SETS[key][0],r.hoard.count(key),r.hoard.SETS[key][2]],x+112,y+91,19,TEAL if r.hoard.count(key) else GRAY)
 		var locked = item.unlock>s.cleared
 		text("보유 중" if has else ("%d전 이후"%item.unlock if locked else "미발견"),x+440,y+41,20,h.GREEN if has else GRAY,140,HORIZONTAL_ALIGNMENT_RIGHT)
 	button(Rect2(336,622,120,66),"이전","page",-1,false,page>0)
@@ -477,7 +477,7 @@ func factions():
 			var c = Vector2(x+17+cell*(i+.5),350)
 			stand(ids[i],Vector2(c.x,418 if i==0 else 408),1.62 if i==0 else 1.32,Rect2(c.x-cell*.62,240,cell*1.24,200),false)
 			if force.count(ids[i])>1:
-				h.outlined("×%d"%force.count(ids[i]),c.x-47,462,19,TEXT,94)
+				h.outlined("×%d"%force.count(ids[i]),c.x-47,462,20,TEXT,94)
 		button(Rect2(x+12,494,84,66),"<","house",[side,-1])
 		button(Rect2(x+500,494,84,66),">","house",[side,1])
 		button(Rect2(x+108,494,380,66),"편성 변경","reroll",side)
@@ -504,14 +504,15 @@ func shop():
 		h.draw_rect(Rect2(x+6,y+6,112,130),Color("0c1013a8"))
 		stand(id,Vector2(x+61,y+132),1.42,Rect2(x+6,y+6,112,130))
 		text(u.name,x+124,y+37,h.fit(u.name,260,22),GOLD if u.hero else TEXT)
-		text(("%s · %s"%[g.companies.FACTIONS.get(u.faction,u.faction),"영웅" if u.hero else "병사"]),x+124,y+68,17,TEAL)
+		var kinsmen = "%s · %s"%[g.companies.FACTIONS.get(u.faction,u.faction),"영웅" if u.hero else "병사"]
+		text(kinsmen,x+124,y+68,h.fit(kinsmen,158,19),TEAL)
 		# The weapon art is what a recruit adds to the band.
 		var kind = art_of(id)
 		h.draw_texture_rect_region(g.arts.SHEET,Rect2(x+288,y+48,28,28),Rect2(g.arts.ORDER.find(kind)*24,0,24,24))
-		text(g.arts.SHORT.get(kind,g.arts.LIST[kind][0]),x+320,y+68,16,GOLD)
-		text("%d금"%u.price,x+124,y+102,18,GOLD)
-		text("%d pt"%u.points,x+124+h.span("%d금"%u.price,18)+10,y+102,17,TEXT)
-		text("결투 %d  방어 %d"%[u.f,u.d],x+124,y+102,17,GRAY,260,HORIZONTAL_ALIGNMENT_RIGHT)
+		text(g.arts.SHORT.get(kind,g.arts.LIST[kind][0]),x+320,y+68,19,GOLD)
+		text("%d금"%u.price,x+124,y+102,20,GOLD)
+		text("%d pt"%u.points,x+124+h.span("%d금"%u.price,20)+9,y+102,18,TEXT)
+		text("결투 %d 방어 %d"%[u.f,u.d],x+124,y+102,18,GRAY,262,HORIZONTAL_ALIGNMENT_RIGHT)
 		if u.unique:
 			button(Rect2(x+122,y+117,260,55),"선택 취소" if n else "선택","adjust",[id,-1 if n else 1],n>0)
 		else:
@@ -522,25 +523,35 @@ func shop():
 		buttons.append([Rect2(x,y,398,114),"adjust",[id,-1 if n else 1]])
 	if not shop.ids:text("후보 없음",0,360,24,GRAY,1280)
 	text("선택  %d금   ·   잔액  %d금   ·   추가  %d pt"%[bill,s.gold-bill,pts],40,609,22,GOLD)
-	text("출전 한도 초과 시 예비대 합류",40,655,18,GRAY)
+	text("출전 한도 초과 시 예비대 합류",40,655,20,GRAY)
 	button(Rect2(865,577,385,96),"원정대 결성" if opening else "영입 확정","confirm_hire",null,true,not q.is_empty())
 
 const TONES = [TEXT,Color("8fd0f0"),GOLD,Color("ff9d5c")]
 
+# Lines no wider than asked, broken between the items of a list and else between words.
+func lines(v,width,size):
+	var out = []
+	for item in str(v).replace("  ·  "," · ").split(" · "):
+		var joint = " · "
+		for word in ([item] if h.span(item,size)<=width else item.split(" ")):
+			if out and h.span(out[-1]+joint+word,size)<=width:
+				out[-1] += joint+word
+			else:
+				out.append(word)
+			joint = " "
+	return out
+
+func folded(v,x,y,width,size,color):
+	var rows = lines(v,width-14,size)
+	for i in rows.size():
+		text(rows[i],x,y+(i-(rows.size()-1)*.5)*(size+5),size,color,width)
+
 func fold(v,x,y,width,size,color,rows=2):
-	var line = ""
-	for word in str(v).split("  ·  "):
-		var next = word if not line else line+"  ·  "+word
-		if line and h.span(next,size)>width:
-			text(line,x,y,size,color)
-			y += size+7
-			rows -= 1
-			if rows==0:
-				return
-			line = word
-		else:
-			line = next
-	text(line,x,y,h.fit(line,width,size),color)
+	var all = lines(v,width,size)
+	if all.size()>rows and h.ledger!=null:
+		h.ledger.append({lost=str(v)})
+	for i in mini(rows,all.size()):
+		text(all[i],x,y+i*(size+7),h.fit(all[i],width,size),color)
 
 func gear_icon(id,box):
 	h.draw_rect(box,Color("0a0e10"))
@@ -576,10 +587,10 @@ func member():
 	var evo=r.depot.evolution(u)
 	if evo:
 		var title=g.roster[evo.target].name+" 진화"
-		text(title,37,492,h.fit(title,274,19),GOLD,274)
+		text(title,37,492,h.fit(title,274,20),GOLD,274)
 		h.draw_rect(Rect2(51,503,246,7),INK)
 		h.draw_rect(Rect2(51,503,246*minf(1,float(u.kills)/evo.required),7),GOLD)
-		text("개인 처치  %d / %d"%[u.kills,evo.required],45,536,17,TEXT,258)
+		text("개인 처치  %d / %d"%[u.kills,evo.required],45,536,19,TEXT,258)
 	elif u.has("steed"):
 		text(r.depot.db.steeds[u.steed].label,45,493,20,GOLD,258)
 	var bill = r.journey.bill(u)
@@ -599,7 +610,7 @@ func member():
 	if u.get("call",""):
 		text(u.call,356,144,27,GOLD)
 		var from = h.span(u.call,27)+12
-		text(stats.name,356+from,143,h.fit(stats.name,250-from,18),TEXT)
+		text(stats.name,356+from,143,h.fit(stats.name,250-from,20),TEXT)
 	else:
 		text(stats.name,356,144,h.fit(stats.name,250,27),GOLD)
 	var named = r.perks.title_name(u)
@@ -607,8 +618,8 @@ func member():
 	if named:
 		text(named,616,142,h.fit(named,180,20),TEAL,180,HORIZONTAL_ALIGNMENT_RIGHT)
 	elif nigh:
-		text("%s  %d/%d"%nigh,596,142,h.fit("%s  %d/%d"%nigh,200,16),GRAY,200,HORIZONTAL_ALIGNMENT_RIGHT)
-	text("%d pt  ·  %d전  ·  처치 %d  ·  %d XP"%[r.depot.points(u),u.battles,int(u.get("kills",0)),u.xp],356,174,18,TEAL)
+		text("%s  %d/%d"%nigh,596,142,h.fit("%s  %d/%d"%nigh,200,19),GRAY,200,HORIZONTAL_ALIGNMENT_RIGHT)
+	text("%d pt  ·  %d전  ·  처치 %d  ·  %d XP"%[r.depot.points(u),u.battles,int(u.get("kills",0)),u.xp],356,174,20,TEAL)
 	var cells = [["결투","f"],["힘","s"],["방어","d"],["공격","a"],["상처","w"],["이동","budget"],["용기","courage"],["위력","m"],["의지","will"],["운명","t"],["명중","shootValue"],["사거리","reach"]]
 	for i in 12:
 		var x = 350+(i%6)*76
@@ -618,20 +629,20 @@ func member():
 		var plain = clampi(roundi(base.move/45.0),5,9) if key=="budget" else base.get(key,stats[key])
 		var better = stats[key]<plain if key=="shootValue" else stats[key]>plain
 		var worse = stats[key]>plain if key=="shootValue" else stats[key]<plain
-		text(cells[i][0],x,y,16,GRAY,76)
+		text(cells[i][0],x,y,19,GRAY,76)
 		text(("%d+" if key=="shootValue" else "%d")%stats[key] if show else "-",x,y+29,23,(TEAL if better else (RED if worse else TEXT)) if show and base.shootRange>0 or i<10 else TEXT,76)
 	h.draw_line(Vector2(354,308),Vector2(794,308),LINE,1)
 	var y = 338
 	if base.hero:
 		var act = g.valor.lore.acts[g.valor.lore.heroes[u.id]] if u.id in g.valor.lore.heroes else g.valor.PLAIN
-		text("영웅 행동",356,y,17,GRAY)
+		text("영웅 행동",356,y,19,GRAY)
 		var price = "무료" if act.cost==0 else ("위력" if act.resource=="might" else "의지")+" %d"%act.cost
-		text(price,560,y,17,GOLD,234,HORIZONTAL_ALIGNMENT_RIGHT)
+		text(price,560,y,19,GOLD,234,HORIZONTAL_ALIGNMENT_RIGHT)
 		text(act.name,356,y+30,h.fit(act.name,438,22),GOLD)
-		fold(g.valor.describe(act),356,y+57,438,17,TEAL)
+		fold(g.valor.describe(act),356,y+57,438,19,TEAL)
 		var pals = g.valor.lore.bonds.filter(func(b):return kin(u.id,b[0]) or kin(u.id,b[1]))
 		if pals:
-			text("유대   "+", ".join(pals.map(func(b):return b[2])),356,y+80,h.fit("유대   "+", ".join(pals.map(func(b):return b[2])),438,17),TEXT)
+			text("유대   "+", ".join(pals.map(func(b):return b[2])),356,y+80,h.fit("유대   "+", ".join(pals.map(func(b):return b[2])),438,19),TEXT)
 	else:
 		var q = c.QUIRKS[u.quirk]
 		var build = c.BUILDS[u.get("build","")]
@@ -642,48 +653,50 @@ func member():
 				y -= 8
 				gap = 21
 			var line = y-4+gap*(2 if bare else 4)
-			text("장비",356,line,17,GRAY)
-			text(c.label(u.gear[0]),420,line,h.fit(c.label(u.gear[0]),108,19),TONES[c.rarity(u.gear[0])])
-			text(c.effect(u.gear[0]),534,line,h.fit(c.effect(u.gear[0]),260,17),TEAL)
-		text("체형",356,y-4,17,GRAY)
+			text("장비",356,line,19,GRAY)
+			text(c.label(u.gear[0]),420,line,h.fit(c.label(u.gear[0]),108,20),TONES[c.rarity(u.gear[0])])
+			text(c.effect(u.gear[0]),534,line,h.fit(c.effect(u.gear[0]),260,19),TEAL)
+		text("체형",356,y-4,19,GRAY)
 		text(build[0],420,y-4,20,GOLD if build[1] else GRAY)
-		text(build[1],534,y-4,h.fit(build[1],260,17),TEAL)
-		text("특성",356,y-4+gap,17,GRAY)
+		text(build[1],534,y-4,h.fit(build[1],260,19),TEAL)
+		text("특성",356,y-4+gap,19,GRAY)
 		text(q[0],420,y-4+gap,20,GOLD)
-		text(q[1],534,y-4+gap,h.fit(q[1],260,17),TEAL)
+		text(h.close(q[1],260,19),534,y-4+gap,h.fit(h.close(q[1],260,19),260,19),TEAL)
 		if not bare:
-			text("흔적",356,y-4+gap*2,17,GRAY)
+			text("흔적",356,y-4+gap*2,19,GRAY)
 		if u.mark:
 			var mk = c.MARKS[u.mark]
 			text(mk[0],420,y-4+gap*2,20,GOLD if mk[3] else RED)
-			text(mk[1]+("" if mk[3] else "  ·  %d전"%u.left),534,y-4+gap*2,17,TEAL if mk[3] else RED)
+			text(mk[1]+("" if mk[3] else "  ·  %d전"%u.left),534,y-4+gap*2,19,TEAL if mk[3] else RED)
 		elif not bare:
-			text("없음",420,y-4+gap*2,18,GRAY)
-		text("숙련",356,y-4+gap*3,17,GRAY)
+			text("없음",420,y-4+gap*2,20,GRAY)
+		text("숙련",356,y-4+gap*3,19,GRAY)
 		text(r.data.veterancy[rank-1].name if rank else "신병",420,y-4+gap*3,20,GOLD if rank else GRAY)
 		if rank:
 			var gain = "결투 주사위 +1"+("  ·  결투 · 방어 +1" if rank>1 else "")+("  ·  상처 +1" if rank>2 else "")
-			text(gain,534,y-4+gap*3,h.fit(gain,260,17),TEAL)
+			gain = h.close(gain,260,19)
+			text(gain,534,y-4+gap*3,h.fit(gain,260,19),TEAL)
 	# The weapon art he carries, and the specialties he has earned.
 	stats.kit = g.companies.kit(g.SHOWCASE.find(u.id))
 	var art = g.arts.LIST[g.arts.pick(stats)]
 	h.draw_texture_rect_region(g.arts.SHEET,Rect2(350,424,36,36),Rect2(g.arts.ORDER.find(g.arts.pick(stats))*24,0,24,24))
-	text(art[0],394,449,19,GOLD)
-	text(art[5],534,449,h.fit(art[5],262,16),TEAL)
+	text(art[0],394,449,20,GOLD)
+	var act_on = lines(art[5],262,19)
+	fold(art[5],534,449 if act_on.size()<2 else 438,262,19 if act_on.size()<2 else 18,TEAL)
 	var owed = r.perks.owed(u)
 	var names = "  ·  ".join(u.get("perks",[]).map(func(id):return r.perks.LIST[id][0]))
 	if named: # what the name is worth comes first
 		names = r.perks.LIST[r.perks.title(u)][1]+("  ·  "+names if names else "")
-	text("특기",356,486,17,GRAY)
-	text(names if names else "없음",420,486,h.fit(names,370 if owed<1 else 220,18),GOLD if names else GRAY)
+	text("특기",356,486,19,GRAY)
+	text(names if names else "없음",420,486,h.fit(names,370 if owed<1 else 220,20),GOLD if names else GRAY)
 	if owed>0:
 		button(Rect2(654,462,142,36),"선택  %d"%owed,"specialize",null,true)
 	h.draw_line(Vector2(354,500),Vector2(794,500),LINE,1)
-	text("자동 전투",356,526,17,GRAY)
+	text("자동 전투",356,526,19,GRAY)
 	for k in 5:
 		button(Rect2(352+k*89,536,85,52),c.TACTICS[k][1],"tactic",c.TACTICS[k][0],u.tactic==c.TACTICS[k][0])
 	var cost = r.drill_cost(u)
-	text("훈련  %d금"%cost,356,614,17,GRAY)
+	text("훈련  %d금"%cost,356,614,19,GRAY)
 	for k in 5:
 		var key = r.DRILLS.keys()[k]
 		var trained = u.drills.count(key)>=r.data.caps[r.DRILLS[key]]
@@ -701,13 +714,13 @@ func member():
 			var id = u.gear[k]
 			gear_icon(id,Rect2(box.position+Vector2(12,12),Vector2(104,104)))
 			text(c.label(id),box.position.x+130,box.position.y+44,h.fit(c.label(id),252,22),TONES[c.rarity(id)])
-			fold(c.effect(id),box.position.x+130,box.position.y+74,254,17,TEAL)
+			fold(c.effect(id),box.position.x+130,box.position.y+74,254,19,TEAL)
 			button(Rect2(box.position.x+12,box.end.y-70,372,58),"해제","strip",id)
 		else:
 			buttons.append([box,"gear",index])
 			h.slot(box.grow(-6),LINE)
 			h.glyph("plus",box.get_center()-Vector2(21,34),Color(1,1,1,.7),3)
-			text("장비",box.position.x,box.get_center().y+34,19,GRAY,box.size.x)
+			text("장비",box.position.x,box.get_center().y+34,20,GRAY,box.size.x)
 	if u.id in r.RIDES:
 		button(Rect2(842,606,102,64),"상점","gear",index)
 		for k in r.RIDES.size():
@@ -730,7 +743,7 @@ func ladder(u):
 		text("최종 단계",824,380,22,GRAY,432)
 		return
 	var ready = r.can_promote(u)
-	text("%d / %d전   %d / %d XP"%[mini(u.battles,e.battles),e.battles,mini(u.xp,e.xp),e.xp],920,140,18,TEAL if ready else GRAY,316,HORIZONTAL_ALIGNMENT_RIGHT)
+	text("%d / %d전   %d / %d XP"%[mini(u.battles,e.battles),e.battles,mini(u.xp,e.xp),e.xp],920,140,20,TEAL if ready else GRAY,316,HORIZONTAL_ALIGNMENT_RIGHT)
 	var n = mini(e.targets.size(),3)
 	for k in n:
 		var id = e.targets[k]
@@ -749,7 +762,7 @@ func ladder(u):
 		if "mounted" in t.traits and not "mounted" in now.traits:
 			gains.append("기마")
 		gains.append("%d pt 유지"%r.depot.points(u))
-		fold("  ·  ".join(gains),box.position.x+134,box.position.y+60,250,16,TEAL)
+		fold("  ·  ".join(gains),box.position.x+134,box.position.y+60,250,19,TEAL)
 		var q=r.depot.quote(u,id)
 		var title=("재탑승" if not e.tier else "승급")+"  %d금"%q.fee
 		if q.kind in r.depot.STOCK:title+=" + "+r.depot.STOCK[q.kind][0]
@@ -795,11 +808,11 @@ func gear():
 		if k<u.gear.size():
 			var id = u.gear[k]
 			gear_icon(id,Rect2(box.position+Vector2(6,6),Vector2(70,70)))
-			text(c.label(id),box.position.x+86,box.position.y+29,h.fit(c.label(id),240,19),TONES[c.rarity(id)])
-			fold(c.effect(id),box.position.x+86,box.position.y+54,244,15,TEAL)
+			text(c.label(id),box.position.x+86,box.position.y+29,h.fit(c.label(id),240,20),TONES[c.rarity(id)])
+			fold(c.effect(id),box.position.x+86,box.position.y+54,244,18,TEAL)
 			buttons.append([box,"strip",id])
 		else:
-			text("빈 칸",box.position.x,box.position.y+49,19,GRAY,box.size.x)
+			text("빈 칸",box.position.x,box.position.y+49,20,GRAY,box.size.x)
 	var stored=s.stash+s.resale
 	var pages = maxi(1,ceili(stored.size()/4.0))
 	page = clampi(page,0,pages-1)
@@ -808,7 +821,7 @@ func gear():
 		if i<stored.size():
 			ware(Rect2(30,236+k*95,596,89),stored[i],u,true)
 	if not stored:
-		text("보관함 비어 있음",30,420,19,TEXT,596)
+		text("보관함 비어 있음",30,420,20,TEXT,596)
 	for k in s.market.ids.size():
 		ware(Rect2(656,236+k*95,596,89),s.market.ids[k],u,false)
 	if not s.market.ids:
@@ -819,8 +832,8 @@ func gear():
 	if u.has("tack"):
 		button(Rect2(390,626,242,62),"안장 해제","strip",u.tack)
 	else:
-		text(g.roster[u.id].name,390,665,h.fit(g.roster[u.id].name,240,18),GOLD,240)
-	text("상점  ·  전투마다 갱신",659,663,19,GOLD)
+		text(g.roster[u.id].name,390,665,h.fit(g.roster[u.id].name,240,20),GOLD,240)
+	text("상점  ·  전투마다 갱신",659,663,20,GOLD)
 	button(Rect2(981,625,269,64),"상품 교체   8금","restock",null,false,s.gold>=8)
 
 # One-use items: always in stock, eight to a bag.
@@ -844,7 +857,7 @@ func pantry():
 		if n:
 			h.outlined("×%d"%n,box.position.x+8,box.position.y+94,20,TEXT,86,HORIZONTAL_ALIGNMENT_RIGHT)
 		text(item[0],box.position.x+108,box.position.y+30,h.fit(item[0],284,20),GOLD)
-		fold(item[4],box.position.x+108,box.position.y+54,184,16,TEAL)
+		fold(item[4],box.position.x+108,box.position.y+54,184,19,TEAL)
 		button(Rect2(box.end.x-106,box.position.y+44,96,52),"%d 금"%P.price(id),"stockup",id,true,s.gold>=P.price(id) and P.total()<P.LIMIT)
 
 func ware(box,id,u,mine):
@@ -855,8 +868,8 @@ func ware(box,id,u,mine):
 	var x = box.position.x+94
 	var w = 300 if mine else 360
 	text(c.label(id),x,box.position.y+29,h.fit(c.label(id),w-110,20),TONES[c.rarity(id)])
-	text(c.bearer(id),x,box.position.y+29,15,GRAY if fit else RED,w,HORIZONTAL_ALIGNMENT_RIGHT)
-	fold(c.effect(id),x,box.position.y+54,w,16,TEAL)
+	text(c.bearer(id),x,box.position.y+29,18,GRAY if fit else RED,w,HORIZONTAL_ALIGNMENT_RIGHT)
+	fold(c.effect(id),x,box.position.y+54,w,19,TEAL)
 	if mine and id in s.resale:
 		button(Rect2(box.end.x-190,box.position.y+13,178,63),"재구매 %d금"%(c.worth(id)/2),"buyback",id,false,s.gold>=c.worth(id)/2)
 	elif mine:
@@ -871,7 +884,7 @@ func log_book():
 	h.runes("SAGA",Vector2(1000,92),2,Color("8a4a22"))
 	h.royal("전투 기록",180,116,28,GOLD)
 	for i in g.history.size():
-		text(g.history[i],180,160+i*46,h.fit(g.history[i],920,19),TEXT if i else GOLD)
+		text(g.history[i],180,160+i*46,h.fit(g.history[i],920,20),TEXT if i else GOLD)
 	if not g.history:
 		text("기록 없음",150,360,22,GRAY,980)
 	button(Rect2(490,584,300,60),"닫기","continue",null,true)
@@ -906,7 +919,7 @@ func new_run():
 		loom(r.data.stages[s.difficulty][e[0]-1].boss,Rect2(box.position+Vector2(6,6),Vector2(248,130)),[142,178,232][i])
 		h.draw_rect(Rect2(box.position+Vector2(6,118),Vector2(248,72)),Color("0a0e10e8"))
 		text(e[1],box.position.x,box.position.y+146,24,GOLD if lit else TEXT,260)
-		text("%s  ·  %d전"%[e[2],e[0]],box.position.x,box.position.y+176,19,TEAL if lit else GRAY,260)
+		text("%s  ·  %d전"%[e[2],e[0]],box.position.x,box.position.y+176,20,TEAL if lit else GRAY,260)
 	text("난이도",240,424,22,GOLD)
 	for i in 4:
 		button(Rect2(240+i*203,440,191,66),r.TITLES[i],"level",i,r.LEVELS[i]==s.difficulty)
@@ -951,9 +964,11 @@ func auto_battle():
 			h.draw_rect(Rect2(box.position+Vector2(12,18)+press_,Vector2(56,56)),Color(.05,.04,.04,.66))
 		var name = "고유 행동" if id=="own" else g.deeds.LIST[id][0]
 		var words = "영웅별 고유 행동" if id=="own" else g.deeds.LIST[id][1]
-		h.royal(name,box.position.x+80,box.position.y+39+press_.y,20,GRAY if now<0 else TEXT,200,HORIZONTAL_ALIGNMENT_LEFT)
-		h.royal(STAND[now+1],box.end.x-114,box.position.y+39+press_.y,20,[h.RED,GRAY,GOLD][now+1],100,HORIZONTAL_ALIGNMENT_RIGHT)
-		text(h.joined(words.split("  ·  "),306,17),box.position.x+80,box.position.y+71+press_.y,17,GRAY,306,HORIZONTAL_ALIGNMENT_LEFT)
+		h.royal(name,box.position.x+80,box.position.y+34+press_.y,20,GRAY if now<0 else TEXT,200,HORIZONTAL_ALIGNMENT_LEFT)
+		h.royal(STAND[now+1],box.end.x-114,box.position.y+34+press_.y,20,[h.RED,GRAY,GOLD][now+1],100,HORIZONTAL_ALIGNMENT_RIGHT)
+		var rows = lines(words,310,18)
+		for k in mini(2,rows.size()):
+			text(rows[k],box.position.x+80,box.position.y+(68 if rows.size()<2 else 59+k*22)+press_.y,18,GRAY)
 	h.royal("위력 배분",440,552,24,GOLD)
 	for k in 3:
 		button(Rect2(560+k*228,494,220,92),["굴림 우선","균형","행동 우선"][k],"thrift",k,int(s.get("thrift",1))==k)
@@ -1149,7 +1164,9 @@ func handle(action,arg):
 		"train": r.train(s.army[index],arg)
 		"ride": r.remount(index,arg)
 		"promote": r.change(index,arg)
-		_: road.handle(action,arg)
+		_:
+			road.tie(self) # the camp may be the first page of a session
+			road.handle(action,arg)
 
 func stable(m):
 	var d=r.depot
@@ -1174,8 +1191,8 @@ func stable(m):
 		var fit=d.named(m,key)
 		h.plate(Rect2(x,447,234,232),GOLD if fit else LINE,INK)
 		h.draw_texture_rect(texture("res://market/eq_"+key+".png"),Rect2(x+78,453,78,78),false)
-		text(item.label,x,555,21,GOLD if fit else TEXT,234)
-		text(d.EFFECT[key],x,589,h.fit(d.EFFECT[key],216,16),TEAL,234)
+		text(item.label,x,552,21,GOLD if fit else TEXT,234)
+		folded(d.EFFECT[key],x,587,234,18,TEAL)
 		var label="보유 중" if owned else ("%d금"%item.cost if fit else "탑승 불가")
 		button(Rect2(x+10,608,214,59),label,"steed",key,true,fit and not owned and not m.has("steed") and s.gold>=item.cost)
 
@@ -1200,5 +1217,5 @@ func contracts():
 			h.draw_texture_rect(texture("res://market/trap_"+item.type+".png"),Rect2(x+w/2-66,293,132,132),false)
 		text(item.label,x,486,23,GOLD,w)
 		var details="전투 종료 시 이탈" if allies else item.desc
-		text(details,x,528,h.fit(details,w-24,17),TEAL,w)
+		folded(details,x,524,w,19,TEAL)
 		button(Rect2(x+16,561,w-32,70),("계약" if allies else "구매")+"   %d금"%item.cost,"contract",[kind,idx],true,s.gold>=item.cost and (not allies or not s.support))

@@ -3,12 +3,12 @@ extends RefCounted
 # and two changes of mood at two thirds and at one third of his wounds.
 # What must survive a resumed battle lies in r.job.lord: {turn, kind, who, cells, wall}.
 const LORDS = {
-	"war_troll":{moves=["강타","돌진"],weak="돌진이 바위 · 구덩이에 막히면 기절",rage=[["사슬이 끊어지다",[["budget",1]]],["광란",[["a",1],["quake",2]]]]},
+	"war_troll":{moves=["강타","돌진"],weak="돌진이 바위에 막히면 기절",rage=[["사슬이 끊어지다",[["budget",1]]],["광란",[["a",1],["quake",2]]]]},
 	"saruman":{moves=["낙뢰","목소리"],weak="영웅이 붙으면 목소리 중단",rage=[["팔란티르의 시선",[["foul"]]],["오르상크의 불",[["fire",3],["adds",1]]]]},
 	"witchking_fellbeast":{moves=["강하","비명"],later=["강타","비명"],weak="비명은 영웅 3칸 이내 안전",rage=[["펠비스트 격추",[["become","witchking_foot_mace"]]],["모르굴의 칼",[["a",1],["rule","cleave"]]]]},
 	"mouth_of_sauron":{moves=["낙뢰","조롱"],weak="기세 3 이상이면 조롱 무효",rage=[["검은 문이 열리다",[["call",["war_troll"]]]],["사자의 분노",[["a",1],["adds",1]]]]},
 	"goblin_king":{moves=["강타","소집"],weak="붉은 칸 점유 시 소집 차단",rage=[["다리가 무너지다",[["quake",4],["adds",1]]],["왕의 노래",[["adds",3],["a",1]]]]},
-	"azog":{moves=["돌진","처형"],weak="처형 대상 곁에 아군 2명이면 무효",rage=[["흰 와르그",[["become","azog_warg_rider"],["adds",1]]],["더럽히는 자",[["a",1],["s",1]]]]},
+	"azog":{moves=["돌진","처형"],weak="처형 대상 곁에 아군 2명",rage=[["흰 와르그",[["become","azog_warg_rider"],["adds",1]]],["더럽히는 자",[["a",1],["s",1]]]]},
 	"smaug":{moves=["화염","꼬리","강하"],weak="사격에 방어 -2",soft=2,rage=[["비늘 사이의 틈",[["soft",1],["fire",4]]],["산이 무너지다",[["quake",3],["a",1]]]]},
 	"sauron":{moves=["파동","눈길","소집"],weak="눈길은 바위 뒤에서 무효",rage=[["아홉의 부름",[["call",["nazgul_sword","nazgul_mace"]]]],["반지의 형상",[["a",1],["dread"]]]]},
 	"glaurung":{moves=["화염","눈길"],weak="눈길은 바위 뒤에서 무효",rage=[["검은 피",[["acid"],["a",1]]],["황금 벌레의 광기",[["fire",5],["adds",1]]]]},

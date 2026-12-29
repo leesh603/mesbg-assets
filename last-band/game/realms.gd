@@ -6,7 +6,7 @@ const SHEET = preload("res://realms.png")
 const KINDS = {
 	"steam":["표시 칸 힘 5 타격",5],"lava":["표시 칸 힘 6 타격  ·  불길",6],"slide":["표시 칸 힘 6 타격  ·  밀림",6],"barrage":["표시 칸 힘 6 타격",6],
 	"gaze":["표시 줄 이동 -2  ·  병사 공포",0],"whisper":["표시 칸 병사 공포",0],
-	"web":["발이 묶임  ·  엘프 · 거미 제외",0],"fire":["라운드 끝 점유 시 기세 +1",0],"hoard":["점유 시 금화 +15",0],"heal":["라운드 끝 상처 +1  ·  1회",0]
+	"web":["발이 묶임  ·  엘프 · 거미 제외",0],"fire":["점유 시 기세 +1",0],"hoard":["점유 시 금화 +15",0],"heal":["점유 시 상처 +1  ·  1회",0]
 }
 const DANGERS = ["steam","lava","slide","barrage","gaze","whisper"]
 const PROPS = {"fire":0,"hoard":1,"web":2,"heal":3}

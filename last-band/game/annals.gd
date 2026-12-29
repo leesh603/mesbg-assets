@@ -62,11 +62,11 @@ func draw(m):
 		var x = 96+int(i/ROWS)*576
 		var y = 150+(i%ROWS)*66
 		if i%ROWS==0 or int(e.d)!=last[0]:
-			h.write("%d일"%int(e.d),x,y,17,Color("9a7547"),50,HORIZONTAL_ALIGNMENT_RIGHT)
+			h.write("%d일"%int(e.d),x,y,19,Color("9a7547"),50,HORIZONTAL_ALIGNMENT_RIGHT)
 		last = [int(e.d),int(e.c)]
 		h.write(e.t,x+62,y,h.fit(e.t,440,20),TONE.get(e.k,TONE.road))
 		if e.x:
-			h.write(e.x,x+62,y+26,h.fit(e.x,440,17),Color("5c4a30"))
+			h.write(e.x,x+62,y+26,h.fit(e.x,440,19),Color("5c4a30"))
 	m.button(Rect2(410,628,120,62),"이전","annal_page",at-1,false,at>0)
 	h.outlined("%d / %d"%[at+1,n],530,666,21,m.TEXT,220)
 	m.button(Rect2(750,628,120,62),"다음","annal_page",at+1,false,at+1<n)
