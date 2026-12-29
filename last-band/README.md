@@ -242,6 +242,12 @@ orders. The host validates them just like manual orders. 오토 끄기 stops
 future orders, leaving a submitted action to finish. Rejoining restores
 manual control. Both players may enable auto independently.
 
+Either player can tap ×1 next to 오토 to cycle through ×2, ×3 and ×1.
+This changes animation and auto pacing for the room and survives reconnects.
+Network retries and the number of actions per turn stay the same. The upper
+bars show team HP. Each block under a fighter represents one wound, with
+a pale trail for damage just taken. The shield marks a guarded fighter.
+
 The opening side is random. Select an unused ally,
 tap a highlighted hex twice to move or attack, then attack or defend after a
 move. An attack or defense ends that fighter's activation. Guard adds one

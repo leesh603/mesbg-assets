@@ -181,14 +181,18 @@ func battle(m,v):
 	var s = v.state
 	var active = s.turn==v.side
 	var my_turn = active and v.enabled()
+	var fx = v.fx
+	var busy = v.age<fx.duration
+	var finished = s.winner!=-1 and not busy
 	var team = int(s.turn)
+	var acting = fx.attacker if fx.kind=="hit" else fx.actor
 	var order = []
 	var total = [0,0]
 	for i in s.units.size():
 		var a = s.units[i]
-		if a.hp:
-			order.append(i)
-			total[int(a.side)] += int(a.hp)
+		var hp = fx.shown_hp(v,i)
+		if hp or (busy and fx.victim==i):order.append(i)
+		total[int(a.side)] += hp
 	order.sort_custom(func(i,j):return s.units[i].cell<s.units[j].cell)
 	# A tap on the torso selects its owner even when the head overlaps the row above.
 	order.reverse()
@@ -200,39 +204,65 @@ func battle(m,v):
 		var p = point(n)
 		var poly = PackedVector2Array()
 		for j in 6:poly.append(p+Vector2(55*sin(j*PI/3),36*cos(j*PI/3)))
-		var edge = Color("eee4c544")
+		var edge = Color("eee4c531")
 		var focus = n==v.confirm or (v.selected>=0 and s.units[v.selected].cell==n)
-		if n in v.actions or focus:
+		if (n in v.actions or focus) and not busy and not v.automatic:
 			edge = m.GOLD if focus else (m.RED if v.actions.get(n)=="hit" else m.TEAL)
 			h.draw_colored_polygon(poly,Color(edge,.36 if focus else .18))
 		poly.append(poly[0])
-		h.draw_polyline(poly,edge,3 if focus else 1)
+		h.draw_polyline(poly,edge,3 if focus and not busy else 1)
 		m.buttons.append([Rect2(p.x-51,p.y-30,102,57),"vs",["cell",n]])
+	if v.confirm>=0 and not busy and v.selected>=0:
+		var start = point(s.units[v.selected].cell)
+		var end = point(v.confirm)
+		var route = [end]
+		if v.actions[v.confirm]=="move":
+			var parents = {}
+			v.rules.options(s,v.selected,parents)
+			var k = v.confirm
+			while parents.has(k):
+				k = parents[k]
+				if parents.has(k):route.push_front(point(k))
+		for step in route:
+			var count = maxi(1,roundi(start.distance_to(step)/16.0))
+			for i in range(1,count):
+				h.gem(start.lerp(step,float(i)/count),3,m.GOLD)
+			start = step
 	var bars = []
-	for i in order:
-		bars.append(fighter(m,v,i))
-	for j in order.size():
-		health(m,v,order[j],bars[j])
-	if s.event.get("shot",false) and v.age<.38:
-		var p = point(s.event.from)-Vector2(0,42)
-		var end = point(s.event.to)-Vector2(0,40)
-		var tip = p.lerp(end,clampf((v.age-.1)/.26,0,1))
-		h.draw_line(tip,tip+(p-end).normalized()*35,m.GOLD,3)
-	if s.event.get("loss",0)>0 and v.age<1.4:
-		var at = point(s.units[int(s.event.victim)].cell)
-		h.outlined("−%d"%s.event.loss,at.x-44,at.y-48-v.age*28,30,m.RED,88)
-	h.plate(Rect2(20,8,1240,62),m.LINE,BG)
-	m.text("%s  ·  %s 진영"%[v.code,NAME[v.side]],37,48,21,TEAM[v.side],236)
-	m.text("%d / %d 라운드"%[s.round,Rules.LAST],288,48,21,m.TEXT,190)
-	m.text("전투 종료" if s.winner!=-1 else ("내 차례" if active else "상대 차례"),500,50,26,TEAM[team],206)
-	m.text("선  %d"%total[0],713,48,21,TEAM[0],90)
-	m.text("악  %d"%total[1],812,48,21,TEAM[1],90)
+	for i in order:bars.append(fighter(m,v,i))
+	for j in order.size():health(m,v,order[j],bars[j])
+	fx.draw(v,h)
+	h.plate(Rect2(20,8,1240,68),m.LINE,BG)
+	m.text("%s  ·  %s 진영"%[v.code,NAME[v.side]],32,50,20,TEAM[v.side],210)
+	h.glyph("round",Vector2(263,28),m.GOLD)
+	m.text("%d / %d"%[s.round,Rules.LAST],296,50,21,m.TEXT,90)
+	var turn = "내 차례" if active else "상대 차례"
+	if busy and fx.actor>=0:
+		team = int(s.units[acting].side)
+		turn = NAME[team]+" 행동 중"
+	m.text("전투 종료" if finished else turn,390,51,24,TEAM[team],178)
+	for i in 2:
+		var x = 579+105*i
+		m.text(NAME[i]+"  %d"%total[i],x,42,20,TEAM[i],94)
+		var cap = 0
+		for a in s.units:
+			if a.side==i:cap += int(m.g.roster[a.id].w)
+		h.draw_rect(Rect2(x+6,52,82,8),Color("08090c"))
+		h.draw_rect(Rect2(x+8,54,78*float(total[i])/cap,4),TEAM[i])
 	if s.winner==-1 and not v.stopped:
-		m.button(Rect2(918,14,162,50),"오토 끄기" if v.automatic else "오토 켜기","vs","auto",v.automatic,not v.resign)
-		m.button(Rect2(1092,14,154,50),"취소" if v.resign else "항복","vs","resign")
-	else:m.button(Rect2(1070,14,176,50),"대전 대기실","vs","back",false,not v.dirty or v.stopped)
+		for i in 2:
+			var box = [Rect2(797,15,115,54),Rect2(918,15,166,54)][i]
+			var hot = v.speed>1 if i==0 else v.automatic
+			var b = h.knob(box,m.GOLD if hot else m.LINE,Color("5a4120") if hot else BG,not v.resign)
+			var tint = m.GOLD if hot else m.TEXT
+			h.glyph("fast" if i==0 else "auto",b.position+Vector2(11,13),tint)
+			h.royal("×%d"%v.speed if i==0 else ("오토 끄기" if hot else "오토 켜기"),b.position.x+40,b.position.y+35,21,tint,b.size.x-46)
+			h.rest()
+			if not v.resign:m.buttons.append([box,"vs","speed" if i==0 else "auto"])
+		m.button(Rect2(1092,15,154,54),"취소" if v.resign else "항복","vs","resign")
+	elif finished or v.stopped:m.button(Rect2(1070,15,176,54),"대전 대기실","vs","back",false,not v.dirty or v.stopped)
 	h.plate(Rect2(20,591,1240,115),m.LINE,BG)
-	if s.winner!=-1:
+	if finished:
 		m.text("무승부" if s.winner==2 else ("승리" if s.winner==v.side else "패배"),44,665,38,m.GOLD,270)
 		m.text("상대의 항복" if s.event.kind=="giveup" and s.winner==v.side else "남은 체력    %d  대  %d"%total,324,661,25,m.TEXT,554)
 		m.button(Rect2(900,614,330,68),"대전 대기실","vs","back",true,not v.dirty or v.stopped)
@@ -241,18 +271,31 @@ func battle(m,v):
 		m.text("지금 항복하고 전투를 끝낼까요?",42,658,24,m.TEXT,746)
 		m.button(Rect2(876,614,350,68),"항복 확정","vs","giveup",true,v.enabled())
 		return
-	if v.selected>=0:
-		var a = s.units[v.selected]
+	var inspecting = v.selected
+	if (busy or inspecting<0) and acting>=0:inspecting = acting
+	if inspecting>=0:
+		var a = s.units[inspecting]
 		var u = v.rules.profile(a)
 		var gear = a.get("gear","")
-		if gear:h.draw_texture_rect(m.texture("res://gear/"+gear+".png"),Rect2(40,600,45,45),false)
-		m.text(u.name,86,635,h.fit(u.name,322,23),TEAM[int(a.side)],322)
-		m.text("체력 %d/%d   방어 %d   이동 %d   사거리 %d"%[a.hp,u.w,u.d+int(a.guard),Rules.speed(u),Rules.reach(u)],34,678,18,m.TEXT,372)
+		var shade = TEAM[int(a.side)]
+		var hp = fx.shown_hp(v,inspecting)
+		h.face({"art":m.g.SHOWCASE.find(a.id),"evil":a.side==1},Rect2(34,603,90,90),shade)
+		if gear:h.draw_texture_rect(m.texture("res://gear/"+gear+".png"),Rect2(87,653,40,40),false)
+		m.text(u.name,137,630,h.fit(u.name,311,22),shade,311,HORIZONTAL_ALIGNMENT_LEFT)
+		h.bar(Rect2(138,644,182,10),hp,u.w,shade)
+		m.text("%d / %d"%[hp,u.w],325,658,18,m.TEXT,70)
+		h.glyph("fate",Vector2(398,636))
+		m.text(str(int(a.fate)),427,658,18,m.GOLD,24)
+		m.text("방어 %d    이동 %d    사거리 %d"%[u.d+int(a.guard),Rules.speed(u),Rules.reach(u)],137,684,18,m.TEXT,313,HORIZONTAL_ALIGNMENT_LEFT)
 	else:
-		m.text("적 부대 전멸",38,637,24,m.GOLD,362)
-		m.text("20라운드 종료 시 남은 체력으로 판정",38,678,18,m.GRAY,362)
+		h.glyph("blades",Vector2(47,628),m.GOLD,3)
+		m.text("적 부대 전멸",96,637,24,m.GOLD,355)
+		m.text("20라운드 종료 시 남은 체력으로 판정",96,678,18,m.GRAY,355)
+	h.draw_rect(Rect2(463,608,2,81),Color(m.LINE,.68))
 	var hint = "행동할 아군을 선택하세요" if active else "상대가 행동 중입니다"
-	if v.outgoing or v.dirty:hint = "명령 동기화 중"
+	if busy and fx.actor>=0:
+		hint = {"hit":"반격" if fx.actor==fx.victim else ("사격" if s.event.shot else "근접 공격"),"move":"이동 중","guard":"방어 태세","giveup":"항복"}.get(fx.kind,"")
+	elif v.outgoing:hint = "명령 전송 중"
 	elif v.automatic:hint = "자동 전투 중" if active else "자동 전투 대기 중"
 	elif v.confirm>=0:
 		hint = "한 번 더 눌러 이동"
@@ -260,13 +303,19 @@ func battle(m,v):
 			var target = s.units[Rules.at(s,v.confirm)]
 			hint = "%s  ·  체력 %d  ·  다시 눌러 공격"%[m.g.roster[target.id].name,target.hp]
 	elif active and Rules.ready(s,v.selected):hint = "붉은 적을 공격하거나 방어하세요" if s.locked!=-1 else "청록색 칸으로 이동 · 붉은 적 공격"
-	m.text(hint,416,637,h.fit(hint,544,21),m.TEXT,544)
+	m.text(hint,477,636,h.fit(hint,478,22),m.TEXT,478)
 	var logline = "한 명씩 번갈아 행동합니다"
 	var e = s.event
 	if e:
 		var who = m.g.roster[s.units[int(e.actor)].id].name
-		logline = who+"  ·  "+{"move":"이동","guard":"방어 +1","hit":("사격" if e.shot else ("반격당함" if e.actor==e.victim else "근접 공격"))+"   피해 %d"%e.loss}[e.kind]
-	m.text(logline,416,676,h.fit(logline,544,19),m.GRAY,544)
+		if e.kind=="hit" and fx.victim>=0:
+			var victim_name = m.g.roster[s.units[fx.victim].id].name
+			logline = victim_name+"  ·  "+("피해 %d"%e.loss if e.loss else ("운명으로 방어" if e.get("saved",false) else "방어 성공"))
+			var attacker_name = m.g.roster[s.units[fx.attacker].id].name
+			if e.get("missed",false):logline = attacker_name+"  ·  사격 빗나감"
+			if v.age<fx.contact:logline = attacker_name+("  ·  반격 준비" if fx.result.counter else "  ·  공격 준비")
+		else:logline = who+"  ·  "+{"move":"이동","guard":"방어 +1","hit":"공격","giveup":"항복"}.get(e.kind,"")
+	m.text(logline,477,677,h.fit(logline,478,19),m.GOLD,478)
 	m.button(Rect2(976,614,258,68),"방어 후 종료","vs","guard",true,my_turn and not v.automatic and Rules.ready(s,v.selected))
 
 func fighter(m,v,i):
@@ -282,25 +331,50 @@ func fighter(m,v,i):
 	var face = 1 if a.side==0 else -1
 	var fell = a.id in g.GIANT.FELL
 	var lift = 0.0
-	var e = s.event
-	if e and v.age<.48:
-		var t = v.age/.48
-		if i==e.actor and e.kind=="move":
-			pos = point(e.from).lerp(pos,smoothstep(0,1,t))
-			face = 1 if p.x>=point(e.from).x else -1
-			frame = 1 if t<.5 else 7
-			if fell:
-				frame = 1 if t<.3 else (g.GIANT.GLIDE if t<.68 else 7)
-			if "flying" in g.roster[a.id].traits:
-				lift = minf(65,maxf(0,pos.y-210))*sin(t*PI)
-		if i==e.actor and e.kind=="hit":
-			var dir = point(e.to)-p
-			face = 1 if dir.x>=0 else -1
-			frame = 5 if t<.25 else (2 if t<.7 else 6)
-			if not e.shot:pos += dir.normalized()*26*sin(t*PI)
-		if e.loss and i==e.victim and t>.6:frame = 3
+	var fx = v.fx
+	var tint = Color("c5c4c0") if a.used else Color.WHITE
+	var offset = Vector2.ZERO
+	var shooting = false
+	var breath = g.clock*2+i
+	if v.age<fx.duration:
+		if fx.kind=="move" and i==fx.actor:
+			var motion = fx.moving(v)
+			var step = motion[1]
+			face = motion[2]
+			pos = motion[0]+Vector2(0,4)
+			frame = g.GIANT.walk_frame(g,art,step)
+			offset = g.GIANT.step_offset(g,art,frame,face)
+			lift = minf(g.GIANT.float_height(g,art,step,fx.path.size()-1),maxf(0,pos.y-216))
+			breath = 0
+			if "flying" not in g.roster[a.id].traits:
+				for j in 6:
+					var t = fposmod(step*1.6+j*.167,1)
+					var dust = pos-Vector2(face*(13+t*27),sin(t*PI)*((j%3)*4+5))
+					h.draw_rect(Rect2(dust.round(),Vector2(5,3)),Color(.83,.73,.51,.42*(1-t)))
+		if fx.kind=="hit":
+			var life = fx.elapsed(v)
+			var t = g.CONTACT+life
+			if i==fx.attacker:
+				var dir = point(s.units[fx.victim].cell)-p
+				face = 1 if dir.x>=0 else -1
+				shooting = fx.result.ranged
+				tint = Color.WHITE
+				frame = g.attack_frame(art,t,shooting)
+				if not shooting:offset += dir.normalized()*100*g.attack_step(fx.source,t)
+				breath = 0
+			elif i==fx.victim:
+				face = 1 if fx.receiver.push.x<=0 else -1
+				if fx.result.counter and t<.3:frame = 5
+				if not fx.result.missed and life>=0:
+					var strength = 21 if fx.heavy else 13
+					offset = fx.receiver.push*strength*(1-smoothstep(.01,.32,life))
+					if life<.3:frame = 3 if fx.result.damage else 4
+					if fx.result.damage:tint = Color(1.8,1.45,1.18).lerp(Color.WHITE,smoothstep(.0,.16,life))
+					if not a.hp:
+						frame = 3 if life<.1 else 9
+						tint.a = 1-smoothstep(.24,.58,life)
 	h.draw_set_transform(pos,0,Vector2(1,.30))
-	h.draw_circle(Vector2.ZERO,38,Color("050811b9"))
+	h.draw_circle(Vector2.ZERO,38,Color(.02,.03,.07,.72*tint.a))
 	if i==v.selected or (s.turn==a.side and not a.used and s.locked<0):
 		h.draw_arc(Vector2.ZERO,39,0,TAU,32,m.GOLD if i==v.selected else shade,4)
 	h.draw_set_transform(Vector2.ZERO)
@@ -308,7 +382,7 @@ func fighter(m,v,i):
 	# The flight sheets have a 3x source and show both rider and mount.
 	# Keep one scale through the wing beat, attack and guarded pose.
 	if fell:k = 1.68
-	g.pose(art,frame,pos-Vector2(0,lift),face,Color("bababa") if a.used else Color.WHITE,k,0,g.clock*2+i,h,e.get("shot",false) and i==e.actor and frame==2)
+	g.pose(art,frame,pos+offset-Vector2(0,lift),face,tint,k,0,breath,h,shooting)
 	return pos
 
 func health(m,v,i,pos):
@@ -316,6 +390,13 @@ func health(m,v,i,pos):
 	var g = m.g
 	var a = v.state.units[i]
 	var shade = TEAM[int(a.side)]
-	h.draw_rect(Rect2(pos.x-31,pos.y+3,62,10),Color("08090c"))
-	h.draw_rect(Rect2(pos.x-29,pos.y+5,58*a.hp/g.roster[a.id].w,6),shade)
-	if a.guard:h.gem(pos+Vector2(36,8),5,m.GOLD)
+	var hp = v.fx.shown_hp(v,i)
+	var trail = a.hp+v.fx.remaining(v,i)
+	if hp<=0 and trail<=0:return
+	var wounds = int(g.roster[a.id].w)
+	var width = maxi(46,wounds*5)
+	var box = Rect2((pos-Vector2(width*.5,-5)).round(),Vector2(width,8))
+	g.hud_bar(box,hp,wounds,shade,trail,h)
+	if a.guard:h.draw_texture_rect_region(h.ACTIONS,Rect2(box.end-Vector2(2,17),Vector2(22,22)),Rect2(48,0,24,24))
+	if i==v.selected and not v.automatic:
+		h.gem(Vector2(pos.x,box.end.y+8),5,m.GOLD)

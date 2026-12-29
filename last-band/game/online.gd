@@ -27,6 +27,13 @@ var shop = -1
 var forms = {}
 var automatic = false
 var auto_delay = 0.0
+var speed = 1
+var speed_pending = false
+var speed_ack = 0
+var speed_request = 0
+var recent = []
+var playback = []
+var fx = preload("res://versus_fx.gd").new()
 var legacy = false
 var pool = []
 var page = 0
@@ -76,6 +83,12 @@ func open(prefill=""):
 	shop = -1
 	legacy = false
 	automatic = false
+	speed = 1
+	speed_pending = false
+	speed_ack = 0
+	speed_request = 0
+	playback.clear()
+	recent.clear()
 	rules.budget = Rules.GOLD
 	house = ""
 	choosing = false
@@ -132,18 +145,48 @@ func think(dt):
 		select(plan.actor)
 		command(plan.kind,plan.to)
 
+# Room pace travels separately from command revisions. Changing speed must
+# never consume an activation or invalidate a move already on the wire.
+func cycle_speed():
+	if stopped or state.winner!=-1:return
+	speed = speed%3+1
+	speed_pending = true
+	delay = 0
+
+func send_speed():
+	speed_pending = false
+	if host:
+		var settings = {"mode":"warband-1" if legacy else MODE,"gold":rules.budget,"host_side":side,"speed":speed,"ack":speed_ack}
+		send("pace","/"+code+"/settings",HTTPClient.METHOD_POST,{"token":token,"settings":settings})
+	else:
+		send("pace","/"+code+"/cmd",HTTPClient.METHOD_POST,{"token":token,"cmd":{"kind":"pace","speed":speed}})
+
 func tick(dt):
-	age += dt
+	var elapsed = dt*speed
+	# Even a slow mobile frame at 3x must show contact before the recoil.
+	if phase=="battle" and fx.kind=="hit" and age<fx.contact:
+		elapsed = minf(elapsed,fx.contact+.055-age)
+	age += elapsed
+	if phase=="battle":
+		fx.advance(self)
+		if playback and age>=fx.duration:
+			state = playback.pop_front()
+			changed()
 	delay -= dt
 	if sent:waiting += dt
-	if phase=="battle" and not pending and not message:think(dt)
+	if phase=="battle" and not pending and not message:think(elapsed)
 	if pending or stopped or phase=="lobby" or delay>0:return
 	if dirty:
-		send("sync","/"+code+"/state",HTTPClient.METHOD_PUT,{"token":token,"seq":state.rev,"state":state})
+		var wire = state.duplicate()
+		wire.recent = recent.slice(0,-1)
+		send("sync","/"+code+"/state",HTTPClient.METHOD_PUT,{"token":token,"seq":state.rev,"state":wire})
 	elif state and state.winner!=-1:return
+	elif speed_pending:send_speed()
+	elif playback:return
 	elif outgoing and not sent:
 		send("cmd","/"+code+"/cmd",HTTPClient.METHOD_POST,{"token":token,"cmd":outgoing})
 	elif host and state:
+		if age<fx.duration:return
 		send("orders","/"+code+"/cmds?token="+token+"&since="+str(cursor))
 	else:
 		send("room","/"+code+"?token="+token+"&since="+str(int(state.get("rev",0))))
@@ -153,10 +196,11 @@ func finish(result,status,_headers,body):
 	request = null
 	var op = pending
 	pending = ""
-	delay = .72 if state else 1.25
+	delay = .52/speed if state else 1.25
 	var data = JSON.parse_string(body.get_string_from_utf8()) if status==200 else null
 	if result!=HTTPRequest.RESULT_SUCCESS or not data is Dictionary:
 		delay = 2
+		if op=="pace":speed_pending = true
 		message = "서버 연결 실패 · 다시 시도하세요" if phase=="lobby" or op=="band" else "연결 확인 중 · 자동 재시도"
 		if status in [403,404,409]:
 			message = {403:"접속을 거부했습니다",404:"방 코드 확인 필요 · 만료 또는 없는 방",409:"이미 두 명이 참가한 방입니다"}[status]
@@ -183,17 +227,26 @@ func finish(result,status,_headers,body):
 		"sync":
 			dirty = false
 			delay = 0
+		"pace":
+			if not host:speed_request = int(data.n)
+			delay = 0
 		"cmd":
 			sent = true
 			waiting = 0.0
-			delay = .3
+			delay = .3/speed
 		"orders":
 			for item in data.cmds:
 				cursor = int(item.n)
+				if item.cmd is Dictionary and item.cmd.get("kind")=="pace":
+					if cursor>speed_ack and Rules.integer(item.cmd.get("speed"),4) and item.cmd.speed>0:
+						speed_ack = cursor
+						speed = int(item.cmd.speed)
+						speed_pending = true
+					continue
 				if rules.order(state,1-side,item.cmd):
 					publish()
 					break
-	if dirty or (outgoing and not sent):delay = 0
+	if dirty or speed_pending or (outgoing and not sent):delay = 0
 
 func compatible(settings):
 	if settings is Dictionary and Rules.integer(settings.get("host_side"),2):
@@ -213,15 +266,35 @@ func valid_band(data,team):
 func receive_room(data):
 	if not compatible(data.settings):return
 	joined = data.guest
+	var ack = data.settings.get("ack",0)
+	var pace = data.settings.get("speed",1)
+	if Rules.integer(ack,10000000) and ack>=speed_request and not speed_pending and Rules.integer(pace,4) and pace>0:
+		speed_ack = int(ack)
+		speed = int(pace)
 	if data.get("state")!=null:
 		if not rules.snapshot(data.state) or data.state.rev!=data.seq:
 			message = "대전 데이터 오류"
 			stopped = true
 			return
-		state = data.state
+		# Replay consecutive actions missed between two polls. Never replay
+		# an old battle on reconnect or allow input on an intermediate frame.
+		var history = data.state.get("recent",[])
+		data.state.erase("recent")
+		if state and history is Array:
+			var next_rev = state.rev+1
+			for prior in history.slice(-5):
+				if rules.snapshot(prior) and prior.rev==next_rev and prior.rev<data.seq:
+					playback.append(prior)
+					next_rev += 1
+			if next_rev!=data.seq:playback.clear()
 		outgoing = {}
 		sent = false
-		changed()
+		if not state:
+			state = data.state
+			changed()
+			if host:recent.append(state.duplicate(true))
+		else:
+			playback.append(data.state)
 		return
 	if state:
 		if sent and waiting>8:message = "방장 응답 대기 · 방장이 접속해야 진행됩니다"
@@ -246,6 +319,8 @@ func receive_room(data):
 		publish()
 
 func publish():
+	recent.append(state.duplicate(true))
+	if recent.size()>6:recent.pop_front()
 	dirty = true
 	delay = 0
 	changed()
@@ -254,14 +329,12 @@ func changed():
 	if phase!="battle":
 		load_art(state.units.map(func(a):return a.id))
 		g.sound(preload("res://war_horn.wav"),-12)
-	elif state.event.kind=="move":g.sound(preload("res://boot.wav"),-10)
-	elif state.event.kind=="hit":
-		g.sound(preload("res://arrow_release.wav") if state.event.shot else preload("res://sword_armor.wav"),-8)
+	age = 0
+	fx.begin(self,phase=="battle")
 	phase = "battle"
-	auto_delay = .72
+	auto_delay = .26
 	if state.winner!=-1:automatic = false
 	resign = false
-	age = 0
 	select(int(state.locked) if state.turn==side else -1)
 
 func select(i):
@@ -270,7 +343,7 @@ func select(i):
 	actions = rules.options(state,i) if state.turn==side else {}
 
 func enabled():
-	return not stopped and not outgoing and not dirty and state.winner==-1 and age>.36
+	return not stopped and not outgoing and not dirty and not playback and state.winner==-1 and age>=fx.duration
 
 func command(kind,dest=0):
 	if not enabled() or (kind=="giveup" and not resign):return
@@ -371,6 +444,7 @@ func press(arg):
 	if phase=="battle":
 		match keyname:
 			"cell":cell(val)
+			"speed":cycle_speed()
 			"auto":
 				if not stopped and not resign and state.winner==-1:
 					automatic = not automatic

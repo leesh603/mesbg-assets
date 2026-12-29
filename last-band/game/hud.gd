@@ -4,6 +4,15 @@ extends Node2D
 # L/R/T/B are the real screen edges, so wide phones get the panels in the margins
 # instead of on top of the board. The board itself keeps its 1280x720 coordinates.
 
+# The online board is painted in HUD coordinates. Expose the same drawing
+# surface as the campaign for the shared strike atlas.
+const base = Transform2D.IDENTITY
+var CONTACT:
+	get:return g.CONTACT
+
+func pixel_streak(a,b,color,width=2):
+	g.pixel_streak(a,b,color,width,self)
+
 const FONT = preload("res://Galmuri11-Bold.ttf")
 const RULES = preload("res://rules.gd")
 const ACTIONS = preload("res://actions.png") # drawn by last-band/icons.py
@@ -1083,8 +1092,8 @@ func draw_corner():
 
 # Numbers that differ from the roster show in green or red.
 func stat(u,key):
-	var base = g.roster[u.id].get(key,u[key])
-	return GREEN if u[key]>base else (RED if u[key]<base else PALE)
+	var initial = g.roster[u.id].get(key,u[key])
+	return GREEN if u[key]>initial else (RED if u[key]<initial else PALE)
 
 func draw_card():
 	var u = g.inspect if g.inspect else g.current

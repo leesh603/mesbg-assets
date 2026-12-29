@@ -61,6 +61,12 @@ func go():
 		assert(v.equipment[0]=="plate")
 		v.press("ready")
 	await until(func():return guest.state and host.state and not host.dirty,"start")
+	var initial_turn = host.state.turn
+	host.press("speed")
+	await until(func():return guest.speed==2,"host pace")
+	guest.press("speed")
+	await until(func():return host.speed==3 and guest.speed_ack>0 and guest.speed==3,"guest pace")
+	for v in clients:assert(v.state.rev==1 and v.state.turn==initial_turn)
 	for n in 2:
 		await until(func():return guest.enabled() and host.enabled(),"turn")
 		var v = host if host.state.turn==1 else guest
@@ -80,6 +86,7 @@ func go():
 	await until(func():return host.state and guest.state and guest.enabled(),"resume")
 	assert(host.state.rev==5 and guest.state.rev==5)
 	for v in clients:
+		assert(v.speed==3)
 		assert(v.rules.budget==700 and v.state.units[0].gear=="plate" and v.state.units[8].gear=="plate")
 		v.press("auto")
 	await until(func():return host.state.rev>=11 and guest.state.rev>=11,"both auto")
@@ -90,11 +97,52 @@ func go():
 		for v in clients:v.tick(.1)
 		await create_timer(.01).timeout
 	assert(host.state.rev==rev and guest.state.rev==rev)
+	host.press("speed")
+	await until(func():return guest.speed==1 and guest.enabled(),"normal pace")
+	assert(host.state.rev==rev and guest.state.rev==rev)
 	guest.press("resign")
 	guest.press("giveup")
 	await until(func():return host.state.winner==1 and guest.state.winner==1,"surrender")
-	print("PASS two clients: reversed sides, join, lock, moves, guards, both reconnect, 700 gold, gear, forms, auto on/off, guest resignation")
+	check_playback(guest)
+	print("PASS two clients: reversed sides, join, lock, moves, guards, both reconnect, 700 gold, gear, forms, shared 1/2/3x, auto on/off, guest resignation")
 	for v in clients:
 		v.leave()
 		v.g.free()
 	quit()
+
+# A single poll can span an entire move and attack. Reproduce that packet
+# without a live timer or an extra request to the Worker.
+func check_playback(v):
+	v.open()
+	v.delay = 100
+	v.state = v.rules.start(v.SAMPLE[0],v.SAMPLE[1])
+	v.state.turn = 0
+	v.state.units[8].cell = 38
+	v.changed()
+	var move = v.state.duplicate(true)
+	assert(v.rules.order(move,0,{"kind":"move","actor":0,"to":37,"rev":1}))
+	assert(move.event.path.front()==move.event.from and move.event.path.back()==37)
+	var hit = move.duplicate(true)
+	assert(v.rules.order(hit,0,{"kind":"hit","actor":0,"to":38,"rev":2}))
+	hit.units[8].hp = 0
+	hit.event.victim = 8
+	hit.event.loss = move.units[8].hp
+	hit.recent = [move]
+	var packet = {"guest":true,"settings":{"mode":v.MODE,"gold":600,"host_side":1,"speed":3},"seq":3,"state":hit}
+	v.receive_room(JSON.parse_string(JSON.stringify(packet)))
+	assert(v.playback.size()==2 and not v.enabled())
+	v.tick(.11)
+	assert(v.state.rev==2 and v.fx.kind=="move")
+	v.tick(.1)
+	assert(is_equal_approx(v.age,.3) and not v.enabled())
+	v.tick(.4)
+	assert(v.state.rev==3 and v.fx.kind=="hit" and v.fx.shown_hp(v,8)==hit.event.loss)
+	v.tick(.5)
+	assert(v.fx.shown_hp(v,8)==0 and v.fx.remaining(v,8)>0 and not v.enabled())
+	v.tick(.5)
+	assert(v.enabled() and v.fx.remaining(v,8)==0)
+	hit.event.target = 999
+	assert(not v.rules.snapshot(hit))
+	move.event.path.append(-1)
+	assert(not v.rules.snapshot(move))
+	print("PASS batched move and attack, 3x timing, impact, HP, malformed event rejection")

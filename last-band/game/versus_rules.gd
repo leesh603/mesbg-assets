@@ -108,6 +108,12 @@ func snapshot(s):
 	var e = s.get("event")
 	if not e is Dictionary:return false
 	if e.is_empty():return true
+	if not e.get("path",[]) is Array or e.get("path",[]).size()>7:return false
+	for cell in e.get("path",[]):
+		if not integer(cell,SIZE):return false
+	for flag in ["missed","saved","charge"]:
+		if not e.get(flag,false) is bool:return false
+	if e.get("kind")=="hit" and not integer(e.get("target",e.get("victim")),s.units.size()):return false
 	return e.get("kind") in ["giveup","move","hit","guard"] and integer(e.get("actor"),s.units.size()) and integer(e.get("from"),SIZE) and integer(e.get("to"),SIZE) and integer(e.get("victim"),s.units.size()) and integer(e.get("loss"),100) and e.get("shot") is bool
 
 static func xy(c):
@@ -129,7 +135,7 @@ static func speed(u):
 static func reach(u):
 	return clampi(roundi(u.shootRange/120.0),2,7) if u.shootRange>0 and u.shootValue>0 else 1
 
-func options(s,i):
+func options(s,i,parents=null):
 	var actions = {}
 	if not ready(s,i):return actions
 	var a = s.units[int(i)]
@@ -157,6 +163,7 @@ func options(s,i):
 			if distance.has(dest):continue
 			if at(s,dest)<0:actions[dest] = "move"
 			elif "flying" not in u.traits:continue
+			if parents!=null:parents[dest] = cell
 			distance[dest] = distance[cell]+1
 			queue.append(dest)
 	return actions
@@ -167,13 +174,17 @@ func strike(s,i,j,e):
 	var u = profile(a)
 	var v = profile(b)
 	e.victim = j
+	e.target = j
 	e.shot = R.distance(xy(a.cell),xy(b.cell))>1
 	var hits = int(u.a)
 	if e.shot:
-		if randi_range(1,6)<u.shootValue:return
+		if randi_range(1,6)<u.shootValue:
+			e.missed = true
+			return
 		hits = 1
 	else:
-		hits += int(s.locked==i and "mounted" in u.traits and "mounted" not in v.traits)
+		e.charge = s.locked==i and "mounted" in u.traits and "mounted" not in v.traits
+		hits += int(e.charge)
 		var diff = R.best_roll(hits)-R.best_roll(v.a)
 		if diff<0 or (diff==0 and (u.f<v.f or (u.f==v.f and randf()<.5))):
 			e.victim = i
@@ -185,7 +196,9 @@ func strike(s,i,j,e):
 		if target.hp and R.pierces(need):
 			if target.fate:
 				target.fate -= 1
-				if randi_range(1,6)>=4:continue
+				if randi_range(1,6)>=4:
+					e.saved = true
+					continue
 			target.hp -= 1
 			e.loss += 1
 
@@ -220,12 +233,16 @@ func order(s,side,c):
 	if s.turn!=side or not ready(s,c.get("actor")) or not integer(c.get("to"),SIZE):return false
 	var i = int(c.actor)
 	var dest = int(c.to)
-	if kind!="guard" and options(s,i).get(dest)!=kind:return false
+	var parents = {}
+	if kind!="guard" and options(s,i,parents).get(dest)!=kind:return false
 	var a = s.units[i]
 	s.event = {"kind":kind,"actor":i,"victim":i,"from":a.cell,"to":dest,"shot":false,"loss":0}
 	s.rev += 1
 	a.guard = kind=="guard"
 	if kind=="move":
+		var path = [dest]
+		while parents.has(path[0]):path.push_front(parents[path[0]])
+		s.event.path = path
 		a.cell = dest
 		s.locked = i
 	else:

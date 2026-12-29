@@ -2349,11 +2349,11 @@ var TRAIL = [Color("b2c9e5"), Color("f89343"), Color("cfd3d9"), Color("cfbc9e"),
 	Color("d39152"),Color("fe6842"),Color("cea772"),Color("ffbd81"),
 	Color("d6c8ab"),Color("8ae5ff"),Color("87dca7"),Color("efc76f"),Color("95d1a6"),Color("e38b69")]
 
-func pixel_streak(a:Vector2, b:Vector2, color:Color, width=2):
+func pixel_streak(a:Vector2, b:Vector2, color:Color, width=2, on=self):
 	var steps = maxi(1,ceili(a.distance_to(b)*.5))
 	for i in steps+1:
 		var p = a.lerp(b,float(i)/steps)
-		draw_rect(Rect2((p*.5).round()*2,Vector2.ONE*width),color)
+		on.draw_rect(Rect2((p*.5).round()*2,Vector2.ONE*width),color)
 
 func combat_fx():
 	var src = result.get("launch",pos(current.cell))-Vector2(0,height(current)*.52)
@@ -2421,7 +2421,7 @@ func projectile(u,src,dst,t,missed):
 # Arrowhead on the last full draw, measured from FOOT.
 const SCOUT_NOCK = Vector2(43,-51)
 
-func shot(src,dst,t,magic,missed=false):
+func shot(src,dst,t,magic,missed=false,on=self):
 	if magic:
 		FX.spell(self,src,dst,t)
 		return
@@ -2434,13 +2434,13 @@ func shot(src,dst,t,magic,missed=false):
 	var angle = src.direction_to(end)
 	var fade = 1-smoothstep(CONTACT+.2,CONTACT+.42,t)
 	if k<1:
-		pixel_streak(p-angle*64,p-angle*26,Color(PALE,.28),1)
-		pixel_streak(p-angle*44,p-angle*22,Color(PALE,.55),1)
-	pixel_streak(p-angle*22,p,Color(Color("3a2a1c"),fade),3)
-	pixel_streak(p-angle*21,p-angle*2,Color(Color("cfa56c"),fade),1)
-	pixel_streak(p-angle*4,p+angle*3,Color(Color("e9f3ff"),fade),3)
+		pixel_streak(p-angle*64,p-angle*26,Color(PALE,.28),1,on)
+		pixel_streak(p-angle*44,p-angle*22,Color(PALE,.55),1,on)
+	pixel_streak(p-angle*22,p,Color(Color("3a2a1c"),fade),3,on)
+	pixel_streak(p-angle*21,p-angle*2,Color(Color("cfa56c"),fade),1,on)
+	pixel_streak(p-angle*4,p+angle*3,Color(Color("e9f3ff"),fade),3,on)
 	for side in [-1,1]:
-		pixel_streak(p-angle*24+angle.orthogonal()*side*4,p-angle*18,Color(PALE,fade),2)
+		pixel_streak(p-angle*24+angle.orthogonal()*side*4,p-angle*18,Color(PALE,fade),2,on)
 
 func fx_color(art):
 	return PALE if art<0 else TRAIL[art]
@@ -2938,13 +2938,13 @@ func collapse(u,ground):
 		else:
 			STRIKES.frame(self,STRIKES.FALL,int((age-stop)/.05),shadow-Vector2(0,26),0,1,1.4 if giant else .87)
 
-func hud_bar(r,hp,most,color,trail=0.0):
-	draw_rect(r.grow(2),Color("060504"))
+func hud_bar(r,hp,most,color,trail=0.0,on=self):
+	on.draw_rect(r.grow(2),Color("060504"))
 	var w = (r.size.x-(most-1)*2)/most
 	for j in int(most):
-		draw_rect(Rect2(r.position.x+j*(w+2),r.position.y,w,r.size.y),color if j<hp else Color("4a3a31"))
+		on.draw_rect(Rect2(r.position.x+j*(w+2),r.position.y,w,r.size.y),color if j<hp else Color("4a3a31"))
 		if j>=hp and trail>j:
-			draw_rect(Rect2(r.position.x+j*(w+2),r.position.y,w*minf(1,trail-j),r.size.y),Color("ffe9c4"))
+			on.draw_rect(Rect2(r.position.x+j*(w+2),r.position.y,w*minf(1,trail-j),r.size.y),Color("ffe9c4"))
 
 func _draw():
 	if run.screen and run.screen not in ["deploy","pause","sheet","log"]:
