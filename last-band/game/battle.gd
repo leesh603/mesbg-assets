@@ -744,7 +744,109 @@ var threat_line = []
 
 func watch_threat():
 	threat = {}
+	plans = {}
 	threat_line = units.filter(func(u):return u.hp>0 and u.evil)
+
+# ---- what the enemy has in mind: whom he would strike if his turn came now. Weighed exactly as he will weigh it.
+var plans = {} # serial of the enemy -> serial of his victim, -1 when he reaches nobody
+
+func foresee(u):
+	var kept = [current,ap,paths,spent,quotes,target,route,art_cell,u.moved]
+	var stance = units.map(func(v):return [v.high,v.flank])
+	current = u
+	u.moved = false
+	ap = u.budget+u.rally
+	if u.shaken or u.stun:
+		ap = maxi(2,ap-3)
+	var way = roam(u,ap)
+	paths = way[0]
+	spent = way[1]
+	var out = null
+	var home = u.cell
+	var skill = u.skill
+	if not (run.siege.on and run.siege.dash(u)):
+		run.aims.brief(u)
+		# He walks, looks round again and may think better of it.
+		for look in 2:
+			var walk = single_out("free",0,units.filter(func(v):return v.hp>0 and v.evil!=u.evil))
+			var stand = walk.back() if walk else u.cell
+			var ready = at_hand(stand)
+			out = target if ready else null
+			var art = arts.best(u,appraise(target).value if ready else 0.0)
+			if art.cell!=ZERO:
+				var struck = occupant(art.cell)
+				out = struck if struck and struck.evil!=u.evil else null
+				break
+			if not ready or stand==u.cell:
+				break
+			ap -= spent[stand]
+			u.cell = stand
+			u.moved = true
+			way = roam(u,ap)
+			paths = way[0]
+			spent = way[1]
+	u.cell = home
+	u.skill = skill
+	current = kept[0]
+	ap = kept[1]
+	paths = kept[2]
+	spent = kept[3]
+	quotes = kept[4]
+	target = kept[5]
+	route = kept[6]
+	art_cell = kept[7]
+	u.moved = kept[8]
+	for i in units.size():
+		units[i].high = stance[i][0]
+		units[i].flank = stance[i][1]
+	return out
+
+# The first enemy to come after the acting fighter in this round.
+func next_foe():
+	for i in range(index+1,units.size()):
+		if units[i].hp>0 and units[i].evil and not is_same(units[i],run.boss): # a lord announces his own blows
+			return units[i]
+	return null
+
+# One a frame, the most pressing first.
+func guess():
+	var who = next_foe()
+	if inspect and inspect.evil and inspect.hp>0 and inspect.serial not in plans:
+		who = inspect
+	if not who or who.serial in plans:
+		who = null
+		if show_threat:
+			for u in units:
+				if u.hp>0 and u.evil and u.serial not in plans:
+					who = u
+					break
+	if who:
+		var victim = foresee(who)
+		plans[who.serial] = victim.serial if victim else -1
+
+func victim_of(u):
+	var n = plans.get(u.serial,-1)
+	for v in units:
+		if n>=0 and v.serial==n and v.hp>0:
+			return v
+	return null
+
+func aimed_at(u):
+	return units.filter(func(v):return v.evil and v.hp>0 and int(plans.get(v.serial,-1))==int(u.serial)).size()
+
+func paint_plans():
+	var first = next_foe()
+	for u in units:
+		if u.hp<=0 or not u.evil or u.serial not in plans:
+			continue
+		var main = u==first or u==inspect
+		if not main and not show_threat:
+			continue
+		var v = victim_of(u)
+		if v:
+			ground.aim(pos(u.cell),pos(v.cell),Color(1,.36,.26,.95) if main else Color(1,.72,.5,.8),4 if main else 3)
+			if main:
+				hex(v.cell,RED,.10+.05*sin(clock*5),.75,2)
 
 func count_threat():
 	for i in 3:
@@ -1302,34 +1404,10 @@ func appraise(u):
 	var rank = 1.6 if u.hero or u.leader else 1.0
 	return {value=(dealt*5+kill*9)*rank-back*(5 if current.hero else 3),win=win,bite=bite}
 
-func decide():
-	if magic.think(current):
-		return
-	if run.siege.on and current.evil and not current.bound:
-		var way = run.siege.dash(current)
-		if way:
-			target = null
-			move_to(way)
-			return
-	if run.sagas.now() and not current.moved:
-		var way = run.sagas.steer(current)
-		if way:
-			target = null
-			move_to(way)
-			return
-	run.aims.brief(current)
-	var errand = run.aims.steer(current)
-	if errand:
-		target = null
-		move_to(errand)
-		return
+# Sets the target `current` would rather go for and returns the walk that brings him there.
+func single_out(order,nerve,foes):
 	var best = INF
-	art_cell = ZERO
-	var foes = units.filter(func(v):return v.hp>0 and v.evil!=current.evil)
 	var best_path = []
-	var keen = valor.can_act(current) and (not current.evil or cycle>1) and deeds.taste(current,"own")>=0
-	var order = run.order(current) if run.active and not current.evil else "free"
-	var nerve = run.siege.nerve() if run.siege.on and not current.evil else 0
 	target = null
 	for u in units:
 		if u.hp<=0 or u.evil==current.evil or deeds.barred(current,u):
@@ -1382,8 +1460,41 @@ func decide():
 				best = score
 				target = u
 				best_path = paths[c]
+	return best_path
+
+# In reach once he stands there, with points left for the blow.
+func at_hand(stand):
+	return target and (spent[stand]+3<=ap and RULES.distance(stand,target.cell)<=reach_at(stand) and (RULES.distance(stand,target.cell)<2 or sees(stand,target)))
+
+func decide():
+	if magic.think(current):
+		return
+	if run.siege.on and current.evil and not current.bound:
+		var way = run.siege.dash(current)
+		if way:
+			target = null
+			move_to(way)
+			return
+	if run.sagas.now() and not current.moved:
+		var way = run.sagas.steer(current)
+		if way:
+			target = null
+			move_to(way)
+			return
+	run.aims.brief(current)
+	var errand = run.aims.steer(current)
+	if errand:
+		target = null
+		move_to(errand)
+		return
+	art_cell = ZERO
+	var foes = units.filter(func(v):return v.hp>0 and v.evil!=current.evil)
+	var keen = valor.can_act(current) and (not current.evil or cycle>1) and deeds.taste(current,"own")>=0
+	var order = run.order(current) if run.active and not current.evil else "free"
+	var nerve = run.siege.nerve() if run.siege.on and not current.evil else 0
+	var best_path = single_out(order,nerve,foes)
 	var stand = best_path.back() if best_path else current.cell
-	var ready = target and (spent[stand]+3<=ap and RULES.distance(stand,target.cell)<=reach_at(stand) and (RULES.distance(stand,target.cell)<2 or sees(stand,target)))
+	var ready = at_hand(stand)
 	var goal = target.cell if target else current.cell
 	if not ready and run.siege.on:
 		target = null
@@ -1565,6 +1676,8 @@ func _process(delta):
 	queue_redraw()
 	if threat_line and phase=="ready":
 		count_threat()
+	if phase=="ready" and not outcome and not run.screen and not current.evil and not hands_off():
+		guess()
 	ground.queue_redraw()
 	flash.queue_redraw()
 	hud.queue_redraw()
@@ -1916,6 +2029,7 @@ func paint_tiles():
 			for c in threat:
 				if c not in land.blocks:
 					hex(c,RED,.14+.05*mini(threat[c],5),.16)
+		paint_plans()
 		for c in route:
 			hex(c,GOLD,0.13,0.5,2)
 		if using or spell:

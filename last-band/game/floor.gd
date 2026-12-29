@@ -6,6 +6,7 @@ const CELL = Vector2(296,256)
 const SIZE = Vector2(74,64)
 const WIDTHS = {1.0:1,1.5:2,2.0:3,3.0:4}
 var tiles = []
+var aims = []
 
 func _ready():
 	show_behind_parent = true
@@ -46,6 +47,7 @@ func tile(row,col,at):
 
 func _draw():
 	tiles.clear()
+	aims.clear()
 	if g.showcase_index>=0 or g.run.screen and g.run.screen not in ["deploy","pause","sheet","log"]:
 		return
 	g.paint_ground(self)
@@ -56,3 +58,27 @@ func _draw():
 		if t[1].a>0:
 			draw_texture_rect_region(STAMPS,r,Rect2(Vector2.ZERO,CELL),t[1])
 		draw_texture_rect_region(STAMPS,r,Rect2(Vector2(CELL.x*t[3],0),CELL),t[2])
+	for a in aims:
+		draw_aim(a[0],a[1],a[2],a[3])
+
+func aim(from,to,tint,wide): aims.append([from,to,tint,wide])
+
+# Dashes run along the ground from one fighter's feet to the other's.
+func draw_aim(from,to,tint,wide):
+	var way = to-from
+	var far = way.length()-56
+	if far<8:
+		return
+	var dir = way.normalized()
+	var start = from+dir*26
+	var t = fmod(g.clock*26,22)-22
+	while t<far:
+		var a = clampf(t,0,far)
+		var b = clampf(t+13,0,far)
+		if b>a:
+			draw_line(start+dir*a+Vector2(0,2),start+dir*b+Vector2(0,2),Color(0,0,0,tint.a*.6),wide+2)
+			draw_line(start+dir*a,start+dir*b,tint,wide)
+		t += 22
+	var tip = start+dir*(far+8)
+	var side = dir.orthogonal()*(5+wide)
+	draw_colored_polygon(PackedVector2Array([tip,tip-dir*15+side,tip-dir*15-side]),tint)

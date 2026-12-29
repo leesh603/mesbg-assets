@@ -166,6 +166,8 @@ Rules: `game/rulebook.gd` shows them as picture cards, chapter and part, ten car
 
 Annals: a card per event with a face or a sign (`annals.add(title, line, kind, faces, sign)`, signs as in `rulebook.picture`); the dead of one battle share a card. A night at a camp also offers a fire (`fellows.night()`: binds two comrades) or, while somebody grieves, a wake.
 
+Intent: `battle.foresee(u)` runs the same choice the computer makes (`single_out`, `at_hand`, `arts.best`, twice because he looks round again after walking) without leaving a trace, and names his victim. During the player's turn `guess()` works out one enemy a frame; the next one is drawn as a dashed line on the ground, all of them with 위협 on. Spells, dice-driven heroic actions and lords are not foreseen. `check-intent.gd` holds it to 80% (93% measured).
+
 Lords: `game/lords.gd` holds the fight of each chapter's end: attacks in turn (`moves`), the answer to each (`KINDS`), a weak point and two moods at two thirds and one third of his wounds. State is `r.job.lord` plus fields on the unit (`floor`, `open`, `gap`, `soft`), so a kept battle resumes. `floor` stops a lord from losing a whole mood in one round.
 
 Lands: `game/realms.gd` gives every map one trait: a danger told a round ahead (steam, lava, landslide, barrage, the eye) or places to hold (beacon, gold, webs, healing trees). State is `r.job.realm`. The props are `icons/realms`, laid by `dots.py realms`. Check for both: `check-lords.gd`.
