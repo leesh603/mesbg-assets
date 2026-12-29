@@ -312,6 +312,8 @@ func camp():
 				sub+="  ·  "+r.company.MARKS[u.mark][0]
 			elif r.rank_of(u)>0:
 				sub+="  ·  "+r.data.veterancy[r.rank_of(u)-1].name
+			elif r.fellows.word(u):
+				sub+="  ·  "+r.fellows.word(u)[0].split("   ")[0]
 			elif i==s.army.find_custom(func(m):return m.field):
 				sub+="  ·  지휘관"
 			else:
@@ -603,6 +605,7 @@ func member():
 	c.outfit(stats,u)
 	r.perks.apply(stats,u)
 	r.oaths.friend(stats,true)
+	r.fellows.friend(stats,u)
 	var rank = r.rank_of(u)
 	stats.f += int(rank>=2)-int(u.hurt)
 	stats.d += int(rank>=2)
@@ -621,6 +624,9 @@ func member():
 		text("개인 처치  %d / %d"%[u.kills,evo.required],45,536,19,TEXT,258)
 	elif u.has("steed"):
 		text(r.depot.db.steeds[u.steed].label,45,493,20,GOLD,258)
+	var tied = r.fellows.word(u)
+	if tied and not evo:
+		text(tied[0],37,524,h.fit(tied[0],274,20),TEAL if tied[1] else h.RED,274)
 	var bill = r.journey.bill(u)
 	if bill:
 		if r.journey.scars(u):

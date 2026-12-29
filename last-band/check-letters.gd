@@ -109,9 +109,13 @@ func go():
 	army[3].hurt = true; army[4].xp = 60; army[4].battles = 6; army[0].xp = 90; army[0].kills = 9; army[5].scar = 1
 	r.state.relics = ["phial","elessar","cart","narya","palantir"]; r.state.stash = ["glamdring","erebor_plate","elven_cloak","sting","orcrist"].filter(func(i):return r.company.GEAR.has(i))
 	r.state.support = null if r.state.get("support")==null else r.state.support
+	r.fellows.setup(r) # two sworn comrades, one who grieves, one with a score to settle
+	army[3].fellow = army[8].no; army[8].fellow = army[3].no; army[3].shared = 6; army[8].shared = 6
+	army[4].merge({fellow=99,lost="에오윈드",grief=2,avenge="dol_guldur"}); army[6].merge({fellow=98,lost="에오윈드",grief=0,avenge="dol_guldur",blood=2})
+	r.state.graves.append({id="mt_spear",no=99,call="에오윈드",battles=3}); r.state.graves.append({id="mt_spear",no=98,call="에오윈드",battles=3})
 	r.journey.generate(); r.refresh(); r.camp(); await read("camp")
 	act("page",1); await read("camp2"); act("page",-1)
-	for i in [0,3,4,5]:
+	for i in [0,3,4,5,6]:
 		r.camp(); act("member",i); await read("member%d"%i)
 	r.camp(); act("gear",0)
 	for k in 5:

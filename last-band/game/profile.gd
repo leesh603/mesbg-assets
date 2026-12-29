@@ -344,6 +344,7 @@ func info(id):
 	var x = bits[1] if bits.size()>1 else ""
 	match bits[0]:
 		"feud": return g.run.feuds.rule(x)
+		"avenge": return ["복수","%s 상대 부상 1 재굴림"%g.companies.FACTIONS.get(x,x),[["again",1,"f="+x,"","m"]]]
 		"hate": return ["증오","%s 상대 부상 +1"%FOES[x],[["wound",1,word(x),"","m"]]]
 		"ancient": return ["숙적","%s 상대 부상 1 재굴림"%FOES[x],[["again",1,word(x),"","m"]]]
 		"sworn": return ["수호 맹세","%s 생존 시 용기 판정 자동 통과"%g.roster.get(x,g.roster.get(x+"_foot",{name=x})).name.split("(")[0],[["sworn",1,"id="+x]]]
@@ -415,6 +416,11 @@ func grant(u,id):
 func cling(v,n):
 	if v.has("floor"):
 		n = clampi(n,0,maxi(0,v.hp-v.floor))
+	var shield = g.run.fellows.ward(v) if n>=v.hp else null
+	if shield:
+		v.clung = true
+		g.say(shield,"엄호",g.GOLD)
+		return int(v.hp)-1
 	if n<v.hp or not v.hooks.has("cling") or v.get("clung",false):
 		return n
 	v.clung = true

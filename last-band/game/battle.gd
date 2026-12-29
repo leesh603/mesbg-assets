@@ -1949,6 +1949,9 @@ func paint_tiles():
 					hex(Vector2i(16,y),GREEN,.10+.05*sin(clock*3),.45,2)
 	if phase!="walk":
 		hex(current.cell,GOLD,.1+.045*sin(clock*4),.88,2)
+		var near_to_heart = run.fellows.partner(current)
+		if near_to_heart and near_to_heart.hp>0:
+			hex(near_to_heart.cell,GREEN,.05,.6,2)
 	if run.screen=="deploy" and dragging and focus in cells:
 		hex(focus,GOLD if focus.x<=run.edge() and focus not in land.blocks else RED,.35,1,3)
 

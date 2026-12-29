@@ -46,6 +46,11 @@ func pair_up():
 					if v.hero and v.evil==u.evil and kin(v,b[1]):
 						u.pals.append([v,b[2]])
 						v.pals.append([u,b[2]])
+	_fellows()
+
+func _fellows():
+	if g.run.fellows.r:
+		g.run.fellows.pair_up()
 
 func kin(u,name):
 	return u.id==name or u.unique==name or u.id.begins_with(name+"_")

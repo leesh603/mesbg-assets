@@ -273,7 +273,7 @@ static func finish(a,b,r):
 		victim.saved = true
 		damage = int(victim.hp)-1
 		r.tells.append([victim,"절대반지"])
-	if damage>=victim.hp and book.has(victim,"cling"):
+	if damage>=victim.hp and (book.has(victim,"cling") or book.g.run.fellows.ward(victim)):
 		var left = book.cling(victim,damage)
 		if left<damage:
 			damage = left

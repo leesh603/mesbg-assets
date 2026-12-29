@@ -1158,7 +1158,7 @@ func traits(u):
 func states(u):
 	var out = []
 	for e in [[u.down,"프론  반격 불가 · 피격 2배",RED],[u.bound>0,"마비",RED],[u.foe>=0,"일대일",GOLD],[u.bulwark>0,"피격 부상 6+",GREEN],[u.van>0,"다음 라운드 선행동",GREEN],[u.rush>0,"돌격  결투 주사위 +1",GREEN],[u.focus>0,"집중  다음 시전 6",GREEN],[g.deeds.silenced(u),"도전 거절  영웅적 행동 봉쇄",RED],[u.shielded>0,"마법 저항 +1",GREEN],[u.guard,"방패 태세  결투 주사위 2배" if RULES.bears(u) else "방어 태세",GREEN],[u.brace,"창벽",GREEN],[u.watch,"경계  사거리 진입 적 사격",GREEN],[u.sly,"은밀",GREEN],[u.stun,"다음 행동점 -3",RED],[u.cell in g.land.hills,"고지",GREEN],[g.run.siege.high(u.cell),"성벽  방어 +1 · 엄폐",GREEN],[u.shaken,"공포  행동점 -3",RED],[u.reroll>0,"결투 주사위 +1",GREEN],[u.hold>0,"밀림 면역",GREEN],[u.calm>0,"공포 면역",GREEN],
-		[u.veil>0,"피사격 명중 -1",GREEN],[u.aimed>0,"명중 재굴림",GREEN],[u.chain>0,"처치 시 추가 공격",GREEN],[u.tie>0,"유대  결투 +1",GREEN],[u.cover,"수풀 엄폐",GREEN],
+		[u.veil>0,"피사격 명중 -1",GREEN],[u.aimed>0,"명중 재굴림",GREEN],[u.chain>0,"처치 시 추가 공격",GREEN],[u.tie>0,("유대" if u.hero else "전우")+"  결투 +1",GREEN],[g.run.fellows.ward(u)!=null,"엄호  치명상 1회 무효",GREEN],[u.cover,"수풀 엄폐",GREEN],
 		[u.edge>0,"부상 1회 재굴림",GREEN],[u.tough>0,"피격 부상 -1",GREEN],[u.safe,"전사 방지",GREEN],[u.get("stout",0)>0,"완강  1회 피해 최대 %d"%u.get("stout",0),GREEN],[g.run.lords.sealed(u),"굳건  이번 라운드 피해 차단",BLUE],[u.get("open",false),"빈틈  방어 -%d"%int(u.get("gap",2)),RED],[u.get("soft",0)>0,"사격에 방어 -%d"%int(u.get("soft",0)),RED],[u.foul>0,"명중 -%d"%u.foul,RED],[u.rank>0,"숙련 %d"%u.rank,GOLD],[u.get("build","")!="","%s  %s"%[g.run.company.BUILDS[u.get("build","")][0],g.run.company.BUILDS[u.get("build","")][1]],PALE]]:
 		if e[0]:
 			out.append([e[1],e[2]])
@@ -1308,6 +1308,7 @@ func show_profile(id,member=null):
 		g.run.company.outfit(sheet,member)
 		g.run.perks.apply(sheet,member)
 		g.run.oaths.friend(sheet,true)
+		g.run.fellows.friend(sheet,member)
 	sheet.evil = g.roster[id].side=="evil"
 	sheet.serial = -9
 	sheet.foul = 0
@@ -1689,7 +1690,7 @@ func factors(o):
 		elif b.high: out.append("적 고지")
 		if a.wall: out.append("성벽")
 		elif a.high: out.append("고지")
-		if a.tie: out.append("유대")
+		if a.tie: out.append("유대" if a.hero else "전우")
 		if RULES.scared(a,b): out.append("공포")
 	else:
 		if b.cover or b.veil>0: out.append("엄폐")

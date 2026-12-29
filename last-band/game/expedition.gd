@@ -77,6 +77,7 @@ var realms = preload("res://realms.gd").new()
 var dead_now = [] # [name, how] of those a battle has cost
 var chronicle = preload("res://chronicle.gd").new()
 var oaths = preload("res://oaths.gd").new()
+var fellows = preload("res://fellows.gd").new()
 var perks = preload("res://perks.gd").new()
 var later = false # specialties put off until after the next battle
 var goal_met = false
@@ -148,6 +149,7 @@ func refresh():
 	realms.setup(self)
 	chronicle.setup(self)
 	oaths.setup(self)
+	fellows.setup(self)
 	sagas.r = self
 	siege.r = self
 	siege.g = g
@@ -335,6 +337,9 @@ func enlist(id):
 	state.army.append({id=id,field=field,xp=0,battles=0,drills=[],drill=drill,hurt=false,scar=0,x=-1,y=-1})
 	company.r = self
 	company.dress(state.army.back())
+	fellows.r = self
+	fellows.s = state
+	fellows.number(state.army.back())
 
 func drill_cost(member):
 	return 60+member.drills.size()*40
@@ -802,6 +807,7 @@ func field_member(m,c):
 	hoard.friend(u)
 	front.friend(u)
 	oaths.friend(u)
+	fellows.friend(u,m)
 	u.hp = int(u.w)
 	if "eagle_feather" in state.relics:
 		u.budget += 1
@@ -891,6 +897,7 @@ func broken(evil):
 func felled(killer,victim,res):
 	depot.on_kill(killer)
 	company.felled(killer,victim,res)
+	fellows.felled(killer,victim)
 	hoard.felled(killer,victim,res)
 	if victim.evil and victim.hero and not killer.evil and company.escape(victim,killer):
 		victim.fled = true
@@ -964,6 +971,7 @@ func finish(win):
 	dead_now = []
 	if active:
 		toll()
+		fellows.settle()
 	if win:
 		var xp = data.experience
 		for u in g.units:
@@ -1130,6 +1138,7 @@ func round_end():
 	check()
 	if g.halted():
 		return
+	fellows.round_end()
 	var good = alive(false)
 	var bad = alive(true)
 	match job.mission:

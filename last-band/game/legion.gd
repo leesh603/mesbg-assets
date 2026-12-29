@@ -62,6 +62,7 @@ func heed(hero):
 
 # The captain is down. His people test their courage on the spot.
 func fall(hero):
+	g.run.fellows.fell(hero)
 	if not hero.hero and not hero.leader:
 		return
 	var mine = band(hero)

@@ -703,3 +703,8 @@ Mounted shield release completed. Source b17b77af, main 78609b42 on top of 1c592
 - Machine played 20-battle roads, normal, six seeds each (won): free 3, wall 6, horse 3, bow 2, few 4, hired 4, seek 5, crown 5; free with host+iron+star 4, with wrath+purse+swift 3. Small samples.
 - `check-letters.gd` reads 76 pages, no fault. The web build was opened in a phone-size browser: choice, camp, reload.
 - Not deployed.
+
+### Release of standards and vows, comrades (Claude)
+- Standards and vows went out as main 799b4dca from 55217d96, Pages succeeded.
+- New after that, not deployed: `game/fellows.gd` and `check-fellows.gd`, see README "Comrades". New unit fields `beside`, `slain_by`; new member fields `no`, `near`, `fellow`, `shared`, `lost`, `grief`, `avenge`, `blood`.
+- Machine played six 20-battle roads, normal: 4 won, one to eight pairs of comrades each. Suite passed, letters 77 pages without a fault, a battle left and resumed in a phone-size browser.
