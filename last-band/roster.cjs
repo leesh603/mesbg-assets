@@ -86,8 +86,10 @@ async function build(){
    fs.writeFileSync(path.join(target,'riders',file),pixels)
  }
  const manifest={riders,details:require("./game/details.json"),originalCount:original.length,width,height,cols,rows,names,units:ids.map(descriptor)}
- const html=fs.readFileSync(path.join(__dirname,'roster.html'),'utf8').replace('/*MANIFEST*/null',()=>JSON.stringify(manifest).replaceAll('<','\\u003c'))
  for(let i=0;i<names.length;i++)await proof(names[i],[0,2,slots.length][i])
+ manifest.pages=names.map(name=>require('node:crypto').createHash('sha256')
+   .update(fs.readFileSync(path.join(target,'figures-'+name+'.webp'))).digest('hex').slice(0,16))
+ const html=fs.readFileSync(path.join(__dirname,'roster.html'),'utf8').replace('/*MANIFEST*/null',()=>JSON.stringify(manifest).replaceAll('<','\\u003c'))
  fs.writeFileSync(path.join(target,'roster.html'),html)
 }
 build().catch(e=>{console.error(e);process.exitCode=1})

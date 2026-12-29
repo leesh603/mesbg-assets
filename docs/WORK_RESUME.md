@@ -709,3 +709,13 @@ Mounted shield release completed. Source b17b77af, main 78609b42 on top of 1c592
 - New after that, not deployed: `game/fellows.gd` and `check-fellows.gd`, see README "Comrades". New unit fields `beside`, `slain_by`; new member fields `no`, `near`, `fellow`, `shared`, `lost`, `grief`, `avenge`, `blood`.
 - Machine played six 20-battle roads, normal: 4 won, one to eight pairs of comrades each. Suite passed, letters 77 pages without a fault, a battle left and resumed in a phone-size browser.
 - Rules rewritten as picture cards (`game/rulebook.gd`), 22 short pages instead of six full ones; labels on the road's side sheet are pictures now. Letters: 99 pages, no fault. Not deployed.
+
+### Isengard scouts, berserker and demolition runner
+
+Built on 640e48e8 including comrades. New ten-pose drawings and portraits for uruk_scout, uruk_scout_archer, uruk_berserker2 and uruk_sapper. See last-band/art/reference/STYLE.md for the anchors and the Sprite Forge planning reference. The GW shop returned HTTP 403 from this environment, so the local MESBG tokens and the approved Dáin sheet were the visual references. No external generator package was installed.
+
+Checked 510 profiles and 5,100 Web poses, indexed colours, gallery, charge, facing, campaigns, 30 impact trials, and the four recorded duels (193 frames including the bow release and counter). After integrating 640e48e8 ran check-fellows, check-motion, check-letters, Web export and mobile Chromium on the four game and roster links and the duel viewer. The headless test processes report resource warnings on exit. The browser test had no console or request failures.
+
+Publish only warband/ on main including the four updated clips. Keep the bundled field/versions.json in sync with the streamed textures using pack-field.cjs and check-art.cjs. Check the Pages deployment for the main SHA.
+
+Released source 296984cd (including comrades) as main 896bbb8a. GitHub Pages deployment 8924169175 succeeded. All 19 remote file hashes match the tested release. The public roster URL returned 403 from this cloud environment, so no live CDN readback. No publication pending. For the next art pass start from this branch and compare the two armoured Isengard ranged and polearm units with the scout group before selecting any more replacements.

@@ -214,7 +214,7 @@ function detail(i,initial){
 function select(n){
  pose=n
  root.style.setProperty('--rider-pose',(100*[0,2,8][n]/9)+'% 0%')
- root.style.setProperty('--sheet','url(figures-'+data.names[n]+'.webp)')
+ root.style.setProperty('--sheet','url(figures-'+data.names[n]+'.webp?v='+data.pages[n]+')')
  document.querySelectorAll('[data-pose]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.pose===pose))
  if(dialog.open)detail(active)
 }

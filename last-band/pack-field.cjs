@@ -143,6 +143,12 @@ function build(){
   fs.writeFileSync(out+'/catalog.json',JSON.stringify(meta,null,1)+'\n')
   packSupplement('signals','actions',slots.length)
   packSupplement('defeat','fallen',slots.length+1)
+  // The web build streams these pages separately from the pack. Invalidate
+  // only changed sheets when new art is published at the same URL.
+  const versions={}
+  for(const file of fs.readdirSync(out).filter(f=>f.endsWith('.png')).sort())
+    versions[file.slice(0,-4)]=hash(fs.readFileSync(out+'/'+file)).slice(0,16)
+  fs.writeFileSync(out+'/versions.json',JSON.stringify(versions,null,1)+'\n')
   console.log(seenShape.size,'distinct silhouettes',seenPixels.size,'unique cells')
 }
 build()

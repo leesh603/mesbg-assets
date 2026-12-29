@@ -36,3 +36,10 @@ node sprite-palette.cjs <유닛ID> <확대시트.png> <전장시트.png> <출력
 4. `node detail-index.cjs`로 확대 그림 목록을 갱신한다. `node check-art.cjs`로 원본 두 장의 고정값, 크기와 잘림을 확인한다. 그림체 통과 여부는 사람이 비교한 뒤에만 기록한다.
 5. 배포용 그림을 `node review-frames.cjs <web> <output.png> <id> …`로 확인한다. 같은 명령에서 첫 ID 앞에 `--style`을 넣으면 데인과 함께 두 배 크기로 볼 수 있다. `reviewed.tsv`에 개별 기록을 남긴다. 데인 기준 재검수는 `style-reviewed.tsv`에 ID와 배포용 WebP의 SHA-256을 탭으로 구분해 기록한다. `node redraw-ledger.cjs --verify <web> > redraw.tsv`로 집계한다.
 6. Godot에 변경된 전장 시트를 임포트하고 `godot --headless --path game --script ../dump-idle.gd`를 실행한다. `python3 faces.py /tmp/idle.png /tmp/idle.json game/faces.json game/heads.png <id> …`로 변경한 유닛의 얼굴 좌표와 초상화 시트를 갱신한다. ID를 생략하면 기존 좌표로 시트만 다시 만든다. `node review-faces.cjs game/faces.json /tmp/portraits.png <id> …`로 초상화를 대기 자세 옆에서 확인한다. 무기나 탈것이 얼굴을 가리면 ID 자리에 `id=x,y,30` 형태로 160×120 칸 안의 얼굴 중심과 정사각형 한 변의 길이를 지정해 다시 실행한다. 수정한 `heads.png`를 Godot에 다시 임포트한다. 별도 초상화를 쓰는 기존 band 캐릭터는 제외한다.
+
+## 아이센가드 정찰대와 공성병
+
+- 검 정찰병은 흐트러진 머리와 짧은 갈고리 칼, 궁수는 묶은 머리와 화살통으로 구별한다. 붉은 피부와 흰 손 전투 문양, 겹가죽 견갑은 공통이다. 광전사는 앞이 막힌 검은 철모와 가슴의 흰 손, 폭파반은 밧줄로 묶은 폭약과 철제 횃불을 유지한다.
+- [Agent Sprite Forge](https://github.com/0x0funky/agent-sprite-forge)의 전투 자세 계획과 접지점 검수 방식을 참고했다. 열 자세를 그린 뒤 양발 사이를 기준으로 정렬하고, 길게 뻗는 무기 때문에 몸통이 뒤로 밀리는지 대기와 공격을 번갈아 보며 확인한다. 달리기는 뻗은 다리와 무릎이 지나가는 순간을 따로 그린다.
+- 궁수의 만작은 발사 시점까지 유지한다. 화살촉은 `battle.gd`의 `SCOUT_NOCK`, 횃불 불티는 `strikes.gd`의 `TORCH`를 따른다. 원화 변경 시 발을 원점으로 하는 160×120 셀 안의 좌표를 다시 확인한다.
+- 전장 그림을 변경하면 `node pack-field.cjs`로 `game/field/versions.json`도 갱신한다. `node check-art.cjs`가 PNG와 버전을 대조한다. 도감의 대기·타격·특수 그림 버전은 `roster.cjs`가 WebP 출력 시 기록한다.

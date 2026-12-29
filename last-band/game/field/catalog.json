@@ -1026,7 +1026,7 @@
   "height": 72,
   "reach": 122,
   "extent": 84,
-  "scale": 2.0,
+  "scale": 2,
   "trail": "705086"
  },
  {
@@ -1412,20 +1412,20 @@
  {
   "id": "uruk_scout",
   "kit": "uruk",
-  "width": 52,
-  "height": 72,
-  "reach": 108,
-  "extent": 81,
+  "width": 58,
+  "height": 71,
+  "reach": 126,
+  "extent": 86,
   "scale": 1,
   "trail": "67373a"
  },
  {
   "id": "uruk_berserker2",
   "kit": "brute",
-  "width": 50,
-  "height": 88,
-  "reach": 142,
-  "extent": 108,
+  "width": 56,
+  "height": 89,
+  "reach": 144,
+  "extent": 97,
   "scale": 1.1,
   "trail": "67373a"
  },
@@ -1452,19 +1452,19 @@
  {
   "id": "uruk_sapper",
   "kit": "uruk",
-  "width": 46,
-  "height": 65,
-  "reach": 90,
-  "extent": 78,
+  "width": 82,
+  "height": 72,
+  "reach": 108,
+  "extent": 76,
   "scale": 1.12,
   "trail": "67373a"
  },
  {
   "id": "uruk_scout_archer",
   "kit": "orcBow",
-  "width": 50,
-  "height": 73,
-  "reach": 76,
+  "width": 64,
+  "height": 72,
+  "reach": 88,
   "extent": 75,
   "scale": 1,
   "trail": "67373a"

@@ -20,7 +20,7 @@ orc_bow	reviewed	c76d109c6b25c6b87da72bdcdd6a04613175e33cf3a8051e1aa18fedbf8bccc
 orc_elite_tracker	reviewed	cdeeac58ccdd6b6b390ef0b91995973f6d82d6935349121a3d1a03e91f6384aa	개별 원화에서 두 배율 재출력. 황갈색 두건과 말아 묶은 짐. 조준 중 볼에 당긴 시위와 발사 후 빈손, 접어 든 활의 끝 확인.
 orc_tracker	reviewed	adabe41a49df5a2028aa6a18f1988b1bf6c3eefa9c5e6e037f69d9a98acd2e79	개별 원화에서 두 배율 재출력. 등으로 옮긴 활과 화살통. 양손을 꼬지 않고 가슴 앞에서 넓적한 칼자루를 수평으로 당기는 기존 수정 컷을 살려 찌르기에 연결.
 orc_sword2	reviewed	9555e67338b0cf9bcbdd2ef0b0d20fae953421bbffa2ac5adf6dca800242dbed	개별 원화에서 두 배율 재출력. 누더기 소매와 짧은 투구, 거칠게 이가 나간 칼. 팔을 뻗어 찌를 때 뒤로 펼친 빈손과 무릎 꿇을 때의 칼끝 대조.
-uruk_scout	reviewed	f4efef07b957cc8445d10c924e50c9e2141f2b7273d65da78108d63cc5e9826d	개별 원화에서 두 배율 재출력. 녹색 두건과 등에 멘 화살통. 앞으로 뻗는 짧은 갈고리 칼과 낮은 회수, 쓰러질 때 옆으로 보이는 날 확인.
+uruk_scout	reviewed	c547e70a34a03d10df1147d7e0cd5b337db7e4ad8d680af1d2391ca7711134f4	화살통 없는 검 정찰병. 이마의 흰 손과 가죽 견갑, 짧은 갈고리 날을 머리 뒤로 들었다 수평으로 뻗고 낮추는 자세를 대조.
 cave_troll	reviewed	61115eed8baf1c4ec05d4297cb6d7ae1fcd96392d4415b44739025e063f1a3be	낮게 쥔 돌망치와 쇠사슬. 준비와 타격에서 양손이 자루에 닿는지, 팔과 어깨가 이어지는지 확인.
 olog_hai	reviewed	53435fba95978e007cb33dc10e4fd92dafe6c701bc4301ac44e0667bfec8ef23	개별 원화에서 두 배율 재출력. 가시 돋은 검은 견갑과 사각 철퇴. 준비와 포효 두 컷의 철퇴 쥔 손을 다시 그려 앞뒤 동작과 대조.
 dol_amroth_knight	reviewed	902f45e41a905526760722586b30a624966f019d9a2a00ec2d591584e780cbda	제공 그림의 은빛 날개 투구와 부채꼴 마면갑, 흑마와 남색 마의. 열 자세 모두 장갑에 동일 랜스를 고정하고 회수 때의 손과 창끝 확인. 검은 말과 은제 마면갑을 보존했다. 기마 랜스의 손잡이를 열 컷에서 확인하고 낙마판과 투구·방패를 대조했다.
@@ -156,12 +156,12 @@ troll_shaman	reviewed	28b0fd8af6dc7a8165b2f8342f5b494ae9e6dbcc48823aff12f2c228c5
 guritz_mounted	reviewed	3432f63392fa61bb3d4fd568903378eb5efce413c371b8c84ca705e71747f1ed	개별 원화에서 두 배율 재출력. 도보판의 해골과 곡괭이 날을 대조. 와르그 발이 뻗은 순간과 앞다리를 들었을 때 무기 손목 확인.
 morannon_swordshield	reviewed	c4342838f97d06a49e4f4a03ad4fdef9e6dc40100581ef9fdb08449364f46938	개별 원화에서 두 배율 재출력. 붉은 목도리와 눈 문장 방패. 팔을 뻗은 공격과 칼을 앞으로 모은 웅크린 방어 자세 확인.
 uruk_berserker	reviewed	fc4e2239cfdf09f2759fd08cec26020139b4c99514c98309cc69e54c04c09c8f	개별 원화에서 두 배율 재출력. 가슴에 흰 손 모양이 그려진 적갈색 광전사. 검을 모아 든 손 사이 간격과 두 발을 벌린 후려치기, 바닥에 기댄 칼끝을 확인.
-uruk_berserker2	reviewed	0a34d57249d95e2d713b987b98ec9abb953b43f29aff5b1e03c887cca61b5c8f	개별 원화에서 두 배율 재출력. 창백한 피부와 무거운 양손 철검. 검을 어깨 위로 보내는 동작과 발을 모은 뜀, 검을 내려놓은 패배 자세 대조.
+uruk_berserker2	reviewed	d320b0a5a4197332c37dc0ba60814600102318dd3963c5951bf92d5c8ad5bc74	검은 투구의 눈구멍과 가슴의 흰 손. 양손의 위치를 고쳐 대검을 올리고 앞으로 뻗은 뒤 지면으로 거두는 세 컷을 비교.
 uruk_swordshield	reviewed	16f7134633b8baa93683cf428cc5e5631b29d85bde9c0386cce8c0e10deb0153	개별 원화에서 두 배율 재출력. 흰 손 표식의 직선 방패와 붉은 허리천. 갈고리 끝이 찌를 때도 남는지와 달리며 팔꿈치를 굽히는 방향 대조.
 uruk_swordshield2	reviewed	83a2e4bab48639175137980b0cbc5a4d1d9aea6009b3f0b6acb967443230ad13	개별 원화에서 두 배율 재출력. 어깨 위로 올린 칼과 사선 테두리 방패. 위로 치켜드는 도중 쇠테와 가드가 구분되는지 확인.
 uruk_pike	reviewed	9c891243bd0f098eb5d5462ca3565190468a1715ac878cc11785b0b63afa4e65	개별 원화에서 두 배율 재출력. 머리 위까지 뻗은 장창과 흉갑의 경계. 허리로 끌어당기고 수평으로 내지른 뒤 두 손 간격과 창끝 확인.
 uruk_crossbow	reviewed	40758fa4ed3c9fca7ed214f34913140616c1828058df37966d12d812cc543570	열 자세 재작화. 철제 활대와 나무 개머리판. 몸에 당긴 장전과 발사 시 받치는 손, 발사 뒤 반동 확인.
-uruk_scout_archer	reviewed	347f43e03ae8dc2749626d0b855af3c2e832bfb1b0b30b47378a70ec84a2f01c	개별 원화에서 두 배율 재출력. 볼 가리개와 갈색 팔 보호대. 시위를 볼에 붙인 순간과 발사 후 뻗은 손, 피격 때 활을 쥔 손 확인.
+uruk_scout_archer	reviewed	ce6021e1a7da4b8888594e78682c465d24e16ce06f03c5835d693315c6453165	묶은 검은 머리와 흰 전투 문양, 등 뒤 화살통. 만작 때 화살과 뺨, 놓은 직후 뒤로 빠진 손과 시위, 다음 화살을 찾는 자세를 대조.
 warg	reviewed	805f6adc721526db1ad8510437f23a979379ca840293ca01e50bf9e330578f29	개별 원화에서 두 배율 재출력. 등갈기와 앞발 발톱. 앞다리를 뻗는 보폭, 몸을 모은 때의 발과 웅크린 자세의 어깨 높이 확인.
 grima	reviewed	0d65da3ffafc5b1f1e4e58cf71c40da2f2c59b4927f2606efad4af71fd08869c	개별 원화에서 두 배율 재출력. 긴 흙빛 후드와 짧은 단검. 깊게 몸을 숙여 찌른 뒤 망토 밖으로 나온 손, 지면에 닿은 칼끝 확인.
 lurtz	reviewed	44cd0f3b00846f4b108fe8e386e129ff5b7fad7c0d714e755fc8bb1b570edc70	개별 원화에서 두 배율 재출력. 얼굴에 흰 전투 문양과 길게 묶은 머리. 활을 들어 올리는 팔과 명치에서 당겨 얼굴에 붙인 손, 발사 후 빈손 대조.
@@ -178,7 +178,7 @@ ruffian	reviewed	c9931ff8aac96342ebf88729a0389c8d4dc9f49676999580c6208528af4f722
 saruman	reviewed	7853f00faf941661b78aa3289ae9af6677afd8a4e40332b1d858eacdec56fcf2	개별 원화에서 두 배율 재출력. 검은 지팡이와 흰 수정. 지팡이를 잡은 손이 보이는 집결 컷을 유지하고 이동 중 긴 소매와 주문을 내뻗는 손 확인.
 snaga	reviewed	0bee63b770c8af779534cc3142afa81423c8526dacaeef1a50010d97bccc6091	개별 원화에서 두 배율 재출력. 작은 갈색 두건과 굽은 단검. 등 뒤로 물린 팔을 앞으로 뻗고 회수하며 무릎을 굽히는 순간의 날과 손 대조.
 uruk_banner	reviewed	cebfcd34b0675e2a89c39fde75dd8da3dc95967f1162a9997d085282cf6ea110	개별 원화에서 두 배율 재출력. 검은 군기와 흰 손 문장. 깃대가 앞으로 향할 때 양손 위치와 뒤로 흐르는 찢긴 천의 방향 확인.
-uruk_sapper	reviewed	53fcbc33c1184ebeeacf6910c64b4349443c7c2205bfa338ea42ab8cf7bd51f4	개별 원화에서 두 배율 재출력. 가죽 배낭과 횃불. 팔을 옆으로 펼쳐 손목을 보이는 준비 자세를 유지하고 바닥에 내린 불꽃과 손 구분.
+uruk_sapper	reviewed	4c9a4073d97d5c784f757feccda86f3c019498aa1b745ae1541d013e7fe2f48a	철제 폭약 꾸러미와 흰 손 철모. 횃불을 든 손을 가까운 팔로 통일해 다시 그리고 불을 낮추는 자세와 두 걸음을 대조.
 vrasku	reviewed	e3a4aff821df8fcea08ee7b750cdf87f699fcf8f1aee153517086effd428d4b5	개별 원화에서 두 배율 재출력. 앞이 가려진 투구와 흰 화살 깃. 쇠뇌를 어깨에 올렸을 때와 아래에 내렸을 때의 활대와 화살 위치 확인.
 warg_alpha	reviewed	0ccbb46978195b1fad5a14c7f7e0951cf555daa3a52b26e22f5ff253e7df735b	개별 원화에서 두 배율 재출력. 목의 흰 갈기와 붉은 목띠. 앞발을 접고 뛰는 순간의 발끝과 뒤로 물러설 때 말아 올린 꼬리 확인.
 warg_rider_spear	reviewed	ead27a9387724ada9f97943b9f6fef34dab5d94639c08d85738180c4a169a4e5	열 자세 재작화. 코가리개와 붉은 띠를 도보 창병과 대조. 준비와 찌르기를 별도 원화로 교체해 양손에 창이 하나씩 남거나 날이 뒤로 돌아가던 문제 수정.

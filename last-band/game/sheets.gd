@@ -8,10 +8,12 @@ var busy = {}
 var failed = {}
 var blank
 var root = ""
+var versions = {}
 
 func _ready():
 	blank = ImageTexture.create_from_image(Image.create(4,4,false,Image.FORMAT_RGBA8))
 	if OS.has_feature("web"):
+		versions = JSON.parse_string(FileAccess.get_file_as_string("res://field/versions.json"))
 		root = str(JavaScriptBridge.eval("new URL('field/',location.href).href"))
 
 func packed(name):
@@ -52,7 +54,8 @@ func pump():
 		add_child(web)
 		busy[name] = web
 		web.request_completed.connect(arrived.bind(name,web))
-		if web.request(root+name+".webp")!=OK:
+		var version = "?v="+versions[name] if versions.has(name) else ""
+		if web.request(root+name+".webp"+version)!=OK:
 			arrived(1,0,[],PackedByteArray(),name,web)
 
 func arrived(result,code,_headers,body,name,web):
