@@ -3,7 +3,7 @@ extends RefCounted
 # They live in r.job.sites as {k: kind, x, y, gone}, so a resumed battle knows them.
 const SHEET = preload("res://sites.png")
 # kind: [name, text, column in the sheet, where]
-const KINDS = {
+const OLD = {
 	"cache":["순찰자의 은닉처","소모품 1개",0,"open"],
 	"vault":["드워프 금고","금화 20~40",1,"stone"],
 	"spring":["엘프의 샘","상처 전부 회복  ·  공포 해제",2,"open"],
@@ -14,12 +14,16 @@ const KINDS = {
 	"horn":["버려진 뿔나팔","적 병사 용기 판정",7,""]
 }
 const WOODS = ["mirkwood","dol_guldur","lothlorien","fangorn","doriath","cirith_ungol","shelobs_lair","old_forest"]
+var engines = preload("res://engines.gd").new()
+var KINDS = OLD.merged(engines.KINDS) # name, text and column of everything that can stand there
 var r
 var g
 
 func setup(run):
 	r = run
 	g = run.g
+	engines.r = r
+	engines.g = g
 
 func list(): return r.job.get("sites",[]) if r.active else []
 func cell(e): return Vector2i(int(e.x),int(e.y))
@@ -41,11 +45,12 @@ func lay():
 	r.job.sites = []
 	if not r.active or r.siege.on:
 		return
-	var kinds = KINDS.keys().filter(fits)
+	r.job.sites = engines.lay() # what belongs to the shape of the ground comes first
+	var kinds = OLD.keys().filter(fits)
 	kinds.shuffle()
 	var spots = g.cells.filter(func(c):return c.x>=5 and c.x<=12 and c.y>=1 and c.y<=9 and c not in g.land.blocks and c not in g.land.fires and c not in g.land.hills and c not in g.land.woods and c not in r.marked and c!=r.cart and not g.occupant(c))
 	spots.shuffle()
-	for k in kinds.slice(0,1+int(randf()<.45)):
+	for k in kinds.slice(0,1+int(randf()<.45) if not g.land.plan else int(randf()<.6)):
 		for c in spots:
 			if list().all(func(e):return g.RULES.distance(cell(e),c)>4) and g.RULES.neighbours(c).filter(func(q):return q in g.cells and q not in g.land.blocks).size()>=4:
 				r.job.sites.append({k=k,x=c.x,y=c.y,gone=false})
@@ -56,9 +61,20 @@ func visit(u):
 	var e = at(u.cell)
 	if not e or u.hp<=0:
 		return
+	if e.k in engines.KINDS and (u.evil or g.hands_off() or g.marching) and engines.worth(e,u)<=0: # nobody brings rocks down on his own by chance
+		return
 	e.gone = true
 	g.memo = []
 	var name = KINDS[e.k][0]
+	if e.k in engines.KINDS:
+		var did = engines.use(e,u)
+		g.rebuild()
+		if did:
+			g.history.push_front("%s   %s   %s"%[name,u.name,did])
+			g.history = g.history.slice(0,9)
+			if not u.evil:
+				r.annals.add("%s  ·  %s"%[name,u.name.split("(")[0]],did,"road",[u.id])
+		return
 	if u.evil:
 		g.say(u,"약탈",g.RED)
 		g.glow.at_cell(g.glow.SMOKE,u.cell,.9)
@@ -143,9 +159,20 @@ func won():
 func errand(u):
 	for e in list():
 		var c = cell(e)
+		if not e.gone and e.k in engines.KINDS:
+			if c in g.paths and engines.worth(e,u)>=(1 if e.k=="winch" else 2):
+				return g.paths[c]
+			continue
 		if not e.gone and c in g.paths and not g.units.any(func(v):return v.hp>0 and v.evil!=u.evil and g.RULES.distance(v.cell,c)<=2):
 			if e.k!="spring" or u.hp<u.w:
 				return g.paths[c]
+	return []
+
+# The enemy uses what the ground offers when it strikes more of us than of them.
+func scheme(u):
+	for e in list():
+		if not e.gone and e.k in engines.KINDS and cell(e) in g.paths and cell(e)!=u.cell and engines.worth(e,u)>=(1 if e.k=="winch" else 2):
+			return g.paths[cell(e)]
 	return []
 
 func draw(y):
@@ -167,3 +194,6 @@ func ground():
 	for e in list():
 		if not e.gone:
 			g.hex(cell(e),g.GOLD,.07+.04*sin(g.clock*3),.8,2)
+			if e.k in engines.KINDS and (g.focus==cell(e) or g.route and g.route.back()==cell(e)): # what it would strike
+				for c in engines.zone(e,g.current.evil):
+					g.hex(c,g.RED,.22+.06*sin(g.clock*5),.85,2)

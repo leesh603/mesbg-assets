@@ -947,12 +947,13 @@ func draw_sites():
 	for e in S.list():
 		if e.gone or g.run.screen!="" or g.focus!=S.cell(e):
 			continue
-		var p = g.field.camera*(g.pos(S.cell(e))-Vector2(0,84))
-		var k = S.KINDS[e.k]
-		var x = clampf(p.x-150,L+6,R-306)
-		var y = maxf(p.y,T+128)
-		outlined(k[0],x,y-20,20,GOLD,300)
-		outlined(k[1],x,y,19,PALE,300)
+		var k = S.KINDS[e.k] # in the empty corner over the dock, where the cut-in comes at other times: never over a fighter
+		var r = Rect2(L+10,B-190,76+maxf(span(k[0],21),span(k[1],19)),64)
+		draw_rect(r,Color(.03,.03,.05,.82))
+		draw_rect(Rect2(r.position,Vector2(3,r.size.y)),GOLD)
+		draw_texture_rect_region(S.SHEET,Rect2(r.position+Vector2(9,8),Vector2(48,48)),Rect2(k[2]*96,0,96,96))
+		outlined(k[0],r.position.x+64,r.position.y+27,21,GOLD)
+		outlined(k[1],r.position.x+64,r.position.y+53,19,PALE)
 
 # A line somebody calls out, where the cut-in stands when it has gone.
 func draw_voice():

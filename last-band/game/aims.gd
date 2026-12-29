@@ -92,7 +92,9 @@ func steer(u):
 				least = g.spent[c]
 				best = g.paths[c]
 		return best
-	if not r.active or u.evil or r.order(u)!="free" or task in ["hold","ward"]:
+	if r.active and u.evil:
+		return r.sites.scheme(u)
+	if not r.active or r.order(u)!="free" or task in ["hold","ward"]:
 		return []
 	var side = r.sites.errand(u)
 	return side if side else r.realms.errand(u)

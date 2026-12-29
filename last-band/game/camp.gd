@@ -185,10 +185,13 @@ func draw(hud):
 			h.outlined("약점   "+r.lords.book().weak,h.L+18,y+6,20,GOLD)
 			y += 30
 		# What stands on the field, by its picture: words over the board would lie on the fighters.
+		var told = {}
 		for e in r.sites.list():
-			var kind = r.sites.KINDS[e.k]
+			told[e.k] = told.get(e.k,0)+1
+		for k in told:
+			var kind = r.sites.KINDS[k]
 			h.draw_texture_rect_region(r.sites.SHEET,Rect2(h.L+12,y-20,44,44),Rect2(kind[2]*96,0,96,96))
-			h.outlined(kind[0],h.L+62,y,19,GOLD)
+			h.outlined(kind[0]+("  ×%d"%told[k] if told[k]>1 else ""),h.L+62,y,19,GOLD)
 			h.outlined(kind[1],h.L+62,y+23,18,TEXT)
 			y += 52
 		h.band(Rect2(h.L,h.B-h.DEEP,h.R-h.L,h.DEEP),"over")

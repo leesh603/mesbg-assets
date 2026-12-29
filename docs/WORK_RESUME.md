@@ -774,3 +774,9 @@ Released source 296984cd (including comrades) as main 896bbb8a. GitHub Pages dep
 - River, rift, pass, crown, town, marsh for expedition battles, see README "Shapes of the ground". New: `water.py`, `stream_*.png`, `bridge.png`, `check-plans.gd`. Kept battles store plan, river, spans, stuff; older ones still load. Skirmish and online maps untouched.
 - Machine play, 16 battles each: open 14 won, river 12, rift 12, pass 14, crown 14, town 15, marsh 14; rivers take 6.6 rounds instead of 5.0.
 - Suite passed except check-online, which needs a local lwb-worker and was not run. Not deployed.
+
+### Devices of the ground (Claude, Dec 30)
+- Bridge ropes, rockfall, cracked wall, hill banner and marsh lights for the six shapes, used once by whoever stops there, enemies included. See README "Devices of the ground". New: `engines.gd`, `engines.py`, `check-engines.gd`; `sites.png` now has 13 columns. The label of a chosen site sits in the lower left corner instead of over the field.
+- Machine play, 16 battles each: open 15 won, river 14, rift 14, pass 14, crown 14, town 15, marsh 14.
+- Suite passed except check-online, which needs a local lwb-worker and was not run. 2000 random taps with seeds 131 and 132 without script errors. In Chromium at 915x412 a trial build opening on a river: the rope was used by touch and the enemy on the bridge fell. Not tried on a real phone.
+- Not deployed; waits together with the shapes of the ground.
