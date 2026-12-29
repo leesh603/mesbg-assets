@@ -647,3 +647,13 @@ Motion, gallery, sounds, omens, charge, facing, shield, entrust, skills, siege, 
 - `game/realms.gd`: one trait for each of the 18 maps. Shown on the road page, on deployment and in the rules (new page of lords and lands).
 - Bot, runs of 20 battles: normal 6 of 12, hard 0 of 4 (before 7 of 10, 2 of 8). Lord fights now last 3 to 11 rounds instead of 1 to 3. The second lord was eased after a first measurement.
 - Automatic play dodges and answers the new attacks. `check-lords.gd`, all other checks pass. Not deployed.
+
+### Camera, safe saves, first steps (Claude)
+- User: "더개선해보자". Played a new expedition by touch in a phone-size browser and fixed what got in the way.
+- Found: browser saves often broke off ("Failed to save IDB file system: No such file or directory"), because files were renamed and removed while the browser copied them. This is in the deployed version too. `game/vault.gd` writes in place; no error since, and a battle survives a reload.
+- `game/director.gd`: the camera leans in on duels. Setting "전투 카메라".
+- Draft and hiring: "추천 선택". Map: "정비" beside "출전 배치", marked when the band could be healed, filled up or enlarged; the same mark on the tiles of the camp.
+- Duel result is said from our side, the might button says "역전", floating words no longer cover each other.
+- Found: whoever fell before the last wave of a stronghold battle was dropped from the count, so he neither died nor showed in the result ("생존 6/6" of 12). `siege.prepare()` now keeps the fallen of an expedition; `check-siege.gd` holds it.
+- The first lord holds only once (`lords.gate()`), as he had become a wall. Bot, runs of 20 battles: normal 7 of 14; hard 0 of 4 before that change.
+- All checks pass. Not deployed.

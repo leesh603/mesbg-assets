@@ -5,6 +5,7 @@ const DRILLS = {f="fight",s="strength",d="defence",a="attacks",w="wounds"}
 const LEVELS = ["easy","normal","hard","despair"]
 # What sets the levels apart beyond the stage tables: worth of the host, how early its veterans come, wounds of its lords, Fate of the heroes,
 # what a victory pays and how readily enemy heroes spend their Might.
+const VAULT = preload("res://vault.gd")
 const EDGE = {"easy":{mend=1,host=.58,tier=-1,lord=-1,fate=1,pay=1.1,bold=.8},"normal":{host=.88,tier=0,lord=0,fate=0,pay=1.0,bold=1.3},"hard":{host=1.0,tier=1,lord=1,fate=0,pay=.95,bold=1.7},"despair":{host=1.2,tier=3,lord=3,fate=0,pay=.9,bold=2.2}}
 const TITLES = ["쉬움","보통","어려움","절망"]
 const TASKS = {
@@ -186,13 +187,7 @@ func after_battle(onward):
 
 func save():
 	state.speed = g.speed
-	var f = FileAccess.open(file+".tmp",FileAccess.WRITE)
-	if not f:
-		alert = "저장 실패"
-		return
-	f.store_string(JSON.stringify(state))
-	f.close()
-	if DirAccess.rename_absolute(ProjectSettings.globalize_path(file+".tmp"),ProjectSettings.globalize_path(file))!=OK:
+	if not VAULT.write(file,JSON.stringify(state)):
 		alert = "저장 실패"
 
 # Every battlefield, all seen from the front and a little above. Regions of one kind share a picture.

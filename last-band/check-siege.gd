@@ -180,12 +180,19 @@ func rules(g):
 	S.call_up(S.recruits()[0])
 	assert(g.units.size()==6 and g.units.back().member==r.state.army[5])
 	r.fight()
+	# One of ours falls in the first wave: he is dead at the end of the third as well.
+	var lost = g.units.filter(func(u):return not u.evil and not u.hero)[0]
+	var body = lost.member
+	r.state.gold = 0
+	g.hurt(lost,g.units.filter(func(u):return u.evil)[0],99)
 	g.auto = true
 	for step in 9000:
 		g._process(.7)
 		if g.outcome:
 			break
 	assert(g.outcome!="")
+	assert(g.units.filter(func(u):return not u.evil and not u.get("guest",false)).size()>=6)
+	assert(not r.state.army.any(func(m):return is_same(m,body)),"the dead of the first wave came back")
 	print("PASS walls, gate, works, warbands and an expedition stronghold: ",g.outcome)
 	r.active = false
 	g.outcome = ""

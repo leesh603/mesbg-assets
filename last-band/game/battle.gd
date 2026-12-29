@@ -84,6 +84,7 @@ var magic = preload("res://magic.gd").new()
 var legion = preload("res://legion.gd").new()
 var profile = preload("res://profile.gd").new()
 var suspend = preload("res://suspend.gd").new()
+var director = preload("res://director.gd").new()
 var ram = ZERO # gate or barricade a walking enemy will strike
 var spell = "" # spell being aimed
 var dicing = 1 # dice of Will the player will throw
@@ -183,6 +184,7 @@ func _ready():
 	deeds.g = self
 	magic.g = self
 	suspend.g = self
+	director.g = self
 	legion.g = self
 	profile.g = self
 	RULES.book = profile
@@ -787,11 +789,18 @@ func say(u,text,color):
 
 func draw_floats():
 	floats = floats.filter(func(f):return clock-f.at<1.3)
-	for f in floats:
+	# The newest stands lowest; whatever was said before moves up out of its way.
+	var under = {}
+	for i in range(floats.size()-1,-1,-1):
+		var f = floats[i]
 		var age = clock-f.at
 		if age<0:
 			continue
-		var at = pos(f.unit.cell)-Vector2(0,height(f.unit)+8+f.row*18+22*smoothstep(0,1.1,age))
+		var key = f.unit.serial
+		var want = maxf(22*smoothstep(0,1.1,age),under.get(key,-99.0)+21)
+		f.lift = lerpf(f.get("lift",want),want,.35)
+		under[key] = maxf(f.lift,want)
+		var at = pos(f.unit.cell)-Vector2(0,height(f.unit)+8+f.lift)
 		var fade = 1-smoothstep(.85,1.25,age)
 		draw_string_outline(FONT,at-Vector2(70,0),f.text,HORIZONTAL_ALIGNMENT_CENTER,140,18,7,Color(.05,.03,.02,fade))
 		draw_string(FONT,at-Vector2(70,0),f.text,HORIZONTAL_ALIGNMENT_CENTER,140,18,Color(f.color,fade))
@@ -1549,6 +1558,7 @@ func _process(delta):
 	settle(delta)
 	glow.settle(delta)
 	field.glide(delta)
+	director.step(delta)
 	tick_bars(delta)
 	update_view()
 	queue_redraw()

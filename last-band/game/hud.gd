@@ -729,7 +729,7 @@ func draw_lead():
 				best = g.cost_to(u)
 				lead_cell = u.cell
 				lead_foe = true
-		if lead_cell==null and foes:
+		if lead_cell==null and foes and g.ap>=3:
 			var near = foes[0]
 			for u in foes:
 				if RULES.distance(u.cell,g.current.cell)<RULES.distance(near.cell,g.current.cell):
@@ -1709,7 +1709,8 @@ func draw_duel():
 		line = "%d 부족"%g.ask.n if not res.hits else "피해 %d"%res.hits
 		tone = DIM
 	elif not rolling:
-		line = ("명중" if won else "빗나감") if res.ranged else (("승리" if won else "패배") if res.left!=res.right else ("동점 승리" if won else "동점 패배"))
+		var ours = won!=a.evil # said from our side of the table
+		line = ("명중" if won else "빗나감") if res.ranged else (("승리" if ours else "패배") if res.left!=res.right else ("동점 승리" if ours else "동점 패배"))
 		tone = GREEN if won!=a.evil else RED
 	royal(head,r.position.x+160,r.position.y+45,24,GOLD if hit else PALE,180)
 	royal(line,r.position.x+160,r.position.y+75,21,tone,180)
@@ -1758,7 +1759,7 @@ func draw_might():
 	draw_duel()
 	if g.elapsed<.38 and not g.result.seen:
 		return
-	var gain = "피해 +1" if g.result.step=="wound" else ("명중" if g.result.ranged else "승리")
+	var gain = "피해 +1" if g.result.step=="wound" else ("명중" if g.result.ranged else "역전")
 	choice(gain,"위력 %d / %d"%[g.ask.n,g.ask.u.m],"유지")
 
 func confirm_bar(r,text,price):

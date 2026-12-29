@@ -3,7 +3,7 @@ extends RefCounted
 # and two changes of mood at two thirds and at one third of his wounds.
 # What must survive a resumed battle lies in r.job.lord: {turn, kind, who, cells, wall}.
 const LORDS = {
-	"war_troll":{moves=["강타","돌진"],weak="돌진이 바위 · 구덩이에 막히면 기절",rage=[["사슬이 끊어지다",[["budget",2],["adds",1]]],["광란",[["a",1],["quake",2]]]]},
+	"war_troll":{moves=["강타","돌진"],weak="돌진이 바위 · 구덩이에 막히면 기절",rage=[["사슬이 끊어지다",[["budget",1]]],["광란",[["a",1],["quake",2]]]]},
 	"saruman":{moves=["낙뢰","목소리"],weak="영웅이 붙으면 목소리 중단",rage=[["팔란티르의 시선",[["foul"]]],["오르상크의 불",[["fire",3],["adds",1]]]]},
 	"witchking_fellbeast":{moves=["강하","비명"],later=["강타","비명"],weak="비명은 영웅 3칸 이내 안전",rage=[["펠비스트 격추",[["become","witchking_foot_mace"]]],["모르굴의 칼",[["a",1],["rule","cleave"]]]]},
 	"mouth_of_sauron":{moves=["낙뢰","조롱"],weak="기세 3 이상이면 조롱 무효",rage=[["검은 문이 열리다",[["call",["war_troll"]]]],["사자의 분노",[["a",1],["adds",1]]]]},
@@ -66,7 +66,8 @@ func ready(): # he takes the field
 # He holds at two thirds and at one third of his wounds until the round is out: no lord falls before both his moods have shown.
 func gate():
 	var b = r.boss
-	b.floor = [int(b.w*2/3.0),int(b.w/3.0),0][mini(int(r.rage),2)] if b.w>=3 else 0
+	var first = r.journey.chapter()==0 and not int(r.state.tour) # the first of them holds only once
+	b.floor = [int(b.w*(1 if first else 2)/3.0),0 if first else int(b.w/3.0),0][mini(int(r.rage),2)] if b.w>=3 else 0
 func sealed(u): return u.has("floor") and u.floor>0 and u.hp<=u.floor
 
 # ---- once a round
@@ -250,6 +251,10 @@ func release():
 	var tiles = cells()
 	var struck = marked()
 	var hits = 0
+	if tiles:
+		g.director.cue(g.pos(centre(tiles)),1.22,.8)
+	elif struck:
+		g.director.cue(g.pos(struck[0].cell),1.3,.8)
 	r.blast = {cells=tiles.duplicate(),at=g.clock,kind=k}
 	var row = {"낙뢰":F.BOLT,"파동":F.QUAKE,"화염":F.BLAST,"독무":F.VENOM,"급습":F.DREAD,"강하":F.DREAD,"거미줄":F.SNARE,"채찍":F.BLAST,"소집":F.SMOKE}.get(k,F.QUAKE)
 	for i in tiles.size():
@@ -403,6 +408,7 @@ func rage():
 	for act in e[1]:
 		change(b,act)
 	g.show_cutin(b,e[0])
+	g.director.cue(g.pos(b.cell)-Vector2(0,g.height(b)*.45),1.5,1.1)
 	g.glow.burn(b,1.6)
 	g.glow.at_unit(g.glow.QUAKE,b,1.4)
 	g.glow.flash(Color("ff3a1a"),.3)

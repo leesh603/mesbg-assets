@@ -474,7 +474,8 @@ func prepare():
 	wave += 1
 	for u in g.units:
 		g.valor.undo(u)
-	g.units = g.units.filter(func(u):return u.hp>0 and not u.evil)
+	# Our dead of an expedition stay on the field: they are counted, and mourned, when it is over.
+	g.units = alive(false)+(g.units.filter(func(u):return u.hp<=0 and not u.evil and not u.get("guest",false)) if r.active else [])
 	for c in burns:
 		g.land.fires.erase(c)
 	burns = {}
@@ -715,7 +716,7 @@ func mend(k):
 func steward():
 	if gate<gate_max/2.0 and can_mend("gate"):
 		mend("gate")
-	for u in g.units:
+	for u in alive(false):
 		g.current = u
 		while u.hp<u.w and supply>=2 and u.hero:
 			mend("heal")
@@ -723,8 +724,9 @@ func steward():
 		var list = recruits().filter(func(e):return not e[2] and e[1]<=supply)
 		if not list or alive(false).size()>=HOLD:
 			break
-		var bows = g.units.filter(func(u):return u.bow).size()
-		var pick = list.filter(func(e):return (g.roster[e[0]].shootRange>0)==(bows*2<g.units.size()))
+		var here = alive(false)
+		var bows = here.filter(func(u):return u.bow).size()
+		var pick = list.filter(func(e):return (g.roster[e[0]].shootRange>0)==(bows*2<here.size()))
 		var lords = list.filter(func(e):return g.roster[e[0]].hero)
 		call_up((lords if lords and wave%2==0 else (pick if pick else list)).pick_random())
 	for kind in ["ballista","scorpion","firepot","spike","oil","barricade"]:
@@ -733,7 +735,7 @@ func steward():
 				if fits(kind,c) and build(kind,c):
 					break
 	r.alert = ""
-	arrange(g.units.duplicate())
+	arrange(alive(false))
 	g.current = g.units[0]
 
 # How far automatic defenders dare to go. 0 hold the wall, 1 strike in front of it, 2 hunt down what is left.

@@ -132,6 +132,60 @@ func adjust(id,delta):
 	shop.qty=q
 	r.save()
 
+# A sound choice from what is on offer: one captain, then a mixed line, with some gold kept back.
+func advise():
+	var shop = s.market_units
+	if shop.qty:
+		shop.qty = {}
+		r.save()
+		return
+	var opening = s.get("draft",false)
+	var purse = int(s.gold*(.8 if opening else .75))
+	var room = r.limit_points()-r.points()
+	var seats = r.MAX_ARMY-r.field_count()
+	var q = {}
+	var offers = shop.ids.filter(eligible)
+	var lords = offers.filter(func(id):return roster[id].hero and roster[id].points<=room*(.5 if opening else 1.0) and roster[id].price<=purse*.6)
+	lords.sort_custom(func(a,b):return roster[a].points>roster[b].points)
+	if lords and seats>0:
+		q[lords[0]] = 1
+	while true:
+		var filled = q.values().reduce(func(a,b):return a+b,0)
+		if filled>=seats:
+			break
+		# Nobody takes the places of three others while the line is still short.
+		var share = 2.0*(room-total(q,"points"))/maxf(1,mini(seats,9)-filled)
+		var best = ""
+		var most = 0.0
+		for id in offers:
+			var u = roster[id]
+			if u.hero or (u.unique or "banner" in u.traits) and q.has(id) or total(q,"price")+u.price>purse or total(q,"points")+u.points>room or u.points>share:
+				continue
+			var worth = pow(u.points,.4)*pow(.78,q.get(id,0))
+			if worth>most:
+				most = worth
+				best = id
+		if not best:
+			break
+		q[best] = int(q.get(best,0))+1
+	if not q:
+		r.alert = "금화 부족" if room>0 and seats>0 else "출전 한도 도달"
+		return
+	shop.qty = q
+	r.save()
+
+# What the band could do with before the next fight.
+func needs():
+	var out = []
+	var room = r.limit_points()-r.points()
+	if not r.journey.injured().is_empty() and s.gold>=r.heal_cost():
+		out.append("치료")
+	if r.field_count()<r.MAX_ARMY and room>=10 and s.gold>=40:
+		out.append("영입")
+	if s.gold>=45+25*s.bought and (room<15 and r.field_count()<r.MAX_ARMY or s.army.size()>r.field_count()):
+		out.append("한도")
+	return out
+
 func confirm():
 	var shop=s.market_units
 	var q=shop.qty

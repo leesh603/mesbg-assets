@@ -306,9 +306,12 @@ func camp():
 			h.glyph("plus",box.get_center()-Vector2(21,21),Color(1,1,1,.6),3)
 		else:
 			h.slot(box.grow(-2),Color(LINE,.45),Color("080d1190"))
+	var wants = r.recruits.needs()
 	for e in [[0,"morale","병력 영입","","hire",null],[1,"trade","상점","","gear",0],[2,"","유물","%d"%s.relics.size(),"relics",null],[3,"gold","한도 +50","%d금"%(45+25*s.bought),"expand",null]]:
 		var box = Rect2(30+e[0]*184,614,178,72)
 		tile(box,e[2],e[3],e[4],e[5])
+		if {0:"영입",3:"한도"}.get(e[0],"-") in wants:
+			h.stud(box.position+Vector2(box.size.x-12,12),3)
 		if e[1]:
 			road.mark(e[1],box.position+Vector2(38,36+(3 if h.sunk(box) else 0)),2)
 		else:
@@ -488,6 +491,7 @@ func shop():
 	var pts = r.recruits.total(q,"points")
 	var opening = s.get("draft",false)
 	text("영웅 최대 1명  ·  병사는 수량 선택" if opening else "승전마다 후보 교체",34,134,21,TEAL)
+	button(Rect2(708,97,195,57),"선택 비우기" if q else "추천 선택","advise")
 	button(Rect2(913,97,337,57),"후보 교체  %d금"%r.recruits.cost(),"reroll_units")
 	for i in shop.ids.size():
 		var id = shop.ids[i]
@@ -922,8 +926,9 @@ func settings():
 	button(Rect2(645,340,342,70),"전투 속도   ×%d"%g.speed,"speed")
 	button(Rect2(289,440,342,70),"흔들림 · 진동   "+("켜짐" if s.shake else "꺼짐"),"shake")
 	button(Rect2(645,440,342,70),music_label(),"music")
-	button(Rect2(289,540,342,70),"자동 전투","auto")
-	button(Rect2(645,540,342,70),"새 원정","new")
+	button(Rect2(289,540,226,70),"전투 카메라   "+("켜짐" if s.get("camera",true) else "꺼짐"),"camera")
+	button(Rect2(527,540,226,70),"자동 전투","auto")
+	button(Rect2(765,540,222,70),"새 원정","new")
 
 # ---- the heroes' orders for a battle that runs by itself
 var auto_from = "settings"
@@ -1058,6 +1063,9 @@ func handle(action,arg):
 			page = 0
 			kin_page = arg
 		"heal": r.heal_all()
+		"camera":
+			s.camera = not s.get("camera",true)
+			r.save()
 		"shake":
 			s.shake = not s.shake
 			r.save()
@@ -1122,6 +1130,7 @@ func handle(action,arg):
 		"hire": r.recruits.open()
 		"adjust": r.recruits.adjust(arg[0],arg[1])
 		"reroll_units": r.recruits.reroll()
+		"advise": r.recruits.advise()
 		"confirm_hire":
 			page = 0
 			r.recruits.confirm()

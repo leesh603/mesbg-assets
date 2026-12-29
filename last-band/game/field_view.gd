@@ -8,6 +8,8 @@ var magnification := 1.0
 var pan := Vector2.ZERO
 var layout := Transform2D.IDENTITY
 var camera := Transform2D.IDENTITY
+var base := Transform2D.IDENTITY # the player's own view
+var lens := Transform2D.IDENTITY # what the director lays over it
 var window_size := Vector2.ZERO
 var fingers := {}
 var start := Vector2.ZERO
@@ -31,6 +33,8 @@ func cancel():
 func reset():
 	magnification = 1.0
 	pan = Vector2.ZERO
+	base = Transform2D.IDENTITY
+	lens = Transform2D.IDENTITY
 	camera = Transform2D.IDENTITY
 	gliding = false
 	drift = Vector2.ZERO
@@ -41,7 +45,8 @@ func down() -> bool:
 func place():
 	var limit := CENTER*maxf(0.0,magnification-1.0)
 	pan = pan.clamp(-limit,limit)
-	camera = Transform2D(Vector2.RIGHT*magnification,Vector2.DOWN*magnification,CENTER*(1-magnification)+pan)
+	base = Transform2D(Vector2.RIGHT*magnification,Vector2.DOWN*magnification,CENTER*(1-magnification)+pan)
+	camera = lens*base
 
 # Buttons and the camera that follows the fight move smoothly. Fingers move it at once.
 func glide_to(size: float, point: Vector2):
@@ -55,7 +60,7 @@ func glide_to(size: float, point: Vector2):
 func look(point: Vector2):
 	if magnification<1.05 or down():
 		return
-	var seen := camera*point
+	var seen := base*point
 	if not Rect2(330,210,620,270).has_point(seen):
 		glide_to(magnification,point)
 

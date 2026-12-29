@@ -146,6 +146,10 @@ Facing: `face_foes()` turns every resting fighter to the nearest enemy ten times
 
 Battle sounds: `python3 last-band/blows.py` (needs ffmpeg) writes `game/fx/` and the older names `sword_flesh`, `sword_armor`, `sword_shield`, `sword_parry`, `axe_hit`, `critical_hit`, `arrow_impact`, `monster_hit`, `push` and `dice_roll`. Blows must not hold a pitch between 200 and 1500 Hz: the first set did and rang like a chime. `game/foley.gd` picks a take by what struck and what it met, plays the horn of a people (`HORNS`) and the bed under a battle (`bed`).
 
+Camera of a fight: `game/director.gd` lays `field.lens` over the player's own zoom while blows fall (closer for heroes, charges and kills, only the great moments at double speed) and lets go for the next order. `director.cue(point,size,seconds)` shows a place. Can be switched off in the settings.
+
+Saves go through `game/vault.gd`. In a browser never rename or remove a file under `user://`: the background copy to the page's database breaks off with "Failed to save IDB file system" and progress is lost. Check for both: `check-camera.gd`.
+
 Lords: `game/lords.gd` holds the fight of each chapter's end: attacks in turn (`moves`), the answer to each (`KINDS`), a weak point and two moods at two thirds and one third of his wounds. State is `r.job.lord` plus fields on the unit (`floor`, `open`, `gap`, `soft`), so a kept battle resumes. `floor` stops a lord from losing a whole mood in one round.
 
 Lands: `game/realms.gd` gives every map one trait: a danger told a round ahead (steam, lava, landslide, barrage, the eye) or places to hold (beacon, gold, webs, healing trees). State is `r.job.realm`. The props are `icons/realms`, laid by `dots.py realms`. Check for both: `check-lords.gd`.

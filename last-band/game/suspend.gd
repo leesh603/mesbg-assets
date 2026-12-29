@@ -3,6 +3,7 @@ extends RefCounted
 # A phone may drop the page at any moment; the title then offers to go on from that turn.
 const FORM = 2
 const BATTLE = ["units","index","cycle","ap","spirit","lead","toss","support_used","history","team","commander","arena","omen"]
+const VAULT = preload("res://vault.gd")
 const RUN = ["trial","custom","faction","opponent","active","job","pending","marked","progress","rescued","cart","warning","rage","goal_met","notes","strength","later"]
 const LAND = ["blocks","pits","hills","fires","theme","arena_id","chasm","woods","sky"]
 const FORT = ["on","walls","works","stock","gate","gate_max","keep","keep_max","supply","gain","wave","waves","queue","total","ramp","fort","burns","leaked","lost_gate"]
@@ -15,8 +16,7 @@ var last = -9.0
 func clear():
 	kept = {}
 	last = -9.0
-	if FileAccess.file_exists(file):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	VAULT.drop(file)
 
 # Another battle is begun while an expedition battle waits: the band leaves that field without its dead.
 func desert():
@@ -91,12 +91,7 @@ func keep():
 		members=g.units.map(func(u):return army.find_custom(func(m):return is_same(m,u.get("member")))),
 		allies=r.allies.map(func(a):return army.find_custom(func(m):return is_same(m,a))),
 		map=r.map.resource_path if r.map else "",auto=g.auto}
-	var f = FileAccess.open(file+".tmp",FileAccess.WRITE)
-	if not f:
-		return
-	f.store_var(page)
-	f.close()
-	DirAccess.rename_absolute(ProjectSettings.globalize_path(file+".tmp"),ProjectSettings.globalize_path(file))
+	VAULT.write(file,page)
 
 # What waits on disk, if this version of the game can still read it.
 func waiting():
