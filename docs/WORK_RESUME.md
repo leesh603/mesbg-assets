@@ -708,3 +708,4 @@ Mounted shield release completed. Source b17b77af, main 78609b42 on top of 1c592
 - Standards and vows went out as main 799b4dca from 55217d96, Pages succeeded.
 - New after that, not deployed: `game/fellows.gd` and `check-fellows.gd`, see README "Comrades". New unit fields `beside`, `slain_by`; new member fields `no`, `near`, `fellow`, `shared`, `lost`, `grief`, `avenge`, `blood`.
 - Machine played six 20-battle roads, normal: 4 won, one to eight pairs of comrades each. Suite passed, letters 77 pages without a fault, a battle left and resumed in a phone-size browser.
+- Rules rewritten as picture cards (`game/rulebook.gd`), 22 short pages instead of six full ones; labels on the road's side sheet are pictures now. Letters: 99 pages, no fault. Not deployed.

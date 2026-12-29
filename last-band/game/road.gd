@@ -354,10 +354,15 @@ func panel():
 	m.text(r.GOALS[job.mission],x+24,257,h.fit(r.GOALS[job.mission],292,20),GRAY)
 	var sky = g.land.WEATHER.get(job.modifier,null)
 	var omen = g.land.HORDES.get(job.modifier,"")
-	m.text((sky[0]+"  ·  "+sky[1]) if sky else (omen if omen else "맑음"),x+24,284,20,TEAL if sky else GRAY)
+	if sky or omen:
+		h.glyph("rain" if sky else "skull",Vector2(x+22,267))
+		m.text((sky[0]+"  ·  "+sky[1]) if sky else omen,x+58,287,20,TEAL if sky else RED)
 	var realm = g.run.realms.of(job.map if job.mission!="defense" else "")
 	if realm:
-		m.text(realm,x+24,312,h.fit(realm,344,20),Color("e8a05a"),344,HORIZONTAL_ALIGNMENT_LEFT)
+		var row = 316 if sky or omen else 287
+		h.glyph("eye",Vector2(x+22,row-20))
+		realm = h.close(realm,310,19)
+		m.text(realm,x+58,row,h.fit(realm,310,19),Color("e8a05a"),310,HORIZONTAL_ALIGNMENT_LEFT)
 	h.draw_line(Vector2(x+20,326),Vector2(x+366,326),LINE,1)
 	m.text("적군  %d명"%job.ids.size(),x+24,355,20,RED)
 	if job.get("rival"):
@@ -380,13 +385,14 @@ func panel():
 			h.outlined("×%d"%ids[id],box.position.x,box.end.y-8,19,TEXT,box.size.x-8,HORIZONTAL_ALIGNMENT_RIGHT)
 		i += 1
 	if not job.boss:
-		m.text("결전 효과",x+24,552,19,GRAY)
+		h.glyph("crown",Vector2(x+24,531))
 		var brings = r.front.text(job.mission,2 if job.elite else 1)
-		m.text(brings,x+110,552,h.fit(brings,252,20),TEAL,252,HORIZONTAL_ALIGNMENT_RIGHT)
+		m.text(brings,x+62,552,h.fit(brings,300,20),TEAL)
 	if job.get("goal"):
 		var side = r.company.GOALS[job.goal]
-		m.text("추가 목표",x+24,577,19,GRAY)
-		m.text("%s   +%d"%[side[0],side[1]],x+110,577,20,TEXT,252,HORIZONTAL_ALIGNMENT_RIGHT)
+		h.glyph("auto",Vector2(x+24,557))
+		m.text(side[0],x+62,578,20,TEXT)
+		m.text("+%d금"%side[1],x+110,578,20,GOLD,252,HORIZONTAL_ALIGNMENT_RIGHT)
 	mark("gold",Vector2(x+38,594),1.2)
 	m.text("+%d"%r.pay(),x+58,601,20,GOLD)
 	m.text("전리품  유물 확정" if (here.kind in ["elite","boss"] and j.relic()!="") else "전리품  3택 1",x+140,600,19,TEXT,222,HORIZONTAL_ALIGNMENT_RIGHT)

@@ -88,7 +88,9 @@ func go():
 	r.oaths.begin(); r.camp(); act("oaths"); await read("oaths read"); r.oaths.vows = []; r.oaths.flag = "free"
 	r.screen = "rules"
 	for k in 6:
-		g.hud.menu.rule_page = k; await read("rules%d"%k)
+		act("rulepage",k); await read("rules%d"%k)
+		for j in r.chronicle.book.parts(k).size():
+			act("rulepart",j); await read("rules%d.%d"%[k,j])
 	r.screen = "title"
 	for id in ["aragorn","theoden","morgoth","dol_amroth_knight","ungoliant"]:
 		r.screen = "title"; g.open_stage(g.SHOWCASE.find(id),false,true); await read("gallery "+id)

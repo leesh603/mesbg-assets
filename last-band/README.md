@@ -162,6 +162,8 @@ Standards and vows: `game/oaths.gd`. A new expedition sets out under one of eigh
 
 Comrades: `game/fellows.gd`. Soldiers who end rounds within two tiles of each other in two battles and live become comrades (`m.fellow`, by number `m.no`; one each). Within three tiles both have +1 in the duel (they are `pals` like the heroes' bonds), after four battles together one saves the other from a deadly blow once a battle when adjacent (`ward`). A death leaves the other raging for that battle, then grieving three battles (courage -1) with a score to settle with the slayer's people: one wound reroll against them until three are slain, which earns the mark 맹렬. Whoever is raised from the dead finds his comrade again. Check: `check-fellows.gd`.
 
+Rules: `game/rulebook.gd` shows them as picture cards, chapter and part, ten cards at most. No walls of text on parchment (the user finds them uncomfortable): split a page or give it pictures instead.
+
 Lords: `game/lords.gd` holds the fight of each chapter's end: attacks in turn (`moves`), the answer to each (`KINDS`), a weak point and two moods at two thirds and one third of his wounds. State is `r.job.lord` plus fields on the unit (`floor`, `open`, `gap`, `soft`), so a kept battle resumes. `floor` stops a lord from losing a whole mood in one round.
 
 Lands: `game/realms.gd` gives every map one trait: a danger told a round ahead (steam, lava, landslide, barrage, the eye) or places to hold (beacon, gold, webs, healing trees). State is `r.job.realm`. The props are `icons/realms`, laid by `dots.py realms`. Check for both: `check-lords.gd`.

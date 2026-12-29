@@ -21,6 +21,7 @@ var toast = 0.0
 var drawn = ""
 var art_cache = {}
 var rule_page = 0
+var rule_part = 0
 var shelf = 0
 var road = preload("res://road.gd").new()
 
@@ -1081,7 +1082,10 @@ func handle(action,arg):
 		"specialize":
 			r.later = false
 			r.screen = "perk"
-		"rulepage": rule_page = arg
+		"rulepage":
+			rule_page = arg
+			rule_part = 0
+		"rulepart": rule_part = arg
 		"trial": r.skirmish(0,2,arg)
 		"fort": r.hold_fort(arg)
 		"profile": h.show_profile(arg[0],arg[1])
