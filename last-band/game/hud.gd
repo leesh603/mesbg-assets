@@ -1071,6 +1071,11 @@ func draw_corner():
 		var name = [["eye","위협"],["plus","지원"] if g.can_deploy() else ["scroll","기록"],["fast","×%d"%g.speed],["auto","자동"]][i+1]
 		glyph(name[0],b.position+Vector2(24,5))
 		royal(name[1],b.position.x,b.position.y+50,17,(RED if i<0 else GOLD) if lit else PALE,b.size.x)
+	if g.marching and not g.outcome and not g.current.evil:
+		var m_ = march_box()
+		glyph("fast",Vector2(m_.position.x+8,m_.get_center().y-21),Color(1,1,1,.6+.4*sin(g.clock*6)),3)
+		royal("전진 중",m_.position.x+54,m_.get_center().y,23,GOLD,m_.size.x-60,HORIZONTAL_ALIGNMENT_LEFT)
+		write("화면 터치  정지",m_.position.x+54,m_.get_center().y+26,18,PALE)
 	if g.rushing:
 		for k in 2:
 			var x = 622+k*22+(int(g.clock*8)%2)*3
@@ -1655,12 +1660,20 @@ func draw_forecast():
 		var list = states(u)
 		var cols = 2 if r.size.x>=340 else 1
 		var w = r.size.x/cols
-		for k in least(list.size(),cols*3):
+		var go = not g.inspect and g.can_march()
+		if go: # nobody in reach: the band can walk on by itself
+			var b = metal(march_box())
+			glyph("fast",Vector2(b.position.x+14,b.get_center().y-21),INKED,3)
+			royal("전진",b.position.x+40,b.get_center().y+9,24,INKED,b.size.x-44)
+		for k in least(list.size(),cols*(1 if go else 3)):
 			var at = r.position+Vector2(8+(k%cols)*w,8+int(k/cols)*31)
 			draw_rect(Rect2(at+Vector2(0,8),Vector2(4,16)),list[k][1])
 			write(list[k][0],at.x+13,at.y+23,fit(list[k][0],w-26,20),PALE)
 
 func least(a,b): return a if a<b else b
+func march_box():
+	var r = forecast()
+	return Rect2(r.position+Vector2(0,40),Vector2(minf(r.size.x,300),r.size.y-41))
 
 # The order button stands where every other confirmation stands when there is room for it.
 func order_button(r,text,price):
@@ -2109,6 +2122,9 @@ func press(p):
 	if mode()=="list": # a touch on the field closes the list
 		book = ""
 		tray = false
+		return true
+	if not g.inspect and g.can_march() and hit(march_box(),p,3):
+		g.march()
 		return true
 	if (g.target or g.focus!=g.ZERO) and hit(forecast(),p):
 		g.confirm()

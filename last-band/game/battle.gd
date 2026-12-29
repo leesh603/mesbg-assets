@@ -343,6 +343,7 @@ func prepare():
 	showcase_index = -1
 	support_used = [false,false]
 	auto = false
+	marching = false
 	outcome = ""
 	cutin = {}
 	run.feuds.voice = {}
@@ -416,6 +417,11 @@ func begin():
 	phase = "ready"
 	clear_selection()
 	rebuild()
+	if marching and not current.evil:
+		if reaches() or current.bound or march_way().is_empty():
+			marching = false
+		else:
+			current.auto = true
 	field.look(pos(current.cell))
 	suspend.keep()
 
@@ -1173,6 +1179,8 @@ func raise(b):
 	foley.play("rattle",-17)
 
 func strike():
+	if current.evil:
+		marching = false # contact
 	if shield_call():
 		return
 	run.feuds.meet(current,target)
@@ -1467,6 +1475,9 @@ func at_hand(stand):
 	return target and (spent[stand]+3<=ap and RULES.distance(stand,target.cell)<=reach_at(stand) and (RULES.distance(stand,target.cell)<2 or sees(stand,target)))
 
 func decide():
+	if marching and not current.evil:
+		march_on()
+		return
 	if magic.think(current):
 		return
 	if run.siege.on and current.evil and not current.bound:
@@ -1632,6 +1643,70 @@ func playable():
 func hands_off(u=null):
 	return auto or (u==null or is_same(u,current)) and bool(current.get("auto",false))
 
+# ---- the advance: one order for all who are still too far off to strike.
+# Each walks up on his own when his turn comes, without spending Might, Will or spirit, until somebody has an enemy in reach.
+var marching = false
+var march_key = ""
+var march_free = false
+
+func reaches(u=current):
+	var was = route
+	var near = units.any(func(v):return v.hp>0 and v.evil and not deeds.barred(u,v) and cost_to(v)+3<=ap)
+	route = was
+	return near
+
+func can_march():
+	if not playable() or run.siege.on or target or focus!=ZERO:
+		return false
+	var key = "%d/%d/%d/%s"%[cycle,index,ap,current.cell]
+	if key!=march_key:
+		march_key = key
+		march_free = ap>=2 and not current.bound and units.any(func(v):return v.hp>0 and v.evil) and not reaches() and not march_way().is_empty()
+	return march_free
+
+func march():
+	marching = true
+	current.auto = true
+	clear_selection()
+	elapsed = 0
+
+# As near as he can come without standing where an enemy could strike him next. No such step: the player takes over.
+func march_way():
+	run.aims.brief(current)
+	var goal = run.aims.goal(current) if run.active else ZERO
+	if goal==ZERO:
+		var near = null
+		for v in units:
+			if v.hp>0 and v.evil and (not near or RULES.distance(v.cell,current.cell)<RULES.distance(near.cell,current.cell)):
+				near = v
+		goal = near.cell
+	var peril = {}
+	for v in units:
+		if v.hp>0 and v.evil:
+			peril.merge(strike_zone(v))
+	var way = land.field(goal,current)
+	var least = way.get(current.cell,999)
+	var best = []
+	for c in paths:
+		if way.get(c,999)<least and c not in peril and c not in land.fires and not omens.hot(c) and not (run.active and c in run.warning):
+			least = way.get(c,999)
+			best = paths[c]
+	return best
+
+func march_on():
+	var best = march_way()
+	if best:
+		target = null
+		move_to(best)
+	else:
+		halt()
+
+func halt():
+	if marching:
+		marching = false
+		if not current.evil and not auto:
+			current.auto = false
+
 # All he has slain, earlier battles included.
 func slain(u):
 	var before = int(u.member.get("kills",0)) if u.get("member") is Dictionary else 0
@@ -1653,7 +1728,10 @@ func tick_bars(delta):
 		else:
 			u.trail = u.hp
 
-func pace():
+# Nobody waits long for a walk he has no part in.
+func pace(): return stride_time()*(.62 if marching and not current.evil else (.74 if current.evil and not run.siege.on else 1.0))
+
+func stride_time():
 	if GIANT.flies(self,current.art):
 		# Even a one-cell hop needs time to take off and settle.
 		return maxf(.18,.62/maxi(1,path.size()-1))
@@ -1711,7 +1789,7 @@ func _process(delta):
 	elapsed += step*(1.0-held/(delta*speed*(4.0 if rushing else 1.0))) if delta>0 else 0.0
 	match phase:
 		"ready":
-			if (current.evil or hands_off()) and elapsed>0.47:
+			if (current.evil or hands_off()) and elapsed>(.16 if marching else (.3 if current.evil else .47)):
 				decide()
 			elif fuse>0 and not current.evil and not field.down():
 				fuse -= delta*speed
@@ -2877,6 +2955,9 @@ func _input(event):
 	field.input(event,self,can_zoom())
 
 func tap(p):
+	if marching and not run.screen:
+		halt()
+		return
 	if can_zoom() and field.button(p,hud.R):
 		return
 	if run.screen=="sheet":
