@@ -1189,6 +1189,8 @@ func draw_sheet():
 	menu.h = self
 	menu.g = g
 	draw_rect(Rect2(92,452,250,216),Color("151914"))
+	if u.hero:
+		menu.HERALDRY.profile(self,g.legion.tier(u))
 	# The figure stands on its shadow whatever its height.
 	var form = g.SHOWCASE.find(u.id)
 	var tall = 0.0

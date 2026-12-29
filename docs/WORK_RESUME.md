@@ -729,3 +729,7 @@ Released source 296984cd (including comrades) as main 896bbb8a. GitHub Pages dep
 - Difficulty, machine play of 20-battle roads: hard (host .95) won 3 of 10, despair (host .94, .06 less at the start, .12 more from stage 20, tier 2, lord +1) 1 of 10, median end 8 to 9.
 - Walks: 0.26 flips each before, 0.08 now.
 - Suite 37 passed, letters 103 pages, 6,000 random taps. Not deployed, with everything since main 3d7823f3.
+### Hero recruitment heraldry
+- Built from bd904d29, including 47a74a5a (camp, annals and honours) and enemy intent. Both the opening draft and the in-campaign market use the four combat tiers from Legion.tier. Hero profiles show the same crest and the maximum number of followers. Recruitment weights, prices, saves and rules are unchanged.
+- check-recruitment, check-letters (148 screens, including all 293 hero labels), and check-intent passed. Inspected the four tiers, long names, mounts and profiles on the native renderer. Tested draft, profile, selection and reroll at 844x390 in Chromium using the exported pack. No browser errors. Native test processes still report resource warnings at exit.
+- Released source 4d4a7d12 as main 07c5b80f on top of 3d7823f3. GitHub Pages deployment 8928380531 succeeded. Both remote file hashes matched the tested build. The cloud proxy returned 403 for the public URL. No pending publish. Continue from last-warband-sprites for future changes.

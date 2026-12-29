@@ -9,6 +9,7 @@ const LINE = Color("796440")
 const INK = Color("111515f4")
 const SKY = preload("res://forest.png")
 const PREP = preload("res://prep.gd")
+const HERALDRY = preload("res://heraldry.gd")
 const FORTS = preload("res://forts.gd")
 var h
 var g
@@ -87,6 +88,8 @@ func stand(id,base,k,box,cut=true,coat=""):
 		f = minf(f,minf(box.size.x*1.04/g.companies.width(art),(base.y-box.position.y)*.97/g.HEIGHTS[art]))
 	else:
 		f *= SHORT.get(u.faction,1.0)
+	if g.run.screen=="hire" and u.hero:
+		f = minf(f,minf((box.size.x-4)/g.companies.width(art),(base.y-box.position.y-3)/g.HEIGHTS[art]))
 	var all = Rect2((base-g.FOOT*f).round(),g.FRAME*f)
 	var part = all.intersection(box) if cut else all
 	if part.has_area():
@@ -537,12 +540,30 @@ func shop():
 		var x = 30+i%3*410
 		var y = 169+int(i/3)*196
 		var box = Rect2(x,y,398,185)
-		h.plate(box,GOLD if n else LINE,Color("263733") if n else INK)
-		h.draw_rect(Rect2(x+6,y+6,112,130),Color("0c1013a8"))
-		stand(id,Vector2(x+61,y+132),1.42,Rect2(x+6,y+6,112,130))
-		text(u.name,x+124,y+37,h.fit(u.name,260,22),GOLD if u.hero else TEXT)
-		var kinsmen = "%s · %s"%[g.companies.FACTIONS.get(u.faction,u.faction),"영웅" if u.hero else "병사"]
-		text(kinsmen,x+124,y+68,h.fit(kinsmen,158,19),TEAL)
+		var tier = g.legion.tier(u) if u.hero else []
+		var tone = HERALDRY.METAL[tier[1]] if u.hero else (GOLD if n else LINE)
+		h.plate(box,tone,Color("263733") if n else INK)
+		var portrait_box = Rect2(x+6,y+6,112,130)
+		h.draw_rect(portrait_box,Color("0c1013a8"))
+		if u.hero:
+			HERALDRY.backdrop(h,portrait_box,tier[1],g.clock+.7*i)
+		stand(id,Vector2(x+61,y+132),1.42,portrait_box)
+		var room = 260
+		var faction = g.companies.FACTIONS.get(u.faction,u.faction)
+		var kinsmen = "%s · %s"%[faction,"영웅" if u.hero else "병사"]
+		if u.hero:
+			HERALDRY.frame(h,box,tier[1],g.clock+.7*i)
+			var beside = room-HERALDRY.tag_width(h,tier)-6
+			if h.span(u.name,18)<=beside:
+				room = beside
+				HERALDRY.tag(h,Vector2(x+384,y+11),tier)
+			else:
+				# A long title keeps the full first line. Line two holds faction and seal.
+				kinsmen = faction
+				var tag_x = x+124+h.span(faction,18)+4+HERALDRY.tag_width(h,tier,true)
+				HERALDRY.tag(h,Vector2(tag_x,y+44),tier,true)
+		text(u.name,x+124,y+37,h.fit(u.name,room,22),tone.lightened(.48) if u.hero else TEXT)
+		text(kinsmen,x+124,y+68,18 if kinsmen==faction else h.fit(kinsmen,158,19),TEAL)
 		# The weapon art is what a recruit adds to the band.
 		var kind = art_of(id)
 		h.draw_texture_rect_region(g.arts.SHEET,Rect2(x+288,y+48,28,28),Rect2(g.arts.ORDER.find(kind)*24,0,24,24))
