@@ -111,6 +111,7 @@ const normalize=s=>s.toLowerCase().replace(/[ _()-]/g,'')
 const place=i=>100*(i%data.cols)/(data.cols-1)+'% '+100*Math.floor(i/data.cols)/(data.rows-1)+'%'
 root.style.setProperty('--size',100*data.cols+'% '+100*data.rows+'%')
 for(const f of [...new Set(units.map(u=>u[2]))].sort((a,b)=>a.localeCompare(b,'ko'))) $('faction').add(new Option(f,f))
+const riderUrl=id=>'riders/'+encodeURIComponent(id)+'.webp?v='+data.riders[id]
 const tiles=units.map(([id,name,f,mm,evil,hero],i)=>{
  const el=document.createElement('button')
  el.className='fighter'
@@ -120,6 +121,11 @@ const tiles=units.map(([id,name,f,mm,evil,hero],i)=>{
  el.querySelector('b').textContent=name
  el.style.setProperty('--side',evil?'#ed9481':'#87cbd8')
  el.style.setProperty('--place',place(i))
+ if(data.riders[id]){
+   el.style.setProperty('--sheet','url("'+riderUrl(id)+'")')
+   el.style.setProperty('--size','1000% 100%')
+   el.style.setProperty('--place','var(--rider-pose)')
+ }
  el.addEventListener('click',()=>{detail(i);dialog.showModal()})
  return el
 })
@@ -179,7 +185,7 @@ function prepare(i,initial=[0,5,8][pose]){
  }
  request.onerror=()=>{if(strip===request)$('position').textContent='게임에서 보기'}
  const id=units[i][0], version=data.details[id]
- request.src='moves/'+encodeURIComponent(id)+'.webp'+(version?'?v='+version:'')
+ request.src=data.riders[id]?riderUrl(id):'moves/'+encodeURIComponent(id)+'.webp'+(version?'?v='+version:'')
 }
 seek.oninput=()=>{pause();show(+seek.value)}
 const sequence=[[0,540],[1,175],[2,160],[1,175],[2,160],[0,240],[3,130],[4,240],[5,135],[6,195],[0,370],[3,350],[7,230],[9,530],[0,480],[4,150],[8,740],[0,440]]
@@ -207,6 +213,7 @@ function detail(i,initial){
 }
 function select(n){
  pose=n
+ root.style.setProperty('--rider-pose',(100*[0,2,8][n]/9)+'% 0%')
  root.style.setProperty('--sheet','url(figures-'+data.names[n]+'.webp)')
  document.querySelectorAll('[data-pose]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.pose===pose))
  if(dialog.open)detail(active)

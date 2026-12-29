@@ -190,3 +190,13 @@ cd last-band/game
 The Web check decodes each lossless strip and compares every visible pixel in the 5,100 display slots with the registered art and blade overlay. Four slots in the lightweight viewer show representative frames of the two live sequences.
 
 Serve the resulting web directory over HTTP or HTTPS. The build script pairs the pack with the project's single-threaded web runtime in lwb2. Check the logs for script errors and the final PASS lines. The continuous test uses a fixed seed, purchases within the gold and deployment budgets, and separate QA save slots.
+
+### Mounted equipment previews
+After changing the shield attachments or any affected rider's source strip, run the following from `last-band/game` with a renderer (Xvfb is fine) after the normal project import.
+
+```sh
+godot --audio-driver Dummy --disable-vsync --script ../check-rider-shields.gd
+godot --audio-driver Dummy --disable-vsync --script ../render-riders.gd -- "$(realpath ..)"
+```
+
+Commit the resulting `last-band/riders/*.webp` with the attachment changes. The web roster uses these Godot captures for the cards and the ten-pose viewer. Leave `moves/` and the field pages as original textures so the game can draw the layers exactly once.

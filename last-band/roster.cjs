@@ -73,7 +73,19 @@ async function build(){
  if(new Set(ids).size!==ids.length||ids.length!==Object.keys(roster).length)throw Error('Roster order does not match field')
  fs.mkdirSync(target,{recursive:true})
  await strips()
- const manifest={details:require("./game/details.json"),originalCount:original.length,width,height,cols,rows,names,units:ids.map(descriptor)}
+ // These are game captures with the extra equipment layers already drawn.
+ // Keep moves/ untouched: Godot uses those textures to draw the layers.
+ const riders={}
+ fs.mkdirSync(path.join(target,'riders'),{recursive:true})
+ for(const file of fs.readdirSync(path.join(__dirname,'riders'))){
+   if(!file.endsWith('.webp'))continue
+   const id=path.basename(file,'.webp')
+   if(!ids.includes(id))throw Error('Unknown mounted preview '+id)
+   const pixels=fs.readFileSync(path.join(__dirname,'riders',file))
+   riders[id]=require('node:crypto').createHash('sha256').update(pixels).digest('hex').slice(0,12)
+   fs.writeFileSync(path.join(target,'riders',file),pixels)
+ }
+ const manifest={riders,details:require("./game/details.json"),originalCount:original.length,width,height,cols,rows,names,units:ids.map(descriptor)}
  const html=fs.readFileSync(path.join(__dirname,'roster.html'),'utf8').replace('/*MANIFEST*/null',()=>JSON.stringify(manifest).replaceAll('<','\\u003c'))
  for(let i=0;i<names.length;i++)await proof(names[i],[0,2,slots.length][i])
  fs.writeFileSync(path.join(target,'roster.html'),html)
