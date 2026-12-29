@@ -174,6 +174,8 @@ Doctrines: `game/plays.gd`, ten ways to fight, each opened by who is on the fiel
 
 Lessons: `game/lessons.gd` opens the action buttons over the first three victories of a player (`legacy.count.win`), off with `state.lessons`. Memories: `game/memory.gd` makes the page shown first at the end of an expedition out of graves, comrades, revenge and lords. `check-lessons.gd` covers both.
 
+Shapes of the ground: `terrain.PLANS` (river, rift, pass, crown, town, marsh), chosen per battle by `expedition.plan_of(job)` out of `SHAPES[map]`, about two battles in three, never the first or a stronghold. `lay()` puts them down before the scattered obstacles; `river` cells are blocks of -1 (see across, not walk) that swallow whoever is thrown in, `spans` the bridges. Drawn by `floor.stream()`; art from `python3 water.py`. Matches beside the road stay as they were. `check-plans.gd`.
+
 Lords: `game/lords.gd` holds the fight of each chapter's end: attacks in turn (`moves`), the answer to each (`KINDS`), a weak point and two moods at two thirds and one third of his wounds. State is `r.job.lord` plus fields on the unit (`floor`, `open`, `gap`, `soft`), so a kept battle resumes. `floor` stops a lord from losing a whole mood in one round.
 
 Lands: `game/realms.gd` gives every map one trait: a danger told a round ahead (steam, lava, landslide, barrage, the eye) or places to hold (beacon, gold, webs, healing trees). State is `r.job.realm`. The props are `icons/realms`, laid by `dots.py realms`. Check for both: `check-lords.gd`.

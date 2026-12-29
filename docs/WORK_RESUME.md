@@ -769,3 +769,8 @@ Released source 296984cd (including comrades) as main 896bbb8a. GitHub Pages dep
 - Verified the exported client in Chromium at 844×390 with touch. An offline practice match and two web clients against the local Worker harness passed arena selection, 3× speed, movement, hero and caster actions, auto, surrender, synchronized scores and switching between board and report. No browser errors reported. No production rooms created.
 - Next publish only the verified warband/index.html and index.pck over 5fe28ec5, compare hashes and verify Pages status.
 - Released 56870574 as main ccb1f2ca. Both remote file hashes matched. Pages deployment 8943548279 and Actions 52624115778 and 52624113640 succeeded. Direct GET of the public game through the cloud proxy returned 403. No pending publish. Next check on physical devices and a remote Worker match when available.
+
+### Shapes of the ground (Claude, Dec 30)
+- River, rift, pass, crown, town, marsh for expedition battles, see README "Shapes of the ground". New: `water.py`, `stream_*.png`, `bridge.png`, `check-plans.gd`. Kept battles store plan, river, spans, stuff; older ones still load. Skirmish and online maps untouched.
+- Machine play, 16 battles each: open 14 won, river 12, rift 12, pass 14, crown 14, town 15, marsh 14; rivers take 6.6 rounds instead of 5.0.
+- Suite passed except check-online, which needs a local lwb-worker and was not run. Not deployed.

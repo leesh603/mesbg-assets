@@ -26,6 +26,21 @@ const FLOOR = {
 	"minas_morgul":[2,5,3,0],"barad_dur":[2,4,3,4],"black_gate":[2,3,4,3],"mirkwood":[0,3,3,0],"erebor":[1,2,7,1],"erebor_hall":[1,5,3,2],
 	"dale":[0,2,5,2],"dol_guldur":[2,4,3,1],"angband":[2,4,3,4],"lothlorien":[0,1,5,0],"gorgoroth":[2,3,4,4],"gondolin":[3,3,6,0]
 }
+# The shape of a battle: what the ground makes of it. Open ground stays the most common.
+const PLANS = {
+	"river":["강","다리로 건넘"], "rift":["균열","다리로 건넘"], "pass":["협곡","가운데로 좁아짐"], "crown":["언덕","고지 선점"],
+	"town":["폐허 마을","시야 차단"], "marsh":["늪지","물웅덩이"]
+}
+const SHAPES = {
+	"amon_sul":["crown","town"],"isengard":["river","pass"],"hornburg":["pass","town"],"orthanc":["town","rift"],"helms_deep":["pass","crown"],
+	"pelennor":["river","town"],"minas_morgul":["rift","town"],"barad_dur":["rift","pass"],"black_gate":["pass","crown"],"mirkwood":["river","marsh"],
+	"erebor":["pass","river"],"erebor_hall":["rift","town"],"dale":["river","town"],"dol_guldur":["rift","town"],"angband":["rift","crown"],
+	"lothlorien":["river","marsh"],"gorgoroth":["rift","pass"],"gondolin":["crown","town"]
+}
+var plan = ""
+var river = {} # water, lava or depth: stops walking but not sight, and swallows whoever is thrown in
+var spans = {} # the ways across
+var stuff = 0 # which of stream_*.png fills it
 const RISE = 12 # height of a raised tile on screen
 var blocks = {} # -1 marks a pit: it stops walking but not sight
 var pits = {}
@@ -39,7 +54,17 @@ var size = Vector2i(17,11)
 var sky = "clear"
 var siege # the rampart across the board, when there is one
 
+# Two battles in three have a shape, the first of an expedition never.
+func shape(map,key):
+	var n = absi(hash("plan/%s"%key))
+	return SHAPES[map][n/7%2] if SHAPES.has(map) and n%3>0 else ""
+
+func drops(c): return c in pits or c in river
+
 func clear():
+	plan = ""
+	river.clear()
+	spans.clear()
 	arena_id = ""
 	if siege:
 		siege.on = false
@@ -50,18 +75,21 @@ func clear():
 	woods.clear()
 	sky = "clear"
 
-func build(key,map,keep,modifier="clear"):
+func build(key,map,keep,modifier="clear",form=""):
 	clear()
+	plan = form
 	sky = modifier
 	arena_id = map
 	var rng = RandomNumberGenerator.new()
 	rng.seed = hash(key)
 	var look = LOOKS.get(map,LOOKS.amon_sul)
+	if plan:
+		lay(rng,look,map,keep)
 	for kind in 3:
-		for i in look[4+kind]:
+		for i in look[4+kind] if not plan else ceili(look[4+kind]*.4):
 			var c = Vector2i(rng.randi_range(2,14),rng.randi_range(0,size.y-1))
 			for step in rng.randi_range(1,3 if kind==2 else 2):
-				if inside(c) and c not in keep and c not in blocks and c not in woods:
+				if inside(c) and c not in keep and c not in blocks and c not in woods and spare(c):
 					if kind==2:
 						woods[c] = look[2]
 					else:
@@ -72,30 +100,99 @@ func build(key,map,keep,modifier="clear"):
 	var set = FLOOR.get(map,FLOOR.amon_sul)
 	theme = set[0]
 	chasm = 2 if map in ["angband","gorgoroth","barad_dur"] else (3 if sky in ["frost","snow"] else mini(theme,1))
-	for i in set[1]:
+	for i in set[1] if not plan else 1:
 		var c = Vector2i(rng.randi_range(3,13),rng.randi_range(1,size.y-2))
 		for step in rng.randi_range(1,2):
-			if inside(c) and c not in keep and c not in blocks and c not in woods:
+			if inside(c) and c not in keep and c not in blocks and c not in woods and c not in hills and spare(c):
 				blocks[c] = -1
 				if connected(keep):
 					pits[c] = true
 				else:
 					blocks.erase(c)
 			c = RULES.neighbours(c)[rng.randi_range(0,5)]
-	var left = set[2]
+	var left = set[2] if not plan else (0 if plan=="crown" else 2)
 	for tries in 40:
 		if left<=0:
 			break
 		var c = Vector2i(rng.randi_range(3,13),rng.randi_range(0,size.y-1))
 		for step in rng.randi_range(2,4):
-			if inside(c) and c not in keep and c not in blocks and c not in woods and c not in hills:
+			if inside(c) and c not in keep and c not in blocks and c not in woods and c not in hills and spare(c):
 				hills[c] = true
 				left -= 1
 			c = RULES.neighbours(c)[rng.randi_range(0,5)]
 	for i in set[3]:
 		var c = Vector2i(rng.randi_range(4,12),rng.randi_range(0,size.y-1))
-		if c not in keep and c not in blocks and c not in woods and c not in hills:
+		if c not in keep and c not in blocks and c not in woods and c not in hills and spare(c):
 			fires[c] = true
+
+# Bridges and the ground right before them stay clear.
+func spare(c): return c not in spans and not RULES.neighbours(c).any(func(n):return n in spans)
+
+func put(c,what,keep):
+	if inside(c) and c not in keep and c not in blocks:
+		blocks[c] = what
+		if connected(keep):
+			return true
+		blocks.erase(c)
+	return false
+
+func lay(rng,look,map,keep):
+	match plan:
+		"river","rift":
+			stuff = (1 if map in ["angband","gorgoroth","barad_dur"] else 2) if plan=="rift" else (3 if sky in ["frost","snow"] else 0)
+			var x = 8
+			var bed = []
+			var ways = [rng.randi_range(1,2),5,rng.randi_range(8,9)]
+			for y in size.y:
+				var d = rng.randi_range(-1,1) if y not in ways and y-1 not in ways and y>0 else 0
+				if x+d not in range(7,10):
+					d = 0
+				bed.append(Vector2i(x,y))
+				if d:
+					x += d
+					bed.append(Vector2i(x,y))
+			for c in bed:
+				if c.y in ways or c in keep:
+					spans[c] = true
+				else:
+					blocks[c] = -1
+					river[c] = true
+			if not connected(keep): # never cut the field in two
+				for c in river:
+					blocks.erase(c)
+				river.clear()
+				spans.clear()
+				plan = ""
+		"pass":
+			for c in cells():
+				var deep = 3 if c.x in [8] else (2 if c.x in [7,9] else (1 if c.x in [6,10] else 0))
+				if c.y<deep or c.y>=size.y-deep:
+					put(c,look[0] if rng.randf()<.75 else look[1],keep)
+		"crown":
+			for c in cells():
+				if RULES.distance(c,Vector2i(8,5))<=2 and c not in blocks:
+					hills[c] = true
+		"town":
+			for x in [6,8,10]:
+				var gaps = [2,7] if x!=8 else [0,5,10]
+				for y in size.y:
+					if not gaps.any(func(n):return absi(n-y)<=(1 if x!=8 else 0)) and rng.randf()<(.8 if x!=8 else .45):
+						put(Vector2i(x,y),look[1],keep)
+		"marsh":
+			stuff = 3 if sky in ["frost","snow"] else 0
+			for i in 5:
+				var c = Vector2i(rng.randi_range(6,11),[1,3,5,7,9][i])
+				for step in 4:
+					if put(c,-1,keep):
+						river[c] = true
+					c = RULES.neighbours(c)[rng.randi_range(0,5)]
+
+func cells():
+	var out = []
+	for y in size.y:
+		for x in size.x:
+			out.append(Vector2i(x,y))
+	return out
 
 func inside(c):
 	return c.x>=0 and c.y>=0 and c.x<size.x and c.y<size.y

@@ -10,6 +10,7 @@ var aims = []
 
 func _ready():
 	show_behind_parent = true
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED # rivers
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 func hex(at,tint,alpha,border,width):
@@ -19,9 +20,66 @@ const TILES = preload("res://tiles.png")
 const CHASMS = preload("res://chasm.png")
 const TILE = Vector2(80,88)
 
+const STREAMS = [preload("res://stream_0.png"),preload("res://stream_1.png"),preload("res://stream_2.png"),preload("res://stream_3.png")]
+const BRIDGE = preload("res://bridge.png")
+const BANK = [Color("4c3a26"),Color("2a1a18"),Color("3a3a48"),Color("c4d8e4")]
+
+# The corners of a tile as the board really packs them, so that a river has no seams.
+func corners(at):
+	var w = g.PITCH.x/2
+	var h = g.PITCH.y/3
+	return [at+Vector2(0,-2*h),at+Vector2(w,-h),at+Vector2(w,h),at+Vector2(0,2*h),at+Vector2(-w,h),at+Vector2(-w,-h)]
+
+func stream():
+	var land = g.land
+	var wet = land.river.keys()+(land.spans.keys() if land.plan=="river" or land.plan=="rift" else [])
+	if not wet:
+		return
+	if land.plan in ["river","rift"]: # it does not begin where the board does
+		for c in wet.duplicate():
+			for k in range(1,6):
+				if c.y==0: wet.append(Vector2i(c.x,-k))
+				if c.y==land.size.y-1: wet.append(Vector2i(c.x,c.y+k))
+	var here = {}
+	for c in wet:
+		here[c] = true
+	var drift = Vector2(sin(g.clock*.35)*3,-g.clock*(5 if land.stuff==1 else 14 if land.stuff!=2 else 0)).round()
+	for c in wet:
+		var at = g.ground_at(c)+Vector2(0,3)
+		var poly = PackedVector2Array(corners(at))
+		var uv = PackedVector2Array()
+		for v in poly:
+			uv.append((v+drift)/160.0)
+		draw_colored_polygon(poly,Color.WHITE,uv,STREAMS[land.stuff])
+	# Banks: a wall that falls away on the far side, an edge on the near one. The first and last row run off the board.
+	for c in wet:
+		var p = corners(g.ground_at(c)+Vector2(0,3))
+		var near = land.RULES.neighbours(c)
+		for i in 6:
+			var mid = (p[i]+p[(i+1)%6])/2
+			var other = null
+			for n in near:
+				if g.ground_at(n).distance_to(g.ground_at(c)+Vector2(0,3)+(mid-(g.ground_at(c)+Vector2(0,3)))*2)<16:
+					other = n
+			if other and here.has(other):
+				continue
+			var a = p[i]
+			var b = p[(i+1)%6]
+			var bank = BANK[land.stuff]
+			if i in [5,0]: # the far side shows its height
+				draw_colored_polygon(PackedVector2Array([a,b,b+Vector2(0,11),a+Vector2(0,11)]),bank.darkened(.35))
+				draw_line(a+Vector2(0,11),b+Vector2(0,11),Color(0,0,0,.35),2)
+			draw_line(a,b,bank.lightened(.18),4)
+			draw_line(a,b,Color(0,0,0,.45),1)
+	if land.plan in ["river","rift"]:
+		for c in land.spans:
+			var at = g.ground_at(c)
+			draw_texture_rect_region(BRIDGE,Rect2(at-Vector2(50,31),Vector2(100,62)),Rect2(80*int(land.plan=="rift" or land.stuff==3),0,80,56))
+
 # Pits sink, high ground is the painted ground itself lifted on a rock face, fires burn.
 func ground_tiles():
 	var land = g.land
+	stream()
 	for c in land.pits:
 		draw_texture_rect_region(CHASMS,Rect2(g.pos(c)-TILE*0.5,TILE),Rect2(Vector2(land.chasm*80,0),TILE))
 	for c in land.fires:

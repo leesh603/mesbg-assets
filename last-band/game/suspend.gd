@@ -5,7 +5,7 @@ const FORM = 2
 const BATTLE = ["units","index","cycle","ap","spirit","lead","toss","support_used","history","team","commander","arena","omen"]
 const VAULT = preload("res://vault.gd")
 const RUN = ["trial","custom","faction","opponent","active","job","pending","marked","progress","rescued","cart","warning","rage","goal_met","notes","strength","later"]
-const LAND = ["blocks","pits","hills","fires","theme","arena_id","chasm","woods","sky"]
+const LAND = ["blocks","pits","hills","fires","theme","arena_id","chasm","woods","sky","plan","river","spans","stuff"]
 const FORT = ["on","walls","works","stock","gate","gate_max","keep","keep_max","supply","gain","wave","waves","queue","total","ramp","fort","burns","leaked","lost_gate"]
 var g
 var on = DisplayServer.get_name()!="headless" # keeping a page touches the dice; tests ask for it
@@ -155,7 +155,8 @@ func resume():
 	for n in RUN:
 		r.set(n,page.run[n])
 	for n in LAND:
-		g.land.set(n,page.land[n])
+		if page.land.has(n): # a battle kept by an older version knows nothing of rivers
+			g.land.set(n,page.land[n])
 	for n in FORT:
 		r.siege.set(n,page.fort[n])
 	r.siege.maps = {}

@@ -100,7 +100,7 @@ func throw(v,k,steps,leaving=null):
 		var n = RULES.neighbours(c)[k]
 		if n.x<0 or n.y<0 or n.x>=g.BOARD.x or n.y>=g.BOARD.y:
 			return [road,"edge",null]
-		if n in g.land.pits:
+		if g.land.drops(n):
 			return [road,"" if "flying" in v.traits else "fall",null,n]
 		var who = g.occupant(n)
 		if who==leaving:

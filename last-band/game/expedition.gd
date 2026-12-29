@@ -210,6 +210,10 @@ const GROUNDS = {
 	"dale":"grounds/meadow","pelennor":"grounds/meadow","lothlorien":"grounds/autumn","erebor_hall":"grounds/vault"
 }
 
+# The shape of the ground of a battle on the road, known before it is chosen.
+func plan_of(job):
+	return "" if job.mission=="defense" or int(state.cleared)==0 else g.land.shape(job.map,"%s/%d/%s/%d"%[job.mission,job.n,job.get("twist",""),int(state.road.get("seed",0))])
+
 func ground(arena):
 	return "res://%s.png"%GROUNDS.get(arena,"grounds/meadow")
 
@@ -615,7 +619,7 @@ func start():
 	if job.mission=="escort":
 		for x in range(2,17):
 			keep.append(Vector2i(x,5))
-	g.land.build("%s/%d/%s"%[job.mission,job.n,job.get("twist","")],job.map,keep,"clear" if "phial" in state.relics and job.modifier in ["fog","dark","eclipse"] else job.modifier)
+	g.land.build("%s/%d/%s"%[job.mission,job.n,job.get("twist","")],job.map,keep,"clear" if "phial" in state.relics and job.modifier in ["fog","dark","eclipse"] else job.modifier,"" if walled else plan_of(job))
 	if walled:
 		siege.fort = null
 		siege.gate_max = 12

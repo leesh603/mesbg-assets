@@ -348,7 +348,9 @@ func panel():
 	var job = r.job
 	mark(here.kind,Vector2(x+50,150),2.5)
 	h.royal(job.title if job.boss else j.NAMES[here.kind],x+92,148,27,GOLD if here.kind!="elite" else RED,284,HORIZONTAL_ALIGNMENT_LEFT)
-	m.text("%d / %d전  ·  %s"%[job.n,r.front.last(),job.name],x+92,176,20,GRAY)
+	var plan = r.plan_of(job)
+	var where = "%d / %d전  ·  %s%s"%[job.n,r.front.last(),job.name,"  ·  "+g.land.PLANS[plan][0] if plan else ""]
+	m.text(where,x+92,176,h.fit(where,280,20),GRAY)
 	h.draw_line(Vector2(x+20,200),Vector2(x+366,200),LINE,1)
 	m.text(r.TASKS[job.mission],x+24,230,25,TEXT)
 	m.text(r.GOALS[job.mission],x+24,257,h.fit(r.GOALS[job.mission],292,20),GRAY)
