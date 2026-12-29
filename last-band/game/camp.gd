@@ -271,7 +271,8 @@ func card(box,id,sub,price,action,arg,lit=false,called="",coat=""):
 		var q = 21 if h.span(called,21)+h.span(u.name,18)<box.size.x-140 else 18
 		text(called,x+111,y+37,q)
 		var from = h.span(called,q)+12
-		text(u.name,x+111+from,y+36,h.fit(u.name,box.size.x-126-from,19),GRAY)
+		if from+h.span(u.name,18)<=box.size.x-117: # both do not fit: his own name is enough
+			text(u.name,x+111+from,y+36,h.fit(u.name,box.size.x-126-from,19),GRAY)
 	else:
 		text(u.name,x+111,y+37,h.fit(u.name,box.size.x-126,21))
 	text(sub,x+111,y+70,h.fit(sub,box.size.x-205,19),TEAL if lit else GRAY)
