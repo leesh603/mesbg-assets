@@ -254,9 +254,97 @@ func summary(m,v):
 			h.face({"art":m.g.SHOWCASE.find(a.id),"evil":team==1},Rect2(x+15,y+2,42,42),m.GOLD if best==i else shade)
 			var ink = m.GOLD if best==i else (m.TEXT if a.hp else m.GRAY)
 			m.text(name_,x+65,y+29,h.fit(name_,181,18),ink,181,HORIZONTAL_ALIGNMENT_LEFT)
-			var values = [a.hp]+a.record+[int(a.act)+int(a.cast)]
+			var values = [a.hp]+a.record+[a.get("uses",int(a.act)+int(a.cast))]
 			for j in 6:
 				m.text(str(int(values[j])),x+253+j*54,y+30,19,(shade if j==0 else ink) if values[j] else m.GRAY,54)
+
+func spellbook(m,v,a,slots):
+	var h = m.h
+	var keys = slots.keys()
+	keys.erase("act")
+	var height = 109+keys.size()*74
+	var top = 319-height*.5
+	h.draw_rect(Rect2(h.L,h.T,h.R-h.L,h.B-h.T),Color("030812ba"))
+	m.buttons.clear()
+	h.plate(Rect2(173,top,934,height),m.LINE,BG)
+	h.face({"art":m.g.SHOWCASE.find(a.id),"evil":a.side==1},Rect2(197,top+12,62,62),TEAM[int(a.side)])
+	m.text(m.g.roster[a.id].name+"  ·  주문서",274,top+50,25,m.GOLD,375,HORIZONTAL_ALIGNMENT_LEFT)
+	m.text("의지 %d    행동점 %d"%[v.resources.will,v.resources.ap],666,top+49,21,m.TEAL,247)
+	m.button(Rect2(947,top+15,136,55),"닫기","vs","cancel")
+	var y = top+84
+	for key in keys:
+		var d = slots[key]
+		var why = v.unavailable[key]
+		var box = Rect2(195,y,890,67)
+		h.knob(box,m.LINE,Color("182733") if not why else Color("13181f"),not why)
+		var ink = m.TEXT if not why else m.GRAY
+		var caption = {"ally":"아군","self":"자신","foe":"적"}[d.aim]+" %d칸"%d.reach
+		m.text(d.title,215,y+42,h.fit(d.title,170,23),m.GOLD if not why else m.GRAY,170,HORIZONTAL_ALIGNMENT_LEFT)
+		m.text("%d+"%d.difficulty,393,y+42,22,m.TEAL,61)
+		m.text(caption,465,y+42,18,ink,113)
+		var width = 282 if why else 424
+		m.text(d.text,598,y+42,h.fit(d.text,width,20),ink,width,HORIZONTAL_ALIGNMENT_LEFT)
+		if why:
+			h.draw_rect(Rect2(888,y+5,183,57),Color("13181ff8"))
+			m.text(why,890,y+42,18,m.RED,179)
+		else:
+			h.gem(Vector2(1051,y+34),7,m.TEAL)
+			m.buttons.append([box,"vs",["spell",key]])
+		y += 74
+
+func campaign_orders(m,v):
+	var a = v.state.units[v.selected]
+	var slots = v.rules.book(a)
+	var stats = v.resources
+	var h = m.h
+	if v.choosing_spell:
+		spellbook(m,v,a,slots)
+		return
+	if v.slot:
+		var d = slots[v.slot]
+		var ready = v.confirm>=0
+		var heading = d.title
+		var bottom = d.text
+		var width = 476
+		if v.slot=="act":
+			if d.limit>1:bottom = bottom.replace(" %d명"%d.limit," 최대 %d명"%d.limit)
+			var price = ("위력" if d.resource=="might" else "의지")+" %d"%d.cost if d.cost else "무료"
+			var hint = v.unavailable.act
+			if not hint:hint = "대상 %d명"%v.actions.size()
+			heading += " · "+price+" · "+hint
+			var cond = v.rules.campaign.condition(a.id)
+			if cond:
+				h.plate(Rect2(214,76,852,44),m.LINE,BG)
+				m.text(cond,237,106,h.fit(cond,806,19),m.TEXT,806)
+		else:
+			width = 276
+			heading += " %d+  ·  "%d.difficulty
+			heading += "성공 %d%%"%v.preview.chance if ready else "대상 선택"
+			m.button(Rect2(763,612,62,70),"<","vs",["dice",-1],false,v.dice>1)
+			m.text("의지",825,633,16,m.TEAL,71)
+			m.text(str(v.dice),825,673,25,m.TEXT,71)
+			m.button(Rect2(896,612,62,70),">","vs",["dice",1],false,v.dice<mini(4,stats.will))
+		m.text(heading,474,636,h.fit(heading,width,22),m.GOLD,width)
+		m.text(bottom,474,674,h.fit(bottom,width,19),m.TEXT,width)
+		m.button(Rect2(970,615,88,66),"취소","vs","cancel")
+		m.button(Rect2(1064,615,174,66),"기술 확정" if v.slot=="act" else "시전 확정","vs","confirm",true,ready)
+		return
+	var has_spells = slots.size()>int(slots.has("act"))
+	var heading = slots.act.title if slots.has("act") else "주문서"
+	var note = "위력 %d   의지 %d   행동점 %d"%[stats.m,stats.will,stats.ap]
+	if a.bound:heading = "마비 · 이동만 가능"
+	elif a.again:heading = "추가 공격 %d회"%a.again
+	elif a.act:heading = "기술 사용 완료"
+	elif v.state.event.get("power") and v.state.event.actor==v.selected:
+		heading = slots[v.state.event.power].title+"  ·  "+("성공" if v.state.event.get("success",true) else ("저항" if v.state.event.resisted else "실패"))
+	var width = 316 if has_spells and slots.has("act") else 435
+	m.text(heading,475,636,h.fit(heading,width,22),m.GOLD,width)
+	m.text(note,475,675,h.fit(note,width,19),m.TEXT,width)
+	if slots.has("act"):
+		m.button(Rect2(802 if has_spells else 922,614,117,67),"기술","vs","act",false,not a.act and not a.bound)
+	if has_spells:
+		m.button(Rect2(926,614,117,67),"마법 %d"%(slots.size()-int(slots.has("act"))),"vs","cast",false,not a.cast and not a.bound)
+	m.button(Rect2(1051,614,178,67),"행동 종료" if a.bound else "방어 종료","vs","guard",true)
 
 func orders(m,v):
 	var s = v.state
@@ -363,9 +451,12 @@ func battle(m,v):
 		var poly = PackedVector2Array()
 		for j in 6:poly.append(p+Vector2(55*sin(j*PI/3),36*cos(j*PI/3)))
 		var edge = Color("eee4c531")
+		if n in s.get("fires",[]):
+			v.fx.glow_row(h,v.fx.Glow.FLARE,int(m.g.clock*10)%8,p-Vector2(0,23),.85,Color("ff9845"))
+			edge = m.RED
 		var focus = n==v.confirm or (v.selected>=0 and s.units[v.selected].cell==n)
 		if (n in v.actions or focus) and not busy and not v.automatic:
-			var hostile = v.actions.get(n)=="hit" or (v.slot!="" and v.rules.book(s.units[v.selected])[v.slot].aim not in ["ally","heal"])
+			var hostile = v.actions.get(n)=="hit" or (v.slot!="" and v.rules.book(s.units[v.selected])[v.slot].aim not in ["self","ally","heal"])
 			edge = m.GOLD if focus else (m.RED if hostile else m.TEAL)
 			h.draw_colored_polygon(poly,Color(edge,.36 if focus else .18))
 		if v.confirm>=0 and not busy and n in v.preview.get("targets",[]):
@@ -468,16 +559,19 @@ func battle(m,v):
 		m.text("적 부대 전멸",96,637,24,m.GOLD,355)
 		m.text("20라운드 종료 시 남은 체력으로 판정",96,678,18,m.GRAY,355)
 	h.draw_rect(Rect2(463,608,2,81),Color(m.LINE,.68))
+	if my_turn and not v.automatic and v.resources and v.rules.book(s.units[v.selected]) and (v.slot or v.choosing_spell or v.confirm<0):
+		campaign_orders(m,v)
+		return
 	if v.confirm>=0 and not busy:
 		forecast(m,v)
 		return
-	if my_turn and not v.automatic and s.get("arena",0) and Rules.ready(s,v.selected) and v.rules.book(s.units[v.selected]):
+	if my_turn and not v.automatic and not Rules.campaign_mode(s) and s.get("arena",0) and Rules.ready(s,v.selected) and v.rules.book(s.units[v.selected]):
 		orders(m,v)
 		return
 	var hint = "행동할 아군을 선택하세요" if active else "상대가 행동 중입니다"
 	if busy and fx.actor>=0:
 		hint = {"hit":"반격" if fx.actor==fx.victim else ("사격" if s.event.shot else "근접 공격"),"move":"이동 중","guard":"방어 태세","giveup":"항복"}.get(fx.kind,"")
-		if fx.power:hint = fx.power.title+("  ·  반격" if fx.actor==fx.victim else "")
+		if fx.power:hint = fx.power.title+("  ·  반격" if fx.kind=="hit" and fx.actor==fx.victim else "")
 	elif v.outgoing:hint = "명령 전송 중"
 	elif v.automatic:hint = "자동 전투 중" if active else "자동 전투 대기 중"
 	elif active and Rules.ready(s,v.selected):hint = "붉은 적을 공격하거나 방어하세요" if s.locked!=-1 else "청록색 칸으로 이동 · 붉은 적 공격"
@@ -488,7 +582,7 @@ func battle(m,v):
 		var who = m.g.roster[s.units[int(e.actor)].id].name
 		if e.kind=="power":
 			var skill = v.rules.book(s.units[int(e.actor)])[e.power]
-			logline = m.g.roster[s.units[int(e.target)].id].name+"  ·  "+skill.text
+			logline = e.get("note",m.g.roster[s.units[int(e.target)].id].name+"  ·  "+skill.text)
 		elif e.kind=="hit" and fx.victim>=0:
 			var victim_name = m.g.roster[s.units[fx.victim].id].name
 			logline = victim_name+"  ·  "+("피해 %d"%e.loss if e.loss else ("운명으로 방어" if e.get("saved",false) else "방어 성공"))
@@ -517,7 +611,7 @@ func fighter(m,v,i):
 	var pos = p+Vector2(0,4)
 	var art = g.SHOWCASE.find(a.id)
 	var shade = TEAM[int(a.side)]
-	var frame = 4 if a.guard else 0
+	var frame = 9 if a.get("down",false) else (4 if a.guard else 0)
 	var face = 1 if a.side==0 else -1
 	var lift = 0.0
 	var fx = v.fx
@@ -540,6 +634,10 @@ func fighter(m,v,i):
 					var t = fposmod(step*1.6+j*.167,1)
 					var dust = pos-Vector2(face*(13+t*27),sin(t*PI)*((j%3)*4+5))
 					h.draw_rect(Rect2(dust.round(),Vector2(5,3)),Color(.83,.73,.51,.42*(1-t)))
+		if fx.kind=="power":
+			for change in s.event.get("changes",[]):
+				if change[0]==i and change[1]!=a.cell:
+					pos = point(change[1]).lerp(p,smoothstep(fx.contact,fx.contact+.25,v.age))+Vector2(0,4)
 		if (fx.kind=="power" or fx.spell) and i==fx.actor:
 			face = 1 if point(s.units[fx.target].cell).x>p.x else (-1 if point(s.units[fx.target].cell).x<p.x else face)
 			frame = g.signals.frame(g,art,v.age)
@@ -588,6 +686,10 @@ func health(m,v,i,pos):
 	var width = maxi(46,wounds*5)
 	var box = Rect2((pos-Vector2(width*.5,-5)).round(),Vector2(width,8))
 	g.hud_bar(box,hp,wounds,shade,trail,h)
+	if a.get("bound") or a.get("shaken") or a.get("down"):
+		h.gem(box.position+Vector2(-9,4),8,m.RED)
+	elif a.get("mods"):
+		h.gem(box.position+Vector2(-9,4),8,m.RED if a.mods.values().min()<0 else m.GOLD)
 	if a.get("status",""):
 		var debuff = a.status in ["weak","dread","bind"]
 		h.gem(box.position+Vector2(-9,4),8,m.RED if debuff else m.GOLD)
