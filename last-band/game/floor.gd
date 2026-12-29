@@ -22,7 +22,7 @@ const TILE = Vector2(80,88)
 
 const STREAMS = [preload("res://stream_0.png"),preload("res://stream_1.png"),preload("res://stream_2.png"),preload("res://stream_3.png")]
 const BRIDGE = preload("res://bridge.png")
-const BANK = [Color("4c3a26"),Color("2a1a18"),Color("3a3a48"),Color("c4d8e4")]
+const BANKS = preload("res://banks.png")
 
 # The corners of a tile as the board really packs them, so that a river has no seams.
 func corners(at):
@@ -32,49 +32,48 @@ func corners(at):
 
 func stream():
 	var land = g.land
-	var wet = land.river.keys()+(land.spans.keys() if land.plan=="river" or land.plan=="rift" else [])
-	if not wet:
+	var crosses = land.plan in ["river","rift"]
+	var cells = land.river.keys()
+	if crosses:
+		cells.append_array(land.spans.keys())
+	if cells.is_empty():
 		return
-	if land.plan in ["river","rift"]: # it does not begin where the board does
-		for c in wet.duplicate():
+	# Keep actual centres, including the staggered rows outside the board.
+	# Negative odd map coordinates otherwise put the bank on the wrong side.
+	var wet = {}
+	for c in cells:
+		var centre = g.ground_at(c)+Vector2(0,3)
+		wet[centre] = c
+		if crosses and (c.y==0 or c.y==land.size.y-1):
+			var step = -1 if c.y==0 else 1
 			for k in range(1,6):
-				if c.y==0: wet.append(Vector2i(c.x,-k))
-				if c.y==land.size.y-1: wet.append(Vector2i(c.x,c.y+k))
-	var here = {}
-	for c in wet:
-		here[c] = true
-	var drift = Vector2(sin(g.clock*.35)*3,-g.clock*(5 if land.stuff==1 else 14 if land.stuff!=2 else 0)).round()
-	for c in wet:
-		var at = g.ground_at(c)+Vector2(0,3)
+				var dx = (k%2)*(.5 if c.y%2==0 else -.5)
+				wet[centre+g.PITCH*Vector2(dx,step*k)] = c+Vector2i(0,step*k)
+	var drift = Vector2.ZERO
+	if land.stuff<2:
+		drift = Vector2(sin(g.clock*.35)*3,-g.clock*(5 if land.stuff==1 else 14)).round()
+	for at in wet:
 		var poly = PackedVector2Array(corners(at))
 		var uv = PackedVector2Array()
 		for v in poly:
 			uv.append((v+drift)/160.0)
 		draw_colored_polygon(poly,Color.WHITE,uv,STREAMS[land.stuff])
-	# Banks: a wall that falls away on the far side, an edge on the near one. The first and last row run off the board.
-	for c in wet:
-		var p = corners(g.ground_at(c)+Vector2(0,3))
-		var near = land.RULES.neighbours(c)
+	# Meet only dry neighbours with a bank. Each segment uses the same
+	# endpoints as the water and is hidden under an intact crossing.
+	for at in wet:
+		var c = wet[at]
+		var p = corners(at)
 		for i in 6:
 			var mid = (p[i]+p[(i+1)%6])/2
-			var other = null
-			for n in near:
-				if g.ground_at(n).distance_to(g.ground_at(c)+Vector2(0,3)+(mid-(g.ground_at(c)+Vector2(0,3)))*2)<16:
-					other = n
-			if other and here.has(other):
+			if wet.has(2*mid-at):
 				continue
-			var a = p[i]
-			var b = p[(i+1)%6]
-			var bank = BANK[land.stuff]
-			if i in [5,0]: # the far side shows its height
-				draw_colored_polygon(PackedVector2Array([a,b,b+Vector2(0,11),a+Vector2(0,11)]),bank.darkened(.35))
-				draw_line(a+Vector2(0,11),b+Vector2(0,11),Color(0,0,0,.35),2)
-			draw_line(a,b,bank.lightened(.18),4)
-			draw_line(a,b,Color(0,0,0,.45),1)
-	if land.plan in ["river","rift"]:
+			var row = 2*land.stuff+posmod(c.x*3+c.y+i,2)
+			draw_texture_rect_region(BANKS,Rect2(mid.round()-Vector2(24,24),Vector2(48,48)),Rect2(48*i,row*48,48,48))
+	if crosses:
 		for c in land.spans:
 			var at = g.ground_at(c)
-			draw_texture_rect_region(BRIDGE,Rect2(at-Vector2(50,31),Vector2(100,62)),Rect2(80*int(land.plan=="rift" or land.stuff==3),0,80,56))
+			var kind = 2 if land.plan=="rift" else (1 if land.stuff==3 else 0)
+			draw_texture_rect_region(BRIDGE,Rect2((at-Vector2(50,32)).round(),Vector2(100,64)),Rect2(kind*100,0,100,64))
 
 # Pits sink, high ground is the painted ground itself lifted on a rock face, fires burn.
 func ground_tiles():
@@ -83,7 +82,7 @@ func ground_tiles():
 	for c in land.pits:
 		draw_texture_rect_region(CHASMS,Rect2(g.pos(c)-TILE*0.5,TILE),Rect2(Vector2(land.chasm*80,0),TILE))
 	for c in land.fires:
-		tile(2,int(g.clock*7+c.x*1.7)%4,g.pos(c))
+		tile(1,int(g.clock*7+c.x*1.7)%4,g.pos(c))
 	var tops = land.hills.keys()
 	tops.sort_custom(func(a,b):return a.y<b.y)
 	for c in tops:
@@ -95,7 +94,7 @@ func ground_tiles():
 			var v = Vector2(33.6*cos(PI/6+j*PI/3)/cos(PI/6),28.5*sin(PI/6+j*PI/3))
 			poly.append(at+v)
 			uv.append((low+v-g.view_box.position)/g.view_box.size)
-		tile(1,land.theme,low)
+		tile(0,land.theme,low)
 		draw_colored_polygon(poly,Color(g.view_shade*1.42,1),uv,g.view_picture)
 		draw_polyline(PackedVector2Array([poly[2],poly[3],poly[4],poly[5]]),Color(1,1,.92,.30),2)
 		draw_polyline(PackedVector2Array([poly[5],poly[0],poly[1],poly[2]]),Color(1,1,.92,.16),2)

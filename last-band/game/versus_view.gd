@@ -207,18 +207,10 @@ func percent(p):
 func terrain(h,board,front):
 	for cell in board.trees:
 		var art = board.trees[cell]+(4 if front else 0)
-		feature(h,cell,art,.94 if front else .80)
+		Rules.Terrain.paint(h,point(cell),Rules.xy(cell),art,true)
 	if not front:
-		for cell in board.walls:feature(h,cell,board.walls[cell],1.0)
-
-func feature(h,cell,art,opacity):
-	var size = Rules.Terrain.CELL
-	var pos = point(cell)-Rules.Terrain.FOOT
-	if art<12:
-		h.draw_set_transform(point(cell)+Vector2(0,7),0,Vector2(1,.34))
-		h.draw_circle(Vector2.ZERO,39,Color("09060991"))
-		h.draw_set_transform(Vector2.ZERO)
-	h.draw_texture_rect_region(Rules.Terrain.SHEET,Rect2(pos,size),Rect2(Vector2(art%4,art>>2)*size,size),Color(.9,.93,.97,opacity))
+		for cell in board.walls:
+			Rules.Terrain.paint(h,point(cell),Rules.xy(cell),board.walls[cell],true)
 
 func summary(m,v):
 	var h = m.h

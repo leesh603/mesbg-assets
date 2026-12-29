@@ -71,9 +71,9 @@ Twelve one-use items live in `game/supplies.gd` (eight to a bag, 2 action points
 * `game/forts.gd` lists six standing defences. Every fifth wave brings a lord, the tenth completes a defence, later ones go on. Trial numbers from `siege.FIRST` on.
 * In the expedition a `defense` stage is a three-wave stronghold. Devices from the shop arrive as free works and reserves can be called up.
 * `game/legion.gd`: heroes lead warbands by rank (5, 4, 3 or 2 soldiers). Moves, marches and resolve reach the captain's own band. When he falls his men test courage: enemies may run, ours waver. Four of one people earn that people's army rule on either side (`company.TIES`).
-* `python3 last-band/walls.py` draws walls.png and cuts works.png from the shop drawings. `check-siege.gd -- 8` measures how many waves automatic play survives.
+* Use `node last-band/pack-scenery.cjs` to rebuild walls.png and works.png. `check-siege.gd -- 8` measures how many waves automatic play survives.
 
-`python3 last-band/tiles.py` and `icons.py` redraw the floor tiles and the art icons.
+Rebuild the floor tiles with the scenery packer and the action icons with `icons.py`.
 
 ## Materials
 `matter.py` paints a tile for each people (planks, ashlar, elven tracery, runed stone, clay and turf, riveted iron, desert brick), hammer dents and the ink stamps of the chapter map. `hud.gd` lays them under panels and buttons (`stuff`, `metal`) and builds the hall behind the menus (`hall`); `road.gd` draws the parchment map (`survey`, `chart`) with a river and landmarks from the chapter seed.
@@ -138,7 +138,13 @@ Wounds: `RULES.wound()` goes up to 9. Above 6 a blow needs a six and a second ro
 
 Portraits: the turn strip, the unit card and the reports show `game/heads.png`, one 60 px head per fighter cut by `faces.py` from the double-size drawings at the squares in `game/faces.json`. It is part of the pack, so a portrait never waits for a sheet and never shows an older one. After a redraw: `dump-idle.gd`, then `python3 faces.py /tmp/idle.png /tmp/idle.json game/faces.json game/heads.png [id] [id=x,y,size]` (middle of the head and side of the square). Head and collar only, creatures too.
 
-View: everything on the field is seen from the front and a little above. `props.py` draws the mission objects, barricade and stakes, `walls.py` the ramparts (needs `props.png`), and `expedition.GROUNDS` names the floor of every region for battles, strongholds and menus alike. The old top-down maps and tokens in `game/expedition/` are gone; do not bring them back.
+### Battlefield art
+
+Run `node last-band/pack-scenery.cjs` from the repository root after editing the source sheets in `last-band/art/scenery/`. The packer projects banks onto the six exposed hex edges and assembles the terrain, mission props, sites, landmarks, siege art, raised ground, fire, bridges and flowing textures. The web build checks the decoded pixels with `--check`. Keep the full paintings outside the Godot project and Pages. The older props, walls, tiles, water, engines and dots scripts can overwrite these textures. Always repack scenery after using them.
+
+Terrain IDs 0–11 cover the four rock, ruin and grove families. IDs 12–15 are foreground brush. The additional three rows at 16–27 are visual variants selected by cell coordinates in both modes. Keep map and save IDs unchanged, with a shared (48,86) anchor in 96×112 cells. Sites retain 13 columns of 96×96 so the map, camp and HUD use the same art.
+
+Everything on the field is seen from the front and a little above. `expedition.GROUNDS` names the floor of every region for battles, strongholds and menus alike. The old top-down maps and tokens in `game/expedition/` are gone; do not bring them back.
 
 Heights: `stature.cjs` holds the scale of every sheet, `colossus.EVEN` single poses painted too small or too large. The kneeling guard drawing is only used for a raised shield, never for standing next to an enemy.
 
@@ -174,9 +180,9 @@ Doctrines: `game/plays.gd`, ten ways to fight, each opened by who is on the fiel
 
 Lessons: `game/lessons.gd` opens the action buttons over the first three victories of a player (`legacy.count.win`), off with `state.lessons`. Memories: `game/memory.gd` makes the page shown first at the end of an expedition out of graves, comrades, revenge and lords. `check-lessons.gd` covers both.
 
-Shapes of the ground: `terrain.PLANS` (river, rift, pass, crown, town, marsh), chosen per battle by `expedition.plan_of(job)` out of `SHAPES[map]`, about two battles in three, never the first or a stronghold. `lay()` puts them down before the scattered obstacles; `river` cells are blocks of -1 (see across, not walk) that swallow whoever is thrown in, `spans` the bridges. Drawn by `floor.stream()`; art from `python3 water.py`. Matches beside the road stay as they were. `check-plans.gd`.
+Shapes of the ground: `terrain.PLANS` (river, rift, pass, crown, town, marsh), chosen per battle by `expedition.plan_of(job)` out of `SHAPES[map]`, about two battles in three, never the first or a stronghold. `lay()` puts them down before the scattered obstacles; `river` cells are blocks of -1 (see across, not walk) that swallow whoever is thrown in, `spans` the bridges. Drawn by `floor.stream()` with the packed bank and bridge sheets. Matches beside the road stay as they were. `check-plans.gd`.
 
-Devices of the ground: `engines.gd`, laid by `sites.lay()` before the old things, kept in `r.job.sites`. Each belongs to a shape: `winch` (river, rift: one bridge falls, never the one that keeps the field joined), `rocks` (pass: three rows, friend and foe), `wall` (town: opens the way), `cairn` (crown), `wisps` (marsh). Whoever stops there sets it off, the enemy too: `sites.scheme` goes for it, and neither the enemy nor auto play uses one by chance when it would do them no good. `zone(e,evil)` is what is painted red beforehand. Pictures: `python3 engines.py`, which adds columns 8-12 to `game/sites.png`; run it again after `dots.py sites`. `check-engines.gd`.
+Devices of the ground: `engines.gd`, laid by `sites.lay()` before the old things, kept in `r.job.sites`. Each belongs to a shape: `winch` (river, rift: one bridge falls, never the one that keeps the field joined), `rocks` (pass: three rows, friend and foe), `wall` (town: opens the way), `cairn` (crown), `wisps` (marsh). Whoever stops there sets it off, the enemy too: `sites.scheme` goes for it, and neither the enemy nor auto play uses one by chance when it would do them no good. `zone(e,evil)` is what is painted red beforehand. The devices occupy columns 8–12 of `game/sites.png`. `check-engines.gd`.
 
 Lords: `game/lords.gd` holds the fight of each chapter's end: attacks in turn (`moves`), the answer to each (`KINDS`), a weak point and two moods at two thirds and one third of his wounds. State is `r.job.lord` plus fields on the unit (`floor`, `open`, `gap`, `soft`), so a kept battle resumes. `floor` stops a lord from losing a whole mood in one round.
 
@@ -190,7 +196,7 @@ Buttons: `knob` and `metal` hang on a spring (`touchy`): they give under the fin
 
 Drag from the acting fighter to a hex or an enemy to give an order; release over the HUD to cancel. Tap twice does the same. Hold a fighter for the detail window, hold the screen during enemy turns to fast-forward, drag empty ground to pan, pinch to zoom. A step can be taken back until an attack, item, act or captured point. Desktop: 1-6 actions, Enter confirm, Space end turn, Z take back, Esc cancel, right click cancel, wheel zoom.
 
-`node last-band/import-legacy.cjs` refreshes hero acts, bonds and gear prices from the original game. `python3 last-band/strikes.py`, `terrain.py` and `icons.py` redraw the effects, obstacles and icons.
+`node last-band/import-legacy.cjs` refreshes hero acts, bonds and gear prices from the original game. `python3 last-band/strikes.py` and `icons.py` redraw effects and icons. For obstacles see Battlefield art.
 
 ## Verification
 

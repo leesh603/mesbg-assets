@@ -18,7 +18,7 @@ const GOALS = {
 	"purge":"고블린 소굴 2곳 파괴", "survive":"7라운드까지 생존", "commander":"적장 전원 처치",
 	"breakthrough":"동쪽 끝에 아군 절반", "rescue":"포로 확보 후 3라운드", "escort": "수레 호위로 동진  ·  2명 3칸", "scouting":"정찰 지점 4곳 방문"
 }
-# What stands on a marked tile: column of props.png (props.py), 96x112 with the tile centre at (48,86).
+# What stands on a marked tile: column of props.png (pack-scenery.cjs), 96x112 with the tile centre at (48,86).
 const PROPS = {"hold":0,"purge":1,"rescue":2,"scouting":3,"escort":4}
 const PROP_SHEET = preload("res://props.png")
 const FACTIONS = [

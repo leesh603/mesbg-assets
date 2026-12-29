@@ -2,7 +2,7 @@ extends RefCounted
 # The defence of a stronghold. A rampart crosses the board; behind it lies the keep the enemy wants to reach.
 # Between waves the garrison is moved, enlarged and repaired from one purse: supply.
 const RULES = preload("res://rules.gd")
-const SHEET = preload("res://walls.png") # last-band/walls.py
+const SHEET = preload("res://walls.png") # last-band/pack-scenery.cjs
 const WORKS = preload("res://works.png")
 const FORTS = preload("res://forts.gd").LIST
 const FIRST = 200 # trial numbers from here on are standing defences

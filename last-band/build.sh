@@ -7,6 +7,7 @@ node last-band/preview/foot-fire.cjs
 node last-band/pack-lances.cjs --check
 node last-band/pack-field.cjs
 node last-band/check-art.cjs
+node last-band/pack-scenery.cjs --check
 out=${1:-/tmp/bandweb}
 mkdir -p "$out"
 out=$(realpath "$out")

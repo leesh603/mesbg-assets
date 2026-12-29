@@ -284,19 +284,24 @@ func draw(g,row,front):
 				cell(g,c,woods[c])
 
 func cell(g,c,art):
-	var at = (g.pos(c)-FOOT).round()
-	if not front_only(art):
-		g.ellipse(g.pos(c)+Vector2(0,8),34,.34)
-	# Keep each base planted on the same cell, independent of combat RNG.
-	var variant = (c.x*7+c.y*11)%5
-	var size_px = (CELL * (.83+variant*.042)).round()
-	at += Vector2((CELL.x-size_px.x)*.5,(CELL.y-size_px.y)*.86).round()
-	if (c.x+c.y)%2:
-		size_px.x *= -1
-	g.draw_texture_rect_region(SHEET,Rect2(at,size_px),Rect2(Vector2(art%4,art>>2)*CELL,CELL),Color(.86,.86,.90))
+	paint(g,g.pos(c),c,art)
 
-func front_only(art):
-	return art>=8
+# Logical art IDs stay stable for saves, the rulebook and both duel clients.
+# The lower three rows are alternate silhouettes. Foreground brush (12–15)
+# must stay on the same foot as its canopy even on smaller campaign hexes.
+static func paint(layer,point,c,art,duel=false):
+	var alternate = (c.x%5<3) != (c.y%3==1) if duel else (c.x+3*c.y+int(c.x/3))%4<2
+	var index = art+16 if art<12 and alternate else art
+	var scale_factor = 1.0 if duel else .84+.04*((c.x*7+c.y*11)%5)
+	var size = (CELL*scale_factor).round()
+	var at = (point-FOOT*size/CELL).round()
+	if (c.x+c.y)%2:
+		size.x = -size.x
+	var src = Rect2(Vector2(index%4,index>>2)*CELL,CELL)
+	var tint = Color(.88,.91,.91) if art<8 else Color(.89,.94,.90)
+	if art in [2,6,11]:
+		tint = Color(1.18,1.18,1.20)
+	layer.draw_texture_rect_region(SHEET,Rect2(at,size),src,tint)
 
 # Weather sits above the fighters and below the HUD.
 func draw_sky(g,view):
