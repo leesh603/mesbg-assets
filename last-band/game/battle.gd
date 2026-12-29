@@ -456,8 +456,19 @@ func face_foes():
 			var way = pos(v.cell).x-x
 			sum += way
 			held = held or way*u.facing>=4
-		if near<999 and not held:
+		if near>=999 or held or absf(sum)<4:
+			u.wish = 0
+		elif near<=1:
 			turn_to(u,x,x+sum)
+		else:
+			# Farther off he makes sure first, and they do not all look round in the same moment.
+			var side_ = 1 if sum>0 else -1
+			if u.get("wish",0)!=side_:
+				u.wish = side_
+				u.wish_at = clock
+			elif clock-u.wish_at>.25+.07*(int(u.serial)%5):
+				u.wish = 0
+				turn_to(u,x,x+sum)
 
 func turn_to(u,from,at):
 	if absf(at-from)>=4:
@@ -1110,6 +1121,8 @@ func use_art(c):
 		return
 	arts.use(current,c)
 
+var gaze = [] # which way the walker looks on each step
+
 func move_to(steps):
 	trap = null
 	var met = arts.ambush(current,steps)
@@ -1129,6 +1142,7 @@ func move_to(steps):
 	if gallop(current,steps):
 		current.charge = true
 	path = [current.cell]+steps
+	gaze = LIMBS.looks(path.map(func(c):return ground_at(c).x),current.facing,PITCH.x)
 	phase = "walk"
 	elapsed = 0
 	ap -= spent[steps.back()]
@@ -1799,6 +1813,8 @@ func _process(delta):
 		"walk":
 			if elapsed>=pace()*(path.size()-1):
 				current.cell = path.back()
+				if gaze:
+					current.facing = gaze.back()
 				faced = -9.0
 				if not "flying" in current.traits:
 					for c in path.slice(1):
@@ -2622,7 +2638,7 @@ func actor(u):
 		var a = pos(path[int(step)])
 		var b = pos(path[int(step)+1])
 		shadow = a.lerp(b,fmod(step,1))
-		face = 1 if b.x>a.x else -1
+		face = gaze[mini(int(step),gaze.size()-1)] if gaze else (1 if b.x>a.x else -1)
 		center = shadow-Vector2(0,GIANT.float_height(self,u.art,step,path.size()-1))
 		if u.id==GIANT.WATCHER:
 			GIANT.eddy(self,shadow,78,clock*8,.83)

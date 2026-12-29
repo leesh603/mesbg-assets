@@ -722,3 +722,10 @@ Released source 296984cd (including comrades) as main 896bbb8a. GitHub Pages dep
 - Rules as cards went out as main 3d7823f3, Pages succeeded.
 - After that, not deployed: annals as picture cards, badges on the honours, years beside the goals of the story battles, a fire or a wake as fourth choice at a camp. Suite passed (33), letters 99 pages without a fault.
 - Intent of the enemy: `battle.foresee`, `check-intent.gd`, see README "Intent". `decide()` was split (`single_out`, `at_hand`), its choices are the same. Suite 34 passed. Not deployed, together with 47a74a5a.
+
+### Tempo, difficulty, doctrines, lessons, memories, turning (Claude)
+- See README "Advance", "Doctrines", "Lessons", "Facing". New: `plays.gd`, `lessons.gd`, `memory.gd`, `check-march.gd`, `check-plays.gd`, `check-lessons.gd`.
+- Measured: 29 turns of the player in a battle, 14 of them mere walking; the advance walks 14.7 fighters with 4.7 orders. Enemies walk a quarter faster.
+- Difficulty, machine play of 20-battle roads: hard (host .95) won 3 of 10, despair (host .94, .06 less at the start, .12 more from stage 20, tier 2, lord +1) 1 of 10, median end 8 to 9.
+- Walks: 0.26 flips each before, 0.08 now.
+- Suite 37 passed, letters 103 pages, 6,000 random taps. Not deployed, with everything since main 3d7823f3.

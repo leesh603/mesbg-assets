@@ -142,7 +142,7 @@ View: everything on the field is seen from the front and a little above. `props.
 
 Heights: `stature.cjs` holds the scale of every sheet, `colossus.EVEN` single poses painted too small or too large. The kneeling guard drawing is only used for a raised shield, never for standing next to an enemy.
 
-Facing: `face_foes()` turns every resting fighter to the nearest enemy ten times a second, a struck one to his attacker.
+Facing: `face_foes()` turns a resting fighter to the nearest enemy, at once beside him, after a quarter of a second or more farther off so that a line does not whip round together; a struck one to his attacker. On a walk `limbs.looks()` decides each step beforehand: rows of hexes are half a tile apart, so swaying up or down the board must not flip him. The turn itself (`limbs.about`) dips, shows the old side until its middle and comes up on the new one, never squeezed thin (the user found flips and paper turns awkward).
 
 Battle sounds: `python3 last-band/blows.py` (needs ffmpeg) writes `game/fx/` and the older names `sword_flesh`, `sword_armor`, `sword_shield`, `sword_parry`, `axe_hit`, `critical_hit`, `arrow_impact`, `monster_hit`, `push` and `dice_roll`. Blows must not hold a pitch between 200 and 1500 Hz: the first set did and rang like a chime. `game/foley.gd` picks a take by what struck and what it met, plays the horn of a people (`HORNS`) and the bed under a battle (`bed`).
 
@@ -167,6 +167,12 @@ Rules: `game/rulebook.gd` shows them as picture cards, chapter and part, ten car
 Annals: a card per event with a face or a sign (`annals.add(title, line, kind, faces, sign)`, signs as in `rulebook.picture`); the dead of one battle share a card. A night at a camp also offers a fire (`fellows.night()`: binds two comrades) or, while somebody grieves, a wake.
 
 Intent: `battle.foresee(u)` runs the same choice the computer makes (`single_out`, `at_hand`, `arts.best`, twice because he looks round again after walking) without leaving a trace, and names his victim. During the player's turn `guess()` works out one enemy a frame; the next one is drawn as a dashed line on the ground, all of them with 위협 on. Spells, dice-driven heroic actions and lords are not foreseen. `check-intent.gd` holds it to 80% (93% measured).
+
+Advance: `battle.march()` (전진, offered by `can_march()` when nobody is in reach) walks each fighter as near as he can come without standing in `strike_zone` of any enemy; ends at the first enemy blow, at a touch, or when somebody has a target. `check-march.gd`.
+
+Doctrines: `game/plays.gd`, ten ways to fight, each opened by who is on the field and one of some relics or the standard. Two at most, fixed for a battle in `r.job.plays`. `check-plays.gd`.
+
+Lessons: `game/lessons.gd` opens the action buttons over the first three victories of a player (`legacy.count.win`), off with `state.lessons`. Memories: `game/memory.gd` makes the page shown first at the end of an expedition out of graves, comrades, revenge and lords. `check-lessons.gd` covers both.
 
 Lords: `game/lords.gd` holds the fight of each chapter's end: attacks in turn (`moves`), the answer to each (`KINDS`), a weak point and two moods at two thirds and one third of his wounds. State is `r.job.lord` plus fields on the unit (`floor`, `open`, `gap`, `soft`), so a kept battle resumes. `floor` stops a lord from losing a whole mood in one round.
 

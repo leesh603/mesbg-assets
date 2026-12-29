@@ -1,7 +1,7 @@
 extends RefCounted
 # What the painted poses leave out: the weight of a body between two of them.
 # flex() answers [lean, stretch, turn, width] for the figure about to be drawn. Lean is a shear at the feet towards
-# the way he faces, stretch his height, turn a roll about the feet, width the squeeze of an about-turn.
+# the way he faces, stretch his height, turn a roll about the feet, width the narrowing of an about-turn (negative: still the other way).
 # Only drawing depends on it. No timing, no tile and no hit is moved.
 const REST = [0.0,1.0,0.0,1.0]
 
@@ -79,16 +79,39 @@ static func flex(g,u,face,way):
 		if u.w>1 and u.hp*2<=u.w and u.hp>0:
 			lean += .055
 			tall -= .02
-	return [lean*soft,1+tall*soft,turn*soft,about(g,u,face)]
+	var round_ = about(g,u,face)
+	return [lean*soft+round_[2],1+tall*soft+round_[1],turn*soft,round_[0]]
 
-# Turning round takes a moment.
+# An about-turn: he dips, shifts his weight and comes up looking the other way. Until the middle of it the old side
+# is still shown (width below zero), so nothing flips from one picture to the next. The figure is never squeezed thin.
+# Answers [width, stretch, lean].
+const TURN = .2
 static func about(g,u,face):
 	if u.get("looked",0)!=face:
 		if u.get("looked",0)!=0:
 			u.turned = g.clock
 		u.looked = face
-	var t = g.clock-u.get("turned",-9.0)
-	return 1.0 if t>=.13 or t<0 else lerpf(.45,1.0,smoothstep(0,.13,t))
+	var long = TURN*(1.4 if g.heavy(u.art) or g.mounted(u.art) or u.mm>=50 else 1.0)
+	var k = (g.clock-u.get("turned",-9.0))/long
+	if k<0 or k>=1:
+		return [1.0,0.0,0.0]
+	if k<.4:
+		var q = smoothstep(0,.4,k)
+		return [-(1-.24*q),-.05*q,-.05*q]
+	var q = smoothstep(.4,1.0,k)
+	return [.76+.24*q,-.05*(1-q)+.018*sin(PI*q),.075*(1-q)]
+
+# Which way he looks on every step of a walk. Rows of hexes are half a tile apart, so a walk straight up or down
+# sways from side to side: only a real change of direction turns him.
+static func looks(xs,face,wide):
+	var out = []
+	for i in maxi(1,xs.size()-1):
+		var far = xs[mini(i+2,xs.size()-1)]-xs[i]
+		var step = xs[mini(i+1,xs.size()-1)]-xs[i]
+		if absf(far)>=wide*.75 and signf(far)==signf(step):
+			face = 1 if far>0 else -1
+		out.append(face)
+	return out
 
 # Thrown off his feet: rolls back in the air and gives as he lands.
 static func falling(g,u,impact,since):

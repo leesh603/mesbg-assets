@@ -197,7 +197,10 @@ func target(stage):
 	room += .5*maxf(0,r.limit_points()-room)
 	# Treasure draws a bigger host, up to a fifth more.
 	var lure = 1+minf(.2,.015*s.relics.size())*int(s.difficulty!="easy")
-	return room*along(WEIGHT,stage)*float(r.EDGE[s.difficulty].host)*(1-.1*int(s.grit))*lure*r.oaths.host()
+	var host = float(r.EDGE[s.difficulty].host)
+	if s.difficulty=="despair": # the first stages leave time to gather a band, the later ones none
+		host += .12*clampf((stage-8)/12.0,0,1)-.06*clampf((8-stage)/8.0,0,1)
+	return room*along(WEIGHT,stage)*host*(1-.1*int(s.grit))*lure*r.oaths.host()
 
 func raise(out,stage):
 	var lords = out.bossAll.duplicate() if out.bossAll else ([out.boss] if out.boss else []) # some ride in threes
