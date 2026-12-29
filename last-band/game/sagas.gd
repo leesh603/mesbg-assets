@@ -212,7 +212,7 @@ func menu(m):
 			var at = box.position+Vector2(226 if k else 66,91)
 			m.stand(id,at,1.06,Rect2(at-Vector2(62,87),Vector2(124,92)))
 		m.text(e.name,box.position.x+14,box.position.y+121,h.fit(e.name,206,21),m.GOLD)
-		m.text(e.when,box.position.x,box.position.y+153,18,m.GRAY,284,HORIZONTAL_ALIGNMENT_RIGHT)
-		m.text(goal(e),box.position.x+14,box.position.y+154,h.fit(goal(e),162,20),m.TEXT)
+		m.text(e.when.trim_prefix("제"),box.position.x,box.position.y+153,18,m.GRAY,286,HORIZONTAL_ALIGNMENT_RIGHT)
+		m.text(goal(e),box.position.x+14,box.position.y+154,h.fit(goal(e),150,20),m.TEXT)
 		for k in 3:
 			h.gem(Vector2(box.end.x-62+k*22,box.position.y+114),10,m.GOLD,k<got)

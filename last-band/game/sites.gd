@@ -127,7 +127,7 @@ func visit(u):
 	if got:
 		g.say(u,got,g.GOLD)
 		F.at_cell(F.BLESS,u.cell,.9)
-	r.annals.add("%s  ·  %s"%[name,u.name.split("(")[0]],got if got else "차가운 손만 닿았다.","road")
+	r.annals.add("%s  ·  %s"%[name,u.name.split("(")[0]],got if got else "차가운 손만 닿았다.","road",[u.id])
 	g.history.push_front("%s   %s   %s"%[name,u.name,got])
 	g.history = g.history.slice(0,9)
 

@@ -719,3 +719,5 @@ Checked 510 profiles and 5,100 Web poses, indexed colours, gallery, charge, faci
 Publish only warband/ on main including the four updated clips. Keep the bundled field/versions.json in sync with the streamed textures using pack-field.cjs and check-art.cjs. Check the Pages deployment for the main SHA.
 
 Released source 296984cd (including comrades) as main 896bbb8a. GitHub Pages deployment 8924169175 succeeded. All 19 remote file hashes match the tested release. The public roster URL returned 403 from this cloud environment, so no live CDN readback. No publication pending. For the next art pass start from this branch and compare the two armoured Isengard ranged and polearm units with the scout group before selecting any more replacements.
+- Rules as cards went out as main 3d7823f3, Pages succeeded.
+- After that, not deployed: annals as picture cards, badges on the honours, years beside the goals of the story battles, a fire or a wake as fourth choice at a camp. Suite passed (33), letters 99 pages without a fault.

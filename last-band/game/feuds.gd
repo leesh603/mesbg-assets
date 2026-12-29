@@ -131,7 +131,7 @@ func ended(killer,victim):
 			if u.hp>0 and not u.evil:
 				u.rally += 1
 	if key and r.active:
-		r.annals.add("숙명의 대결  ·  %s, %s"%[ours.name.split("(")[0],foe.name.split("(")[0]],"%s 쓰러지다."%(victim.name.split("(")[0]),"duel")
+		r.annals.add("숙명의 대결  ·  %s, %s"%[ours.name.split("(")[0],foe.name.split("(")[0]],"%s 쓰러지다."%(victim.name.split("(")[0]),"duel",[ours.id,foe.id])
 	if not killer.evil and killer.hero and (victim.hero or victim.mm>=60):
 		var line = word(killer,1)
 		if line and not voice:

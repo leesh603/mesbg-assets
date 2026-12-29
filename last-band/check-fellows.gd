@@ -64,6 +64,15 @@ func go():
 	b.fellow = 2; b.lost = "x"; b.grief = 2; b.avenge = "mordor"
 	assert(r.state.graves.size()==1); r.journey.raise_dead(); r.refresh()
 	assert(not b.has("lost") and is_same(F.mate(b),r.state.army.back()))
+	# a night by the fire binds two who have nobody, and eases the grief first
+	for m in r.state.army: F.forget(m); m.field = true
+	var night = F.night(); assert(night.kind=="fire")
+	r.journey.describe(night); r.journey.grant(JSON.parse_string(JSON.stringify(night)))
+	var one = F.find(int(night.a),r.state.army)
+	assert(int(F.mate(one).no)==int(night.b) and F.night().get("a",-1)!=night.a)
+	one.grief = 2; one.lost = "x"; one.avenge = ""; assert(F.night().kind=="wake")
+	r.journey.grant({kind="wake"}); assert(not one.has("grief") and F.night().get("kind","")!="wake")
+	assert(r.state.annals.back().f.size()==2)
 	r.active = false; assert(F.ward(v)==null)
 	print("PASS fellows")
 	# how often it happens on the road

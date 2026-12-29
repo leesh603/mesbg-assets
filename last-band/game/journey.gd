@@ -465,6 +465,10 @@ func describe(item):
 		"heal": return ["치료","부상 전원 회복"]
 		"raise": return ["전사자 귀환",r.g.roster[dearest().id].name if s.graves else "대상 없음"]
 		"morale": return ["군기 회복","군기 +1"]
+		"fire": return ["모닥불","  ·  ".join([item.a,item.b].map(func(n):
+			var m = r.fellows.find(int(n),s.army)
+			return r.company.called(m) if m else "-"))]
+		"wake": return ["추모","비탄 해소  ·  XP +4"]
 		"xp": return ["야간 훈련","출전 병력 XP +%d"%int(item.n)]
 		"room": return ["보급로","편성 한도 +50 pt"]
 	return ["",""]
@@ -484,6 +488,11 @@ func grant(item):
 		"drill": s.army[int(item.who)].drills.append(item.stat)
 		"heal": cure(99)
 		"raise": raise_dead()
+		"fire":
+			var pair = [item.a,item.b].map(func(n):return r.fellows.find(int(n),s.army))
+			if pair[0] and pair[1]:
+				r.fellows.bind(pair[0],pair[1])
+		"wake": r.fellows.console()
 		"morale": s.morale = clampi(int(s.morale)+int(item.n),1,MORALE)
 		"xp":
 			for m in s.army:
@@ -520,7 +529,11 @@ func enter():
 	var kind = node().kind
 	var stop = {kind=kind,done=[],text=""}
 	match kind:
-		"rest": stop.offers = [{kind="heal",n=1},{kind="xp",n=6},{kind="morale",n=1}]
+		"rest": 
+			stop.offers = [{kind="heal",n=1},{kind="xp",n=6},{kind="morale",n=1}]
+			var night = r.fellows.night()
+			if night:
+				stop.offers.append(night)
 		"trade":
 			stop.offers = stall()
 		"event":

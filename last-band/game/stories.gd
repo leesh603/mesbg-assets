@@ -367,7 +367,7 @@ func settle(effects,tale,good):
 	stop.text = "\n".join(notes) if notes else ("변화 없음" if good else "빈손")
 	stop.tail = tale
 	var view = scene(stop)
-	r.annals.add("%s  ·  %s"%[view[0],view[2][int(stop.act)].a],tale if tale else "  ·  ".join(notes),"tale" if stop.has("tale") else "road")
+	r.annals.add("%s  ·  %s"%[view[0],view[2][int(stop.act)].a],tale if tale else "  ·  ".join(notes),"tale",[],"m:event")
 	if stop.has("tale"):
 		if int(stop.tale[1])+1>=LIST[stop.tale[0]].parts.size():
 			s.tale = {}
@@ -411,7 +411,7 @@ func happen(e):
 				s.gold += 60
 				return "금화 +60"
 			r.enlist(e[1])
-			r.annals.add("%s 합류"%r.g.roster[e[1]].name.split("(")[0],"","hero")
+			r.annals.add("%s 합류"%r.g.roster[e[1]].name.split("(")[0],"","hero",[e[1]])
 			return r.g.roster[e[1]].name+" 합류"
 		"fall":
 			var k = s.army.find_custom(func(m):return fits(m,e[1]))
@@ -440,7 +440,7 @@ func returned():
 			s.army.append(m)
 			m.field = r.field_count()<r.MAX_ARMY and r.points()+r.depot.points(m)<=r.limit_points()
 			r.notes.push_front([r.g.roster[m.id].name+"  귀환",true])
-			r.annals.add(r.g.roster[m.id].name+" 귀환","떠난 자가 아니라 돌아온 자였다.","hero")
+			r.annals.add(r.g.roster[m.id].name+" 귀환","떠난 자가 아니라 돌아온 자였다.","hero",[m.id])
 
 # ---- riddles
 func ask(stop,e):

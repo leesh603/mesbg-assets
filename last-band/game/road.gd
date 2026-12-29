@@ -254,7 +254,7 @@ func ahead(here):
 	if here.kind in j.STOPS:
 		mark(here.kind,Vector2(x+193,230),5)
 		h.royal(j.NAMES[here.kind],x,352,36,GOLD,386)
-		m.text({"rest":"회복 · 훈련 · 군기 중 1","trade":"장비 · 병력 · 훈련 · 보급","event":"선택과 결과"}[here.kind],x,392,20,TEXT,386)
+		m.text({"rest":"회복 · 훈련 · 군기 · 전우","trade":"장비 · 병력 · 훈련 · 보급","event":"선택과 결과"}[here.kind],x,392,20,TEXT,386)
 	elif boss:
 		h.plate(Rect2(x+22,116,342,232),RED,Color("291b18"))
 		m.portrait(last.boss,Vector2(x+193,236),230,160)
@@ -339,7 +339,7 @@ func panel():
 	if j.at_stop():
 		mark(here.kind,Vector2(x+193,230),5)
 		h.royal(j.NAMES[here.kind],x,352,36,GOLD,386)
-		m.text({"rest":"회복 · 훈련 · 군기 중 1","trade":"장비 · 병력 · 훈련 · 보급","event":"선택과 결과"}[here.kind],x,392,20,TEXT,386)
+		m.text({"rest":"회복 · 훈련 · 군기 · 전우","trade":"장비 · 병력 · 훈련 · 보급","event":"선택과 결과"}[here.kind],x,392,20,TEXT,386)
 		if here.kind=="event" and r.stories.waiting():
 			m.text("이어지는 이야기",x,452,20,GRAY,386)
 			m.text(r.stories.label(),x,486,h.fit(r.stories.label(),360,24),GOLD,386)
@@ -417,6 +417,14 @@ func offer(box,item,action,arg,state=""):
 		"drill":
 			m.stand(s.army[int(item.who)].id,c+Vector2(-34,74),1.65,Rect2(box.position+Vector2(14,14),Vector2(box.size.x-28,166)),true,r.depot.coat(s.army[int(item.who)]))
 			mark("drill",c+Vector2(66,24),2.5)
+		"fire":
+			for k in 2:
+				var who = r.fellows.find(int([item.a,item.b][k]),s.army)
+				if who:
+					m.stand(who.id,c+Vector2(-72+k*144,74),1.5,Rect2(box.position+Vector2(14,14),Vector2(box.size.x-28,166)),true,r.depot.coat(who))
+			mark("rest",c+Vector2(0,36),2.5+.12*sin(g.clock*9))
+			if r.fellows.find(int(item.a),s.army): m.text("전우",box.position.x,box.position.y+40,20,GOLD,box.size.x)
+		"wake": h.draw_texture_rect_region(h.LORE,Rect2(c-Vector2(60,60),Vector2(120,120)),Rect2(8*24,0,24,24))
 		"room": mark("trade",c,5)
 		"item":
 			for k in item.ids.size():
@@ -497,7 +505,7 @@ func stop():
 		return
 	var n = st.offers.size()
 	var w = 292 if n==4 else 328
-	m.text("거래" if st.kind=="trade" else "3택 1",0,146,24,TEXT,1280)
+	m.text("거래" if st.kind=="trade" else "%d택 1"%n,0,146,24,TEXT,1280)
 	for i in n:
 		var taken = i in j.used()
 		var state = "완료" if taken else ("마감" if j.spent() else "")

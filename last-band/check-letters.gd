@@ -124,6 +124,10 @@ func go():
 		g.hud.menu.shelf = k; await read("shelf%d"%k)
 	r.camp(); act("relics"); await read("relics")
 	r.camp(); act("hire"); await read("hire")
+	r.annals.add("오래된 막사  ·  이름을 부르며 문을 두드림","아무도 없었다. 벽에 새긴 숫자는 스물셋에서 멈춰 있었다. 문은 안에서 잠겨 있었다.","tale")
+	r.annals.battle(true,[["에오윈드","로한 기병.  오크에게 쓰러지다.  처치 4","rohan_rider"],["하드렌","","mt_spear"],["오로딜","","mt_spear"],["사이론","","gondor_archer"]]) if g.units else null
+	r.annals.battle(false,[["에오윈드","로한 기병.  검은 누메노르 사령관에게 쓰러지다.  처치 14","rohan_rider"]]) if g.units else null
+	r.fellows.tell(army[1],army[3],"생사의 전우"); r.front.turn_page()
 	r.camp(); act("annals"); await read("annals")
 	r.camp(); act("auto"); await read("auto")
 	r.screen = "map"; await read("map")

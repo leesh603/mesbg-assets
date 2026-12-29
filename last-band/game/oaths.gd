@@ -68,7 +68,7 @@ func begin():
 			var find = r.journey.relic(true)
 			if find:
 				s.relics.append(find)
-	r.annals.add("%s의 기치"%BANNERS[s.banner].name,"맹세  "+"  ·  ".join(s.vows.map(func(v):return VOWS[v][0])) if s.vows else "","road")
+	r.annals.add("%s의 기치"%BANNERS[s.banner].name,"맹세  "+"  ·  ".join(s.vows.map(func(v):return VOWS[v][0])) if s.vows else "","road",[],"b:%d"%BANNERS.keys().find(s.banner))
 
 # ---- what it does
 func seats(): return 8 if under("few") else 12

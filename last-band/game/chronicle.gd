@@ -11,6 +11,8 @@ const HONOURS = {
 	"trap":["포위망","포위 50 처치","trap",50], "charge":["돌격대","돌진 50 처치","charge",50], "relic":["수집가","유물 15개","relic",15], "gold":["군자금","금화 2000 보유","gold",2000],
 	"trial":["시련의 끝","시련 6종 정복","trial",6], "day":["개근","오늘의 전투 7일 승리","day",7]
 }
+const BADGE = {"first":"m:battle","act":"p:3","half":"g:foot","done":"g:crown","hard":"m:elite","again":"g:round","clean":"g:shield","steady":"g:keep","kill":"g:skull","hero":"m:boss","monster":"u:war_troll","shot":"d:accuracy",
+	"trap":"s:bind","charge":"a:charge","relic":"r:1","gold":"m:gold","trial":"u:balrog","day":"g:rain"}
 const PURSE = 20 # gold each honour adds to a new expedition
 
 func setup(run):
@@ -240,13 +242,16 @@ func honours(m):
 		var box = Rect2(32+(i%3)*408,162+int(i/3)*88,400,80)
 		var n = mini(int(s.legacy.count.get(e[2],0)),e[3])
 		h.plate(box,m.GOLD if on else m.LINE,Color("2d2412f0") if on else m.INK)
-		h.gem(box.position+Vector2(36,40),18,m.GOLD if on else Color("3a3d3c"),on)
-		m.text(e[0],box.position.x+68,box.position.y+32,21,m.GOLD if on else m.TEXT)
-		m.text(e[1],box.position.x+68,box.position.y+57,19,m.TEXT if on else m.GRAY)
+		book.r = r
+		book.picture(m,BADGE[id],Rect2(box.position+Vector2(8,8),Vector2(64,64)))
+		if not on:
+			h.draw_rect(Rect2(box.position+Vector2(10,10),Vector2(60,60)),Color(.03,.04,.05,.42))
+		m.text(e[0],box.position.x+84,box.position.y+32,21,m.GOLD if on else m.TEXT)
+		m.text(e[1],box.position.x+84,box.position.y+57,19,m.TEXT if on else m.GRAY)
 		if not on:
 			m.text("%d / %d"%[n,e[3]],box.position.x+240,box.position.y+32,19,m.GRAY,144,HORIZONTAL_ALIGNMENT_RIGHT)
-			h.draw_rect(Rect2(box.position+Vector2(68,66),Vector2(316,4)),Color("0a0d0f"))
-			h.draw_rect(Rect2(box.position+Vector2(68,66),Vector2(316.0*n/e[3],4)),m.TEAL)
+			h.draw_rect(Rect2(box.position+Vector2(84,66),Vector2(300,4)),Color("0a0d0f"))
+			h.draw_rect(Rect2(box.position+Vector2(84,66),Vector2(300.0*n/e[3],4)),m.TEAL)
 
 # ---- those who did not come back
 var leaf = 0

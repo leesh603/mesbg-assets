@@ -74,7 +74,7 @@ var feuds = preload("res://feuds.gd").new()
 var sites = preload("res://sites.gd").new()
 var lords = preload("res://lords.gd").new()
 var realms = preload("res://realms.gd").new()
-var dead_now = [] # [name, how] of those a battle has cost
+var dead_now = [] # [name, how, id] of those a battle has cost
 var chronicle = preload("res://chronicle.gd").new()
 var oaths = preload("res://oaths.gd").new()
 var fellows = preload("res://fellows.gd").new()
@@ -1049,7 +1049,7 @@ func toll():
 		m.full = int(u.w)
 		m.by = str(u.get("slayer",""))
 		dead.append(u.name)
-		dead_now.append([company.called(m).split("(")[0],(g.roster[m.id].name+".  " if m.get("call","") else "")+("%s에게 쓰러지다."%m.by if m.by else "돌아오지 못하다.")+("  처치 %d"%int(m.get("kills",0)) if int(m.get("kills",0)) else "")])
+		dead_now.append([company.called(m).split("(")[0],(g.roster[m.id].name+".  " if m.get("call","") else "")+("%s에게 쓰러지다."%m.by if m.by else "돌아오지 못하다.")+("  처치 %d"%int(m.get("kills",0)) if int(m.get("kills",0)) else ""),m.id])
 		journey.bury(m)
 	if dead:
 		var count = {}

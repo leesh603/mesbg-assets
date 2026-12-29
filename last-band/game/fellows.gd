@@ -113,7 +113,7 @@ func felled(killer,victim):
 	var m = killer.member
 	m.blood = int(m.get("blood",0))+1
 	if m.blood>=BLOOD:
-		r.annals.add("%s, 복수를 마치다"%r.company.called(m),"%s의 몫이었다."%m.lost,"duel")
+		r.annals.add("%s, 복수를 마치다"%r.company.called(m),"%s의 몫이었다."%m.lost,"duel",[m.id])
 		r.notes.append(["%s  복수 완수  ·  맹렬"%r.company.called(m),true])
 		r.g.say(killer,"복수 완수",r.g.GOLD)
 		m.mark = "fierce"
@@ -165,10 +165,38 @@ func settle():
 			e[i].shared = e[2]
 		tell(e[0],e[1],"전우")
 
+# ---- by the fire of a camp
+func bind(a,b):
+	for e in [[a,b],[b,a]]:
+		e[0].fellow = int(e[1].no)
+		e[0].shared = maxi(1,int(e[0].get("near",{}).get(str(int(e[1].no)),1)))
+	tell(a,b,"전우")
+
+# What a night together can do: ease the grief, or bring together two who have none.
+func night():
+	if s.army.any(func(m):return int(m.get("grief",0))>0):
+		return {kind="wake"}
+	var free = s.army.filter(func(m):return m.field and soldier(m) and not m.has("fellow"))
+	var best = []
+	for i in free.size():
+		for j in range(i+1,free.size()):
+			var n = int(free[i].get("near",{}).get(str(int(free[j].no)),0))
+			if not best or n>best[2]:
+				best = [free[i],free[j],n]
+	return {kind="fire",a=int(best[0].no),b=int(best[1].no)} if best else {}
+
+func console():
+	for m in s.army:
+		if int(m.get("grief",0))>0:
+			m.grief = 0
+			m.xp += 4
+			if not m.get("avenge",""):
+				forget(m)
+
 func tell(a,b,name):
 	var both = "%s  ·  %s"%[r.company.called(a),r.company.called(b)]
 	r.notes.append(["%s   %s"%[name,both],true])
-	r.annals.add(both,"함께 살아남아 전우가 되다." if name=="전우" else "서로의 목숨을 맡기다.","hero")
+	r.annals.add(both,"함께 살아남아 전우가 되다." if name=="전우" else "서로의 목숨을 맡기다.","hero",[a.id,b.id])
 
 func mourn():
 	for m in s.army:
@@ -186,4 +214,4 @@ func mourn():
 			if is_same(u.get("member"),gone):
 				m.avenge = str(u.get("slain_by",""))
 		r.notes.append(["%s  비탄  ·  %s"%[r.company.called(m),m.lost],false])
-		r.annals.add("%s, 전우를 잃다"%r.company.called(m),"%s의 자리가 비다."%m.lost,"dead")
+		r.annals.add("%s, 전우를 잃다"%r.company.called(m),"%s의 자리가 비다."%m.lost,"dead",[m.id])
