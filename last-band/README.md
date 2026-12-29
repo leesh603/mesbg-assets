@@ -324,3 +324,5 @@ Run `godot --headless --script ../check-field.gd` for maps, powers and scoring.
 For a two-client test, run a local lwb-worker with an isolated D1 database
 and use `godot --headless --script ../check-online.gd -- 8787`, substituting
 the local port. This test writes only to loopback and separate test saves.
+
+Places along the road: `vistas.gd` draws the picture behind a stop, what moves in it, and the player's fielded men standing there (`band(spots)`, `fire(at)`). Ten 640x288 pictures in `game/vistas/`, painted by `python3 vistas.py [name ...]`: camp, road, wood, stones, ruin, peak, hall, shore, plain, field (spoils). `EVENTS` gives the picture of each single event in the order of `tales.gd`, `TALES` those of the longer stories; a new event needs an entry. The event scroll is on the left (`road.PAGE`), the subject of every picture on the right. `check-vistas.gd` checks the pictures and that every choice fits its row.

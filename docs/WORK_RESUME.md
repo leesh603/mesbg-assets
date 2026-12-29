@@ -787,3 +787,8 @@ Released source 296984cd (including comrades) as main 896bbb8a. GitHub Pages dep
 - Machine play, 16 battles each: open 15 won, river 14, rift 14, pass 14, crown 14, town 15, marsh 14.
 - Suite passed except check-online, which needs a local lwb-worker and was not run. 2000 random taps with seeds 131 and 132 without script errors. In Chromium at 915x412 a trial build opening on a river: the rope was used by touch and the enemy on the bridge fell. Not tried on a real phone.
 - Not deployed. The shapes themselves went public with 0be0017e.
+
+### Places along the road (Claude, Dec 30)
+- Camp, trader, events, spoils, perks and route choice have painted pixel landscapes with the fielded band in them instead of a dark ground. See README "Places along the road". New: `vistas.gd`, `vistas.py`, `game/vistas/*.png` (250 KB together), `check-vistas.gd`. Event choices are now three rows on a scroll at the left.
+- Suite passed except check-online (needs a local lwb-worker, not run). Random taps with seeds 141 and 142 clean. In Chromium at 915x412 a trial build opening at an event: choice, outcome, departure and map worked. Not tried on a real phone.
+- Not deployed; waits together with the devices of the ground.
