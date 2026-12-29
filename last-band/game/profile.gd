@@ -546,6 +546,8 @@ func pay(u,n):
 	u.gift = maxi(0,u.gift-n)
 
 func pay_will(u,n):
+	if g.run.plays.r and g.run.plays.free_spell(u):
+		return
 	u.will -= n
 	u.boon = maxi(0,u.boon-n)
 

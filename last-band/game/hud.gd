@@ -858,7 +858,7 @@ func draw_curtain():
 	if not boss:
 		write(g.run.TASKS[g.run.job.mission],L,c+2,38,GOLD,R-L)
 		var side = g.run.company.GOALS.get(g.run.job.get("goal",""))
-		write(g.run.GOALS[g.run.job.mission]+("     추가 목표  %s  +%d"%[side[0],side[1]] if side else ""),L,c+38,20,PALE,R-L)
+		write(g.run.GOALS[g.run.job.mission]+("     추가 목표  %s  +%d"%[side[0],side[1]] if side else "")+("     전법  %s"%g.run.plays.names(g.run.job.plays) if g.run.active and g.run.job.get("plays",[]) else "")+("     새로 열림  "+g.run.lessons.news() if g.run.lessons.news() else ""),L,c+38,20,PALE,R-L)
 		return
 	var intro = g.valor.lore.intro.get(boss.id,["적장",""])
 	var x = 250+(1-smoothstep(0,.5,age))*-160
@@ -1377,8 +1377,10 @@ func draw_actions():
 	var bold = ready or g.current.menu.any(func(id):return g.deeds.can(g.current,id))
 	for i in keys():
 		var art = g.arts.info(g.current)
-		var on = [g.arts.can(g.current),ap>=3 and not g.current.bound,g.arts.can_watch(g.current) if g.current.bow else ap>=2 and not g.current.bound,g.magic.can(g.current),bold,stock>0 and ap>=g.supplies.fee()][i]
+		var on = [g.arts.can(g.current),ap>=3 and not g.current.bound,g.arts.can_watch(g.current) if g.current.bow else ap>=2 and not g.current.bound,g.magic.can(g.current),bold,stock>0 and ap>=g.supplies.fee()][i] and g.run.lessons.shown(i)
 		var lit = [g.arting or book=="powers",near,false,book=="magic" or g.spell!="",book=="deeds",tray or g.using!=""][i]
+		if g.run.lessons.fresh(i):
+			draw_rect(action(i).grow(5),Color(GOLD,.3+.3*sin(g.clock*5)))
 		var r = knob(action(i),GOLD if lit else EDGE,Color("4a3417") if lit else (Color("1a2133") if on else Color("10131c")),on)
 		var icon = 3 if i==1 and g.current.bow else [0,1,2,8,5,6][i]
 		var spot = Vector2(roundf((r.size.x-48)/2)-(6 if r.size.x<92 else 0),3)
@@ -2235,6 +2237,10 @@ func key(code):
 		g.take_back()
 
 func act(i):
+	if not g.run.lessons.shown(i):
+		g.note("%d승 후 열림"%g.run.lessons.NEED[g.run.lessons.KEY[i]])
+		return
+	g.run.lessons.tried(i)
 	var was_book = book
 	var was_deed = deed
 	book = ""

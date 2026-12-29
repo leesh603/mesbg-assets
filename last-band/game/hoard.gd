@@ -159,6 +159,7 @@ func seek(pool):
 		var key = family(id)
 		if key and count(key)>0 and not whole(key):
 			lots.append(id)
+	lots.append_array(r.plays.lure(pool))
 	return lots.pick_random() if lots else ""
 
 # ---- fitting out

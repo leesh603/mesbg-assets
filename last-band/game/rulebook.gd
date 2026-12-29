@@ -63,10 +63,11 @@ func picture(m,what,box):
 	var c = box.get_center()
 	h.draw_rect(box,Color("0a0e10"))
 	h.draw_rect(box,Color(m.LINE,.7),false,2)
-	var at = Rect2(c-Vector2(24,24),Vector2(48,48))
+	var big = 1.7 if box.size.x>100 else 1.0
+	var at = Rect2(c-Vector2(24,24)*big,Vector2(48,48)*big)
 	match bits[0]:
-		"g": h.glyph(bits[1],c-Vector2(21,21),Color.WHITE,3)
-		"m": m.road.mark(bits[1],c,2)
+		"g": h.glyph(bits[1],c-Vector2(21,21)*(5/3.0 if big>1 else 1.0),Color.WHITE,5 if big>1 else 3)
+		"m": m.road.mark(bits[1],c,3.5 if big>1 else 2.0)
 		"d": h.icon(h.DEEDS,h.DEED.find(bits[1]),at)
 		"s": h.icon(h.LORE,h.SPELL.find(bits[1]),at)
 		"a": h.icon(r.g.arts.SHEET,maxi(0,r.g.arts.ORDER.find(bits[1])),at)
@@ -77,7 +78,7 @@ func picture(m,what,box):
 		"p": h.draw_texture_rect_region(r.PROP_SHEET,box.grow(-4),Rect2(int(bits[1])*96,16,96,96))
 		"b":
 			var i = int(bits[1])
-			h.draw_texture_rect_region(BANNERS,Rect2(c-Vector2(24,28),Vector2(48,56)),Rect2(i%8*24,i/8*28,24,28))
+			h.draw_texture_rect_region(BANNERS,Rect2(c-Vector2(24,28)*big,Vector2(48,56)*big),Rect2(i%8*24,i/8*28,24,28))
 		"u": m.portrait(bits[1],c,box.size.x-8,box.size.y-8)
 
 func draw(m):

@@ -120,12 +120,12 @@ func background():
 	road.h = h
 	road.j = r.journey
 	road.s = s
-	var name = {"camp":"부대 편성","oaths":"기치와 맹세","factions":"진영 전투","trial_menu":"시련의 장","saga_menu":"역사 전투","fort_menu":"요새 방어","honours":"업적","graves":"전사자","annals":"원정 연대기","rules":"규칙","relics":"전투단 유물","hire":"원정대 결성" if s.get("draft",false) else "병력 영입","member":"병력 정보","gear":"프랜싱 포니","settings":"설정","auto":"자동 전투","new":"새 원정"}.get(r.screen,"LAST WAR BAND")
+	var name = {"camp":"부대 편성","oaths":"기치와 맹세","plays":"전법","factions":"진영 전투","trial_menu":"시련의 장","saga_menu":"역사 전투","fort_menu":"요새 방어","honours":"업적","graves":"전사자","annals":"원정 연대기","rules":"규칙","relics":"전투단 유물","hire":"원정대 결성" if s.get("draft",false) else "병력 영입","member":"병력 정보","gear":"프랜싱 포니","settings":"설정","auto":"자동 전투","new":"새 원정"}.get(r.screen,"LAST WAR BAND")
 	# The band's purse belongs to the expedition, not to single battles or settings.
-	var single = r.screen in ["settings","auto","new","factions","trial_menu","saga_menu","fort_menu","honours","rules","graves","annals","oaths"]
-	topbar(name,auto_from if r.screen=="auto" else "honours" if r.screen=="graves" else annals_from if r.screen=="annals" else oaths_from if r.screen=="oaths" else "title" if single or r.screen=="camp" or s.get("draft",false) else "camp",not single)
+	var single = r.screen in ["settings","auto","new","factions","trial_menu","saga_menu","fort_menu","honours","rules","graves","annals","oaths","plays"]
+	topbar(name,"relics" if r.screen=="plays" else auto_from if r.screen=="auto" else "honours" if r.screen=="graves" else annals_from if r.screen=="annals" else oaths_from if r.screen=="oaths" else "title" if single or r.screen=="camp" or s.get("draft",false) else "camp",not single)
 
-const RUNIC = {"camp":"MUSTER","oaths":"OATH","factions":"WAR","trial_menu":"DOOM","saga_menu":"SAGA","fort_menu":"WALL","honours":"FAME","graves":"SIMBELMYNE","annals":"SAGA","rules":"LORE","relics":"HOARD","hire":"OAÞ","member":"KIN","gear":"INN","settings":"RUNES","auto":"WILL","deploy":"BATTLE","reward":"SPOIL","perk":"GIFT"}
+const RUNIC = {"camp":"MUSTER","oaths":"OATH","plays":"WAR","factions":"WAR","trial_menu":"DOOM","saga_menu":"SAGA","fort_menu":"WALL","honours":"FAME","graves":"SIMBELMYNE","annals":"SAGA","rules":"LORE","relics":"HOARD","hire":"OAÞ","member":"KIN","gear":"INN","settings":"RUNES","auto":"WILL","deploy":"BATTLE","reward":"SPOIL","perk":"GIFT"}
 
 # One bar for every menu: back at the left edge, purse at the right.
 func topbar(name,to,purse=true,when=""):
@@ -236,6 +236,7 @@ func draw(hud):
 			"member": member()
 			"gear": gear()
 			"new": new_run()
+			"plays": r.plays.page(self)
 			"oaths": r.oaths.page(self,oaths_from=="new")
 			"settings": settings()
 			"auto": auto_battle()
@@ -250,6 +251,7 @@ func draw(hud):
 
 var annals_from = "camp"
 var oaths_from = "new"
+var recalled = "" # the end that has been told already
 
 func card(box,id,sub,price,action,arg,lit=false,called="",coat=""):
 	var u = g.roster[id]
@@ -292,6 +294,10 @@ func camp():
 	var bound = r.company.ties(s.army.filter(func(u):return u.field)).map(func(f):
 		var t = r.company.TIES.get(f,r.company.TIE)
 		return "%s 결속   %s   %s"%[g.companies.FACTIONS.get(f,""),t[0],t[1]])
+	var ways = r.plays.standing()
+	if ways: # what the band as it stands knows how to do
+		var said = "전법  "+r.plays.names(ways)
+		bound = [said]+(bound if h.span("     ".join([said]+bound),20)<724 else [])
 	if bound:
 		text("     ".join(bound),34,601,h.fit("     ".join(bound),724,20),TEAL)
 	var pages = ceili(s.army.size()/8.0)
@@ -445,6 +451,7 @@ func relics():
 	if look:
 		closer()
 		return
+	button(Rect2(1080,622,160,66),"전법","plays")
 	button(Rect2(880,622,180,66),"목록" if kin_page else "세트 효과","kindred",not kin_page,kin_page)
 	if kin_page:
 		kindred()
@@ -985,9 +992,10 @@ func settings():
 	button(Rect2(645,340,342,70),"전투 속도   ×%d"%g.speed,"speed")
 	button(Rect2(289,440,342,70),"흔들림 · 진동   "+("켜짐" if s.shake else "꺼짐"),"shake")
 	button(Rect2(645,440,342,70),music_label(),"music")
-	button(Rect2(289,540,226,70),"전투 카메라   "+("켜짐" if s.get("camera",true) else "꺼짐"),"camera")
-	button(Rect2(527,540,226,70),"자동 전투","auto")
-	button(Rect2(765,540,222,70),"새 원정","new")
+	button(Rect2(289,540,166,70),"카메라   "+("켜짐" if s.get("camera",true) else "꺼짐"),"camera")
+	button(Rect2(466,540,166,70),"자동 전투","auto")
+	button(Rect2(643,540,166,70),"학습   "+("켜짐" if s.get("lessons",true) else "꺼짐"),"lessons")
+	button(Rect2(820,540,167,70),"새 원정","new")
 
 # ---- the heroes' orders for a battle that runs by itself
 var auto_from = "settings"
@@ -1103,6 +1111,9 @@ func handle(action,arg):
 		"oaths":
 			oaths_from = r.screen
 			r.screen = action
+		"plays": r.screen = action
+		"lessons": s.lessons = not s.get("lessons",true)
+		"recalled": recalled = "%d/%d"%[int(s.cleared),int(s.tally.fights)]
 		"banner": r.oaths.flag = arg
 		"vow": r.oaths.swear(arg)
 		"auto":

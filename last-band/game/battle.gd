@@ -581,6 +581,7 @@ func next_turn():
 			omens.turn()
 			run.realms.turn()
 			run.hoard.turn()
+			run.plays.turn()
 			check_end()
 			if halted():
 				return
@@ -1145,7 +1146,7 @@ func shield_call():
 	if b.guard or b.down or b.bound or b.hp<=0 or not RULES.bears(b) or current.bow and RULES.distance(current.cell,b.cell)>1:
 		return false
 	size_up(current,b,current.cell)
-	if b.evil or hands_off(b) or not run.state.get("shield",true):
+	if b.evil or hands_off(b) or not run.state.get("shield",true) or not run.lessons.open("guard"):
 		if wants_shield(b,current):
 			raise(b)
 		return false
@@ -1242,7 +1243,7 @@ func settle_dice(keep=false):
 				break
 			result.step = "wound"
 			RULES.strike_out(current,target,result)
-		elif not who.evil and not hands_off(who) and run.state.get("might",true):
+		elif not who.evil and not hands_off(who) and run.state.get("might",true) and run.lessons.open("hero"):
 			ask = {u=who,n=n}
 			phase = "might"
 			elapsed = 0
@@ -1914,7 +1915,12 @@ func _process(delta):
 					else:
 						current.spree = true
 						say(current,"추가 공격",GOLD)
-					ap = maxi(ap,3+int(won)*2)
+					ap = maxi(ap,maxi(3+int(won)*2,int(current.get("surge",0))))
+					current.surge = 0
+					phase = "ready"
+					clear_selection()
+					rebuild()
+				elif not outcome and run.plays.slip(current):
 					phase = "ready"
 					clear_selection()
 					rebuild()
@@ -1950,6 +1956,8 @@ func contact():
 		run.feuds.ended(striker,victim)
 		if run.active:
 			run.felled(striker,victim,result)
+	if run.active:
+		run.plays.held(striker,victim,result)
 	if result.damage and not result.ranged:
 		if RULES.marked(striker,victim,"leech"):
 			striker.hp = mini(int(striker.w),striker.hp+1)

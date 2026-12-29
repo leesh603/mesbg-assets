@@ -30,7 +30,7 @@ func setup(run):
 
 # A new expedition keeps the honours, the records and the player's settings.
 func carry(old):
-	for key in ["legacy","records","sound","music","might","shield","heroic","thrift","shake","speed","difficulty","goal"]:
+	for key in ["legacy","records","sound","music","might","shield","heroic","thrift","lessons","camera","shake","speed","difficulty","goal"]:
 		if old.has(key):
 			s[key] = old[key]
 	s.gold += PURSE*s.legacy.won.size()
@@ -302,6 +302,9 @@ func finale(m,over=false):
 	for i in 12:
 		h.draw_rect(Rect2(h.L,h.B-330+i*14,view.size.x,330-i*14),Color(.02,.02,.05,.10))
 	h.herald.motes(h,view,g.clock,false,70)
+	if m.recalled!="%d/%d"%[int(s.cleared),int(s.tally.fights)]:
+		r.memory.draw(m,over)
+		return
 	h.outlined("원정 종료" if over else "원정 완수",240,118,58,h.RED if over else m.GOLD,800)
 	h.herald.divider(h,Vector2(640,146),250)
 	h.outlined("%s%s%s"%[label(),r.TITLES[r.LEVELS.find(s.difficulty)],"  ·  "+r.oaths.title() if r.oaths.title() else ""],240,184,22,m.TEXT,800)

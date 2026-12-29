@@ -209,7 +209,7 @@ func raise(out,stage):
 		goal *= .5 if stage<5 else (.6 if stage<20 else .68) # a lord is a fight of his own, and what the chapter has gained takes some of it away again
 	var ids = out.ids.filter(func(id):return id not in lords)
 	var most = mini(22,11+stage/2)+int(out.get("elite",false))*2
-	most += {"easy":-2,"normal":0,"hard":2,"despair":5}[s.difficulty]
+	most += {"easy":-2,"normal":0,"hard":2,"despair":3}[s.difficulty]
 	# Too many of them, or worth too much for this level: the cheapest or the dearest stay at home.
 	while ids.size()>most:
 		ids.erase(ids.reduce(func(a,b):return a if cost(a)<=cost(b) else b))

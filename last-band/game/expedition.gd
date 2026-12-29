@@ -6,7 +6,7 @@ const LEVELS = ["easy","normal","hard","despair"]
 # What sets the levels apart beyond the stage tables: worth of the host, how early its veterans come, wounds of its lords, Fate of the heroes,
 # what a victory pays and how readily enemy heroes spend their Might.
 const VAULT = preload("res://vault.gd")
-const EDGE = {"easy":{mend=1,host=.58,tier=-1,lord=-1,fate=1,pay=1.1,bold=.8},"normal":{host=.88,tier=0,lord=0,fate=0,pay=1.0,bold=1.3},"hard":{host=.97,tier=1,lord=0,fate=0,pay=.95,bold=1.7},"despair":{host=1.2,tier=3,lord=3,fate=0,pay=.9,bold=2.2}}
+const EDGE = {"easy":{mend=1,host=.58,tier=-1,lord=-1,fate=1,pay=1.1,bold=.8},"normal":{host=.88,tier=0,lord=0,fate=0,pay=1.0,bold=1.3},"hard":{host=.95,tier=1,lord=0,fate=0,pay=.95,bold=1.7},"despair":{host=1.0,tier=2,lord=1,fate=0,pay=.95,bold=2.2}}
 const TITLES = ["쉬움","보통","어려움","절망"]
 const TASKS = {
 	"defense":"요새 방어", "annihilation":"적 전멸", "hold":"거점 점령",
@@ -78,6 +78,9 @@ var dead_now = [] # [name, how, id] of those a battle has cost
 var chronicle = preload("res://chronicle.gd").new()
 var oaths = preload("res://oaths.gd").new()
 var fellows = preload("res://fellows.gd").new()
+var plays = preload("res://plays.gd").new()
+var lessons = preload("res://lessons.gd").new()
+var memory = preload("res://memory.gd").new()
 var perks = preload("res://perks.gd").new()
 var later = false # specialties put off until after the next battle
 var goal_met = false
@@ -150,6 +153,9 @@ func refresh():
 	chronicle.setup(self)
 	oaths.setup(self)
 	fellows.setup(self)
+	plays.r = self
+	lessons.r = self
+	memory.r = self
 	sagas.r = self
 	siege.r = self
 	siege.g = g
@@ -575,6 +581,7 @@ func start():
 	g.suspend.clear()
 	retreat = false
 	active = true
+	plays.begin()
 	faction = -1
 	g.team = ["boromir","orc_captain"]
 	screen = "deploy"
@@ -899,6 +906,7 @@ func felled(killer,victim,res):
 	company.felled(killer,victim,res)
 	fellows.felled(killer,victim)
 	hoard.felled(killer,victim,res)
+	plays.felled(killer,victim,res)
 	if victim.evil and victim.hero and not killer.evil and company.escape(victim,killer):
 		victim.fled = true
 		g.say(victim,"도주",g.GOLD)

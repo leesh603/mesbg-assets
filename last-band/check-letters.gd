@@ -79,6 +79,13 @@ func go():
 	r.screen = "title"; await read("title")
 	for p in ["new","factions","trial_menu","saga_menu","fort_menu","honours","graves","settings"]:
 		act(p); await read(p)
+	# doctrines and what is told at the end
+	r.camp(); r.state.relics = ["horseshoe","one_ring","elessar"]; r.state.banner = "few"; act("plays"); await read("doctrines"); r.state.banner = ""
+	r.state.banner = "seek"; r.state.vows = ["wrath","swift","star"]
+	r.annals.add("에오윈드, 복수를 마치다","에오윈드의 몫이었다.","duel",["rohan_rider"])
+	for m in r.state.graves: m.by = "검은 누메노르 사령관"; m.battles = 12
+	g.hud.menu.recalled = ""; r.screen = "finale"; g.clock += 9; await read("memory"); act("recalled"); await read("finale told")
+	g.hud.menu.recalled = ""; r.screen = "over"; g.clock += 9; await read("memory over"); r.state.banner = ""; r.state.vows = []
 	# standards and vows: all shut, all open with records, only read
 	r.screen = "new"; act("oaths"); await read("oaths shut")
 	r.state.legacy.count = {charge=99,shot=99,act=9,win=99,relic=9,hero=99}
