@@ -2282,7 +2282,9 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 	# Choose the same water beat before selecting either resolution.
 	if SHOWCASE[art]==GIANT.WATCHER and (showcase_index<0 or pose_idx<0):
 		frame = GIANT.wave(clock,frame)
-	var detail = DETAILED_POSES.get(SHOWCASE[art])
+	var detail = sheets.strip(coat) if coat else null
+	if detail == null:
+		detail = DETAILED_POSES.get(SHOWCASE[art])
 	if detail == null and (zoom>1.0 if showcase_index>=0 else field.magnification>1.05):
 		if not (shooting and SHOWCASE[art] in BOW_POSES):
 			detail = sheets.closeup(SHOWCASE[art])
@@ -2315,8 +2317,11 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 	on.draw_texture_rect_region(atlas,Rect2(-FOOT,FRAME),Rect2(cell,FRAME),tint)
 	on.draw_set_transform(Vector2.ZERO)
 
+var coat = "" # the strip of the horse under the fighter now drawn, if it is not the painted one
 func body(on,u,frame,at,face,tint,turn=0.0,breath=0,shooting=false):
+	coat = u.get("coat","")
 	pose(u.art,frame,at,face,tint,size_of(u),turn,breath,on,shooting)
+	coat = ""
 
 # Hold the anticipation on a heavy weapon. Contact still lands on the
 # same simulation tick for every weapon, independent of playback speed.
@@ -2647,7 +2652,9 @@ func collapse(u,ground):
 		var k = clampf((age-.16)/.5,0,1)
 		var drop = u.slide.from.lerp(ground,smoothstep(0,.18,age))+Vector2(0,30*k*k)
 		if k<1:
+			coat = u.get("coat","")
 			pose(u.art,3,drop,face,Color(1-k*.8,1-k*.8,1-k*.75,1-smoothstep(.55,1,k)),size_of(u)*(1-.45*k),face*k*1.1,0,self)
+			coat = ""
 		u.seen={frame=3,at=drop,shadow=drop,face=face,turn=0.0}
 		return
 	var flying=GIANT.flies(self,u.art)

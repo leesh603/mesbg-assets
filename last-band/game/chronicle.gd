@@ -385,7 +385,7 @@ func graves(m):
 		var box = Rect2(32+(i%4)*306,162+int(i/4)*254,298,246)
 		h.plate(box,m.LINE,m.INK)
 		h.draw_rect(Rect2(box.position+Vector2(8,8),Vector2(112,230)),Color("0b0e12"))
-		m.stand(u.id,box.position+Vector2(64,176),1.35,Rect2(box.position+Vector2(8,8),Vector2(112,190)))
+		m.stand(u.id,box.position+Vector2(64,176),1.35,Rect2(box.position+Vector2(8,8),Vector2(112,190)),true,r.depot.coat(u))
 		var x = box.position.x+130
 		var y = box.position.y
 		var name = g.roster[u.id].name
@@ -428,7 +428,7 @@ func finale(m,over=false):
 		h.draw_set_transform(Vector2(x,436),0,Vector2(1,.2))
 		h.draw_circle(Vector2.ZERO,50,Color(0,0,0,.5))
 		h.draw_set_transform(Vector2.ZERO)
-		m.stand(line[i].id,c+Vector2(0,64),1.6,Rect2(c-Vector2(70,86),Vector2(140,160)),false)
+		m.stand(line[i].id,c+Vector2(0,64),1.6,Rect2(c-Vector2(70,86),Vector2(140,160)),false,r.depot.coat(line[i]))
 		h.outlined(r.company.called(line[i]),x-70,474,h.fit(r.company.called(line[i]),138,20),m.GOLD if i==0 else m.TEXT,140)
 		var named = r.perks.title_name(line[i])
 		h.outlined("%s%d 처치"%[named+"  " if named else "",int(line[i].get("kills",0))],x-72,499,h.fit("%s%d 처치"%[named+"  " if named else "",int(line[i].get("kills",0))],144,20),m.TEAL,144)

@@ -1183,7 +1183,7 @@ func draw_sheet():
 		draw_set_transform(Vector2(217,514),0,Vector2(1,.22))
 		draw_circle(Vector2.ZERO,clampf(scale*g.companies.width(form)*.42,60,112),Color(0,0,0,.45))
 		draw_set_transform(Vector2.ZERO)
-	menu.portrait(u.id,Vector2(217,516-tall*.48),340,216)
+	menu.portrait(u.id,Vector2(217,516-tall*.48),340,216,u.get("coat",""))
 	if u.serial!=-9 or u.get("member") is Dictionary:
 		slot(Rect2(104,602,226,50),Color("3d372d"),Color("16161a"))
 		glyph("skull",Vector2(118,615))
@@ -1941,7 +1941,7 @@ func draw_outcome():
 		draw_set_transform(Vector2(frame.get_center().x,542),0,Vector2(1,.2))
 		draw_circle(Vector2.ZERO,clampf(scale*g.companies.width(form)*.42,60,120),Color(0,0,0,.5))
 		draw_set_transform(Vector2.ZERO)
-		menu.portrait(ace.id,Vector2(frame.get_center().x,544-scale*g.HEIGHTS[form]*.48),270,280)
+		menu.portrait(ace.id,Vector2(frame.get_center().x,544-scale*g.HEIGHTS[form]*.48),270,280,ace.get("coat",""))
 	write(ace.name,frame.position.x,592,fit(ace.name,300,26),PALE,frame.size.x)
 	write("최다 처치  %d"%ace.kills if ace.kills else "생존" if ace.hp>0 else ("생환" if ace.safe else "전사"),frame.position.x,626,21,tone,frame.size.x)
 	if win and g.run.mark and age>.62:

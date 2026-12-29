@@ -74,6 +74,26 @@ func progress(names):
 	var here = names.filter(ready_for).size()
 	return [here,names.size()]
 
+# A rider on another horse: ten poses in one strip, kept while somebody rides it.
+var strips = {}
+var worn = {}
+func strip(name):
+	var now = Engine.get_process_frames()
+	if not strips.has(name):
+		if not ready_for(name):
+			ask([name])
+			return null
+		var tex = open(name)
+		if not tex:
+			return null
+		for old in strips.keys():
+			if strips.size()>=8 and now-worn[old]>4:
+				strips.erase(old)
+				worn.erase(old)
+		strips[name] = tex
+	worn[name] = now
+	return strips[name]
+
 # Ten 320x240 poses, shared with the web inspector. Keep the normal
 # atlas visible while loading or when a close-up cannot be decoded.
 const LIMIT = 8

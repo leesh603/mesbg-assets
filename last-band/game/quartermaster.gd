@@ -4,6 +4,7 @@ const STOCK = {"horse":["군마",40],"warg":["와르그",50],"goat":["산양",55
 const BONUS = {"shadowfax":{budget=3,courage=2,calm=99},"asfaloth":{budget=2,courage=1},"brego":{budget=2,courage=1},"firefoot":{budget=2,f=1},"hasufel":{budget=2}}
 const EFFECT = {"shadowfax":"이동 +3 · 용기 +2 · 공포 면역","asfaloth":"이동 +2 · 용기 +1","brego":"이동 +2 · 용기 +1","firefoot":"이동 +2 · 결투 +1","hasufel":"이동 +2"}
 var db = JSON.parse_string(FileAccess.get_file_as_string("res://progression.json"))
+var coats = JSON.parse_string(FileAccess.get_file_as_string("res://coats.json")) # horses.py bake
 var g
 var s
 var traps = []
@@ -131,13 +132,56 @@ func switch_mount(m,id):
 func named(m,key):
 	return db.steeds[key].owners.any(func(prefix):return m.id.begins_with(prefix)) and (m.id in db.rides or "mounted" in g.roster[m.id].traits)
 
+# The strip that shows a rider on the horse he has, or nothing when the painting itself does.
+func coat(m,id=""):
+	if not id: id=m.id
+	var book=coats.get(id,{})
+	# An ordinary rider gets one of three horses, the one fewest of his comrades have, and keeps it.
+	if book.has("1") and not m.has("horse"):
+		var used=[0,0,0]
+		for v in s.army:
+			if v.id==id and v.has("horse"):used[int(v.horse)]+=1
+		m.horse=used.find(used.min())
+	var worn=book.get(str(int(m.horse)) if book.has("1") else m.get("steed",""),"")
+	return "coat_%s_%s"%[id,worn] if worn else ""
+
+func rider(key):
+	for m in s.army:
+		if m.get("steed","")==key:return m
+	return null
+
+# Off the named horse: it goes to the stable, and a plain one is taken instead, or he walks.
+func unsaddle(m):
+	if not m.has("steed"):return
+	s.steeds=s.get("steeds",[])+[m.steed]
+	m.erase("steed")
+	if s.stable.get("horse",0):s.stable.horse-=1
+	elif m.id not in db.rides and db.rides.find_key(m.id):
+		m.id=db.rides.find_key(m.id)
+	m.x=-1
+
+func saddle(m,key):
+	if m.has("steed"):s.steeds=s.get("steeds",[])+[m.steed]
+	elif m.id not in db.rides:s.stable.horse=s.stable.get("horse",0)+1
+	if m.id in db.rides:m.id=db.rides[m.id]
+	m.steed=key
+	if s.has("steeds"):s.steeds.erase(key)
+	m.x=-1
+
+# Horses change riders without a price once the band owns them.
+func change_steed(m,key):
+	if not named(m,key) or not g.run.company.owned(key):return
+	if m.get("steed","")==key:unsaddle(m)
+	else:
+		var other=rider(key)
+		if other:unsaddle(other)
+		saddle(m,key)
+	g.run.save()
+
 func purchase_steed(m,key):
 	var item=db.steeds[key]
-	if not named(m,key) or m.has("steed") or s.gold<item.cost or g.run.company.owned(key):return
-	if m.id in db.rides:m.id=db.rides[m.id]
-	else:s.stable.horse=s.stable.get("horse",0)+1
-	m.steed=key
-	m.x=-1
+	if not named(m,key) or s.gold<item.cost or g.run.company.owned(key):return
+	saddle(m,key)
 	s.gold-=item.cost
 	g.run.save()
 
@@ -205,6 +249,7 @@ func on_kill(u):
 	u.id=m.id
 	u.art=g.SHOWCASE.find(m.id)
 	u.kit=g.companies.kit(u.art)
+	u.coat=coat(m)
 	u.act=g.valor.lore.acts[g.valor.lore.heroes[u.id]] if u.id in g.valor.lore.heroes else g.valor.PLAIN
 	g.valor.pair_up()
 	g.say(u,"진화 · "+u.name,g.GOLD)

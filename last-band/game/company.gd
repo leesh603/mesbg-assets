@@ -199,7 +199,7 @@ func fits(id,m):
 	return m.id.begins_with(GEAR[id][1])
 
 func owned(id):
-	return id in s.stash or id in s.resale or s.army.any(func(m):return id in m.gear or m.get("tack","")==id or m.get("steed","")==id)
+	return id in s.stash or id in s.resale or s.army.any(func(m):return id in m.gear or m.get("tack","")==id or m.get("steed","")==id) or id in s.get("steeds",[])
 
 func stock(n):
 	var pool = GEAR.keys().filter(func(id):

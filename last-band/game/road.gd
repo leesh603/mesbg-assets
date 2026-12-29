@@ -409,7 +409,7 @@ func offer(box,item,action,arg,state=""):
 		"relic": h.draw_texture_rect(m.texture("res://relics/relic_%s.png"%item.id),Rect2(c-Vector2(62,76),Vector2(124,124)),false)
 		"troop": m.stand(item.id,c+Vector2(0,74),1.75,Rect2(box.position+Vector2(14,14),Vector2(box.size.x-28,166)))
 		"drill":
-			m.stand(s.army[int(item.who)].id,c+Vector2(-34,74),1.65,Rect2(box.position+Vector2(14,14),Vector2(box.size.x-28,166)))
+			m.stand(s.army[int(item.who)].id,c+Vector2(-34,74),1.65,Rect2(box.position+Vector2(14,14),Vector2(box.size.x-28,166)),true,r.depot.coat(s.army[int(item.who)]))
 			mark("drill",c+Vector2(66,24),2.5)
 		"room": mark("trade",c,5)
 		"item":

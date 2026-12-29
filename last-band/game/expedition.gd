@@ -771,6 +771,9 @@ func field_member(m,c):
 	company.outfit(u,u.member)
 	perks.apply(u,u.member)
 	company.bind(u,allies)
+	u.coat = depot.coat(u.member,u.id)
+	if u.coat:
+		g.sheets.ask([u.coat])
 	company.add(u,{f=int(state.grit),courage=int(state.grit),d=int(state.grit>1)})
 	if "crown_west" in state.relics:
 		u.courage += 1

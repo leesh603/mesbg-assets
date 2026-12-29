@@ -667,3 +667,11 @@ Motion, gallery, sounds, omens, charge, facing, shield, entrust, skills, siege, 
 - `check-monkey.gd`: 60,000 taps from the title and 48,000 deep in expeditions without a script error after the fixes. Two easy expeditions of 70 battles played through.
 - Hosts around lords smaller from the second chapter on, hard a little easier. Bot, runs of 20 battles: easy 3 of 4, normal 3 of 5 (about half over all runs), hard 2 of 14, despair 0 of 4.
 - Not deployed.
+
+### Another horse, another look (Claude)
+- User: "더해보자 근데 혹시 말바뀌면 기마생긴거바뀌게할수도잇니" (can the rider look different when the horse changes).
+- Yes. 14 heroes show the named horse they ride: Shadowfax silver white, Asfaloth white, Brego brown with a black mane, Firefoot fiery with a pale mane, Hasufel dark grey. Where the painting already shows the named horse (Asfaloth, Aragorn's Brego, the white wizard's Shadowfax) the plain horse got a coat of its own. In battle, deployment, war band, member page, shop, results, title. `horses.py`, 27 strips, 4.1 MB, each loaded only when needed.
+- The four commonest riders of ours (Rohan riders and red shields, knights of Gondor and Arnor) have three horses each, handed out evenly (`m.horse`).
+- A bought horse used to be tied to its first rider for good, and nobody could own two. The stable now has 탑승, 갈아타기 and 내리기; horses without a rider wait in `state.steeds`.
+- The name of mounted Gandalf is 간달프(기마), as he need not ride Shadowfax.
+- All checks pass, seen in the phone-size browser build. Not deployed.

@@ -51,14 +51,18 @@ func button(box,label,action,arg=null,highlight=false,enabled=true):
 	h.rest()
 	h.ink = paper
 
-func portrait(id,c,size,limit=999):
+func portrait(id,c,size,limit=999,coat=""):
 	var art = g.SHOWCASE.find(id)
 	var unit = g.roster[id]
 	if art>=0:
 		waiting(art,c,mini(size,limit))
 		var factor = minf(float(size)/g.HEIGHTS[art],float(limit)/g.companies.width(art))
 		h.draw_set_transform(c+Vector2(0,factor*g.HEIGHTS[art]*.48),0,Vector2.ONE*factor)
-		h.draw_texture_rect_region(g.sheet(art),Rect2(-g.FOOT,g.FRAME),g.region(art,0))
+		var worn = g.sheets.strip(coat) if coat else null
+		if worn:
+			h.draw_texture_rect_region(worn,Rect2(-g.FOOT,g.FRAME),Rect2(Vector2.ZERO,g.FRAME*2))
+		else:
+			h.draw_texture_rect_region(g.sheet(art),Rect2(-g.FOOT,g.FRAME),g.region(art,0))
 		h.draw_set_transform(Vector2.ZERO)
 
 # Side by side everybody is drawn to one measure, as on the field: a man is a man's height whatever
@@ -67,7 +71,7 @@ func portrait(id,c,size,limit=999):
 # Short folk are lifted a little on a card, or a hobbit would be lost in it.
 const SHORT = {"shire":1.2,"dwarf":1.08,"iron_hills":1.08,"erebor":1.08,"moria":1.08}
 
-func stand(id,base,k,box,cut=true):
+func stand(id,base,k,box,cut=true,coat=""):
 	var art = g.SHOWCASE.find(id)
 	if art<0:
 		return
@@ -83,6 +87,10 @@ func stand(id,base,k,box,cut=true):
 	var all = Rect2((base-g.FOOT*f).round(),g.FRAME*f)
 	var part = all.intersection(box) if cut else all
 	if part.has_area():
+		var worn = g.sheets.strip(coat) if coat else null
+		if worn: # twice as fine as the common sheets
+			h.draw_texture_rect_region(worn,part,Rect2((part.position-all.position)/f*2,part.size/f*2))
+			return
 		h.draw_texture_rect_region(g.sheet(art),part,Rect2(g.region(art,0).position+(part.position-all.position)/f,part.size/f))
 
 func art_of(id):
@@ -231,7 +239,7 @@ func draw(hud):
 
 var annals_from = "camp"
 
-func card(box,id,sub,price,action,arg,lit=false,called=""):
+func card(box,id,sub,price,action,arg,lit=false,called="",coat=""):
 	var u = g.roster[id]
 	var x = box.position.x
 	var y = box.position.y
@@ -241,7 +249,7 @@ func card(box,id,sub,price,action,arg,lit=false,called=""):
 		y += 3
 	h.plate(box,GOLD if h.sunk(box) or (not g.field.touch and box.has_point(h.hover)) else (TEAL if lit else LINE),Color("152427ed") if lit else INK)
 	h.draw_rect(Rect2(x+6,y+6,91,box.size.y-12),Color("193033") if lit else Color("242523"))
-	stand(id,Vector2(x+51,box.end.y-9),.98*(box.size.y-12)/85.0,Rect2(x+6,y+6,91,box.size.y-12))
+	stand(id,Vector2(x+51,box.end.y-9),.98*(box.size.y-12)/85.0,Rect2(x+6,y+6,91,box.size.y-12),true,coat)
 	if called: # his own name first, his calling after it
 		text(called,x+111,y+37,21)
 		var from = h.span(called,21)+12
@@ -296,7 +304,7 @@ func camp():
 				sub+="  ·  지휘관"
 			else:
 				sub+="  ·  %d XP"%u.xp
-			card(box,u.id,sub,"%d pt"%r.depot.points(u),"member",i,u.field,u.get("call",""))
+			card(box,u.id,sub,"%d pt"%r.depot.points(u),"member",i,u.field,u.get("call",""),r.depot.coat(u))
 			if lost:
 				var most = int(u.get("full",lost+1))
 				h.bar(Rect2(box.position.x+111,box.end.y-17+(3 if h.sunk(box) else 0),minf(150,most*34),7),maxi(1,most-lost),most,h.RED if most-lost<=most/2.0 else TEAL)
@@ -335,7 +343,7 @@ func camp():
 			h.draw_set_transform(c+Vector2(0,69 if i else 84),0,Vector2(1,.23))
 			h.draw_circle(Vector2.ZERO,54,Color("00000094"))
 			h.draw_set_transform(Vector2.ZERO)
-			stand(field[i].id,c+Vector2(0,69 if i else 84),1.72 if i else 2.05,Rect2(c-Vector2(74,96),Vector2(148,200)),false)
+			stand(field[i].id,c+Vector2(0,69 if i else 84),1.72 if i else 2.05,Rect2(c-Vector2(74,96),Vector2(148,200)),false,r.depot.coat(field[i]))
 	if not complete:
 		var last = r.data.stages[s.difficulty][r.journey.chapter()*5+4]
 		for col in 7:
@@ -582,7 +590,7 @@ func member():
 	stats.a += int(rank>=3 and not stats.bow)
 	h.plate(Rect2(24,100,300,590),LINE,INK)
 	h.draw_texture_rect_region(r.map,Rect2(31,107,286,576),Rect2(345,0,357,720),Color(.44,.44,.46))
-	portrait(u.id,Vector2(174,336),int(205*r.company.BUILDS[u.get("build","")][3]),276)
+	portrait(u.id,Vector2(174,336),int(205*r.company.BUILDS[u.get("build","")][3]),276,r.depot.coat(u))
 	button(Rect2(196,110,118,48),"프로필","profile",[u.id,u])
 	var evo=r.depot.evolution(u)
 	if evo:
@@ -796,7 +804,7 @@ func gear():
 		var i = heroes[first+k]
 		var box = Rect2(30+k*88,163,82,70)
 		h.plate(box,GOLD if i==index else LINE,Color("33260f") if i==index else INK)
-		stand(s.army[i].id,Vector2(box.get_center().x,box.end.y-6),.76,box.grow(-4))
+		stand(s.army[i].id,Vector2(box.get_center().x,box.end.y-6),.76,box.grow(-4),true,r.depot.coat(s.army[i]))
 		buttons.append([box,"wearer",i])
 	var u = s.army[index]
 	if shelf==2:
@@ -1099,6 +1107,7 @@ func handle(action,arg):
 				r.save()
 		"buy_mount": r.depot.buy(arg)
 		"steed": r.depot.purchase_steed(s.army[index],arg)
+		"change_steed": r.depot.change_steed(s.army[index],arg)
 		"contract": r.depot.purchase(arg[0],arg[1])
 		"gear","stable":
 			shelf = 2 if action=="stable" else 0
@@ -1190,11 +1199,18 @@ func stable(m):
 		var owned=r.company.owned(key)
 		var fit=d.named(m,key)
 		h.plate(Rect2(x,447,234,232),GOLD if fit else LINE,INK)
-		h.draw_texture_rect(texture("res://market/eq_"+key+".png"),Rect2(x+78,453,78,78),false)
+		if fit: # as he would look in the saddle
+			var up = d.db.rides.get(m.id,m.id)
+			stand(up,Vector2(x+112,531),.84,Rect2(x+6,450,222,84),true,d.coat({steed=key},up))
+		else:
+			h.draw_texture_rect(texture("res://market/eq_"+key+".png"),Rect2(x+78,453,78,78),false,Color(1,1,1,.55))
 		text(item.label,x,552,21,GOLD if fit else TEXT,234)
 		folded(d.EFFECT[key],x,587,234,18,TEAL)
-		var label="보유 중" if owned else ("%d금"%item.cost if fit else "탑승 불가")
-		button(Rect2(x+10,608,214,59),label,"steed",key,true,fit and not owned and not m.has("steed") and s.gold>=item.cost)
+		if owned and fit:
+			var on = m.get("steed","")==key
+			button(Rect2(x+10,608,214,59),"내리기" if on else ("갈아타기" if m.has("steed") else "탑승"),"change_steed",key,not on)
+		else:
+			button(Rect2(x+10,608,214,59),"보유 중" if owned else ("%d금"%item.cost if fit else "탑승 불가"),"steed",key,true,fit and not owned and s.gold>=item.cost)
 
 func contracts():
 	var allies=shelf==3

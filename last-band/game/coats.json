@@ -1,0 +1,65 @@
+{
+ "aragorn_blackgate_mounted": {
+  "brego": "brego"
+ },
+ "aragorn_mounted": {
+  "": "dun"
+ },
+ "arnor_knight": {
+  "1": "bay",
+  "2": "grey"
+ },
+ "deorwine_mounted": {
+  "hasufel": "hasufel"
+ },
+ "elfhelm_mounted": {
+  "hasufel": "hasufel"
+ },
+ "elrond_mounted": {
+  "": "bay"
+ },
+ "eomer": {
+  "brego": "brego",
+  "firefoot": "firefoot",
+  "hasufel": "hasufel"
+ },
+ "eowyn_mounted": {
+  "brego": "brego",
+  "hasufel": "hasufel"
+ },
+ "erkenbrand_mounted": {
+  "hasufel": "hasufel"
+ },
+ "gamling_mounted": {
+  "brego": "brego",
+  "hasufel": "hasufel"
+ },
+ "gandalf_mounted": {
+  "shadowfax": "shadowfax"
+ },
+ "gandalf_white_mounted": {
+  "": "grey"
+ },
+ "glorfindel_mounted": {
+  "": "chestnut"
+ },
+ "gondor_knight": {
+  "1": "bay",
+  "2": "grey"
+ },
+ "grimbold_mounted": {
+  "hasufel": "hasufel"
+ },
+ "rohan_redshield": {
+  "1": "bay",
+  "2": "grey"
+ },
+ "rohan_rider": {
+  "1": "chestnut",
+  "2": "grey"
+ },
+ "theoden": {
+  "brego": "brego",
+  "hasufel": "hasufel"
+ }
+}
