@@ -10,7 +10,8 @@ const LINE = 6 # column of the rampart
 const RISE = 24
 const CELL = Vector2(96,120)
 const FOOT = Vector2(48,92)
-const DOORS = [5,2,8,4,6,1,9,3,7,0,10]
+# Every other row at the edge, then the gaps one step ahead, then whatever is left.
+const DOORS = [[16,5],[16,1],[16,9],[16,3],[16,7],[15,4],[15,6],[15,2],[15,8],[15,0],[15,10],[16,4],[16,6],[16,2],[16,8],[16,0],[16,10],[15,5],[15,1],[15,9],[15,3],[15,7]]
 const MOST = 10 # enemies on the field at once
 const HOLD = 12 # and defenders
 # name, supply, durability or uses, where, effect
@@ -347,11 +348,10 @@ func alive(evil): return g.units.filter(func(u):return u.hp>0 and u.evil==evil)
 
 func open_doors():
 	var out = []
-	for x in [16,15]:
-		for y in DOORS:
-			var c = Vector2i(x,y)
-			if c not in g.land.blocks and not g.occupant(c):
-				out.append(c)
+	for d in DOORS:
+		var c = Vector2i(d[0],d[1])
+		if c not in g.land.blocks and not g.occupant(c):
+			out.append(c)
 	return out
 
 # Tiles the rest of the wave will enter from at the next round.
@@ -570,9 +570,20 @@ func split(ids,parts=3):
 
 # ---- the garrison
 func free_cell(bow=false):
+	# Beside the gate first, every other row, and the next line in the gaps: nobody hides his neighbour.
 	var spots = []
-	for x in ([LINE] if bow else [])+[LINE-1,LINE-2,LINE-3,LINE-4,1]:
-		for y in [4,6,3,7,5,2,8,1,9,0,10]:
+	var near = [4,6,2,8,0,10]
+	var gaps = [5,3,7,1,9]
+	if bow:
+		for y in near+[3,7,1,9,5]:
+			spots.append(Vector2i(LINE,y))
+	for x in [LINE-1,LINE-3,1]:
+		for y in near:
+			spots.append(Vector2i(x,y))
+		for y in gaps:
+			spots.append(Vector2i(maxi(1,x-1),y))
+	for x in [LINE-1,LINE-2,LINE-3,LINE-4,1]:
+		for y in 11:
 			spots.append(Vector2i(x,y))
 	for c in spots:
 		if room_at(c):

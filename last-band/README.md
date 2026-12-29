@@ -156,6 +156,8 @@ Random taps: `check-monkey.gd -- <seed> <taps> [deep]` presses whatever can be p
 
 Horses: a rider is one painting with his horse, so another horse is another coat laid on the painted one. `python3 horses.py bake` finds the horse in the ten large poses (`game/details/<id>.png`, pieces listed in `KEEP`), lays the coats in `COATS` on it and writes `game/field/coat_<id>_<coat>.png` and `game/coats.json`. `label <id>` numbers the pieces of a painting, `look <id>` shows what was found, `try <id>` the result. After a redraw of one of those riders: `label`, correct `KEEP`, `bake`. `quartermaster.coat(m)` names the strip a member needs (nothing when the painting itself shows the horse), `sheets.strip()` fetches it. Check: `check-steeds.gd`.
 
+Gallery: `battle.draw_stage()` draws only the fighter, his motions and the ground; `game/gallery.gd` draws everything around him in the interface, dressed like his people, with his numbers and a way to his profile.
+
 Lords: `game/lords.gd` holds the fight of each chapter's end: attacks in turn (`moves`), the answer to each (`KINDS`), a weak point and two moods at two thirds and one third of his wounds. State is `r.job.lord` plus fields on the unit (`floor`, `open`, `gap`, `soft`), so a kept battle resumes. `floor` stops a lord from losing a whole mood in one round.
 
 Lands: `game/realms.gd` gives every map one trait: a danger told a round ahead (steam, lava, landslide, barrage, the eye) or places to hold (beacon, gold, webs, healing trees). State is `r.job.realm`. The props are `icons/realms`, laid by `dots.py realms`. Check for both: `check-lords.gd`.

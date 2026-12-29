@@ -10,6 +10,7 @@ const ACTIONS = preload("res://actions.png") # drawn by last-band/icons.py
 const UI = preload("res://ui.png") # frames, marks and icons are baked by last-band/ui.py
 const MINI = preload("res://mini.png")
 const MARK = ["pause","skull","eye","scroll","fast","auto","keep","gate","sword","fist","shield","blades","flame","will","fate","round","rain","crown","plus","next","left","right","cog","book","grid","foot"]
+const GALLERY = preload("res://gallery.gd")
 const DEEDS = preload("res://deeds.png")
 const DEED = ["own","move","charge","combat","shoot","march","strike","defence","strength","challenge","resolve","accuracy","channel"]
 const LORE = preload("res://lore.png")
@@ -673,7 +674,9 @@ func paint():
 				feel.erase(key)
 	# The interface dresses like whoever acts, in the menus like the captain of the band.
 	var who = null
-	if g.run.screen in ["","sheet","pause","log","deploy"]:
+	if g.showcase_index>=0 and g.run.screen!="sheet":
+		who = g.roster[g.SHOWCASE[g.showcase_index]]
+	elif g.run.screen in ["","sheet","pause","log","deploy"]:
 		who = sheet if g.run.screen=="sheet" else g.current
 	else:
 		for u in g.run.state.army:
@@ -699,6 +702,7 @@ func paint_page():
 			draw_zoom()
 		return
 	if g.showcase_index>=0:
+		GALLERY.draw(self)
 		return
 	if g.side>=0:
 		draw_support()
@@ -932,7 +936,7 @@ func draw_lord(m):
 func draw_sites():
 	var S = g.run.sites
 	for e in S.list():
-		if e.gone or g.run.screen!="deploy" and (g.run.screen!="" or g.focus!=S.cell(e)):
+		if e.gone or g.run.screen!="" or g.focus!=S.cell(e):
 			continue
 		var p = g.field.camera*(g.pos(S.cell(e))-Vector2(0,84))
 		var k = S.KINDS[e.k]
@@ -986,7 +990,7 @@ func draw_order():
 		var r = e.rect
 		# Portraits slide along as turns pass instead of jumping.
 		var from = slots.get(u.serial,r.position.x+40)
-		var x = lerpf(from,r.position.x,.22) if absf(from-r.position.x)>1 else r.position.x
+		var x = lerpf(from,r.position.x,1.0-pow(.78,beat*60)) if absf(from-r.position.x)>1 else r.position.x
 		x = minf(x,top_button(-1).position.x-12-r.size.x)
 		if g.speed>2:
 			x = r.position.x
@@ -1315,7 +1319,8 @@ func show_profile(id,member=null):
 func press_sheet(p):
 	if book_box().has_point(p) and not sheet.token:
 		g.run.screen = back
-		g.open_stage(sheet.art,false)
+		if g.showcase_index<0: # from there it only leads back
+			g.open_stage(sheet.art,false)
 	elif close_box().grow(8).has_point(p) or not SHEET_BOX.has_point(p):
 		g.run.screen = back
 
@@ -1716,13 +1721,13 @@ func draw_duel():
 	var rolling = not hit and not res.seen and not (deciding and g.elapsed>=.38)
 	var won = not res.counter and not res.missed if hit else res.wins
 	var roll = int(g.clock*18)
-	face(a,Rect2(r.position+Vector2(10,10),Vector2(80,80)),GOLD if deciding and g.ask.u==a else (RED if a.evil else BLUE))
-	face(b,Rect2(Vector2(r.end.x-90,r.position.y+10),Vector2(80,80)),GOLD if deciding and g.ask.u==b else (RED if b.evil else BLUE))
-	die(Rect2(r.position+Vector2(102,24),Vector2(52,52)),roll%6+1 if rolling else res.left,rolling or won,RED if a.evil else BLUE)
+	face(a,Rect2(r.position+Vector2(10,7),Vector2(72,72)),GOLD if deciding and g.ask.u==a else (RED if a.evil else BLUE))
+	face(b,Rect2(Vector2(r.end.x-82,r.position.y+7),Vector2(72,72)),GOLD if deciding and g.ask.u==b else (RED if b.evil else BLUE))
+	die(Rect2(r.position+Vector2(94,17),Vector2(52,52)),roll%6+1 if rolling else res.left,rolling or won,RED if a.evil else BLUE)
 	if res.ranged:
-		write("%d+"%res.need,r.end.x-160,r.position.y+63,32,PALE,60)
+		write("%d+"%res.need,r.end.x-152,r.position.y+56,32,PALE,60)
 	else:
-		die(Rect2(Vector2(r.end.x-154,r.position.y+24),Vector2(52,52)),(roll+3)%6+1 if rolling else res.right,rolling or not won,RED if b.evil else BLUE)
+		die(Rect2(Vector2(r.end.x-146,r.position.y+17),Vector2(52,52)),(roll+3)%6+1 if rolling else res.right,rolling or not won,RED if b.evil else BLUE)
 	var head = "사격" if res.ranged else "결투"
 	var line = ""
 	var tone = PALE
@@ -1738,10 +1743,15 @@ func draw_duel():
 		var ours = won!=a.evil # said from our side of the table
 		line = ("명중" if won else "빗나감") if res.ranged else (("승리" if ours else "패배") if res.left!=res.right else ("동점 승리" if ours else "동점 패배"))
 		tone = GREEN if won!=a.evil else RED
-	royal(head,r.position.x+160,r.position.y+45,24,GOLD if hit else PALE,180)
-	royal(line,r.position.x+160,r.position.y+75,21,tone,180)
-	write(a.name,r.position.x+12,r.end.y-9,fit(a.name,r.size.x/2-20,20),DIM)
-	write(b.name,r.get_center().x+8,r.end.y-9,fit(b.name,r.size.x/2-20,20),DIM,r.size.x/2-20,HORIZONTAL_ALIGNMENT_RIGHT)
+	royal(head,r.position.x+160,r.position.y+39,24,GOLD if hit else PALE,180)
+	royal(line,r.position.x+160,r.position.y+69,21,tone,180)
+	plates(a,b,r)
+
+# Who strikes whom, under their heads.
+func plates(a,b,r):
+	var w = r.size.x/2-16
+	write(a.name,r.position.x+10,r.position.y+101,fit(a.name,w,20),RED if a.evil else BLUE)
+	write(b.name,r.get_center().x+6,r.position.y+101,fit(b.name,w,20),RED if b.evil else BLUE,w,HORIZONTAL_ALIGNMENT_RIGHT)
 
 func choice(yes,under,no):
 	var b = metal(might_button(0))
@@ -1755,12 +1765,11 @@ func draw_dare():
 	var r = dock()
 	var a = g.ask.by
 	var b = g.ask.u
-	face(a,Rect2(r.position+Vector2(10,10),Vector2(80,80)),RED if a.evil else BLUE)
-	face(b,Rect2(Vector2(r.end.x-90,r.position.y+10),Vector2(80,80)),GOLD)
+	face(a,Rect2(r.position+Vector2(10,7),Vector2(72,72)),RED if a.evil else BLUE)
+	face(b,Rect2(Vector2(r.end.x-82,r.position.y+7),Vector2(72,72)),GOLD)
 	royal("영웅적 도전",r.position.x+96,r.position.y+42,25,GOLD,308)
 	write("결투 %d : %d   ·   상처 %d : %d"%[a.f,b.f,a.hp,b.hp],r.position.x+96,r.position.y+76,20,PALE,308)
-	write(a.name,r.position.x+12,r.end.y-9,fit(a.name,230,20),DIM)
-	write(b.name,r.get_center().x+8,r.end.y-9,fit(b.name,230,20),DIM,230,HORIZONTAL_ALIGNMENT_RIGHT)
+	plates(a,b,r)
 	choice("수락","","거절")
 
 # A blow is coming: raise the shield or fight back.
@@ -1769,11 +1778,10 @@ func draw_shield():
 	var a = g.ask.by
 	var b = g.ask.u
 	var p = g.shield_odds(b,a)
-	face(a,Rect2(r.position+Vector2(10,10),Vector2(80,80)),RED if a.evil else BLUE)
-	face(b,Rect2(Vector2(r.end.x-90,r.position.y+10),Vector2(80,80)),GOLD)
+	face(a,Rect2(r.position+Vector2(10,7),Vector2(72,72)),RED if a.evil else BLUE)
+	face(b,Rect2(Vector2(r.end.x-82,r.position.y+7),Vector2(72,72)),GOLD)
 	draw_texture_rect_region(ACTIONS,Rect2(r.get_center().x-36,r.position.y+6+roundf(sin(g.clock*6)*2),72,72),Rect2(48,0,24,24))
-	write(a.name,r.position.x+12,r.end.y-9,fit(a.name,230,20),DIM)
-	write(b.name,r.get_center().x+8,r.end.y-9,fit(b.name,230,20),DIM,230,HORIZONTAL_ALIGNMENT_RIGHT)
+	plates(a,b,r)
 	for k in 2:
 		var q = metal(might_button(0),6,false) if k==0 else knob(might_button(1))
 		royal(["방패를 든다","맞선다"][k],q.position.x,q.position.y+46,27 if k==0 else 20,INKED if k==0 else PALE,q.size.x)

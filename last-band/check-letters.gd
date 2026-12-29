@@ -37,7 +37,7 @@ func read(name):
 			continue
 		seen[key] = e
 	var list = seen.values().filter(func(e):return e!=null)
-	for b in g.hud.menu.buttons if r.screen!="" else []:
+	for b in g.hud.menu.buttons if r.screen not in ["","sheet"] else []:
 		var box = b[0].grow(-3)
 		if box.size.x>330 or box.size.y>110: continue
 		for e in list:
@@ -82,6 +82,18 @@ func go():
 	r.screen = "rules"
 	for k in 6:
 		g.hud.menu.rule_page = k; await read("rules%d"%k)
+	r.screen = "title"
+	for id in ["aragorn","theoden","morgoth","dol_amroth_knight","ungoliant"]:
+		r.screen = "title"; g.open_stage(g.SHOWCASE.find(id),false,true); await read("gallery "+id)
+	g.directory = true; await read("directory"); g.directory = false
+	g.compare = true; await read("side by side")
+	g.stage_input(g.hud.GALLERY.PROFILE.get_center()); assert(r.screen=="sheet"); await read("profile")
+	g.hud.press_sheet(g.hud.book_box().get_center()); assert(r.screen=="" and g.showcase_index>=0)
+	g.stage_input(g.CLOSE.get_center()); assert(r.screen=="title")
+	act("fort",0)
+	for k in 3:
+		r.siege.tab = k; await read("fort%d"%k)
+	r.siege.on = false; r.faction = -1; r.trial = -1
 	r.recruits.open(); await read("draft"); r.recruits.advise(); await read("draft+")
 	r.state.draft = false; r.state.gold = 900; r.state.cleared = 11; r.state.bought = 7; r.refresh()
 	for id in ["aragorn","legolas","gimli","rohan_rider","mt_spear","gondor_archer","mt_spear","gondor_archer","mt_swordshield","osgiliath_veteran","gandalf","ithilien_ranger"]:

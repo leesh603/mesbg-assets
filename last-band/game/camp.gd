@@ -47,7 +47,9 @@ func button(box,label,action,arg=null,highlight=false,enabled=true):
 		h.ink = paper
 		return
 	var size = 26 if highlight and box.size.y>=76 else 22
-	h.royal(label,box.position.x,box.get_center().y+size*.38,size,(h.INKED if highlight else TEXT) if enabled else Color("827a69"),box.size.x)
+	# The badges riveted at the ends of a long golden button keep their room.
+	var inset = 42 if highlight and enabled and box.size.x>=230 and box.size.y>=60 else 0
+	h.royal(label,box.position.x+inset,box.get_center().y+size*.38,size,(h.INKED if highlight else TEXT) if enabled else Color("827a69"),box.size.x-inset*2)
 	h.rest()
 	h.ink = paper
 
@@ -159,7 +161,6 @@ func draw(hud):
 		topbar("출전 배치","map" if r.active else (r.lobby() if r.trial>=0 else "title"),false)
 		var goal = r.GOALS[r.job.mission] if r.active else (r.TRIALS.entry(r,r.trial).name if r.trial>=0 else r.FACTIONS[r.faction].name+"  VS  "+r.FACTIONS[r.opponent].name)
 		text(goal,340,53,h.fit(goal,600,24),TEXT,600)
-		h.draw_sites()
 		for e in [[0,false,TEAL],[1,true,h.RED]]:
 			h.glyph("skull" if e[1] else "shield",Vector2(h.R-196+e[0]*90,28))
 			text(r.alive(e[1]).size(),h.R-164+e[0]*90,53,24,e[2])
@@ -175,6 +176,14 @@ func draw(hud):
 			y += 60
 		if r.active and r.boss and r.lords.book().weak:
 			h.outlined("약점   "+r.lords.book().weak,h.L+18,y+6,20,GOLD)
+			y += 30
+		# What stands on the field, by its picture: words over the board would lie on the fighters.
+		for e in r.sites.list():
+			var kind = r.sites.KINDS[e.k]
+			h.draw_texture_rect_region(r.sites.SHEET,Rect2(h.L+12,y-20,44,44),Rect2(kind[2]*96,0,96,96))
+			h.outlined(kind[0],h.L+62,y,19,GOLD)
+			h.outlined(kind[1],h.L+62,y+23,18,TEXT)
+			y += 52
 		h.band(Rect2(h.L,h.B-h.DEEP,h.R-h.L,h.DEEP),"over")
 		h.draw_card()
 		h.groove(356,h.B-104,96)
@@ -483,7 +492,7 @@ func factions():
 		for i in ids.size():
 			var cell = 562.0/ids.size()
 			var c = Vector2(x+17+cell*(i+.5),350)
-			stand(ids[i],Vector2(c.x,418 if i==0 else 408),1.62 if i==0 else 1.32,Rect2(c.x-cell*.62,240,cell*1.24,200),false)
+			stand(ids[i],Vector2(c.x,418 if i==0 else 408),1.62 if i==0 else 1.32,Rect2(x+9,233,578,244))
 			if force.count(ids[i])>1:
 				h.outlined("×%d"%force.count(ids[i]),c.x-47,462,20,TEXT,94)
 		button(Rect2(x+12,494,84,66),"<","house",[side,-1])

@@ -2864,21 +2864,6 @@ const CLOSE = Rect2(1070,32,153,64)
 func group_rect(i):
 	return Rect2(42+(i%6)*200,114+int(i/6)*81,193,74)
 
-func draw_directory():
-	draw_rect(Rect2(hud.L,hud.T,hud.R-hud.L,hud.B-hud.T),Color("0e131beb"))
-	label("도트 도감   ·   %d명"%SHOWCASE.size(),0,74,31,GOLD,1280)
-	panel(CLOSE)
-	label("닫기",1070,74,24,GOLD,153)
-	for i in companies.factions.size():
-		var name = companies.factions[i]
-		var box = group_rect(i)
-		var selected = name==group
-		panel(box,GOLD if selected else Color("64583f"),Color("352a1e") if selected else INK)
-		var color = GOLD if name=="original" else (RED if roster[SHOWCASE[companies.groups[name][0]]].side=="evil" else BLUE)
-		label(companies.FACTIONS[name],box.position.x,box.position.y+32,21,PALE,box.size.x)
-		label("%d명"%companies.groups[name].size(),box.position.x,box.position.y+58,18,color,box.size.x)
-
-
 func group_page(n):
 	var ids = companies.groups[group]
 	section = posmod(n,ceili(ids.size()/float(PER_PAGE)))
@@ -2911,6 +2896,7 @@ const TOOLS = Rect2(895,460,328,64)
 const PAIR = Rect2(58,460,234,64)
 const SPECIAL = Rect2(304,460,150,64)
 var special_only = false
+var stage_state = "" # what the fighter on the stage is doing, for the frame around him (gallery.gd)
 
 func open_stage(art,picking,home=false):
 	directory = false
@@ -2969,6 +2955,9 @@ func stage_input(p):
 	elif SPECIAL.has_point(p):
 		special_only = not special_only
 		pose_idx = -1
+	elif not picking_commander and hud.GALLERY.PROFILE.has_point(p):
+		hud.show_profile(SHOWCASE[showcase_index])
+		return
 	elif PAIR.has_point(p):
 		compare = not compare
 		if compare and pose_idx<0 and not special_only:
@@ -3015,32 +3004,9 @@ func draw_stage():
 	var screen = Rect2(hud.L,hud.T,hud.R-hud.L,hud.B-hud.T)
 	draw_texture_rect_region(MAPS[arena],screen,Rect2(264,200,960,960*screen.size.y/screen.size.x),Color(.57,.63,.76))
 	draw_rect(screen,Color("0b101a55"))
-	draw_rect(Rect2(hud.L,538,screen.size.x,hud.B-538),Color("0b101aee"))
-	draw_line(Vector2(hud.L,538),Vector2(hud.R,538),Color("806541"),2)
+	stage_state = ""
 	if directory:
-		draw_directory()
 		return
-	if not picking_commander and SHOWCASE[art] in run.RIDES:
-		for i in run.RIDES.size():
-			var box = ride_box(i)
-			var color = GOLD if SHOWCASE[art]==run.RIDES[i] else PALE
-			panel(box,color)
-			label(run.RIDE_NAMES[i],58,box.position.y+35,20,color,150)
-	var name_size = hud.fit(unit.name,505,33)
-	label(unit.name,0,77,name_size,PALE,1280)
-	if can_deploy() and art in COMMANDERS:
-		panel(DEPLOY,GOLD)
-		label("출전 중" if art==commander else "지휘관으로 출전",56,74,22,GOLD,220)
-	elif not picking_commander:
-		panel(GROUP_TITLE)
-		panel(BACK_GROUP)
-		panel(NEXT_GROUP)
-		label("<",58,74,26,GOLD,64)
-		label(">",304,74,26,GOLD,64)
-		label(companies.FACTIONS[group],122,72,22,GOLD,182)
-	label("베이스  %d mm"%unit.mm,881,73,19,BLUE,182)
-	panel(CLOSE)
-	label("닫기",1070,74,24,GOLD,153)
 	# Start the motion only once the selected rider or fighter can be drawn.
 	# This request is independent of the upcoming battle's "needed" queue.
 	if art>=companies.first:
@@ -3048,7 +3014,6 @@ func draw_stage():
 		if not sheets.ready_for(page):
 			sheets.ask([page],true)
 			showcase_start = clock
-			label("전투원 불러오는 중…",0,318,24,PALE,1280)
 			return
 	var t = loop-1.75
 	var distance = GIANT.stride(self,art)*GIANT.preview_strides(self,art)
@@ -3112,8 +3077,8 @@ func draw_stage():
 		draw_set_transform(Vector2.ZERO)
 		var ref_frame = 1 if frame==GIANT.GLIDE else frame
 		pose(ref,ref_frame,ref_pos,1,Color.WHITE,zoom/actual)
-		label(roster[SHOWCASE[ref]].name,252,128,21,GOLD,300)
-		label(unit.name,707,128,hud.fit(unit.name,300,21),PALE,300)
+		label(roster[SHOWCASE[ref]].name,252,146,21,GOLD,300)
+		label(unit.name,707,146,hud.fit(unit.name,300,21),PALE,300)
 	draw_set_transform(Vector2(v.x,455),0,Vector2(1,.18))
 	var above = clampf((455-v.y)/53,0,1) if flies else 0.0
 	draw_circle(Vector2.ZERO,(111 if art==MOUNTED else 102)*(1.0-above*.48),Color(0,0,0,.68-above*.34))
@@ -3132,39 +3097,4 @@ func draw_stage():
 		swing_fx(Vector2.ZERO,Vector2(140 if bow else 69,0),t,art,bow)
 		base = Transform2D.IDENTITY
 		draw_set_transform_matrix(base)
-	panel(SPECIAL,GOLD if special_only else Color("685d4b"))
-	label("전체 재생" if special_only else "특수 동작",SPECIAL.position.x,500,21,GOLD,SPECIAL.size.x)
-	panel(PAIR,GOLD if compare else Color("685d4b"))
-	label("단독 보기" if compare else "나란히 보기",PAIR.position.x,500,22,GOLD,PAIR.size.x)
-	for i in 3:
-		var w = TOOLS.size.x/3.0
-		var x = TOOLS.position.x+i*w
-		panel(Rect2(x,460,w-4,64))
-		label(["이전","재생" if pose_idx>=0 else "정지","다음"][i],x,500,22,PALE,w-4)
-	label(state,0,505,22,GOLD,1280)
-	if picking_commander:
-		for k in COMMANDERS.size():
-			var id = COMMANDERS[k]
-			var u = roster[SHOWCASE[id]]
-			var x = LEADERS.position.x+(k+0.5)*LEADER_SLOT
-			var selected = id==art
-			panel(Rect2(x-138,554,276,142),GOLD if selected else Color("665b4b"),Color("382e24") if selected else INK)
-			pose(id,0,Vector2(x,655),1,Color.WHITE)
-			label(u.name,x-138,685,19,GOLD if selected else PALE,276)
-		return
-	var slots = gallery_slots()
-	var pages = ceili(companies.groups[group].size()/float(PER_PAGE))
-	if pages>1:
-		panel(PREVIOUS)
-		panel(NEXT)
-		label("<",30,627,32,GOLD,82)
-		label(">",1168,627,32,GOLD,82)
-	label("%d / %d"%[section+1,pages],0,712,18,GOLD,1280)
-	for i in slots.size():
-		var j = slots[i]
-		var u = roster[SHOWCASE[j]]
-		var x = slot_box(i).get_center().x
-		if j==showcase_index:
-			panel(Rect2(x-39,554,78,133),GOLD,Color("382e24"))
-		pose(j,0,Vector2(x,651),1,Color.WHITE,minf(1.0,minf(66.0/HEIGHTS[j],74.0/companies.width(j))))
-		draw_line(Vector2(x-23,668),Vector2(x+23,668),RED if u.side=="evil" else BLUE,3)
+	stage_state = state

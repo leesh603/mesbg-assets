@@ -675,3 +675,13 @@ Motion, gallery, sounds, omens, charge, facing, shield, entrust, skills, siege, 
 - A bought horse used to be tied to its first rider for good, and nobody could own two. The stable now has 탑승, 갈아타기 and 내리기; horses without a rider wait in `state.steeds`.
 - The name of mounted Gandalf is 간달프(기마), as he need not ride Shadowfax.
 - All checks pass, seen in the phone-size browser build. Not deployed.
+
+### Polish (Claude)
+- User: "더다듬어봐". Photographed every kind of battle moment and all side modes at phone size and mended what stood out.
+- The gallery still had the bare frames of the first version: dressed like the rest, with the fighter's numbers, points, base and his profile; the list of peoples too.
+- Duel, shield and challenge trays: the names lay on the heads and at the very edge of the screen, now under smaller heads in the colour of their side.
+- Deployment: words about field sites lay on the fighters, now at the left with the picture of the site. In battle they show when the tile is chosen.
+- Stronghold: the garrison stood in a heap beside the gate and waves came in one file; both use every other row now.
+- Faction battle: riders stuck out of the picture. Long golden buttons keep room for their badges. Portraits in the turn strip slide by time, not by frame.
+- `check-letters.gd` reads the gallery and the stronghold pages as well: 72 pages, no fault.
+- Not deployed.

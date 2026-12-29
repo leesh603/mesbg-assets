@@ -28,8 +28,8 @@ static func draw(m):
 	var rule = g.legion.words(false)
 	if rule:
 		var w = h.span(rule,19)+28
-		h.plate(Rect2(left,76,w,32))
-		m.text(rule,left+14,98,19,m.TEAL)
+		h.plate(Rect2(left,86,w,32))
+		m.text(rule,left+14,108,19,m.TEAL)
 	h.band(Rect2(h.L,h.B-h.DEEP,h.R-h.L,h.DEEP),"over")
 	coming(m)
 	match S.tab:
@@ -110,7 +110,7 @@ static func men(m):
 		var box = frame(m,i,on,false,["call",k])
 		var u = m.g.roster[e[0]]
 		h.face({id=e[0],art=m.g.SHOWCASE.find(e[0]),evil=false},Rect2(box.position+Vector2(8,6),Vector2(58,58)),m.GOLD if u.hero else Color("3f8494"))
-		h.outlined(u.name.split("(")[0],box.position.x+3,box.end.y-9,h.fit(u.name.split("(")[0],box.size.x-8,19),(m.GOLD if u.hero else m.TEXT) if on else m.GRAY,box.size.x-6)
+		h.outlined(u.name.split("(")[0],box.position.x-3,box.end.y-9,h.fit(u.name.split("(")[0],box.size.x,19),(m.GOLD if u.hero else m.TEXT) if on else m.GRAY,box.size.x+6)
 		price(m,box,e[1],on)
 	if list.size()>CARDS:
 		var box = frame(m,CARDS-1,true,false,["page"])
