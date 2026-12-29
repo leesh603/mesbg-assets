@@ -158,6 +158,8 @@ Horses: a rider is one painting with his horse, so another horse is another coat
 
 Gallery: `battle.draw_stage()` draws only the fighter, his motions and the ground; `game/gallery.gd` draws everything around him in the interface, dressed like his people, with his numbers and a way to his profile.
 
+Standards and vows: `game/oaths.gd`. A new expedition sets out under one of eight standards (`BANNERS`: something good, something bad, opened by counters in `state.legacy.count`) and up to three vows (`VOWS`: burdens that pay 40 gold and 4 XP each when a lord falls, three of them a relic as well). Kept in `state.banner` and `state.vows`; expeditions begun before have none. Two of the four soldiers on offer follow the standard (`want()`). The best result under each stays in `legacy.banners`. Pictures: `python3 banners.py`. Check: `check-oaths.gd`.
+
 Lords: `game/lords.gd` holds the fight of each chapter's end: attacks in turn (`moves`), the answer to each (`KINDS`), a weak point and two moods at two thirds and one third of his wounds. State is `r.job.lord` plus fields on the unit (`floor`, `open`, `gap`, `soft`), so a kept battle resumes. `floor` stops a lord from losing a whole mood in one round.
 
 Lands: `game/realms.gd` gives every map one trait: a danger told a round ahead (steam, lava, landslide, barrage, the eye) or places to hold (beacon, gold, webs, healing trees). State is `r.job.realm`. The props are `icons/realms`, laid by `dots.py realms`. Check for both: `check-lords.gd`.

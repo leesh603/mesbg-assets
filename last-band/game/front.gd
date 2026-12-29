@@ -31,7 +31,7 @@ var r
 
 # How often a band may be beaten back to the start of a chapter before the expedition is over. Two more for every four chapters.
 const TRIES = {"easy":6,"normal":4,"hard":3,"despair":2}
-func tries(): return TRIES[r.state.difficulty]+2*(int(r.state.cleared)/20)-int(r.state.get("beaten",0))
+func tries(): return TRIES[r.state.difficulty]+2*(int(r.state.cleared)/20)-int(r.state.get("beaten",0))+r.oaths.tries()
 
 func road(): return r.state.get("road",{})
 func last(): return int(r.state.get("goal",70))
@@ -95,7 +95,7 @@ func arrive():
 		r.journey.cure(99)
 		supply(n*GAINS.escort[2])
 
-func pay(): return (1.2 if route()=="road" else 1.0)*(.75 if plot()=="plunder" else 1.0)
+func pay(): return r.oaths.pay()*(1.2 if route()=="road" else 1.0)*(.75 if plot()=="plunder" else 1.0)
 
 # ---- the enemy host, so that the road shows what will really stand there
 func host(ids,lords,dice):
@@ -139,7 +139,7 @@ func friend(u):
 # The first round, once the fight is on.
 func strike_first():
 	for u in r.g.units:
-		u.rally += int(active("haste")) if u.evil else size("scouting")
+		u.rally += int(active("haste"))+r.oaths.rush() if u.evil else size("scouting")
 
 # Whoever was set free or saw the breach. Called once everybody stands in his place.
 func open():

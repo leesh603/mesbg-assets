@@ -40,7 +40,8 @@ var opponent = 2
 var depot = preload("res://quartermaster.gd").new()
 var recruits = preload("res://recruitment.gd").new()
 
-const MAX_ARMY = 12
+var MAX_ARMY: int: # how many may take the field
+	get: return oaths.seats() if oaths.r else 12
 const EFFECTS = {
 	"arrow":"괴수 첫 사격 부상 +2", "horseshoe":"기병 이동 +1",
 	"eohere_horn":"돌진 부상 +1","narsil":"영웅 첫 근접 부상 +1",
@@ -75,6 +76,7 @@ var lords = preload("res://lords.gd").new()
 var realms = preload("res://realms.gd").new()
 var dead_now = [] # [name, how] of those a battle has cost
 var chronicle = preload("res://chronicle.gd").new()
+var oaths = preload("res://oaths.gd").new()
 var perks = preload("res://perks.gd").new()
 var later = false # specialties put off until after the next battle
 var goal_met = false
@@ -145,6 +147,7 @@ func refresh():
 	lords.setup(self)
 	realms.setup(self)
 	chronicle.setup(self)
+	oaths.setup(self)
 	sagas.r = self
 	siege.r = self
 	siege.g = g
@@ -298,7 +301,7 @@ func camp():
 	g.sheets.ask(g.companies.names(state.army.map(func(m):return m.id)+job.ids+hoard.visitors()+lords.visitors(),g,false))
 
 func limit_points():
-	return int(data.limit+state.bought*data.step)
+	return int(data.limit+state.bought*data.step)+oaths.room()
 
 func points():
 	var total = 0
@@ -655,7 +658,7 @@ func start():
 				boss = enemy
 				# Eighteen wounds outlast any squad of twelve on this small board.
 				# Lesser lords hold out longer, and no single blow ends the fight.
-				boss.w = clampi(int(boss.w),5+journey.chapter()/3,11 if state.cleared>=69 else 9)+4*mini(2,int(state.tour))+EDGE[state.difficulty].lord
+				boss.w = clampi(int(boss.w),5+journey.chapter()/3,11 if state.cleared>=69 else 9)+4*mini(2,int(state.tour))+EDGE[state.difficulty].lord+oaths.lord()
 				boss.stout = 3
 				if boss.d>=8:
 					boss.d -= 1
@@ -798,6 +801,7 @@ func field_member(m,c):
 		u.w += 1
 	hoard.friend(u)
 	front.friend(u)
+	oaths.friend(u)
 	u.hp = int(u.w)
 	if "eagle_feather" in state.relics:
 		u.budget += 1
@@ -872,6 +876,7 @@ func muster(c):
 			company.add(u,{b.stat:int(b.n)})
 	hoard.enemy(u)
 	front.enemy(u)
+	oaths.enemy(u)
 	return u
 
 func order(u):

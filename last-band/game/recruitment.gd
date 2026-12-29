@@ -79,7 +79,12 @@ func roll():
 		if i==1 and not s.get("draft",false) and s.get("dry",0)>=2 and roster[offers[0]].rarity!="legendary":
 			var rare = choices.filter(func(id):return roster[id].rarity=="legendary")
 			if rare:choices=rare
-		var id = draw(choices,roles)
+		# Two of the soldiers follow the standard.
+		var like = r.oaths.want() if i in [2,3] else ""
+		if like:
+			var fit = choices.filter(func(id):return role(roster[id])==like or like=="foot" and role(roster[id])=="pole")
+			if fit:choices=fit
+		var id = draw(choices,[] if like else roles)
 		offers.append(id)
 		families.append(family(id))
 		if not roster[id].hero:roles.append(role(roster[id]))

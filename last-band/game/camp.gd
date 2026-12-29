@@ -119,12 +119,12 @@ func background():
 	road.h = h
 	road.j = r.journey
 	road.s = s
-	var name = {"camp":"부대 편성","factions":"진영 전투","trial_menu":"시련의 장","saga_menu":"역사 전투","fort_menu":"요새 방어","honours":"업적","graves":"전사자","annals":"원정 연대기","rules":"규칙","relics":"전투단 유물","hire":"원정대 결성" if s.get("draft",false) else "병력 영입","member":"병력 정보","gear":"프랜싱 포니","settings":"설정","auto":"자동 전투","new":"새 원정"}.get(r.screen,"LAST WAR BAND")
+	var name = {"camp":"부대 편성","oaths":"기치와 맹세","factions":"진영 전투","trial_menu":"시련의 장","saga_menu":"역사 전투","fort_menu":"요새 방어","honours":"업적","graves":"전사자","annals":"원정 연대기","rules":"규칙","relics":"전투단 유물","hire":"원정대 결성" if s.get("draft",false) else "병력 영입","member":"병력 정보","gear":"프랜싱 포니","settings":"설정","auto":"자동 전투","new":"새 원정"}.get(r.screen,"LAST WAR BAND")
 	# The band's purse belongs to the expedition, not to single battles or settings.
-	var single = r.screen in ["settings","auto","new","factions","trial_menu","saga_menu","fort_menu","honours","rules","graves","annals"]
-	topbar(name,auto_from if r.screen=="auto" else "honours" if r.screen=="graves" else annals_from if r.screen=="annals" else "title" if single or r.screen=="camp" or s.get("draft",false) else "camp",not single)
+	var single = r.screen in ["settings","auto","new","factions","trial_menu","saga_menu","fort_menu","honours","rules","graves","annals","oaths"]
+	topbar(name,auto_from if r.screen=="auto" else "honours" if r.screen=="graves" else annals_from if r.screen=="annals" else oaths_from if r.screen=="oaths" else "title" if single or r.screen=="camp" or s.get("draft",false) else "camp",not single)
 
-const RUNIC = {"camp":"MUSTER","factions":"WAR","trial_menu":"DOOM","saga_menu":"SAGA","fort_menu":"WALL","honours":"FAME","graves":"SIMBELMYNE","annals":"SAGA","rules":"LORE","relics":"HOARD","hire":"OAÞ","member":"KIN","gear":"INN","settings":"RUNES","auto":"WILL","deploy":"BATTLE","reward":"SPOIL","perk":"GIFT"}
+const RUNIC = {"camp":"MUSTER","oaths":"OATH","factions":"WAR","trial_menu":"DOOM","saga_menu":"SAGA","fort_menu":"WALL","honours":"FAME","graves":"SIMBELMYNE","annals":"SAGA","rules":"LORE","relics":"HOARD","hire":"OAÞ","member":"KIN","gear":"INN","settings":"RUNES","auto":"WILL","deploy":"BATTLE","reward":"SPOIL","perk":"GIFT"}
 
 # One bar for every menu: back at the left edge, purse at the right.
 func topbar(name,to,purse=true,when=""):
@@ -235,6 +235,7 @@ func draw(hud):
 			"member": member()
 			"gear": gear()
 			"new": new_run()
+			"oaths": r.oaths.page(self,oaths_from=="new")
 			"settings": settings()
 			"auto": auto_battle()
 	if r.alert:
@@ -247,6 +248,7 @@ func draw(hud):
 			toast = 0
 
 var annals_from = "camp"
+var oaths_from = "new"
 
 func card(box,id,sub,price,action,arg,lit=false,called="",coat=""):
 	var u = g.roster[id]
@@ -260,8 +262,9 @@ func card(box,id,sub,price,action,arg,lit=false,called="",coat=""):
 	h.draw_rect(Rect2(x+6,y+6,91,box.size.y-12),Color("193033") if lit else Color("242523"))
 	stand(id,Vector2(x+51,box.end.y-9),.98*(box.size.y-12)/85.0,Rect2(x+6,y+6,91,box.size.y-12),true,coat)
 	if called: # his own name first, his calling after it
-		text(called,x+111,y+37,21)
-		var from = h.span(called,21)+12
+		var q = 21 if h.span(called,21)+h.span(u.name,18)<box.size.x-140 else 18
+		text(called,x+111,y+37,q)
+		var from = h.span(called,q)+12
 		text(u.name,x+111+from,y+36,h.fit(u.name,box.size.x-126-from,19),GRAY)
 	else:
 		text(u.name,x+111,y+37,h.fit(u.name,box.size.x-126,21))
@@ -343,6 +346,13 @@ func camp():
 	h.draw_texture_rect(r.map,Rect2(796,109,448,268),false,Color(.76,.75,.78))
 	h.draw_rect(Rect2(796,109,448,55),Color("060e10cf"))
 	h.trim(Rect2(790,103,460,583))
+	# The standard stands behind the band, its vows beside it.
+	if s.get("banner",""):
+		var pole = Rect2(804,168,48,56)
+		buttons.append([pole.grow(12),"oaths",null])
+		r.oaths.draw(h,s.banner,pole.position,2)
+		for i in r.oaths.count():
+			r.oaths.draw(h,s.vows[i],Vector2(816,228+i*30),1)
 	var complete = s.cleared>=r.front.last()
 	text("원정 완수" if complete else "%d막   %s"%[r.journey.chapter()+1,job.name],815,146,22,GOLD)
 	text("%d / %d전"%[s.cleared,r.front.last()],1080,146,20,TEXT,144,HORIZONTAL_ALIGNMENT_RIGHT)
@@ -592,6 +602,7 @@ func member():
 	stats.bane = {}
 	c.outfit(stats,u)
 	r.perks.apply(stats,u)
+	r.oaths.friend(stats,true)
 	var rank = r.rank_of(u)
 	stats.f += int(rank>=2)-int(u.hurt)
 	stats.d += int(rank>=2)
@@ -943,8 +954,19 @@ func new_run():
 	var begun = not (s.get("draft",false) and s.army.is_empty())
 	if begun:
 		text("진행 중인 원정 초기화",200,556,20,h.RED,880)
-	button(Rect2(240,580,260,78),"취소","title")
-	button(Rect2(520,580,520,78),"원정 시작","reset",null,true)
+	button(Rect2(240,580,150,78),"취소","title")
+	var box = Rect2(406,580,292,78)
+	button(box,"","oaths")
+	var give = 3 if h.sunk(box) else 0
+	r.oaths.draw(h,r.oaths.flag,box.position+Vector2(16,11+give),2)
+	text(r.oaths.BANNERS[r.oaths.flag].name,box.position.x+76,box.position.y+34+give,21,GOLD)
+	if r.oaths.vows:
+		for i in r.oaths.vows.size():
+			r.oaths.draw(h,r.oaths.vows[i],box.position+Vector2(74+i*32,43+give),1)
+	else:
+		text("맹세 없음",box.position.x+76,box.position.y+61+give,18,GRAY)
+	h.glyph("right",box.position+Vector2(246,25+give))
+	button(Rect2(714,580,326,78),"원정 시작","reset",null,true)
 
 func settings():
 	h.plate(Rect2(248,145,784,500),LINE,INK)
@@ -1068,6 +1090,11 @@ func handle(action,arg):
 			s.music = (int(s.get("music",2))+1)%3
 			r.save()
 		"settings","new","title","pause": r.screen = action
+		"oaths":
+			oaths_from = r.screen
+			r.screen = action
+		"banner": r.oaths.flag = arg
+		"vow": r.oaths.swear(arg)
 		"auto":
 			auto_from = r.screen
 			r.screen = "auto"
@@ -1155,6 +1182,8 @@ func handle(action,arg):
 			r.fresh()
 			s = r.state
 			s.goal = plan_goal
+			r.refresh()
+			r.oaths.begin()
 			g.speed = 1
 			r.camp()
 			page = 0

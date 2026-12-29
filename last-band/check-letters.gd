@@ -79,6 +79,13 @@ func go():
 	r.screen = "title"; await read("title")
 	for p in ["new","factions","trial_menu","saga_menu","fort_menu","honours","graves","settings"]:
 		act(p); await read(p)
+	# standards and vows: all shut, all open with records, only read
+	r.screen = "new"; act("oaths"); await read("oaths shut")
+	r.state.legacy.count = {charge=99,shot=99,act=9,win=99,relic=9,hero=99}
+	r.state.legacy.banners = {}
+	for b in r.oaths.BANNERS: r.state.legacy.banners[b] = [99,2,3,70]
+	r.oaths.vows = ["wrath","star","swift"]; r.oaths.flag = "seek"; await read("oaths"); act("new"); await read("new sworn")
+	r.oaths.begin(); r.camp(); act("oaths"); await read("oaths read"); r.oaths.vows = []; r.oaths.flag = "free"
 	r.screen = "rules"
 	for k in 6:
 		g.hud.menu.rule_page = k; await read("rules%d"%k)

@@ -418,7 +418,7 @@ func finale(m,over=false):
 	h.herald.motes(h,view,g.clock,false,70)
 	h.outlined("원정 종료" if over else "원정 완수",240,118,58,h.RED if over else m.GOLD,800)
 	h.herald.divider(h,Vector2(640,146),250)
-	h.outlined("%s%s"%[label(),r.TITLES[r.LEVELS.find(s.difficulty)]],240,184,22,m.TEXT,800)
+	h.outlined("%s%s%s"%[label(),r.TITLES[r.LEVELS.find(s.difficulty)],"  ·  "+r.oaths.title() if r.oaths.title() else ""],240,184,22,m.TEXT,800)
 	var line = s.graves+s.army if over else s.army.duplicate()
 	line.sort_custom(func(a,b):return int(a.get("kills",0))>int(b.get("kills",0)))
 	var n = mini(line.size(),8)

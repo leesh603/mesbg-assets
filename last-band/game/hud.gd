@@ -1307,6 +1307,7 @@ func show_profile(id,member=null):
 		sheet.member = member
 		g.run.company.outfit(sheet,member)
 		g.run.perks.apply(sheet,member)
+		g.run.oaths.friend(sheet,true)
 	sheet.evil = g.roster[id].side=="evil"
 	sheet.serial = -9
 	sheet.foul = 0

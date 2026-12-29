@@ -197,7 +197,7 @@ func target(stage):
 	room += .5*maxf(0,r.limit_points()-room)
 	# Treasure draws a bigger host, up to a fifth more.
 	var lure = 1+minf(.2,.015*s.relics.size())*int(s.difficulty!="easy")
-	return room*along(WEIGHT,stage)*float(r.EDGE[s.difficulty].host)*(1-.1*int(s.grit))*lure
+	return room*along(WEIGHT,stage)*float(r.EDGE[s.difficulty].host)*(1-.1*int(s.grit))*lure*r.oaths.host()
 
 func raise(out,stage):
 	var lords = out.bossAll.duplicate() if out.bossAll else ([out.boss] if out.boss else []) # some ride in threes
@@ -281,6 +281,7 @@ func won():
 	s.cleared += 1
 	settle_injuries()
 	r.front.won(last)
+	r.oaths.won(last)
 	if last.boss:
 		s.morale = mini(MORALE,int(s.morale)+1)
 		s.grit = 0
@@ -411,7 +412,7 @@ func spoils(rich):
 		others.append("heal")
 	if s.morale<MORALE:
 		others.append("morale")
-	if find and not rich and randf()<(.8 if r.front.route()=="ruin" else .4):
+	if find and not rich and randf()<(.8 if r.front.route()=="ruin" else .4)*(2 if r.oaths.under("seek") else 1):
 		others.append("relic")
 	others.shuffle()
 	for kind in others:

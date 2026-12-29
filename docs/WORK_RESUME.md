@@ -697,3 +697,9 @@ Motion, gallery, sounds, omens, charge, facing, shield, entrust, skills, siege, 
 - Publish on top of 1c5920fc (already has 420dfaf3 and the 27 coat files). Only replace the game pack, launch page, roster.html, riders/, duel index and ten changed MP4s. Check Pages for the resulting main SHA.
 
 Mounted shield release completed. Source b17b77af, main 78609b42 on top of 1c5920fc. GitHub Pages build reported built and deployment 8921627946 succeeded. Verified the main SHA remotely and compared the published commit's pack, launcher, roster, duel index, 10 clips and 10 captures against the locally tested build. The cloud proxy returned HTTP 403 on CONNECT to leesh603.github.io, so direct CDN verification was unavailable. No pending publish. For future updates keep building from last-warband-sprites and use the rider preview steps in last-band/README.md.
+
+### Standards and vows (Claude)
+- `game/oaths.gd`, `banners.py`, `check-oaths.gd`: eight standards and up to three vows for a new expedition, see README "Standards and vows". New page `oaths`, reached from the new expedition page and, to read, from the standard in the camp picture. `MAX_ARMY` is now read from the standard.
+- Machine played 20-battle roads, normal, six seeds each (won): free 3, wall 6, horse 3, bow 2, few 4, hired 4, seek 5, crown 5; free with host+iron+star 4, with wrath+purse+swift 3. Small samples.
+- `check-letters.gd` reads 76 pages, no fault. The web build was opened in a phone-size browser: choice, camp, reload.
+- Not deployed.
