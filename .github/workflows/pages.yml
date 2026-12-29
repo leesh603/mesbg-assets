@@ -1,0 +1,57 @@
+name: Publish game site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Stage the public files and check the Pages limit
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/site"
+          git archive --format=tar HEAD -- . ':(exclude)review' ':(exclude)art-src' ':(exclude)archive' |
+            tar -xf - -C "$RUNNER_TEMP/site" --exclude='.[^/]*'
+          cd "$RUNNER_TEMP/site"
+          for dir in review art-src archive; do
+            test ! -e "$dir" || { echo "::error::Unexpected folder $dir"; exit 1; }
+          done
+          for file in index.html {lwb2,warband}/index.{html,js,pck,wasm} warband/roster.html warband/duels/index.html; do
+            test -s "$file" || { echo "::error::Missing $file"; exit 1; }
+          done
+          bytes=$(tar --dereference --hard-dereference -cf - . | wc -c)
+          echo "Pages archive size $bytes / 1000000000 bytes" | tee -a "$GITHUB_STEP_SUMMARY"
+          if (( bytes > 1000000000 )); then
+            echo "::error::Pages archive exceeds 1 GB"
+            exit 1
+          fi
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

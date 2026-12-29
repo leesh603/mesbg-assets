@@ -42,3 +42,7 @@ PR #49 already exists. Preserve these verified results on its existing branch, m
 
 Newly redrawn battlefield artwork and newly composed regional music are not complete and are not part of this implementation. The earlier session recorded that new music generation required a paid provider plan; no new compositions were generated. This checkpoint restores existing regional OST routing and improves lighting/combat presentation. Do not describe the full art/music renewal as complete.
 
+
+## Pages packaging for the game site
+
+Publish from main with .github/workflows/pages.yml and Pages set to GitHub Actions. Only the deployment copy omits the root review/, art-src/ and archive/ trees. Keep these in Git for the art tools and tests. The workflow checks the launchers and the uncompressed tar against 1,000,000,000 bytes. The first local packaging check of 78609b42 verified 5,100 identical public files including all 510 replays. After a push verify that the Pages deployment for the exact main commit succeeds.
