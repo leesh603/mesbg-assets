@@ -1,0 +1,197 @@
+extends RefCounted
+# Only the host rolls dice. All positions, including those on the wire, are
+# row-major odd-r hexes in the same orientation on both screens.
+const R = preload("res://rules.gd")
+const GOLD = 600
+const LIMIT = 8
+const SIDES = ["good","evil"]
+const COLS = 11
+const ROWS = 7
+const SIZE = COLS*ROWS
+const LAST = 20
+var roster
+
+func cost(ids):
+	var total = 0
+	for id in ids:
+		total += int(roster[id].price)
+	return total
+
+func valid(ids,side):
+	if not ids is Array or ids.is_empty() or ids.size()>LIMIT:
+		return false
+	var seen = []
+	for id in ids:
+		if not id is String or not roster.has(id):
+			return false
+		var u = roster[id]
+		if u.side!=SIDES[side] or (u.unique and u.unique in seen):
+			return false
+		seen.append(u.unique)
+	return cost(ids)<=GOLD
+
+func start(good,evil):
+	if not valid(good,0) or not valid(evil,1):
+		return {}
+	var st = {"units":[],"round":1,"rev":1,"turn":randi_range(0,1),"locked":-1,"winner":-1,"event":{}}
+	for side in 2:
+		var ids = [good,evil][side]
+		for i in ids.size():
+			var id = ids[i]
+			var row = [3,1,5,2,4,0,6,3][i]
+			var col = 0 if i==7 else 1
+			var cell = row*COLS+(col if not side else COLS-1-col)
+			st.units.append({"id":id,"side":side,"cell":cell,"hp":int(roster[id].w),"fate":int(roster[id].t),"used":false,"guard":false})
+	return st
+
+static func integer(x,limit):
+	return (x is int or x is float) and x>=0 and x<limit and int(x)==x
+
+# Guest receives plain JSON, never objects or resource paths.
+func snapshot(s):
+	if not s is Dictionary or not s.get("units") is Array or not integer(s.get("turn"),2):
+		return false
+	if not integer(s.get("rev"),10000) or not integer(s.get("round"),LAST+1) or (s.get("winner")!=-1 and not integer(s.get("winner"),3)):
+		return false
+	var ids = [[],[]]
+	var occupied = []
+	for a in s.units:
+		if not a is Dictionary or not integer(a.get("side"),2) or not integer(a.get("cell"),SIZE) or not roster.has(a.get("id")):
+			return false
+		if not integer(a.get("hp"),roster[a.id].w+1) or not integer(a.get("fate"),roster[a.id].t+1) or not a.get("guard") is bool or not a.get("used") is bool:
+			return false
+		if a.hp:
+			if a.cell in occupied:return false
+			occupied.append(a.cell)
+		ids[int(a.side)].append(a.id)
+	if not valid(ids[0],0) or not valid(ids[1],1):return false
+	if s.get("locked")!=-1 and not integer(s.get("locked"),s.units.size()):return false
+	var e = s.get("event")
+	if not e is Dictionary:return false
+	if e.is_empty():return true
+	return e.get("kind") in ["giveup","move","hit","guard"] and integer(e.get("actor"),s.units.size()) and integer(e.get("from"),SIZE) and integer(e.get("to"),SIZE) and integer(e.get("victim"),s.units.size()) and integer(e.get("loss"),100) and e.get("shot") is bool
+
+static func xy(c):
+	return Vector2i(int(c)%COLS,int(c)/COLS)
+
+static func at(s,cell):
+	for i in s.units.size():
+		if s.units[i].hp and s.units[i].cell==cell:return i
+	return -1
+
+static func ready(s,i):
+	if not integer(i,s.units.size()) or s.winner!=-1:return false
+	var a = s.units[int(i)]
+	return a.hp>0 and not a.used and a.side==s.turn and (s.locked==-1 or s.locked==i)
+
+static func speed(u):
+	return 5 if "flying" in u.traits else clampi(roundi(u.move/100.0),2,5)
+
+static func reach(u):
+	return clampi(roundi(u.shootRange/120.0),2,7) if u.shootRange>0 and u.shootValue>0 else 1
+
+func options(s,i):
+	var actions = {}
+	if not ready(s,i):return actions
+	var a = s.units[int(i)]
+	var u = roster[a.id]
+	var adjacent = false
+	for b in s.units:
+		if b.hp and b.side!=a.side and R.distance(xy(a.cell),xy(b.cell))==1:adjacent = true
+	for b in s.units:
+		if b.hp and b.side!=a.side and R.distance(xy(a.cell),xy(b.cell))<=(1 if adjacent else reach(u)):
+			actions[int(b.cell)] = "hit"
+	if s.locked!=-1:return actions
+	var queue = [int(a.cell)]
+	var distance = {int(a.cell):0}
+	# A ground fighter must finish a move when entering enemy contact.
+	for cell in queue:
+		if distance[cell]>=speed(u):continue
+		if cell!=a.cell and "flying" not in u.traits:
+			var engaged = false
+			for b in s.units:
+				if b.hp and b.side!=a.side and R.distance(xy(cell),xy(b.cell))==1:engaged = true
+			if engaged:continue
+		for p in R.neighbours(xy(cell)):
+			if p.x<0 or p.x>=COLS or p.y<0 or p.y>=ROWS:continue
+			var dest = p.x+p.y*COLS
+			if distance.has(dest):continue
+			if at(s,dest)<0:actions[dest] = "move"
+			elif "flying" not in u.traits:continue
+			distance[dest] = distance[cell]+1
+			queue.append(dest)
+	return actions
+
+func strike(s,i,j,e):
+	var a = s.units[i]
+	var b = s.units[j]
+	var u = roster[a.id]
+	var v = roster[b.id]
+	e.victim = j
+	e.shot = R.distance(xy(a.cell),xy(b.cell))>1
+	var hits = int(u.a)
+	if e.shot:
+		if randi_range(1,6)<u.shootValue:return
+		hits = 1
+	else:
+		hits += int(s.locked==i and "mounted" in u.traits and "mounted" not in v.traits)
+		var diff = R.best_roll(hits)-R.best_roll(v.a)
+		if diff<0 or (diff==0 and (u.f<v.f or (u.f==v.f and randf()<.5))):
+			e.victim = i
+			hits = int(v.a)
+	var target = s.units[e.victim]
+	var strength = 3 if e.shot else (u.s if e.victim==j else v.s)
+	var need = R.wound(strength,roster[target.id].d+int(target.guard))
+	for k in hits:
+		if target.hp and R.pierces(need):
+			if target.fate:
+				target.fate -= 1
+				if randi_range(1,6)>=4:continue
+			target.hp -= 1
+			e.loss += 1
+
+func advance(s):
+	var alive = [0,0]
+	var available = [false,false]
+	for a in s.units:
+		if a.hp:
+			alive[int(a.side)] += int(a.hp)
+			if not a.used:available[int(a.side)] = true
+	if 0 in alive:
+		s.winner = 0 if alive[0] else 1
+	elif not true in available:
+		if s.round>=LAST:
+			s.winner = 2 if alive[0]==alive[1] else int(alive[1]>alive[0])
+			return
+		for a in s.units:a.used = false
+		s.round += 1
+		s.turn = 1-s.turn
+	elif available[int(1-s.turn)]:s.turn = 1-s.turn
+
+# Ignore stale/replayed orders even when a player gets successive activations.
+func order(s,side,c):
+	if not c is Dictionary or s.winner!=-1 or c.get("rev")!=s.rev:return false
+	var kind = c.get("kind")
+	if kind not in ["giveup","move","guard","hit"]:return false
+	if kind=="giveup":
+		s.winner = 1-side
+		s.event = {"kind":kind,"actor":0,"victim":0,"loss":0,"from":0,"to":0,"shot":false}
+		s.rev += 1
+		return true
+	if s.turn!=side or not ready(s,c.get("actor")) or not integer(c.get("to"),SIZE):return false
+	var i = int(c.actor)
+	var dest = int(c.to)
+	if kind!="guard" and options(s,i).get(dest)!=kind:return false
+	var a = s.units[i]
+	s.event = {"kind":kind,"actor":i,"victim":i,"from":a.cell,"to":dest,"shot":false,"loss":0}
+	s.rev += 1
+	a.guard = kind=="guard"
+	if kind=="move":
+		a.cell = dest
+		s.locked = i
+	else:
+		if kind=="hit":strike(s,i,at(s,dest),s.event)
+		a.used = true
+		s.locked = -1
+		advance(s)
+	return true

@@ -159,6 +159,9 @@ func draw(hud):
 	s = r.state
 	buttons.clear()
 	drawn = r.screen
+	if drawn=="online":
+		g.online.draw(self)
+		return
 	if drawn=="deploy" and r.siege.on:
 		PREP.draw(self)
 	elif drawn=="deploy":
@@ -1067,6 +1070,8 @@ func press(p):
 
 func handle(action,arg):
 	match action:
+		"online":g.online.open()
+		"vs":g.online.press(arg)
 		"camp":
 			page = 0
 			r.camp()

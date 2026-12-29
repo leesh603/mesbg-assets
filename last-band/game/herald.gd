@@ -80,6 +80,7 @@ func title(h,m,g,s):
 		h.gem(Vector2(x+(96 if x<200 else 0),264),5,SUN)
 	var fresh = s.get("draft",false)
 	var held = g.suspend.waiting()
+	m.button(Rect2(700,64,320,70),"온라인 대전   1 vs 1","online")
 	if held:
 		m.button(Rect2(60,284,412,80),"전투 계속","resume",null,true)
 	else:

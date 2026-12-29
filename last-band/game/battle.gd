@@ -133,6 +133,7 @@ var support_used = [false,false]
 var focus = ZERO
 var intent = -1
 var run = preload("res://expedition.gd").new()
+var online = preload("res://online.gd").new()
 var field = preload("res://field_view.gd").new()
 var hud = preload("res://hud.gd").new()
 
@@ -206,6 +207,7 @@ func _ready():
 			cells.append(Vector2i(x,y))
 	reset()
 	run.setup(self)
+	online.g = self
 	update_view()
 	if OS.has_feature("web"):
 		var query = str(JavaScriptBridge.eval("window.location.search"))
@@ -219,6 +221,9 @@ func open_link(query:String):
 		var pair = kv.split("=",true,1)
 		if pair.size()==2:
 			params[pair[0]] = pair[1].uri_decode()
+	if run.screen=="title" and ("online" in params or "room" in params):
+		online.open(params.get("room",""))
+		return true
 	var art = SHOWCASE.find(params.get("unit",""))
 	if art<0 or run.screen!="title":
 		return false
@@ -1757,6 +1762,7 @@ func stride_time():
 	return PACE
 
 func _process(delta):
+	if run.screen=="online":online.tick(delta)
 	ambience.update(self,delta)
 	foley.update(delta)
 	clock += delta
@@ -2974,6 +2980,9 @@ func select_unit(u):
 		cost_to(u)
 
 func _input(event):
+	if run.screen=="online" and event is InputEventKey:
+		online.key(event)
+		return
 	if event is InputEventScreenTouch or event is InputEventMouseButton or event is InputEventKey:
 		ambience.unlocked = true
 	field.input(event,self,can_zoom())

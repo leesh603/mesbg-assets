@@ -216,3 +216,33 @@ godot --audio-driver Dummy --disable-vsync --script ../render-riders.gd -- "$(re
 ```
 
 Commit the resulting `last-band/riders/*.webp` with the attachment changes. The web roster uses these Godot captures for the cards and the ten-pose viewer. Leave `moves/` and the field pages as original textures so the game can draw the layers exactly once.
+
+## Private online skirmish
+
+Open 온라인 대전 on the title screen or use `?online=1`. Pick 선 or 악,
+create a room and give the other player the six-character code. A link with
+`?room=ABC234` fills in the code without claiming the seat. The host chooses
+a side and the guest gets the other. Keep the host game open during play.
+
+Each player has 600 gold for 1–8 fighters, using roster prices and unique
+IDs across mounted and foot variants. Tap a fighter to hire, tap a chosen
+row to remove it. Confirming locks the band. No campaign gold, upgrades or
+save slots are involved. The opening side is random. Select an unused ally,
+tap a highlighted hex twice to move or attack, then attack or defend after a
+move. An attack or defense ends that fighter's activation. Guard adds one
+defense until the fighter next acts. Once everyone has acted a new round
+begins. Eliminate the enemy or have more HP left after 20 rounds.
+
+This is a separate skirmish ruleset. It uses the existing grid, opposed dice,
+fight values and wound table, with automatic fate, simplified shooting and a
+mounted charge bonus. There are no campaign abilities or deployment phase.
+The host validates commands and supplies the dice and snapshots through the
+existing lwb-worker room API. Use with friends. This is a trust-based mode,
+with no server referee. The worker expires rooms after six hours without
+writes. The latest room token stays in user://versus.json for reconnects.
+Do not share that file. Separate players need separate browser storage.
+
+From last-band/game run `godot --headless --script ../check-versus.gd`.
+For a two-client test, run a local lwb-worker with an isolated D1 database
+and use `godot --headless --script ../check-online.gd -- 8787`, substituting
+the local port. This test writes only to loopback and separate test saves.
