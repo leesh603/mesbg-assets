@@ -64,6 +64,8 @@ func read(name):
 			if o.size.x>3 and o.size.y>4:
 				tell(name,"over %dx%d  %s  |  %s"%[o.size.x,o.size.y,list[k].text,list[i].text])
 
+	return list
+
 func tell(name,what):
 	bad += 1
 	if listing:
@@ -124,6 +126,22 @@ func go():
 		g.hud.menu.shelf = k; await read("shelf%d"%k)
 	r.camp(); act("relics"); await read("relics")
 	r.camp(); act("hire"); await read("hire")
+	# A rare recruit can be a minor hero. Read the actual combat tier for every
+	# card and check the narrow second-line layout on the longest titles.
+	var old_market = r.state.market_units
+	var heroes = g.roster.keys().filter(func(id):return g.roster[id].hero)
+	for i in range(0,heroes.size(),6):
+		var batch = heroes.slice(i,i+6)
+		r.state.market_units = old_market.duplicate(true)
+		r.state.market_units.ids = batch
+		r.state.market_units.qty = {batch[0]:1}
+		var content = await read("ranks%d"%i)
+		for j in batch.size():
+			var unit = g.roster[batch[j]]
+			var rank = g.legion.tier(unit)[1]
+			var card = Rect2(30+j%3*410,169+int(j/3)*196,398,185)
+			assert(content.any(func(e):return e.text==rank and card.encloses(e.rect)),unit.name)
+	r.state.market_units = old_market
 	r.annals.add("오래된 막사  ·  이름을 부르며 문을 두드림","아무도 없었다. 벽에 새긴 숫자는 스물셋에서 멈춰 있었다. 문은 안에서 잠겨 있었다.","tale")
 	r.annals.battle(true,[["에오윈드","로한 기병.  오크에게 쓰러지다.  처치 4","rohan_rider"],["하드렌","","mt_spear"],["오로딜","","mt_spear"],["사이론","","gondor_archer"]]) if g.units else null
 	r.annals.battle(false,[["에오윈드","로한 기병.  검은 누메노르 사령관에게 쓰러지다.  처치 14","rohan_rider"]]) if g.units else null

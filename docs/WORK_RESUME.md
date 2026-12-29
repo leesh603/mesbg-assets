@@ -722,3 +722,8 @@ Released source 296984cd (including comrades) as main 896bbb8a. GitHub Pages dep
 - Rules as cards went out as main 3d7823f3, Pages succeeded.
 - After that, not deployed: annals as picture cards, badges on the honours, years beside the goals of the story battles, a fire or a wake as fourth choice at a camp. Suite passed (33), letters 99 pages without a fault.
 - Intent of the enemy: `battle.foresee`, `check-intent.gd`, see README "Intent". `decide()` was split (`single_out`, `at_hand`), its choices are the same. Suite 34 passed. Not deployed, together with 47a74a5a.
+
+### Hero recruitment heraldry
+- Built from bd904d29, including 47a74a5a (camp, annals and honours) and enemy intent. Both the opening draft and the in-campaign market use the four combat tiers from Legion.tier. Hero profiles show the same crest and the maximum number of followers. Recruitment weights, prices, saves and rules are unchanged.
+- check-recruitment, check-letters (148 screens, including all 293 hero labels), and check-intent passed. Inspected the four tiers, long names, mounts and profiles on the native renderer. Tested draft, profile, selection and reroll at 844x390 in Chromium using the exported pack. No browser errors. Native test processes still report resource warnings at exit.
+- Release the tested warband/index.html and warband/index.pck on top of 3d7823f3 and verify Pages.
