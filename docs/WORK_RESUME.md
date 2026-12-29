@@ -684,7 +684,9 @@ Motion, gallery, sounds, omens, charge, facing, shield, entrust, skills, siege, 
 - Stronghold: the garrison stood in a heap beside the gate and waves came in one file; both use every other row now.
 - Faction battle: riders stuck out of the picture. Long golden buttons keep room for their badges. Portraits in the turn strip slide by time, not by frame.
 - `check-letters.gd` reads the gallery and the stronghold pages as well: 72 pages, no fault.
-- Not deployed.
+- Forty strongholds on the same seeds: the old order won 30, the new one 38.
+- Deployed with everything since c8862f3d as main 1c5920fc. Its Pages run was cancelled by the push of 78609b42 two minutes later, which contains it and went out. The published files were played in a phone-size browser: riders with other horses, the shield layers, no error; the save after a reload was checked on the build before it.
+- The Pages artifact is over the 1 GB limit since at least 48d103c5 (a warning in each run). Nothing was removed.
 
 ### Mounted shields
 - Integrated 420dfaf3. Screened the 103 mounted roster / RIDERS entries in ten poses. The fixes in game/rider_shields.gd are equipment layers inside battle.pose, using each unit's own atlas, detail or coat. Keep the original sheets as input. Théoden carries his round shield on the rein side. Boromir keeps his strapped on the saddle clear of the sword. Also corrected Théodred, Erkenbrand, the Gondor knight, Isildur, Eärnur, Arvedui, Thrydan and Hera.
