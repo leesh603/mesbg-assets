@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  pages: read
 
 concurrency:
   group: pages
@@ -15,6 +16,8 @@ jobs:
   package:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.source.outputs.mode }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -22,8 +25,9 @@ jobs:
       - name: Stage the public files and check the Pages limit
         shell: bash
         run: |
+          test ! -e .nojekyll || { echo "::error::.nojekyll disables the branch publish exclusions"; exit 1; }
           mkdir "$RUNNER_TEMP/site"
-          git archive --format=tar HEAD -- . ':(exclude)review' ':(exclude)art-src' ':(exclude)archive' |
+          git archive --format=tar HEAD -- . ':(exclude)review' ':(exclude)art-src' ':(exclude)archive' ':(exclude)_config.yml' |
             tar -xf - -C "$RUNNER_TEMP/site" --exclude='.[^/]*'
           cd "$RUNNER_TEMP/site"
           for dir in review art-src archive; do
@@ -38,12 +42,23 @@ jobs:
             echo "::error::Pages archive exceeds 1 GB"
             exit 1
           fi
+      # In branch mode GitHub already deploys using _config.yml. Never race it.
+      - name: Identify the configured Pages publisher
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mode=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "Pages publisher $mode" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-pages-artifact@v5
+        if: steps.source.outputs.mode == 'workflow'
         with:
           path: ${{ runner.temp }}/site
 
   deploy:
     needs: package
+    if: needs.package.outputs.mode == 'workflow'
     runs-on: ubuntu-latest
     permissions:
       pages: write

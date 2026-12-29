@@ -1,0 +1,18 @@
+# Branch-based GitHub Pages must read this file, so do not add .nojekyll.
+# Keep these exclusions in sync with .github/workflows/pages.yml.
+exclude:
+  - review
+  - art-src
+  - archive
+
+# Preserve static file URLs and avoid converting documentation to HTML.
+include:
+  - lwb-server/app/__init__.py
+optional_front_matter:
+  enabled: false
+readme_index:
+  enabled: false
+titles_from_headings:
+  enabled: false
+relative_links:
+  enabled: false

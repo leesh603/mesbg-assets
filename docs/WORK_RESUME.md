@@ -45,4 +45,8 @@ Newly redrawn battlefield artwork and newly composed regional music are not comp
 
 ## Pages packaging for the game site
 
-Publish from main with .github/workflows/pages.yml and Pages set to GitHub Actions. Only the deployment copy omits the root review/, art-src/ and archive/ trees. Keep these in Git for the art tools and tests. The workflow checks the launchers and the uncompressed tar against 1,000,000,000 bytes. The first local packaging check of 78609b42 verified 5,100 identical public files including all 510 replays. After a push verify that the Pages deployment for the exact main commit succeeds.
+Keep review/, art-src/ and archive/ in Git for the art tools and tests. Exclude them only from the public site. Do not add .nojekyll since it disables the branch exclusions in _config.yml. Preserve the existing static HTML and game files and do not add front matter to them.
+
+GitHub Pages currently publishes main from / using its built-in workflow. The separate Publish game site job checks the static package size and launchers on push. It uploads and deploys only when the repository Pages setting is GitHub Actions (build_type workflow). Keep the same exclusions in _config.yml and .github/workflows/pages.yml. In branch mode the size check reports failures independently and cannot block the built-in job.
+
+The 3bfc5c7e packaging check passed for 5,100 byte-identical public files including 510 replays. The custom artifact was 844,670,042 bytes but both workflows deployed. The connector could not change the Pages mode. Verify the next branch build has the reduced artifact and the separate deploy job is skipped.
