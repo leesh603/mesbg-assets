@@ -3,6 +3,10 @@ extends RefCounted
 # authoritative units while making poses, audio, hit stop or health trails.
 const Strike = preload("res://strikes.gd")
 const Rules = preload("res://versus_rules.gd")
+const Glow = preload("res://glow.gd")
+const FX = preload("res://effects.gd")
+var power = {}
+var spell = false
 var duration = .3
 var kind = ""
 var actor = -1
@@ -31,6 +35,8 @@ func fighter(v,i):
 	return u
 
 func begin(v,animate):
+	power = {}
+	spell = false
 	kind = ""
 	actor = -1
 	target = -1
@@ -44,7 +50,14 @@ func begin(v,animate):
 	kind = e.kind
 	actor = int(e.actor)
 	source = fighter(v,actor)
-	if kind=="move":
+	if e.has("power"):
+		power = v.rules.book(v.state.units[actor])[e.power]
+		spell = e.power=="cast"
+	if kind=="power":
+		target = int(e.target)
+		contact = .54
+		duration = 1.17
+	elif kind=="move":
 		path = e.get("path",[e.from,e.to])
 		if path.size()<2:path = [e.from,e.to]
 		duration = .25+.115*(path.size()-1)
@@ -63,13 +76,17 @@ func begin(v,animate):
 		heavy = Strike.heavy(source) or source.charge
 		freeze = Strike.stop(result,receiver,heavy,source.mm)
 		contact = v.g.CONTACT+(.14 if result.counter else 0.0)
-		duration = contact+freeze+(.64 if receiver.hp<=0 else .47)
+		if spell:contact = .54
+		duration = contact+freeze+(.64 if receiver.hp<=0 or power else .47)
 	elif kind=="guard":duration = .46
 	advance(v)
 
 func advance(v):
 	if last>=duration:return
 	var f = v.g.foley
+	if power and last<0:
+		var cue = ("spell_" if spell else "hero_")+power.key
+		f.skill(cue if power.key else "deed_combat",-6)
 	if kind=="move":
 		var flying = "flying" in source.traits
 		var steps = path.size()-1
@@ -84,13 +101,14 @@ func advance(v):
 	elif kind=="guard" and last<0:
 		f.play("rattle",-14)
 	elif kind=="hit":
-		if last<0 and result.ranged:f.wind_up(source)
+		if last<0 and result.ranged and not spell:f.wind_up(source)
 		var cue = v.g.release_time(source) if result.ranged else contact-.12
-		if last<cue and v.age>=cue:
+		if not spell and last<cue and v.age>=cue:
 			if result.ranged:f.release(source)
 			else:f.swing(source)
 		if last<contact and v.age>=contact:
-			f.blow(source,receiver,result,heavy,receiver.hp<=0)
+			if spell and result.missed:f.skill("spell_fail",-8)
+			else:f.blow(source,receiver,result,heavy,receiver.hp<=0)
 		if receiver.hp<=0 and last<contact+.30 and v.age>=contact+.30:
 			f.play("soil",-10,.76)
 	last = v.age
@@ -105,6 +123,7 @@ func remaining(v,i):
 
 func shown_hp(v,i):
 	var hp = v.state.units[i].hp
+	if kind=="power" and power.effect=="heal" and i==target and v.age<contact:hp -= 1
 	if kind=="hit" and i==victim and v.age<contact:hp += result.damage
 	return int(hp)
 
@@ -118,6 +137,7 @@ func moving(v):
 
 func draw(v,h):
 	var g = v.g
+	if power and v.age<duration:magic_fx(v,h)
 	if kind=="guard" and v.age<.34:
 		var unit = v.state.units[actor]
 		Strike.turned(h,v.view.point(unit.cell),1 if unit.side==0 else -1,v.age)
@@ -129,10 +149,16 @@ func draw(v,h):
 	var life = elapsed(v)
 	var t = g.CONTACT+life
 	var dir = from.direction_to(hit)
-	if result.ranged:
+	if spell:
+		if life<0:return
+	elif result.ranged:
 		if Strike.breath(source):
 			Strike.fire(h,from+dir*32,hit,t)
-		else:g.shot(from+dir*24,hit,t,false,result.missed,h)
+		else:
+			g.shot(from+dir*24,hit,t,false,result.missed,h)
+			if power and power.effect in ["volley","triple"]:
+				g.shot(from+dir*24,hit+dir.orthogonal()*10,t-.03,false,result.missed,h)
+				if power.effect=="triple":g.shot(from+dir*24,hit-dir.orthogonal()*10,t-.05,false,result.missed,h)
 	else:
 		var style = Strike.FIRE if source.id==g.GIANT.TYRANT else Strike.style(source)
 		Strike.swing(h,from,hit,t,style,heavy,source.mm)
@@ -144,7 +170,62 @@ func draw(v,h):
 		Strike.turned(h,dst,1 if src.x>dst.x else -1,age)
 	if receiver.hp<=0 and life>=.23:
 		Strike.frame(h,Strike.FALL,int((life-.23)/.05),dst-Vector2(0,24),0,1,1.25 if heavy else .83)
-	var label = "빗나감" if result.missed else ("운명" if v.state.event.get("saved",false) else "방어")
+	var label = ("실패" if spell else "빗나감") if result.missed else ("운명" if v.state.event.get("saved",false) else "방어")
 	if result.damage:label = "−%d"%result.damage
 	var color = g.GOLD if receiver.hp<=0 else (g.RED if result.damage else g.PALE)
 	Strike.number(h,label,hit,age,color,receiver.hp<=0 or result.damage>1)
+
+# This board is drawn on the HUD. Use the campaign spell atlas in the same
+# pixel space as its fighters, with a single clock for travel, hit and audio.
+func magic_fx(v,h):
+	var a = v.view.point(v.state.units[actor].cell)
+	var b = v.view.point(v.state.units[target].cell)
+	var life = v.age-contact
+	var effect = power.effect
+	var tint = Color("ffd472")
+	if effect in ["heal","ward","veil","march"]:tint = Color("79ffca")
+	if effect in ["dart","chill","bind","weak","dread","crown"]:tint = Color("c182ff")
+	if effect in ["blast","flood"]:tint = Color("67d7ff")
+	if effect=="flame":tint = Color("ff7129")
+	var above = Vector2(0,38)
+	var origin = a-Vector2(0,92 if source.id in v.g.GIANT.FELL else 38)
+	var end = b-above
+	if life<0:
+		var p = clampf(v.age/contact,0,1)
+		glow_row(h,Glow.MIGHT,int(p*8),origin,.96,tint)
+		if kind=="power" or spell:
+			var way = origin.direction_to(end)
+			var hand = origin+way*27+Vector2.UP*18
+			FX.glow(h,hand,5+p*12,tint)
+			var prev = hand
+			for n in 11:
+				var t = clampf((p-.37)*1.59-n*.031,0,1)
+				var pos = hand.lerp(end,t)+Vector2.UP*(4*t*(1-t)*32)
+				if n>0:
+					var alpha = 1.0-n*.087
+					h.pixel_streak(prev,pos,Color(tint,alpha*.35),9)
+					h.pixel_streak(prev,pos,Color(tint,alpha),5)
+					h.pixel_streak(prev,pos,Color(Color.WHITE,alpha),2)
+					var ripple = 9*sin(n*2.4+v.age*19)
+					FX.dot(h,pos+way.orthogonal()*ripple,3,Color(tint,alpha))
+				else:FX.glow(h,pos,11,tint)
+				prev = pos
+		return
+	if kind=="hit" and (result.missed or result.counter):return
+	var row = {"heal":Glow.HEAL,"ward":Glow.WARD,"veil":Glow.WARD,"march":Glow.RUSH,
+		"blast":Glow.BOLT,"dart":Glow.DREAD,"flood":Glow.BLAST,"flame":Glow.FLARE,
+		"chill":Glow.BOLT,"dread":Glow.DREAD,"bind":Glow.SNARE,"weak":Glow.VENOM,
+		"crown":Glow.DREAD,"command":Glow.BLESS,"fury":Glow.MIGHT}.get(effect,Glow.BLESS)
+	if life<.46:
+		FX.burst(h,end,life/.46,tint,16,52)
+		if effect in ["blast","flood","flame"]:FX.shock(h,b,life/.46)
+		if row==Glow.BOLT:glow_row(h,row,int(life/.05)%4,end-Vector2(0,100),1.12,tint)
+	glow_row(h,row,int(life/.066),end,1.14,tint if effect in ["chill","dart","flood"] else Color.WHITE)
+	if kind=="power":
+		var label = "+1" if effect=="heal" else Rules.Powers.STATUS[effect].get_slice(" ",0)
+		Strike.number(h,label,end,life,tint,false)
+
+static func glow_row(h,row,index,at,zoom,tint):
+	if index<0 or index>7:return
+	var size = Vector2.ONE*roundf(Glow.CELL*zoom)
+	h.draw_texture_rect_region(Glow.SHEET,Rect2((at-size*.5).round(),size),Rect2(index*Glow.CELL,row*Glow.CELL,Glow.CELL,Glow.CELL),tint)

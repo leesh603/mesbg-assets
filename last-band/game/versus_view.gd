@@ -4,14 +4,22 @@ const TEAM = [Color("74dfed"),Color("ff8967")]
 const NAME = ["선","악"]
 const BG = Color("0d1420f5")
 const SKY = preload("res://sunset.png")
+var ground
+var current = -1
 const WOOD = preload("res://forest.png")
 
 func draw(m,v):
 	var h = m.h
 	var rect = Rect2(h.L,h.T,h.R-h.L,h.B-h.T)
 	h.ink = false
-	h.draw_texture_rect(WOOD if v.phase=="battle" else SKY,rect,false)
-	h.draw_rect(rect,Color("080e172d") if v.phase=="battle" else Color("070d1966"))
+	if v.phase=="battle":
+		if current!=v.rules.arena:
+			current = v.rules.arena
+			ground = load("res://grounds/keep.png") if current==2 else (load("res://grounds/basalt.png") if current==3 else WOOD)
+		h.draw_texture_rect(ground,rect,false,Color(.81,.84,.9))
+	else:
+		h.draw_texture_rect(SKY,rect,false)
+		h.draw_rect(rect,Color("070d1966"))
 	match v.phase:
 		"lobby":lobby(m,v)
 		"draft":draft(m,v)
@@ -44,7 +52,9 @@ func lobby(m,v):
 		m.g.pose(a,0,Vector2(x+116,380),1-2*i,Color.WHITE,1.55,0,m.g.clock*2,h)
 		m.button(Rect2(x,398,232,60),NAME[i]+" 진영","vs",["side",i],i==v.side,free)
 		m.buttons.append([box,"vs",["side",i]])
-	m.text("상대는 %s 진영으로 참가합니다"%NAME[1-v.side],44,494,21,TEAM[1-v.side],516)
+	m.button(Rect2(66,461,71,48),"<","vs",["arena",-1],false,free)
+	m.text("전장   ·   "+Rules.MAPS[v.rules.arena].name,143,493,21,m.GOLD,316)
+	m.button(Rect2(467,461,71,48),">","vs",["arena",1],false,free)
 	m.button(Rect2(65,511,270,74),"방 만들기" if free else "연결 중","vs","create",true,free)
 	m.button(Rect2(345,511,194,74),"AI 연습전","vs","practice",false,free)
 	m.text("방 코드로 참가",580,187,26,m.GOLD,656)
@@ -65,12 +75,12 @@ func draft(m,v):
 	m.button(Rect2(36,25,120,58),"나가기","vs","back")
 	if v.practice:
 		var mine = v.side==v.player
-		m.text("AI 연습전",172,65,25,m.GOLD,150)
+		m.text(Rules.MAPS[v.rules.arena].name,172,65,23,m.GOLD,150)
 		m.text(("내 부대" if mine else "AI 부대")+"   ·   "+NAME[v.side]+" 진영",325,64,22,TEAM[v.side],213)
 		m.button(Rect2(557,25,183,58),"AI 편성 보기" if mine else "내 부대 보기","vs","swap")
 		m.text(("AI" if mine else "나")+"  %d명 · %d 골드"%[v.other_band.ids.size(),v.rules.cost(v.other_band.ids,v.other_band.gear)],749,63,18,m.TEXT,207)
 	else:
-		m.text("방 코드",176,64,21,m.GRAY)
+		m.text(Rules.MAPS[v.rules.arena].name,162,64,18,m.GRAY,100)
 		m.text(v.code,265,66,31,m.GOLD)
 		m.text(("방장" if v.host else "참가자")+"   ·   "+NAME[v.side]+" 진영",452,64,24,TEAM[v.side],230)
 		m.text("상대 준비 완료" if v.rival else ("상대 편성 중" if v.joined else "상대 입장 대기"),694,64,22,m.TEXT,246)
@@ -193,6 +203,96 @@ func percent(p):
 	if p<1 and p>.99:return ">99%"
 	return "%d%%"%roundi(100*p)
 
+# Forest canopy is behind the fighters, low brush overlaps the feet.
+func terrain(h,board,front):
+	for cell in board.trees:
+		var art = board.trees[cell]+(4 if front else 0)
+		feature(h,cell,art,.94 if front else .80)
+	if not front:
+		for cell in board.walls:feature(h,cell,board.walls[cell],1.0)
+
+func feature(h,cell,art,opacity):
+	var size = Rules.Terrain.CELL
+	var pos = point(cell)-Rules.Terrain.FOOT
+	if art<12:
+		h.draw_set_transform(point(cell)+Vector2(0,7),0,Vector2(1,.34))
+		h.draw_circle(Vector2.ZERO,39,Color("09060991"))
+		h.draw_set_transform(Vector2.ZERO)
+	h.draw_texture_rect_region(Rules.Terrain.SHEET,Rect2(pos,size),Rect2(Vector2(art%4,art>>2)*size,size),Color(.9,.93,.97,opacity))
+
+func summary(m,v):
+	var h = m.h
+	h.draw_rect(Rect2(20,78,1240,510),Color("08102099"))
+	for team in 2:
+		var x = 37+team*609
+		var shade = TEAM[team]
+		h.plate(Rect2(x,86,597,493),shade,BG)
+		var rows = []
+		var best = -1
+		var top = 0
+		var sums = [0,0,0,0]
+		for a in v.state.units:
+			if a.side!=team:continue
+			var score = 2*a.record[0]+3*a.record[1]+2*a.record[2]+a.record[3]
+			if score>top:
+				top = score
+				best = rows.size()
+			for j in 4:sums[j]+=int(a.record[j])
+			rows.append(a)
+		m.text(NAME[team]+" 진영",x+14,128,26,shade,113)
+		var total = "피해 %d    처치 %d    회복 %d    운명 방어 %d"%sums
+		m.text(total,x+138,126,h.fit(total,444,19),m.GOLD,447)
+		h.draw_rect(Rect2(x+14,141,569,2),Color(shade,.36))
+		m.text("전투원",x+61,172,19,m.GRAY,170,HORIZONTAL_ALIGNMENT_LEFT)
+		var headers = ["체력","피해","처치","회복","운명","기술"]
+		for j in 6:m.text(headers[j],x+253+j*54,172,18,m.GRAY,54)
+		for i in rows.size():
+			var a = rows[i]
+			var y = 183+i*48
+			var name_ = m.g.roster[a.id].name
+			h.draw_rect(Rect2(x+13,y,571,46),Color(m.GOLD,.17) if best==i else Color(shade,.08 if i%2==0 else .025))
+			h.face({"art":m.g.SHOWCASE.find(a.id),"evil":team==1},Rect2(x+15,y+2,42,42),m.GOLD if best==i else shade)
+			var ink = m.GOLD if best==i else (m.TEXT if a.hp else m.GRAY)
+			m.text(name_,x+65,y+29,h.fit(name_,181,18),ink,181,HORIZONTAL_ALIGNMENT_LEFT)
+			var values = [a.hp]+a.record+[int(a.act)+int(a.cast)]
+			for j in 6:
+				m.text(str(int(values[j])),x+253+j*54,y+30,19,(shade if j==0 else ink) if values[j] else m.GRAY,54)
+
+func orders(m,v):
+	var s = v.state
+	var a = s.units[v.selected]
+	var slots = v.rules.book(a)
+	var bottom = "기술과 주문은 각각 전투당 1회" if slots.size()>1 else "전투당 1회 · 사용 시 행동 종료"
+	var headline = "행동을 선택하세요"
+	if v.slot:
+		var power = slots[v.slot]
+		var aim = {"ally":"아군","heal":"부상 아군","melee":"인접 적","foe":"적","shot":"사격 대상","bolt":"적"}[power.aim]
+		var reach = Rules.reach(v.rules.profile(a)) if power.aim=="shot" else power.reach
+		headline = power.title+"  ·  "+aim+" %d칸"%reach if v.actions else power.title+"  ·  대상 없음"
+		bottom = power.text
+		if not v.actions:
+			if power.aim=="heal":bottom = "범위 안에 부상당한 아군이 없습니다"
+			elif power.aim in ["shot","bolt"]:bottom = "인접한 적이나 막힌 사선을 확인하세요"
+		m.button(Rect2(1024,614,204,67),"취소","vs","cancel")
+	else:
+		var names = []
+		var x = 802 if slots.size()>1 else 922
+		for key in slots:
+			var spent = a[key]
+			names.append(slots[key].title)
+			m.button(Rect2(x,614,117,67),"소진" if spent else ("기술" if key=="act" else "마법"),"vs",key,false,not spent)
+			x += 124
+		headline = "  ·  ".join(names)
+		var map = Rules.field(s)
+		if v.tile in map.walls:bottom = "장애물 · 지상 이동 및 시야 차단"
+		elif v.tile in map.trees and v.tile!=a.cell:bottom = "숲 · 이동 비용 2 · 적 사격 -1"
+		elif a.status:bottom = Rules.Powers.STATUS[a.status]
+		elif int(a.cell) in map.trees:bottom = "숲 엄폐 · 적 사격 명중 -1"
+		m.button(Rect2(1051,614,178,67),"방어 종료","vs","guard",true)
+	var width = 530 if v.slot else (316 if slots.size()>1 else 438)
+	m.text(headline,475,637,m.h.fit(headline,width,21),m.GOLD,width)
+	m.text(bottom,475,676,m.h.fit(bottom,width,18),m.TEXT,width)
+
 func forecast(m,v):
 	var h = m.h
 	var dest = v.confirm
@@ -203,12 +303,22 @@ func forecast(m,v):
 		var count = d.targets.size()
 		h.glyph("blades",Vector2(494,621),m.GOLD,3)
 		m.text("이동 후 공격 가능한 적   %d명"%count,548,637,22,m.TEXT,392)
-		m.text("붉은 표식의 적을 공격하거나 방어" if count else "이동 후 방어로 행동 종료",548,674,19,m.GOLD,392)
+		var help = "붉은 표식의 적을 공격하거나 방어" if count else "이동 후 기술 사용 또는 방어"
+		if dest in Rules.field(v.state).trees:help = "숲 엄폐  ·  적 사격 명중 -1"
+		m.text(help,548,674,19,m.GOLD,392)
 	else:
 		var b = v.state.units[Rules.at(v.state,dest)]
 		var u = v.rules.profile(b)
 		h.face({"art":m.g.SHOWCASE.find(b.id),"evil":b.side==1},Rect2(477,606,84,84),TEAM[int(b.side)])
 		var nameplate = u.name+"  ·  체력 %d/%d"%[b.hp,u.w]
+		if d.get("cover",false):nameplate += " · 엄폐"
+		if d.get("support",false):
+			var power = v.rules.book(v.state.units[v.selected])[v.slot]
+			m.text(nameplate,574,633,h.fit(nameplate,374,21),m.TEXT,374)
+			m.text(power.text,574,675,h.fit(power.text,374,19),m.GOLD,374)
+			m.button(Rect2(970,615,88,66),"취소","vs","cancel")
+			m.button(Rect2(1064,615,174,66),"시전 확정" if v.slot=="cast" else "기술 확정","vs","confirm",true,v.enabled())
+			return
 		m.text(nameplate,574,633,h.fit(nameplate,374,21),m.TEXT,374)
 		for k in 2:
 			var x = 575+k*195
@@ -218,6 +328,7 @@ func forecast(m,v):
 			h.draw_rect(Rect2(x,676,176,6),Color("423c37"))
 			h.draw_rect(Rect2(x,676,roundi(176*chance),6),color)
 		title = "사격 확정" if d.shot else ("돌격 확정" if d.charge else "공격 확정")
+	if v.slot:title = "시전 확정" if v.slot=="cast" else "기술 확정"
 	m.button(Rect2(970,615,88,66),"취소","vs","cancel")
 	m.button(Rect2(1064,615,174,66),title,"vs","confirm",true,v.enabled())
 
@@ -225,6 +336,8 @@ func battle(m,v):
 	var h = m.h
 	var s = v.state
 	var active = s.turn==v.side
+	var board = Rules.field(s)
+	terrain(h,board,false)
 	var my_turn = active and v.enabled()
 	var fx = v.fx
 	var busy = v.age<fx.duration
@@ -252,7 +365,8 @@ func battle(m,v):
 		var edge = Color("eee4c531")
 		var focus = n==v.confirm or (v.selected>=0 and s.units[v.selected].cell==n)
 		if (n in v.actions or focus) and not busy and not v.automatic:
-			edge = m.GOLD if focus else (m.RED if v.actions.get(n)=="hit" else m.TEAL)
+			var hostile = v.actions.get(n)=="hit" or (v.slot!="" and v.rules.book(s.units[v.selected])[v.slot].aim not in ["ally","heal"])
+			edge = m.GOLD if focus else (m.RED if hostile else m.TEAL)
 			h.draw_colored_polygon(poly,Color(edge,.36 if focus else .18))
 		if v.confirm>=0 and not busy and n in v.preview.get("targets",[]):
 			edge = m.RED
@@ -276,13 +390,14 @@ func battle(m,v):
 			m.g.pose(art,0,point(v.confirm)+Vector2(0,4),face,Color(1,.97,.78,.48),scale_for(m.g,art),0,0,h)
 	var bars = []
 	for i in order:bars.append(fighter(m,v,i))
+	terrain(h,board,true)
 	for j in order.size():health(m,v,order[j],bars[j])
 	if v.confirm>=0 and not busy:
 		var targets = v.preview.get("targets",[v.confirm])
 		for cell in targets:
 			var at = point(cell)+Vector2(0,24)
 			h.gem(at,10,Color("160e0c"))
-			h.gem(at,7,m.RED)
+			h.gem(at,7,m.TEAL if v.preview.get("support") and s.units[Rules.at(s,cell)].side==v.side else m.RED)
 			h.gem(at,3,m.TEXT)
 	fx.draw(v,h)
 	h.plate(Rect2(20,8,1240,68),m.LINE,BG)
@@ -316,8 +431,13 @@ func battle(m,v):
 	elif finished or v.stopped:m.button(Rect2(1070,15,176,54),"대전 대기실","vs","back",false,not v.dirty or v.stopped)
 	h.plate(Rect2(20,591,1240,115),m.LINE,BG)
 	if finished:
+		if s.get("arena",0):
+			m.button(Rect2(805,15,249,54),"전장 보기" if v.report else "전투 통계","vs","report")
+			if v.report:summary(m,v)
 		m.text("무승부" if s.winner==2 else ("승리" if s.winner==v.side else "패배"),44,665,38,m.GOLD,270)
-		m.text("상대의 항복" if s.event.kind=="giveup" and s.winner==v.side else "남은 체력    %d  대  %d"%total,324,661,25,m.TEXT,554)
+		var result = "전멸" if 0 in total else "20라운드 판정"
+		if s.event.kind=="giveup":result = NAME[1-int(s.winner)]+" 진영 항복"
+		m.text(result+"  ·  남은 체력  %d 대 %d"%total,298,661,22,m.TEXT,554)
 		if v.practice:
 			m.button(Rect2(880,614,174,68),"다시 편성","vs","edit")
 			m.button(Rect2(1064,614,170,68),"재대결","vs","again",true)
@@ -351,24 +471,35 @@ func battle(m,v):
 	if v.confirm>=0 and not busy:
 		forecast(m,v)
 		return
+	if my_turn and not v.automatic and s.get("arena",0) and Rules.ready(s,v.selected) and v.rules.book(s.units[v.selected]):
+		orders(m,v)
+		return
 	var hint = "행동할 아군을 선택하세요" if active else "상대가 행동 중입니다"
 	if busy and fx.actor>=0:
 		hint = {"hit":"반격" if fx.actor==fx.victim else ("사격" if s.event.shot else "근접 공격"),"move":"이동 중","guard":"방어 태세","giveup":"항복"}.get(fx.kind,"")
+		if fx.power:hint = fx.power.title+("  ·  반격" if fx.actor==fx.victim else "")
 	elif v.outgoing:hint = "명령 전송 중"
 	elif v.automatic:hint = "자동 전투 중" if active else "자동 전투 대기 중"
 	elif active and Rules.ready(s,v.selected):hint = "붉은 적을 공격하거나 방어하세요" if s.locked!=-1 else "청록색 칸으로 이동 · 붉은 적 공격"
 	m.text(hint,477,636,h.fit(hint,478,22),m.TEXT,478)
-	var logline = "한 명씩 번갈아 행동합니다"
+	var logline = board.name+"  ·  숲 엄폐 시 적 사격 -1" if s.get("arena",0) else "한 명씩 번갈아 행동합니다"
 	var e = s.event
 	if e:
 		var who = m.g.roster[s.units[int(e.actor)].id].name
-		if e.kind=="hit" and fx.victim>=0:
+		if e.kind=="power":
+			var skill = v.rules.book(s.units[int(e.actor)])[e.power]
+			logline = m.g.roster[s.units[int(e.target)].id].name+"  ·  "+skill.text
+		elif e.kind=="hit" and fx.victim>=0:
 			var victim_name = m.g.roster[s.units[fx.victim].id].name
 			logline = victim_name+"  ·  "+("피해 %d"%e.loss if e.loss else ("운명으로 방어" if e.get("saved",false) else "방어 성공"))
 			var attacker_name = m.g.roster[s.units[fx.attacker].id].name
-			if e.get("missed",false):logline = attacker_name+"  ·  사격 빗나감"
+			if e.get("missed",false):logline = attacker_name+("  ·  시전 실패" if fx.spell else "  ·  사격 빗나감")
 			if v.age<fx.contact:logline = attacker_name+("  ·  반격 준비" if fx.result.counter else "  ·  공격 준비")
 		else:logline = who+"  ·  "+{"move":"이동","guard":"방어 +1","hit":"공격","giveup":"항복"}.get(e.kind,"")
+	if not busy:
+		if v.tile in board.walls:logline = "장애물 · 지상 이동과 시야 차단"
+		elif v.tile in board.trees:logline = "숲 · 이동 비용 2 · 적 사격 명중 -1"
+		if v.selected>=0 and s.units[v.selected].get("status",""):logline = Rules.Powers.STATUS[s.units[v.selected].status]
 	m.text(logline,477,677,h.fit(logline,478,19),m.GOLD,478)
 	m.button(Rect2(976,614,258,68),"방어 후 종료","vs","guard",true,my_turn and not v.automatic and Rules.ready(s,v.selected))
 
@@ -409,7 +540,12 @@ func fighter(m,v,i):
 					var t = fposmod(step*1.6+j*.167,1)
 					var dust = pos-Vector2(face*(13+t*27),sin(t*PI)*((j%3)*4+5))
 					h.draw_rect(Rect2(dust.round(),Vector2(5,3)),Color(.83,.73,.51,.42*(1-t)))
-		if fx.kind=="hit":
+		if (fx.kind=="power" or fx.spell) and i==fx.actor:
+			face = 1 if point(s.units[fx.target].cell).x>p.x else (-1 if point(s.units[fx.target].cell).x<p.x else face)
+			frame = g.signals.frame(g,art,v.age)
+			breath = 0
+			tint = Color.WHITE
+		elif fx.kind=="hit":
 			var life = fx.elapsed(v)
 			var t = g.CONTACT+life
 			if i==fx.attacker:
@@ -446,12 +582,15 @@ func health(m,v,i,pos):
 	var a = v.state.units[i]
 	var shade = TEAM[int(a.side)]
 	var hp = v.fx.shown_hp(v,i)
-	var trail = a.hp+v.fx.remaining(v,i)
+	var trail = minf(hp,a.hp)+v.fx.remaining(v,i)
 	if hp<=0 and trail<=0:return
 	var wounds = int(g.roster[a.id].w)
 	var width = maxi(46,wounds*5)
 	var box = Rect2((pos-Vector2(width*.5,-5)).round(),Vector2(width,8))
 	g.hud_bar(box,hp,wounds,shade,trail,h)
+	if a.get("status",""):
+		var debuff = a.status in ["weak","dread","bind"]
+		h.gem(box.position+Vector2(-9,4),8,m.RED if debuff else m.GOLD)
 	if a.guard:h.draw_texture_rect_region(h.ACTIONS,Rect2(box.end-Vector2(2,17),Vector2(22,22)),Rect2(48,0,24,24))
 	if i==v.selected and not v.automatic:
 		h.gem(Vector2(pos.x,box.end.y+8),5,m.GOLD)

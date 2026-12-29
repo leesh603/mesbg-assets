@@ -21,6 +21,54 @@ const SIZE = COLS*ROWS
 const LAST = 20
 var roster
 
+const Terrain = preload("res://terrain.gd")
+const Powers = preload("res://versus_powers.gd")
+# Only the preset index travels over the wire. Old rooms keep the open field.
+const MAPS = [
+	{"name":"평원","walls":{},"trees":{}},
+	{"name":"숲길","walls":{15:0,17:0,48:4,50:4},"trees":{3:8,7:8,24:9,30:9,58:9,62:9,71:8}},
+	{"name":"옛 성터","walls":{4:5,6:5,25:4,29:4,47:5,51:5,70:4,72:4},"trees":{13:8,19:8,37:9,39:9,59:9,61:9}},
+	{"name":"잿빛 고개","walls":{3:2,7:2,16:6,26:2,28:2,46:2,52:2,60:6},"trees":{14:11,18:11,49:11,69:11,73:11}}
+]
+var arena = 1
+var powers = Powers.new()
+var landscapes = {}
+
+static func field(s):
+	return MAPS[int(s.get("arena",0))]
+
+func sight(s,a,b):
+	var index = int(s.get("arena",0))
+	if not index:return true
+	if not landscapes.has(index):
+		var land = Terrain.new()
+		for c in MAPS[index].walls:land.blocks[xy(c)] = MAPS[index].walls[c]
+		landscapes[index] = land
+	return landscapes[index].sight(xy(a),xy(b))
+
+func book(a):
+	return powers.book(a.id,roster[a.id])
+
+func targets(s,i,slot):
+	var options_ = {}
+	if not ready(s,i) or not s.get("arena",0):return options_
+	var a = s.units[i]
+	if a.get(slot,true) or not book(a).has(slot):return options_
+	var power = book(a)[slot]
+	var ranged = power.aim in ["shot","bolt"]
+	var friend = power.aim in ["ally","heal"]
+	var radius = reach(profile(a)) if power.aim=="shot" else power.reach
+	for b in s.units:
+		if not b.hp:continue
+		var d = R.distance(xy(a.cell),xy(b.cell))
+		if ranged and b.side!=a.side and d==1:return {}
+		if d>radius or friend!=(b.side==a.side) or not sight(s,a.cell,b.cell):continue
+		if power.aim=="heal" and b.hp>=roster[b.id].w:continue
+		if power.effect=="aim" and reach(profile(b))==1:continue
+		if power.effect==b.get("status",""):continue
+		options_[int(b.cell)] = slot
+	return options_
+
 static func valid_budget(value):
 	return integer(value,MAX_GOLD+1) and value>=MIN_GOLD and int(value)%STEP==0
 
@@ -38,10 +86,11 @@ func cost(ids,gear=[]):
 func profile(a):
 	var u = roster[a.id]
 	var item = a.get("gear","")
-	if not item:return u
+	if not item and not a.get("status",""):return u
 	var equipped = u.duplicate()
-	var mods = COMPANY.BASE[item][0]
+	var mods = COMPANY.BASE[item][0] if item else {}
 	for key in mods:equipped[key] = u.get(key,0)+mods[key]
+	Powers.modify(equipped,a.get("status",""))
 	return equipped
 
 func fits(id,item):
@@ -67,6 +116,7 @@ func start(good,evil,good_gear=[],evil_gear=[]):
 	if not valid(good,0,good_gear) or not valid(evil,1,evil_gear):
 		return {}
 	var st = {"units":[],"round":1,"rev":1,"turn":randi_range(0,1),"locked":-1,"winner":-1,"event":{}}
+	if arena:st.arena = arena
 	for side in 2:
 		var ids = [good,evil][side]
 		var gear = [good_gear,evil_gear][side]
@@ -78,6 +128,9 @@ func start(good,evil,good_gear=[],evil_gear=[]):
 			var cell = row*COLS+(col if not side else COLS-1-col)
 			var item = gear[i] if gear else ""
 			st.units.append({"id":id,"gear":item,"side":side,"cell":cell,"hp":int(roster[id].w),"fate":int(roster[id].t)+int(item=="guardian_feather"),"used":false,"guard":false})
+			if arena:
+				# Damage, eliminations, healing and successful Fate saves.
+				st.units.back().merge({"record":[0,0,0,0],"status":"","act":false,"cast":false})
 	return st
 
 static func integer(x,limit):
@@ -91,10 +144,17 @@ func snapshot(s):
 		return false
 	var ids = [[],[]]
 	var gear = [[],[]]
+	if not integer(s.get("arena",0),MAPS.size()):return false
 	var occupied = []
 	for a in s.units:
 		if not a is Dictionary or not integer(a.get("side"),2) or not integer(a.get("cell"),SIZE) or not roster.has(a.get("id")):
 			return false
+		if s.get("arena",0):
+			if not a.get("record") is Array or a.record.size()!=4:return false
+			for count in a.record:
+				if not integer(count,1000):return false
+			if not Powers.STATUS.has(a.get("status")) or not a.get("act") is bool or not a.get("cast") is bool:return false
+			if int(a.cell) in field(s).walls:return false
 		if not fits(a.id,a.get("gear","")):return false
 		gear[int(a.side)].append(a.get("gear",""))
 		if not integer(a.get("hp"),roster[a.id].w+1) or not integer(a.get("fate"),profile(a).t+1) or not a.get("guard") is bool or not a.get("used") is bool:
@@ -113,8 +173,15 @@ func snapshot(s):
 		if not integer(cell,SIZE):return false
 	for flag in ["missed","saved","charge"]:
 		if not e.get(flag,false) is bool:return false
+	if e.has("power") or e.get("kind")=="power":
+		var slot = e.get("power")
+		if not s.get("arena",0) or slot not in Powers.SLOTS or not integer(e.get("actor"),s.units.size()):return false
+		var user = s.units[int(e.actor)]
+		if not book(user).has(slot) or not user[slot] or not integer(e.get("target"),s.units.size()):return false
+		var action = "power" if book(user)[slot].aim in ["ally","foe","heal"] else "hit"
+		if e.get("kind")!=action:return false
 	if e.get("kind")=="hit" and not integer(e.get("target",e.get("victim")),s.units.size()):return false
-	return e.get("kind") in ["giveup","move","hit","guard"] and integer(e.get("actor"),s.units.size()) and integer(e.get("from"),SIZE) and integer(e.get("to"),SIZE) and integer(e.get("victim"),s.units.size()) and integer(e.get("loss"),100) and e.get("shot") is bool
+	return e.get("kind") in ["giveup","move","hit","guard","power"] and integer(e.get("actor"),s.units.size()) and integer(e.get("from"),SIZE) and integer(e.get("to"),SIZE) and integer(e.get("victim"),s.units.size()) and integer(e.get("loss"),100) and e.get("shot") is bool
 
 static func xy(c):
 	return Vector2i(int(c)%COLS,int(c)/COLS)
@@ -149,9 +216,11 @@ func options(s,i,parents=null):
 	for b in s.units:
 		if b.hp and b.side!=a.side and R.distance(xy(a.cell),xy(b.cell))==1:adjacent = true
 	for b in s.units:
-		if b.hp and b.side!=a.side and R.distance(xy(a.cell),xy(b.cell))<=(1 if adjacent else reach(u)):
+		if b.hp and b.side!=a.side and R.distance(xy(a.cell),xy(b.cell))<=(1 if adjacent else reach(u)) and sight(s,a.cell,b.cell):
 			actions[int(b.cell)] = "hit"
 	if s.locked!=-1:return actions
+	var board = field(s)
+	var flight = "flying" in u.traits
 	var queue = [int(a.cell)]
 	var distance = {int(a.cell):0}
 	# A ground fighter must finish a move when entering enemy contact.
@@ -165,31 +234,62 @@ func options(s,i,parents=null):
 		for p in R.neighbours(xy(cell)):
 			if p.x<0 or p.x>=COLS or p.y<0 or p.y>=ROWS:continue
 			var dest = p.x+p.y*COLS
-			if distance.has(dest):continue
-			if at(s,dest)<0:actions[dest] = "move"
-			elif "flying" not in u.traits:continue
+			var cost = 2 if dest in board.trees and not flight and "ranger" not in u.traits else 1
+			var path_cost = distance[cell]+cost
+			if path_cost>speed(u) or path_cost>=distance.get(dest,999):continue
+			if dest not in board.walls and at(s,dest)<0:actions[dest] = "move"
+			elif not flight:continue
 			if parents!=null:parents[dest] = cell
-			distance[dest] = distance[cell]+1
+			distance[dest] = path_cost
 			queue.append(dest)
 	return actions
 
 # The active fighter drops guard at the start of the order. Share every
 # modifier with the roll so the preview also works after moving or swapping gear.
-func matchup(s,i,j):
+func matchup(s,i,j,slot=""):
 	var a = s.units[i]
 	var b = s.units[j]
 	var u = profile(a)
 	var v = profile(b)
+	var power = book(a)[slot] if slot else {}
+	var effect = power.get("effect","")
+	var magic = power.get("aim")=="bolt"
 	var shot = R.distance(xy(a.cell),xy(b.cell))>1
 	var charge = not shot and s.locked==i and "mounted" in u.traits and "mounted" not in v.traits
 	var strength = 3+u.get("pull",0) if shot else u.s
-	return {"shot":shot,"charge":charge,"aim":int(u.shootValue),"fight":signi(int(u.f-v.f)),
-		"attacks":1 if shot else int(u.a)+int(charge),"replies":int(v.a),
-		"need":R.wound(strength,v.d+int(b.guard)),"back":R.wound(v.s,u.d)}
+	var attacks = 1 if shot else int(u.a)+int(charge)
+	var replies = int(v.a)
+	var cover = shot and not magic and field(s).trees.has(int(b.cell))
+	var aim = int(u.shootValue)+int(cover)+2*int(b.get("status")=="veil")-int(a.get("status")=="aim")
+	match effect:
+		"axe":attacks += 2
+		"duel":attacks += 1
+		"horn","slayer":
+			attacks += 1
+			replies = 1 if effect=="slayer" else maxi(1,replies-1)
+		"triple","volley","pierce":
+			aim -= 1
+			if effect=="pierce":strength += 2
+			else:attacks = 3 if effect=="triple" else 2
+	if magic:
+		aim = power.difficulty
+		strength = {"dart":9,"flame":5,"blast":6,"flood":4,"chill":9}[effect]
+		attacks = {"flame":2,"flood":3}.get(effect,1)
+	var need = R.wound(strength,v.d+int(b.guard and effect!="blast"))
+	match effect:
+		"crown","sunder":need = maxi(2,need-1)
+		"hammer":need = mini(3,need)
+		"breaker":need = mini(4,need)
+		"chill":need = 1
+	# A temporary defensive bonus on the actor also applies to a counter.
+	return {"shot":shot,"charge":charge,"aim":clampi(aim,1,6),"fight":signi(int(u.f-v.f)),
+		"attacks":attacks,"replies":replies,"need":need,"back":R.wound(v.s,u.d),
+		"cover":cover,"ignore_fate":effect=="crown"}
 
 # Chance of losing at least one wound. For each successful penetration a
 # remaining Fate point cancels it on 4+, even if another blow already landed.
 static func wound_chance(n,need,fate):
+	if need==1:return 1.0 if n>fate else 1.0-pow(.5,n)
 	var p = R.share(need)
 	var safe = pow(1-p,n)
 	var term = safe
@@ -198,8 +298,8 @@ static func wound_chance(n,need,fate):
 		safe += term
 	return 1-safe
 
-func forecast(s,i,j):
-	var d = matchup(s,i,j)
+func forecast(s,i,j,slot=""):
+	var d = matchup(s,i,j,slot)
 	var win = 0.0
 	if d.shot:
 		win = clampf((7.0-d.aim)/6,0,1)
@@ -208,12 +308,12 @@ func forecast(s,i,j):
 		for k in range(1,7):
 			var lower = pow((k-1)/6.0,d.replies)
 			win += R.odds_of(d.attacks,k)*(lower+tie*R.odds_of(d.replies,k))
-	d.damage = win*wound_chance(d.attacks,d.need,s.units[j].fate)
+	d.damage = win*wound_chance(d.attacks,d.need,0 if d.ignore_fate else s.units[j].fate)
 	d.risk = 0.0 if d.shot else (1-win)*wound_chance(d.replies,d.back,s.units[i].fate)
 	return d
 
 func strike(s,i,j,e):
-	var d = matchup(s,i,j)
+	var d = matchup(s,i,j,e.get("power",""))
 	e.victim = j
 	e.target = j
 	e.shot = d.shot
@@ -231,10 +331,11 @@ func strike(s,i,j,e):
 	var hits = d.attacks if e.victim==j else d.replies
 	for k in hits:
 		if target.hp and R.pierces(need):
-			if target.fate:
+			if target.fate and not (d.ignore_fate and e.victim==j):
 				target.fate -= 1
 				if randi_range(1,6)>=4:
 					e.saved = true
+					if target.has("record"):target.record[3] += 1
 					continue
 			target.hp -= 1
 			e.loss += 1
@@ -261,7 +362,7 @@ func advance(s):
 func order(s,side,c):
 	if not c is Dictionary or s.winner!=-1 or c.get("rev")!=s.rev:return false
 	var kind = c.get("kind")
-	if kind not in ["giveup","move","guard","hit"]:return false
+	if kind not in ["giveup","move","guard","hit","act","cast"]:return false
 	if kind=="giveup":
 		s.winner = 1-side
 		s.event = {"kind":kind,"actor":0,"victim":0,"loss":0,"from":0,"to":0,"shot":false}
@@ -271,18 +372,42 @@ func order(s,side,c):
 	var i = int(c.actor)
 	var dest = int(c.to)
 	var parents = {}
-	if kind!="guard" and options(s,i,parents).get(dest)!=kind:return false
+	var special = kind in Powers.SLOTS
+	if special:
+		if not targets(s,i,kind).has(dest):return false
+	elif kind!="guard" and options(s,i,parents).get(dest)!=kind:return false
 	var a = s.units[i]
-	s.event = {"kind":kind,"actor":i,"victim":i,"from":a.cell,"to":dest,"shot":false,"loss":0}
+	var e = {"kind":kind,"actor":i,"victim":i,"from":a.cell,"to":dest,"shot":false,"loss":0}
+	s.event = e
 	s.rev += 1
 	a.guard = kind=="guard"
 	if kind=="move":
-		s.event.path = route(parents,dest)
+		e.path = route(parents,dest)
 		a.cell = dest
 		s.locked = i
-	else:
-		if kind=="hit":strike(s,i,at(s,dest),s.event)
-		a.used = true
-		s.locked = -1
-		advance(s)
+		return true
+	if special:
+		e.power = kind
+		a[kind] = true
+		var power = book(a)[kind]
+		if power.aim in ["ally","foe","heal"]:
+			e.kind = "power"
+			e.target = at(s,dest)
+			var b = s.units[e.target]
+			if power.aim=="heal":
+				b.hp += 1
+				a.record[2] += 1
+			else:b.status = power.effect
+		else:e.kind = "hit"
+	if e.kind=="hit":
+		strike(s,i,at(s,dest),e)
+		if s.get("arena",0):
+			var hitter = s.units[e.target if e.victim==i else i]
+			hitter.record[0] += e.loss
+			if not s.units[e.victim].hp:hitter.record[1] += 1
+	if a.has("status") and not (e.kind=="power" and e.target==i and book(a)[kind].aim!="heal"):
+		a.status = ""
+	a.used = true
+	s.locked = -1
+	advance(s)
 	return true

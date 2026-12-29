@@ -1,7 +1,7 @@
 extends RefCounted
 const Rules = preload("res://versus_rules.gd")
 const UI = preload("res://versus_view.gd")
-const MODE = "warband-2"
+const MODE = "warband-3"
 const AUTO = preload("res://versus_auto.gd")
 const KEYS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const SAMPLE = [
@@ -18,6 +18,9 @@ var practice = false
 var player = 0
 var other_band = {}
 var preview = {}
+var slot = ""
+var report = true
+var tile = -1
 var code = ""
 var typed = ""
 var token = ""
@@ -98,6 +101,7 @@ func open(prefill=""):
 	playback.clear()
 	recent.clear()
 	rules.budget = Rules.GOLD
+	rules.arena = 1
 	house = ""
 	choosing = false
 	code = ""
@@ -197,18 +201,21 @@ func cycle_speed():
 	speed_pending = true
 	delay = 0
 
+func settings():
+	var version = MODE if rules.arena else ("warband-1" if legacy else "warband-2")
+	return {"mode":version,"gold":rules.budget,"host_side":side,"arena":rules.arena,"speed":speed,"ack":speed_ack}
+
 func send_speed():
 	speed_pending = false
 	if host:
-		var settings = {"mode":"warband-1" if legacy else MODE,"gold":rules.budget,"host_side":side,"speed":speed,"ack":speed_ack}
-		send("pace","/"+code+"/settings",HTTPClient.METHOD_POST,{"token":token,"settings":settings})
+		send("pace","/"+code+"/settings",HTTPClient.METHOD_POST,{"token":token,"settings":settings()})
 	else:
 		send("pace","/"+code+"/cmd",HTTPClient.METHOD_POST,{"token":token,"cmd":{"kind":"pace","speed":speed}})
 
 func tick(dt):
 	var elapsed = dt*speed
 	# Even a slow mobile frame at 3x must show contact before the recoil.
-	if phase=="battle" and fx.kind=="hit" and age<fx.contact:
+	if phase=="battle" and fx.kind in ["hit","power"] and age<fx.contact:
 		elapsed = minf(elapsed,fx.contact+.055-age)
 	age += elapsed
 	if phase=="battle":
@@ -295,7 +302,11 @@ func finish(result,status,_headers,body):
 func compatible(settings):
 	if settings is Dictionary and Rules.integer(settings.get("host_side"),2):
 		legacy = settings.get("mode")=="warband-1" and settings.get("gold")==Rules.GOLD
-		if legacy or (settings.get("mode")==MODE and Rules.valid_budget(settings.get("gold"))):
+		var version = settings.get("mode")
+		var map_id = settings.get("arena",1) if version==MODE else 0
+		var valid_map = Rules.integer(map_id,Rules.MAPS.size()) and map_id>0
+		if legacy or ((version=="warband-2" or (version==MODE and valid_map)) and Rules.valid_budget(settings.get("gold"))):
+			rules.arena = int(map_id)
 			rules.budget = int(settings.gold)
 			return true
 	message = "이 버전의 대전 방이 아닙니다"
@@ -316,7 +327,7 @@ func receive_room(data):
 		speed_ack = int(ack)
 		speed = int(pace)
 	if data.get("state")!=null:
-		if not rules.snapshot(data.state) or data.state.rev!=data.seq:
+		if not rules.snapshot(data.state) or data.state.rev!=data.seq or data.state.get("arena",0)!=rules.arena:
 			message = "대전 데이터 오류"
 			stopped = true
 			return
@@ -327,7 +338,7 @@ func receive_room(data):
 		if state and history is Array:
 			var next_rev = state.rev+1
 			for prior in history.slice(-5):
-				if rules.snapshot(prior) and prior.rev==next_rev and prior.rev<data.seq:
+				if rules.snapshot(prior) and prior.get("arena",0)==rules.arena and prior.rev==next_rev and prior.rev<data.seq:
 					playback.append(prior)
 					next_rev += 1
 			if next_rev!=data.seq:playback.clear()
@@ -377,11 +388,15 @@ func changed():
 	fx.begin(self,phase=="battle")
 	phase = "battle"
 	auto_delay = .26
-	if state.winner!=-1:automatic = false
+	if state.winner!=-1:
+		automatic = false
+		report = true
 	resign = false
 	select(int(state.locked) if state.turn==side else -1)
 
 func select(i):
+	slot = ""
+	tile = -1
 	selected = i
 	confirm = -1
 	parents = {}
@@ -402,21 +417,42 @@ func command(kind,dest=0):
 		outgoing = c
 		delay = 0
 
+func choose_power(key):
+	if not enabled() or automatic or resign or not Rules.ready(state,selected):return
+	var a = state.units[selected]
+	if not state.get("arena",0) or key not in rules.book(a) or a[key]:return
+	if slot==key:
+		select(selected)
+		return
+	slot = key
+	confirm = -1
+	tile = -1
+	actions = rules.targets(state,selected,slot)
+
 func cell(n):
 	if resign or automatic or not enabled():return
+	tile = n
 	if n in actions:
 		if confirm==n:command(actions[n],n)
 		else:
 			confirm = n
-			if actions[n]=="hit":
-				preview = rules.forecast(state,selected,Rules.at(state,n))
+			if slot and rules.book(state.units[selected])[slot].aim in ["ally","foe","heal"]:
+				preview = {"support":true}
+			elif actions[n]!="move":
+				preview = rules.forecast(state,selected,Rules.at(state,n),slot)
 			else:
 				var after = state.duplicate(true)
 				after.units[selected].cell = n
 				after.locked = selected
 				preview = {"targets":rules.options(after,selected).keys(),"path":Rules.route(parents,n)}
 		return
+	if slot:
+		confirm = -1
+		return
 	var i = Rules.at(state,n)
+	if i<0:
+		confirm = -1
+		return
 	if state.locked==-1 or state.turn!=side:
 		select(i)
 	else:confirm = -1
@@ -500,7 +536,12 @@ func press(arg):
 	if phase=="battle":
 		match keyname:
 			"cell":cell(val)
-			"cancel":confirm = -1
+			"act","cast":choose_power(keyname)
+			"report":
+				if state.winner!=-1:report = not report
+			"cancel":
+				if slot:select(selected)
+				else:confirm = -1
 			"confirm":
 				if confirm>=0:cell(confirm)
 			"again","edit":
@@ -515,7 +556,7 @@ func press(arg):
 				if not stopped and not resign and state.winner==-1:
 					automatic = not automatic
 					auto_delay = .6
-					confirm = -1
+					select(selected)
 			"resign":
 				automatic = false
 				resign = not resign
@@ -528,11 +569,12 @@ func press(arg):
 		message = ""
 		match keyname:
 			"side":side = val
+			"arena":rules.arena = 1+posmod(rules.arena-1+val,Rules.MAPS.size()-1)
 			"budget":rules.budget = clampi(rules.budget+val*Rules.STEP,Rules.MIN_GOLD,Rules.MAX_GOLD)
 			"key":typed = clean(typed+val)
 			"erase":typed = typed.left(-1)
 			"practice":practice_draft()
-			"create":send("create","",HTTPClient.METHOD_POST,{"settings":{"mode":MODE,"gold":rules.budget,"host_side":side}})
+			"create":send("create","",HTTPClient.METHOD_POST,{"settings":settings()})
 			"resume","join":
 				code = saved.code if keyname=="resume" else typed
 				if code.length()==6:

@@ -224,7 +224,7 @@ create a room and give the other player the six-character code. A link with
 `?room=ABC234` fills in the code without claiming the seat. The host chooses
 a side and the guest gets the other. Keep the host game open during play.
 
-For solo play, choose a side and budget, then tap AI 연습전. The opponent
+For solo play, choose a side, battlefield and budget, then tap AI 연습전. The opponent
 starts with a legal band. Use AI 편성 보기 to change its fighters and equipment.
 추천 편성 and 다시 뽑기 generate bands for the side currently on screen.
 AI 편성 완료 returns to your own draft. Start with 연습전 시작. After the match,
@@ -244,8 +244,8 @@ Confirming locks the band and purchases. The host checks item IDs, costs
 and eligibility on both sides. Rooms created on warband-1 retain their
 600-gold limit and no shop. Campaign saves and inventories stay separate.
 
-오토 켜기 gives the local side automatic movement, shooting, melee and guard
-orders. The host validates them just like manual orders. 오토 끄기 stops
+오토 켜기 lets the local side choose movement, attacks, abilities and guard
+orders automatically. The host validates them just like manual orders. 오토 끄기 stops
 future orders, leaving a submitted action to finish. Rejoining restores
 manual control. Both players may enable auto independently.
 
@@ -256,8 +256,8 @@ bars show team HP. Each block under a fighter represents one wound, with
 a pale trail for damage just taken. The shield marks a guarded fighter.
 
 The opening side is random. Select an unused ally,
-tap a highlighted hex twice to move or attack, then attack or defend after a
-move. An attack or defense ends that fighter's activation. Guard adds one
+tap a highlighted hex twice to move or attack, then attack, use a power or defend after a
+move. Each of these ends the activation. Guard adds one
 defense until the fighter next acts. Once everyone has acted a new round
 begins. Eliminate the enemy or have more HP left after 20 rounds.
 
@@ -268,9 +268,34 @@ one HP in that exchange, including guard, charge, equipment and Fate.
 A ranged shot has no retaliation. Tap the hex again or use the gold button
 to commit. 취소 clears the preview. Previewing rolls no dice.
 
+The host and AI practice player can choose 숲길, 옛 성터 or 잿빛 고개 with
+the arrows below the two faction portraits. New rooms use warband-3. Both
+players need an updated client. The current client can also resume older
+rooms, which retain their open board, basic actions and previous result view.
+Rocks and ruins block walking and line of sight. Flyers can cross them but
+must land on an open hex. Entering woods costs two movement points, or one
+for rangers and flyers. Cover penalizes the shooter's hit roll by one.
+
+Select a hero, tap 기술 or 마법, then choose a highlighted target and confirm.
+Each slot can be spent once per battle, even if the attack misses. The
+campaign's 217 named deeds map to tactical effects for 291 hero profiles.
+Melkor and Annatar get 영웅의 전투. Casters receive one spell from their
+campaign book. Offensive bolts need a casting roll and line of sight, and
+cannot be used next to an enemy. Support and debuff actions take effect
+without a roll. New statuses replace the previous status and expire when
+the recipient ends their next activation. Movement alone keeps the effect.
+Gold and red diamonds mark bonuses and penalties respectively.
+
+The result lists remaining HP, actual damage dealt, kills, HP restored,
+successful Fate saves and total powers used. Counters credit the fighter
+who delivered the blow. The gold row has the highest score on each side,
+with two points per wound dealt or healed, three per kill and one per
+successful save. Ties favor draft order. The score never decides victory.
+Use 전장 보기 and 전투 통계 to switch between the final board and report.
+
 This is a separate skirmish ruleset. It uses the existing grid, opposed dice,
 fight values and wound table, with automatic fate, simplified shooting and a
-mounted charge bonus. There are no campaign abilities or deployment phase.
+mounted charge bonus. The draft replaces the deployment phase.
 The host validates commands and supplies the dice and snapshots through the
 existing lwb-worker room API. Use with friends. This is a trust-based mode,
 with no server referee. The worker expires rooms after six hours without
@@ -279,6 +304,7 @@ Do not share that file. Separate players need separate browser storage.
 
 From last-band/game run `godot --headless --script ../check-versus.gd`.
 Run `godot --headless --script ../check-practice.gd` for forecasts and solo games.
+Run `godot --headless --script ../check-field.gd` for maps, powers and scoring.
 For a two-client test, run a local lwb-worker with an isolated D1 database
 and use `godot --headless --script ../check-online.gd -- 8787`, substituting
 the local port. This test writes only to loopback and separate test saves.

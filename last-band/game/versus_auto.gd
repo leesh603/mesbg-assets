@@ -3,8 +3,27 @@ extends RefCounted
 const Rules = preload("res://versus_rules.gd")
 const R = Rules.R
 
+# Reverse distance to any live enemy prevents walking back and forth at
+# an impassable crag. Ignore other figures here, never in the legal orders.
+static func approach(s,side):
+	var queue = []
+	var distance = {}
+	for b in s.units:
+		if b.hp and b.side!=side:
+			queue.append(int(b.cell))
+			distance[int(b.cell)] = 0
+	for c in queue:
+		for n in R.neighbours(Rules.xy(c)):
+			if n.x<0 or n.y<0 or n.x>=Rules.COLS or n.y>=Rules.ROWS:continue
+			var cell = n.y*Rules.COLS+n.x
+			if cell in distance or cell in Rules.field(s).walls:continue
+			distance[cell] = distance[c]+1
+			queue.append(cell)
+	return distance
+
 static func choose(rules,s,side):
 	if s.turn!=side or s.winner!=-1:return {}
+	var path = approach(s,side)
 	var best = {}
 	var value = -INF
 	for i in s.units.size():
@@ -12,6 +31,26 @@ static func choose(rules,s,side):
 		var a = s.units[i]
 		var u = rules.profile(a)
 		var actions = rules.options(s,i)
+		for slot in Rules.Powers.SLOTS:
+			var choices = rules.targets(s,i,slot)
+			if not choices:continue
+			var power = rules.book(a)[slot]
+			for dest in choices:
+				var j = Rules.at(s,dest)
+				var b = s.units[j]
+				var priority = 0.0
+				match power.aim:
+					"heal":priority = 202 if b.hp==1 else 199
+					"ally","foe":
+						if b.get("status",""):continue
+						priority = 101+minf(5,rules.profile(b).a)+int(not b.used)
+						if j==i:priority -= 4
+					_:
+						var d = rules.forecast(s,i,j,slot)
+						priority = 200.04+d.damage*(1.6 if b.hp==1 else 1.0)-d.risk*(1.3 if a.hp==1 else .65)+.08*int(not b.used)
+				if priority>value:
+					value = priority
+					best = {"actor":i,"kind":slot,"to":dest}
 		if best.is_empty():best = {"actor":i,"kind":"guard","to":0}
 		for cell in actions:
 			if actions[cell]=="hit":
@@ -36,12 +75,14 @@ static func choose(rules,s,side):
 				var chance = R.share(R.wound(strength,foe.d+int(b.guard)))
 				var weight = chance*10 + 4.0/(b.hp+b.fate*.5)
 				if not shot:weight += (u.f-foe.f)*.45+(u.a-foe.a)
-				if distance<=Rules.reach(u):
+				if distance<=Rules.reach(u) and rules.sight(s,cell,b.cell):
 					# Archers keep their distance. Riders seek an unmounted target.
 					var bonus = distance if shot else (2 if "mounted" in u.traits and "mounted" not in foe.traits else 0)
 					score = maxf(score,100+weight+bonus)
 				else:
-					score = maxf(score,weight-10*(distance-Rules.reach(u)))
+					var steps = distance if "flying" in u.traits else path.get(cell,distance)
+					score = maxf(score,weight-10*steps)
+			if cell in Rules.field(s).trees:score += 1.5
 			if score>value:
 				value = score
 				best = {"actor":i,"kind":actions[cell],"to":cell}

@@ -33,6 +33,7 @@ func go():
 	var guest = clients[1]
 	host.press(["side",1])
 	host.press(["budget",1])
+	host.press(["arena",1])
 	host.press("create")
 	await until(func():return host.phase=="draft","create")
 	guest.typed = host.code
@@ -77,8 +78,15 @@ func go():
 		v.cell(dest)
 		await until(func():return host.state.locked==i and guest.state.locked==i and guest.enabled() and host.enabled(),"move")
 		assert(guest.state.units[i].cell==dest)
-		v.press("guard")
-		await until(func():return guest.state.locked==-1 and host.state.locked==-1 and not host.dirty,"guard")
+		var slot = "cast" if v.side else "act"
+		var target = host.state.units[0].cell
+		v.press(slot)
+		assert(v.slot==slot and target in v.actions)
+		v.cell(target)
+		v.press("confirm")
+		await until(func():return guest.state.locked==-1 and host.state.locked==-1 and not host.dirty,"ability")
+		for client in clients:
+			assert(client.state.event.power==slot and client.state.units[i][slot])
 	for v in clients:
 		v.leave()
 		v.open()
@@ -86,7 +94,10 @@ func go():
 	await until(func():return host.state and guest.state and guest.enabled(),"resume")
 	assert(host.state.rev==5 and guest.state.rev==5)
 	for v in clients:
-		assert(v.speed==3)
+		assert(v.speed==3 and v.rules.arena==2 and v.state.arena==2)
+		assert(v.state.units[0].act and v.state.units[8].cast)
+		assert(v.state.units[0].status=="command")
+		assert(v.state.units[8].record==host.state.units[8].record)
 		assert(v.rules.budget==700 and v.state.units[0].gear=="plate" and v.state.units[8].gear=="plate")
 		v.press("auto")
 	await until(func():return host.state.rev>=11 and guest.state.rev>=11,"both auto")
@@ -104,7 +115,7 @@ func go():
 	guest.press("giveup")
 	await until(func():return host.state.winner==1 and guest.state.winner==1,"surrender")
 	check_playback(guest)
-	print("PASS two clients: reversed sides, join, lock, moves, guards, both reconnect, 700 gold, gear, forms, shared 1/2/3x, auto on/off, guest resignation")
+	print("PASS two clients: reversed sides, join, lock, moves, arena, spell and deed, both reconnect, 700 gold, gear, forms, shared 1/2/3x, auto on/off, guest resignation")
 	for v in clients:
 		v.leave()
 		v.g.free()
