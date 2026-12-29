@@ -9,6 +9,20 @@ func verify():
 	g.set_process(false)
 	g.run.state.sound=false
 	var start=JSON.stringify(g.run.state)
+	var scout = g.SHOWCASE.find("uruk_scout")
+	var scout_bow = g.SHOWCASE.find("uruk_scout_archer")
+	var berserker = g.SHOWCASE.find("uruk_berserker2")
+	var sapper = g.SHOWCASE.find("uruk_sapper")
+	assert(g.attack_frame(scout_bow,g.LOOSE-.001,true)==5)
+	assert(g.attack_frame(scout_bow,g.LOOSE,true)==2)
+	assert(g.attack_frame(scout_bow,.35,true)==6)
+	for tick in 81:
+		assert(g.attack_frame(scout_bow,tick*.01,false)!=5)
+	assert(g.attack_frame(scout,.27,false)==2 and g.attack_frame(berserker,.27,false)==5)
+	assert(g.attack_frame(scout,.67,false)==0 and g.attack_frame(berserker,.67,false)==6)
+	assert(g.attack_frame(sapper,.52,false)==2 and g.attack_frame(sapper,.60,false)==6)
+	assert(g.STRIKES.TORCH.size()==g.POSES.size())
+	assert(g.STRIKES.style({id="uruk_sapper"})==g.STRIKES.IGNITE)
 	assert("dain_boar" in g.sheets.details)
 	for id in g.sheets.details:
 		assert(id in g.SHOWCASE)

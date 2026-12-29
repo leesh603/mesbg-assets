@@ -4,6 +4,7 @@ extends RefCounted
 const SHEET = preload("res://strikes.png")
 const CELL = 128.0
 enum {STEEL,GOLD,FIRE,RUST,CLEAVE,CLAW,BITE,LANCE,SPEAR,SMASH,SPARK,BLOOD,CLANG,FALL,NOVA}
+const IGNITE = -1 # Generated at the torch tip, outside the painted slash atlas.
 const STEP = 0.034 # seconds per frame
 const FANGS = ["claws","talons","none","various",""]
 
@@ -21,6 +22,7 @@ static func style(u):
 		"warg_rider": return CLAW
 		"rohan_rider","imrahil": return SPEAR if u.id=="rohan_rider" else STEEL
 		"witchking_foot_mace","witchking_foot": return FIRE
+		"uruk_sapper": return IGNITE
 		"glorfindel_foot","glorfindel_mounted","theoden_foot": return GOLD
 		"saruman": return NOVA
 	if u.get("kit","") in KITS:
@@ -44,6 +46,22 @@ static func style(u):
 static func heavy(u):
 	return u.mm>=50 or style(u) in [SMASH,CLEAVE]
 
+# Basket centres measured in the unflipped 160x120 cells, relative to the feet.
+const TORCH = [
+	Vector2(35,-61),Vector2(27,-57),Vector2(50,-14),Vector2(-30,-66),Vector2(27,-47),
+	Vector2(1,-67),Vector2(42,-23),Vector2(28,-65),Vector2(-15,-78),Vector2(35,-10)
+]
+
+static func embers(on,pose,clock,tint):
+	var flame = TORCH[pose]
+	var tick = floori(clock*16)
+	for i in 3:
+		var age = (tick+i*4)%12
+		var drift = -age*.65 if pose in [1,7] else sin(age*.65+i)*2
+		var at = flame+Vector2(roundf(drift)+i*3-3,-age-2)
+		var ink = Color("fff296").lerp(Color("ec491a"),age/11.0)
+		on.draw_rect(Rect2(at,Vector2.ONE*(2 if age<6 else 1)),ink*tint)
+
 static func frame(g,row,index,at,turn=0.0,flip=1,size=1.0,tint=Color.WHITE):
 	if index<0 or index>7:
 		return
@@ -60,6 +78,20 @@ static func swing(g,src,dst,t,row,big,base_mm):
 	var at = src.lerp(dst,.55)
 	var start = g.CONTACT-STEP*2.4
 	match row:
+		IGNITE:
+			# The low torch plant scatters sparks at shin height, never an overhead cut.
+			var age = (t-g.CONTACT+.025)/.23
+			if age<0 or age>=1:
+				return
+			var tip = src.lerp(dst,.19)+TORCH[2]*Vector2(flip,1)+Vector2(0,39)
+			for i in 13:
+				var speed = 9.0+float((i*17)%29)
+				var lift = 12.0+float((i*13)%24)
+				var p = tip+Vector2(flip*speed*age,age*(age*21-lift))
+				var spark_size = 3 if age<.5 else 1
+				var ink = Color("fff3b8").lerp(Color("fb5118"),age)
+				g.draw_rect(Rect2(p.round(),Vector2.ONE*spark_size),Color(ink,1-age*age))
+			return
 		CLAW,BITE:
 			at = dst
 			start = g.CONTACT-STEP*1.8

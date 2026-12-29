@@ -708,3 +708,11 @@ Mounted shield release completed. Source b17b77af, main 78609b42 on top of 1c592
 - Standards and vows went out as main 799b4dca from 55217d96, Pages succeeded.
 - New after that, not deployed: `game/fellows.gd` and `check-fellows.gd`, see README "Comrades". New unit fields `beside`, `slain_by`; new member fields `no`, `near`, `fellow`, `shared`, `lost`, `grief`, `avenge`, `blood`.
 - Machine played six 20-battle roads, normal: 4 won, one to eight pairs of comrades each. Suite passed, letters 77 pages without a fault, a battle left and resumed in a phone-size browser.
+
+### Isengard scouts, berserker and demolition runner
+
+Built on 640e48e8 including comrades. New ten-pose drawings and portraits for uruk_scout, uruk_scout_archer, uruk_berserker2 and uruk_sapper. See last-band/art/reference/STYLE.md for the anchors and the Sprite Forge planning reference. The GW shop returned HTTP 403 from this environment, so the local MESBG tokens and the approved Dáin sheet were the visual references. No external generator package was installed.
+
+Checked 510 profiles and 5,100 Web poses, indexed colours, gallery, charge, facing, campaigns, 30 impact trials, and the four recorded duels (193 frames including the bow release and counter). After integrating 640e48e8 ran check-fellows, check-motion, check-letters, Web export and mobile Chromium on the four game and roster links and the duel viewer. The headless test processes report resource warnings on exit. The browser test had no console or request failures.
+
+Publish only warband/ on main including the four updated clips. Keep the bundled field/versions.json in sync with the streamed textures using pack-field.cjs and check-art.cjs. Check the Pages deployment for the main SHA.

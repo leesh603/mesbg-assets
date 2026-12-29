@@ -2191,8 +2191,13 @@ func projectile(u,src,dst,t,missed):
 		var r = 8 if large else 3
 		pixel_streak(p-dir*22,p-dir*r,Color(PALE,.36),2)
 		STRIKES.stone(self,p,large,k)
+	elif u.id=="uruk_scout_archer":
+		shot(u.seen.at+SCOUT_NOCK*Vector2(u.seen.face,1)*size_of(u),dst,t,false,missed)
 	else:
 		shot(src+dir*minf(28,src.distance_to(dst)*.25),dst,t,false,missed)
+
+# Arrowhead on the last full draw, measured from FOOT.
+const SCOUT_NOCK = Vector2(43,-51)
 
 func shot(src,dst,t,magic,missed=false):
 	if magic:
@@ -2227,6 +2232,8 @@ func swing_fx(src,dst,t,art,ranged):
 	if ranged:
 		if STRIKES.breath(roster[id]):
 			STRIKES.fire(self,src+Vector2(0,HEIGHTS[art]*.5)+MOUTH.get(id,Vector2(45,-42)),dst,t)
+		elif id=="uruk_scout_archer":
+			shot(src+Vector2(0,HEIGHTS[art]*.5)+SCOUT_NOCK,dst,t,false)
 		else:
 			shot(src,dst,t,art==14)
 		return
@@ -2273,6 +2280,8 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 		on.draw_set_transform_matrix(Transform2D(turn+bend[2],center.round())*form)
 	else:
 		on.draw_set_transform(center.round(),turn,Vector2(face,1)*zoom)
+	if SHOWCASE[art]=="uruk_sapper" and (showcase_index<0 or pose_idx<0):
+		STRIKES.embers(on,frame,clock,tint)
 	# Large flyers use the same registration on the field and in the gallery.
 	# Cell 10 is the glide between wing beats, outside the ten public poses.
 	if SHOWCASE[art] in GIANT.FELL:
@@ -2334,10 +2343,20 @@ func body(on,u,frame,at,face,tint,turn=0.0,breath=0,shooting=false):
 # Hold the anticipation on a heavy weapon. Contact still lands on the
 # same simulation tick for every weapon, independent of playback speed.
 func attack_frame(art,t,ranged):
+	var id = SHOWCASE[art]
 	if ranged and art!=14:
+		if id=="uruk_scout_archer":
+			return 5 if t<LOOSE else (2 if t<LOOSE+.15 else (6 if t<.58 else 0))
 		if STRIKES.breath(roster[SHOWCASE[art]]):
 			return 5 if t<.16 else (2 if t<.52 else (6 if t<.72 else 0))
 		return 5 if t<.13 else (2 if t<LOOSE+.04 else (6 if t<.46 else 0))
+	# A short cut, a two-handed chop and a low torch plant have distinct recoveries.
+	match id:
+		"uruk_scout": return 5 if t<.24 else (2 if t<.45 else (6 if t<.60 else 0))
+		"uruk_berserker2": return 5 if t<.33 else (2 if t<.46 else (6 if t<.77 else 0))
+		"uruk_sapper": return 5 if t<.30 else (2 if t<.56 else (6 if t<.72 else 0))
+		# Shove with the bow limb in close combat. Never nock without a shot.
+		"uruk_scout_archer": return 6 if t<.28 else (2 if t<.47 else 0)
 	if art>=ORIGINAL.size():
 		return GIANT.attack(art,t,self)
 	if heavy(art):
