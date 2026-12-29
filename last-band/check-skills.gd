@@ -19,7 +19,7 @@ func check():
 	for power in f.BOSS_SOUND:
 		keys.append(f.boss_key(power,true))
 		keys.append(f.boss_key(power,false))
-	assert(keys.size()==274)
+	assert(keys.size()==262+2*f.BOSS_SOUND.size())
 	for key in keys:
 		f.skill(key)
 		assert(f.skills.has(key),key)

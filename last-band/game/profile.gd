@@ -413,6 +413,8 @@ func grant(u,id):
 
 # Struck to death he may yet hold on, once. Returns the damage that is left.
 func cling(v,n):
+	if v.has("floor"):
+		n = clampi(n,0,maxi(0,v.hp-v.floor))
 	if n<v.hp or not v.hooks.has("cling") or v.get("clung",false):
 		return n
 	v.clung = true
@@ -618,6 +620,8 @@ func hurt(u):
 
 func fell(u):
 	stale = true
+	if g.run.active and g.run.boss:
+		g.run.lords.fell(u)
 	if u.hooks.has("last"):
 		for v in g.valor.foes(u,1):
 			g.supplies.strike(v,u,int(u.hooks.last[0][1]))

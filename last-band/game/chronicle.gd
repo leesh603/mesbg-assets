@@ -236,8 +236,28 @@ const FORT_PAGE = [["성채","적이 도달하면 내구 감소  ·  0이면 패
 
 func rules(m):
 	var h = m.h
-	for k in 5:
-		m.button(Rect2(32+k*184,106,176,50),["기본","기술 · 지형","영웅 · 마법","요새 · 전투단","원정"][k],"rulepage",k,m.rule_page==k)
+	for k in 6:
+		m.button(Rect2(32+k*154,106,148,50),["기본","기술 · 지형","영웅 · 마법","요새 · 전투단","원정","적장 · 지역"][k],"rulepage",k,m.rule_page==k)
+	if m.rule_page==5:
+		var L = r.lords
+		h.sheet_of(Rect2(32,170,640,518).grow(4))
+		for i in L.LORDS.size():
+			var id = L.LORDS.keys()[i]
+			var e = L.LORDS[id]
+			var y = 204+i*35.4
+			var name = m.g.roster[id].name.split("(")[0]
+			m.text(name,48,y,h.fit(name,164,18),m.GOLD)
+			m.text("  ·  ".join(e.moves),220,y,h.fit("  ·  ".join(e.moves),180,17),h.RED)
+			m.text(e.weak,408,y,h.fit(e.weak,256,16),m.TEXT)
+		var R = r.realms
+		var seen = {}
+		for map in R.LANDS:
+			var e = R.LANDS[map]
+			if not seen.has(e[0]):
+				seen[e[0]] = R.KINDS[e[1]][0]
+		table(m,Rect2(688,170,560,416),seen.keys().map(func(k):return [k,seen[k]]),200)
+		table(m,Rect2(688,596,560,92),[["빈틈","공격 직후 방어 감소  ·  전원 회피 시 증가"],["굳건","상처 1/3마다 한 라운드 피해 차단"]],110)
+		return
 	if m.rule_page==4:
 		var F = r.front
 		m.text("결전 효과   정예 승리 2배",32,184,20,m.TEAL)

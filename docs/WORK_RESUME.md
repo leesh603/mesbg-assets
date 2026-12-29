@@ -640,3 +640,10 @@ Motion, gallery, sounds, omens, charge, facing, shield, entrust, skills, siege, 
 - `stories.gd` (12 tales in 3 parts, third ways by companions for all 50 road events, 16 riddles of our own), `callings.gd` (names for soldiers), `annals.gd` (book of the expedition), `feuds.gd` (18 old enmities, lines of about 75 heroes), `sites.gd` (8 kinds of old things on the field), `fables.gd` (lore of the 76 relics, tap a relic). Check: `check-tales.gd`.
 - Bot, runs of 20 battles: normal 7 of 10, hard 2 of 8, as before.
 - All checks pass, web build runs in a phone-size browser. Not deployed.
+
+### Lords and lands (Claude)
+- User: "더 개선해보자". Weak spots found by looking at the fights: 14 chapter lords shared six area attacks and one rage, several died in round 1 or 2, and maps differed only in how many rocks they had.
+- `game/lords.gd`: every lord has his own attacks (33 in all), each told a round ahead with its own answer, a weak point and two moods (the Witch-king loses his beast, Azog mounts, Ungoliant starves, Ancalagon falls on whoever is below). He tells the first attack as the battle opens and holds at two thirds and one third of his wounds until the round is out.
+- `game/realms.gd`: one trait for each of the 18 maps. Shown on the road page, on deployment and in the rules (new page of lords and lands).
+- Bot, runs of 20 battles: normal 6 of 12, hard 0 of 4 (before 7 of 10, 2 of 8). Lord fights now last 3 to 11 rounds instead of 1 to 3. The second lord was eased after a first measurement.
+- Automatic play dodges and answers the new attacks. `check-lords.gd`, all other checks pass. Not deployed.

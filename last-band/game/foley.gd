@@ -54,7 +54,7 @@ var beds = {}
 
 # Only keep recent abilities decoded. They share the existing voice pool and mute controls.
 const SKILL_LIMIT = 24
-const BOSS_SOUND = {"낙뢰":"bolt","화염":"fire","파동":"wave","급습":"dive","독무":"mist","강타":"maul"}
+const BOSS_SOUND = {"낙뢰":"bolt","화염":"fire","파동":"wave","급습":"dive","독무":"mist","강타":"maul","돌진":"maul","강하":"dive","꼬리":"wave","채찍":"fire","그론드":"maul","거미줄":"mist","소집":"wave","비명":"dive","눈길":"mist","목소리":"mist","조롱":"mist","처형":"maul"}
 var skills = {}
 
 func skill(key,db=-3.0):

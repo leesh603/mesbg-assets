@@ -841,7 +841,7 @@ func draw_curtain():
 	write(intro[0],470,c-54,22,RED)
 	write(boss.name,470,c,fit(boss.name,740,48),GOLD)
 	write(intro[1],470,c+44,fit(intro[1],760,20),PALE)
-	write("%s   %s"%["예고 공격",g.run.power()],470,c+80,19,DIM)
+	write("%s      약점   %s"%["  ·  ".join(g.run.lords.moves()),g.run.lords.book().weak] if g.run.lords.book().weak else "  ·  ".join(g.run.lords.moves()),470,c+80,19,GOLD)
 	var gained = joined(g.run.front.lines(),760,19)
 	if gained:
 		write("결전 효과   "+gained,470,c+110,19,GREEN)
@@ -885,6 +885,24 @@ func draw_cutin():
 	royal(g.cutin.text,r.position.x+104,r.position.y+74,fit(g.cutin.text,228,31),RED if u.evil else GOLD)
 
 # What an old thing on the field is good for: while the band is placed, and when its tile is chosen.
+# What the lord is about to do, and the answer to it, beside his face.
+func draw_lord(m):
+	var r = g.run
+	if not r.active or not r.boss or r.boss.hp<=0 or r.siege.on or r.screen!="" or g.outcome:
+		return
+	var k = r.lords.kind()
+	if not k or g.cutin or g.clock-r.curtain<2.6:
+		return
+	if g.omens.due() or r.realms.due():
+		return
+	var y = m.end.y+(42 if g.land.sky!="clear" else 16)
+	var hint = r.lords.hint()
+	var w = 34+maxf(span(k,24),span(hint,18))
+	draw_rect(Rect2(L+4,y,w,62),Color(.09,.03,.03,.82))
+	draw_rect(Rect2(L+4,y,4,62),RED)
+	outlined(k,L+20,y+27,24,Color(RED,.8+.2*sin(g.clock*5)))
+	outlined(hint,L+20,y+51,18,PALE)
+
 func draw_sites():
 	var S = g.run.sites
 	for e in S.list():
@@ -1011,6 +1029,11 @@ func draw_corner():
 		var y = m.end.y+(54 if g.land.sky!="clear" else 30)
 		outlined("다음 라운드   "+e[0],m.position.x+4,y,20,g.omens.tone(e[2]))
 		outlined(e[1],m.position.x+4,y+23,17,PALE)
+	elif g.run.realms.due():
+		var y = m.end.y+(54 if g.land.sky!="clear" else 30)
+		outlined("다음 라운드   "+g.run.realms.title(),m.position.x+4,y,20,Color("ff9a3c"))
+		outlined(g.run.realms.text(),m.position.x+4,y+23,17,PALE)
+	draw_lord(m)
 	for i in range(-1 if not g.can_deploy() else 0,3):
 		var lit = [g.show_threat,g.can_deploy() and not g.support_used[0],g.speed>1,g.auto][i+1]
 		var hot = lit and i!=0
@@ -1106,7 +1129,7 @@ func states(u):
 	var out = []
 	for e in [[u.down,"프론  반격 불가 · 피격 2배",RED],[u.bound>0,"마비",RED],[u.foe>=0,"일대일",GOLD],[u.bulwark>0,"피격 부상 6+",GREEN],[u.van>0,"다음 라운드 선행동",GREEN],[u.rush>0,"돌격  결투 주사위 +1",GREEN],[u.focus>0,"집중  다음 시전 6",GREEN],[g.deeds.silenced(u),"도전 거절  영웅적 행동 봉쇄",RED],[u.shielded>0,"마법 저항 +1",GREEN],[u.guard,"방패 태세  결투 주사위 2배" if RULES.bears(u) else "방어 태세",GREEN],[u.brace,"창벽",GREEN],[u.watch,"경계  사거리 진입 적 사격",GREEN],[u.sly,"은밀",GREEN],[u.stun,"다음 행동점 -3",RED],[u.cell in g.land.hills,"고지",GREEN],[g.run.siege.high(u.cell),"성벽  방어 +1 · 엄폐",GREEN],[u.shaken,"공포  행동점 -3",RED],[u.reroll>0,"결투 주사위 +1",GREEN],[u.hold>0,"밀림 면역",GREEN],[u.calm>0,"공포 면역",GREEN],
 		[u.veil>0,"피사격 명중 -1",GREEN],[u.aimed>0,"명중 재굴림",GREEN],[u.chain>0,"처치 시 추가 공격",GREEN],[u.tie>0,"유대  결투 +1",GREEN],[u.cover,"수풀 엄폐",GREEN],
-		[u.edge>0,"부상 1회 재굴림",GREEN],[u.tough>0,"피격 부상 -1",GREEN],[u.safe,"전사 방지",GREEN],[u.get("stout",0)>0,"완강  1회 피해 최대 %d"%u.get("stout",0),GREEN],[u.get("open",false),"빈틈  방어 -2",RED],[u.foul>0,"명중 -%d"%u.foul,RED],[u.rank>0,"숙련 %d"%u.rank,GOLD],[u.get("build","")!="","%s  %s"%[g.run.company.BUILDS[u.get("build","")][0],g.run.company.BUILDS[u.get("build","")][1]],PALE]]:
+		[u.edge>0,"부상 1회 재굴림",GREEN],[u.tough>0,"피격 부상 -1",GREEN],[u.safe,"전사 방지",GREEN],[u.get("stout",0)>0,"완강  1회 피해 최대 %d"%u.get("stout",0),GREEN],[g.run.lords.sealed(u),"굳건  이번 라운드 피해 차단",BLUE],[u.get("open",false),"빈틈  방어 -%d"%int(u.get("gap",2)),RED],[u.get("soft",0)>0,"사격에 방어 -%d"%int(u.get("soft",0)),RED],[u.foul>0,"명중 -%d"%u.foul,RED],[u.rank>0,"숙련 %d"%u.rank,GOLD],[u.get("build","")!="","%s  %s"%[g.run.company.BUILDS[u.get("build","")][0],g.run.company.BUILDS[u.get("build","")][1]],PALE]]:
 		if e[0]:
 			out.append([e[1],e[2]])
 	return out
@@ -1538,7 +1561,7 @@ func draw_forecast():
 		var price = g.cost_to(g.target)+3
 		var o = odds()
 		var ok = price<=g.ap
-		g.loss = roundi(minf(g.target.hp,o.blow)) if ok else 0
+		g.loss = roundi(minf(g.target.hp-int(g.target.get("floor",0)),o.blow)) if ok else 0
 		if not ok:
 			slot(r,Color("7a3a30"),Color("22100e"))
 			write(g.refusal(g.target),r.position.x,r.position.y+60,22,RED,r.size.x)

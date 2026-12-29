@@ -537,6 +537,7 @@ func next_turn():
 	fuse = 0
 	if run.active: # leaps and hooks bring people there as well
 		run.sites.visit(current)
+		run.realms.visit(current)
 	current.rush = 0
 	current.auto = false
 	if current.bound==2:
@@ -569,6 +570,7 @@ func next_turn():
 			line_up()
 			hud.round_at = clock
 			omens.turn()
+			run.realms.turn()
 			run.hoard.turn()
 			check_end()
 			if halted():
@@ -1327,7 +1329,7 @@ func decide():
 			prize -= 26 if current.bow else 10
 		if run.sagas.now() and u.id in run.sagas.now().lose:
 			prize -= 2
-		prize += run.aims.prize(u)
+		prize += run.aims.prize(u)+70*int(run.lords.sealed(u))
 		match order:
 			"weak": prize += u.hp*4+u.d
 			"strong": prize -= 12*int(u.hero)+8*int(u.mm>=50)+u.f
@@ -1362,6 +1364,8 @@ func decide():
 			score += 7*int(omens.hot(c))
 			if run.active and c in run.warning and not current.evil:
 				score += 70 if current.hp<2 else 14
+			if run.active and run.boss and not current.evil:
+				score += run.lords.lure(c,current)
 			if score<best and d>1 and d<=far and not sees(c,u):
 				score += 40
 			if score<best:
@@ -1633,6 +1637,7 @@ func _process(delta):
 				if run.active:
 					run.depot.trigger(current)
 					run.sites.visit(current)
+					run.realms.visit(current)
 					run.check()
 					if current.hp<=0 or (target and target.hp<=0):
 						if not halted():next_turn()
@@ -1921,6 +1926,8 @@ func paint_tiles():
 	omens.ground()
 	if run.active:
 		run.sites.ground()
+		run.realms.ground()
+		run.lords.ground()
 	if run.sagas.now() and run.screen=="":
 		for w in run.sagas.coming():
 			for c in run.sagas.doors(w):
@@ -1955,6 +1962,7 @@ func paint_board():
 				draw_texture_rect_region(run.PROP_SHEET,Rect2((pos(c)-Vector2(48,86)).round(),Vector2(96,112)),Rect2(run.PROPS[run.job.mission]*96,0,96,112))
 		if run.active:
 			run.sites.draw(y)
+			run.realms.draw(y)
 		for u in ranks[y]:
 			actor(u)
 		land.draw(self,y,true)
@@ -2579,7 +2587,10 @@ func actor_status(u):
 		var w = (bar.size.x-(u.w-1)*2)/u.w
 		for j in range(maxi(0,u.hp-loss),u.hp):
 			draw_rect(Rect2(bar.position.x+j*(w+2),bar.position.y,w,bar.size.y),Color("fff3d0") if fmod(clock,.5)<.25 else Color("7a2f22"))
-	if u.get("open",false):
+	if run.lords.sealed(u):
+		label("굳건",shadow.x-41,center.y-height(u)-5,18,Color.BLACK,84)
+		label("굳건",shadow.x-42,center.y-height(u)-7,18,BLUE,84)
+	elif u.get("open",false):
 		label("빈틈",shadow.x-41,center.y-height(u)-5,18,Color.BLACK,84)
 		label("빈틈",shadow.x-42,center.y-height(u)-7,18,GOLD if fmod(clock,.7)<.45 else PALE,84)
 	if u.guard:

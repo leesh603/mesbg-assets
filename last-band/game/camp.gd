@@ -161,6 +161,12 @@ func draw(hud):
 			if rule:
 				h.outlined(rule,h.L+18,y,18,h.RED if evil else TEAL)
 				y += 28
+		if r.realms.on():
+			h.outlined(r.realms.title(),h.L+18,y+6,18,Color("ff9a3c"))
+			h.outlined(r.realms.text(),h.L+18,y+30,17,TEXT)
+			y += 60
+		if r.active and r.boss and r.lords.book().weak:
+			h.outlined("약점   "+r.lords.book().weak,h.L+18,y+6,18,GOLD)
 		h.band(Rect2(h.L,h.B-h.DEEP,h.R-h.L,h.DEEP),"over")
 		h.draw_card()
 		h.groove(356,h.B-104,96)

@@ -74,7 +74,7 @@ static func bane(a,b):
 	return cut
 
 static func threshold_for(a,b,shoot,charge):
-	var base = wound(a.pull+a.lit if shoot else a.s+book.sum("force",a,b),b.d+2*int(b.caught and "mazarbul" in b.relics)+int(b.guard and shoot)*(1+int(bears(b)))+b.wall+book.armour(b))
+	var base = wound(a.pull+a.lit if shoot else a.s+book.sum("force",a,b),b.d+2*int(b.caught and "mazarbul" in b.relics)+int(b.guard and shoot)*(1+int(bears(b)))+b.wall+book.armour(b)-int(shoot)*int(b.get("soft",0)))
 	if shoot:
 		if a.first_shot and "arrow" in a.relics and ("monster" in b.traits or b.mm>=60):
 			base-=2
@@ -264,6 +264,11 @@ static func finish(a,b,r):
 		damage = maxi(damage,int(victim.hp))
 	if victim.get("stout",0):
 		damage = mini(damage,victim.stout)
+	# A lord cannot be cut through a whole mood in one round.
+	if victim.has("floor") and damage>victim.hp-victim.floor:
+		damage = maxi(0,victim.hp-victim.floor)
+		if damage<1:
+			r.tells.append([victim,"굳건"])
 	if damage>=victim.hp and book.has(victim,"ring") and not victim.saved and randi_range(1,6)>=2:
 		victim.saved = true
 		damage = int(victim.hp)-1

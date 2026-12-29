@@ -872,3 +872,27 @@ def _(p):
 def _(p):
     p.put(blob([(6,120),(18,98),(48,90),(86,92),(112,102),(122,120)]),STONE,9,'stone',.15); p.put(line([(28,112),(28,18)],7,6),WOOD,3,'woodv',.14); p.put(poly([(28,18),(80,26),(66,40),(82,56),(28,52)]),RED,4,'cloth',.12); p.flat(line([(36,30),(60,34)],3),(240,210,150),.7,True)
     p.put(poly(curve([(48,76),(56,96),(76,104),(98,94),(108,66),(122,70),(118,98),(98,116),(68,116),(46,100)],True)),BONE,9,'leather',.05,.5); p.put(ell(114,66,11,6,16),GOLD,3,gloss=.5); p.put(line([(66,96),(62,116)],6),GOLD,3,gloss=.5); p.put(line([(92,92),(98,112)],6),GOLD,3,gloss=.5)
+# ---- what a land itself puts on the field; dots.py lays these in game/realms.png
+@icon('realms/0fire.png')
+def _(p):
+    p.put(rect(28,104,72,18,2),STONE,5,'stone',.13,.05); p.put(poly([(44,106),(48,78),(80,78),(84,106)]),STONE,7,'stone',.13,.1); p.put(poly([(26,62),(102,62),(88,82),(40,82)]),IRON,6,'metal',.08,.4,.02); p.put(line([(24,62),(104,62)],7),IRON,3,gloss=.5)
+    p.put(blob([(40,62),(34,42),(46,30),(48,44),(58,8),(72,28),(76,18),(92,44),(88,62)]),hexes('8c1c0c','d8481c','f4902c','ffc84c','ffe88c'),12,'none',0,.2,.05); p.flat(blob([(52,62),(50,46),(62,28),(70,44),(78,40),(76,62)]),(255,226,120)); p.flat(blob([(58,62),(58,52),(64,42),(70,54),(69,62)]),(255,252,220))
+@icon('realms/1hoard.png')
+def _(p):
+    p.put(blob([(8,120),(20,96),(44,78),(66,68),(92,80),(110,100),(120,120)]),GOLD,14,'cloth',.22,.5,-.02)
+    for x,y in ((26,108),(42,94),(56,84),(74,82),(90,94),(102,108),(66,104),(48,110),(84,112),(34,118),(64,118)): coin(p,x,y,9,5)
+    p.put(line([(38,88),(24,34)],7),STEEL if 'STEEL' in globals() else IRON,3,gloss=.6); p.put(line([(18,50),(42,44)],5),GOLD,2.4,gloss=.5); p.put(poly([(74,80),(70,52),(98,52),(94,80)]),GOLD,8,gloss=.6); p.put(ell(84,52,14,5),GOLD,3,gloss=.5); p.gem(84,66,5,6,RED); p.gem(58,92,6,5,BLUE)
+@icon('realms/2web.png')
+def _(p):
+    c=(64,82)
+    for a in range(0,360,36):
+        x,y=c[0]+58*math.cos(math.radians(a)),c[1]+32*math.sin(math.radians(a)); p.put(line([c,(x,y)],3.4),PALE,1.6,'none',0,.2,.1,cast=1)
+    for k in (.3,.55,.8):
+        q=[(c[0]+58*k*(1-.06*(i%2))*math.cos(math.radians(i*18)),c[1]+32*k*(1-.06*(i%2))*math.sin(math.radians(i*18))) for i in range(21)]; p.put(line(q,3,smooth=False),PALE,1.4,'none',0,.2,.05,cast=1)
+    for x,y in ((40,72),(92,92)): p.put(ell(x,y,7,5),PALE,4,'fur',.1)
+@icon('realms/3heal.png')
+def _(p):
+    p.put(poly([(50,120),(56,84),(52,58),(76,58),(72,84),(80,120)]),PALE,7,'woodv',.1,.2,-.03); p.put(line([(62,74),(40,50)],8,5),PALE,3,'woodv',.08); p.put(line([(66,74),(90,48)],8,5),PALE,3,'woodv',.08)
+    for x,y,rr in ((36,42,22),(92,42,22),(64,26,26),(48,54,16),(82,56,16)): p.put(ell(x,y,rr,rr*.8),GOLD,10,'fur',.25,.1,.02)
+    for x,y,a in ((22,52,-150),(40,24,-110),(64,8,-90),(90,24,-60),(108,52,-20),(58,42,-80),(78,40,-40)): leaf(p,x,y,a,16,6,GOLD)
+    for x,y,a in ((36,116,-150),(94,116,-30),(64,120,-90)): leaf(p,x,y,a,14,5)

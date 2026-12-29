@@ -70,6 +70,8 @@ var stories = preload("res://stories.gd").new()
 var annals = preload("res://annals.gd").new()
 var feuds = preload("res://feuds.gd").new()
 var sites = preload("res://sites.gd").new()
+var lords = preload("res://lords.gd").new()
+var realms = preload("res://realms.gd").new()
 var dead_now = [] # [name, how] of those a battle has cost
 var chronicle = preload("res://chronicle.gd").new()
 var perks = preload("res://perks.gd").new()
@@ -139,6 +141,8 @@ func refresh():
 	annals.setup(self)
 	feuds.setup(self)
 	sites.setup(self)
+	lords.setup(self)
+	realms.setup(self)
 	chronicle.setup(self)
 	sagas.r = self
 	siege.r = self
@@ -296,7 +300,7 @@ func camp():
 		recruits.open()
 		return
 	save()
-	g.sheets.ask(g.companies.names(state.army.map(func(m):return m.id)+job.ids+hoard.visitors(),g,false))
+	g.sheets.ask(g.companies.names(state.army.map(func(m):return m.id)+job.ids+hoard.visitors()+lords.visitors(),g,false))
 
 func limit_points():
 	return int(data.limit+state.bought*data.step)
@@ -695,7 +699,9 @@ func start():
 				eagle.member = {tactic="free"}
 				break
 	front.open()
+	lords.ready()
 	sites.lay()
+	realms.lay()
 	depot.deploy()
 	if walled:
 		siege.arrange(g.units.duplicate())
@@ -927,6 +933,8 @@ func fight():
 	g.index = 0
 	screen = ""
 	front.strike_first()
+	if active and boss:
+		lords.threaten(alive(false))
 	hoard.open()
 	company.eager()
 	stories.arrive()
@@ -1111,17 +1119,7 @@ func check():
 		if not marked:
 			finish(true)
 	elif boss and boss.hp>0 and boss.w>=3 and rage<2 and boss.hp*3<=boss.w*(2-rage):
-		rage += 1
-		boss.a += 1
-		boss.shaken = false
-		for i in 2:
-			pending.append(job.ids.filter(func(id):return id!=boss.id and not g.roster[id].hero).pick_random())
-		g.show_cutin(boss,"격노  ·  증원")
-		g.glow.burn(boss,1.6)
-		g.glow.at_unit(g.glow.QUAKE,boss,1.4)
-		g.glow.flash(Color("ff3a1a"),.3)
-		g.shake = 9.0 if state.get("shake",true) else 0.0
-		g.say(boss,"공격 +1",g.RED)
+		lords.rage()
 	elif job.mission=="breakthrough" and good.filter(func(u):return u.cell.x>=16).size()>=mini(ceili(strength[0]/2.0),good.size()):
 		finish(true)
 
@@ -1167,14 +1165,11 @@ func round_end():
 	if siege.on:
 		siege.round_end()
 		return
+	realms.round_end()
 	if boss and boss.hp>0:
-		if warning:
-			release()
-			if g.outcome:
-				return
-		# Smaller bosses stop pausing between attacks below half health.
-		if not blast or g.clock-blast.at>1 or (boss.w<=6 and boss.hp*2<=boss.w):
-			threaten(good.filter(func(u):return u.hp>0))
+		lords.round()
+		if g.outcome:
+			return
 	# Reinforcements replace losses. Append only at round boundaries.
 	for y in DOORS:
 		if not pending or alive(true).size()>=front.line():
@@ -1183,88 +1178,7 @@ func round_end():
 		if not g.occupant(c):
 			muster(c)
 
-# ---- boss attacks: marked one round ahead, released at the end of the next
-const POWERS = {
-	"saruman":"낙뢰","mouth_of_sauron":"낙뢰","witchking_fellbeast":"급습","smaug":"화염","glaurung":"화염","ancalagon":"화염",
-	"gothmog_balrog":"화염","sauron":"파동","morgoth":"파동","ungoliant":"독무","carcharoth":"급습"
-}
-var blast = {}
-
-func power():
-	return POWERS.get(boss.id,"강타")
-
-func threaten(good):
-	if not good:
-		return
-	if boss.get("open",false):
-		boss.open = false
-		boss.d += 2
-	good.sort_custom(func(a,b):return g.RULES.distance(a.cell,boss.cell)<g.RULES.distance(b.cell,boss.cell))
-	var near_one = good[0].cell
-	var far_one = good.back().cell
-	var area = {}
-	match power():
-		"낙뢰":
-			good.shuffle()
-			for u in good.slice(0,4):
-				area[u.cell] = true
-		"화염":
-			var a = g.pos(boss.cell)
-			var ray = a.direction_to(g.pos(near_one))
-			for c in g.cells:
-				var v = g.pos(c)-a
-				var ahead = v.dot(ray)
-				if ahead>20 and ahead<430 and absf(v.cross(ray))<26+ahead*.12:
-					area[c] = true
-		"파동":
-			for c in g.cells:
-				if g.RULES.distance(c,boss.cell)==1+g.cycle/2%2: # inner ring, then outer ring
-					area[c] = true
-		"급습":
-			for c in [far_one]+g.RULES.neighbours(far_one):
-				area[c] = true
-		"독무":
-			for c in [near_one,far_one]+g.RULES.neighbours(near_one)+g.RULES.neighbours(far_one):
-				area[c] = true
-		_:
-			for c in [near_one]+g.RULES.neighbours(near_one):
-				area[c] = true
-	warning = area.keys().filter(func(c):return c in g.cells and c not in g.land.blocks)
-	g.show_cutin(boss,power(),g.foley.boss_key(power(),true))
-
-func release():
-	blast = {cells=warning.duplicate(),at=g.clock,kind=power()}
-	var F = g.glow
-	var row = {"낙뢰":F.BOLT,"파동":F.QUAKE,"화염":F.BLAST,"독무":F.VENOM,"급습":F.DREAD}.get(blast.kind,F.QUAKE)
-	for i in blast.cells.size():
-		F.at_cell(row,blast.cells[i],1.15,(i%5)*.045)
-		if i%2==0 and row!=F.DREAD and row!=F.VENOM:
-			F.scar(blast.cells[i],"scorch" if row in [F.BLAST,F.BOLT] else "crack")
-	F.flash({"낙뢰":Color("bfe6ff"),"화염":Color("ff8a2a"),"독무":Color("7fbf3a")}.get(blast.kind,Color("fff0d8")),.34)
-	for u in g.units:
-		if u.hp>0 and not u.evil and u.cell in warning:
-			g.hurt(u,boss,1)
-			if u.hp>0:
-				match power():
-					"독무":
-						u.rally = -2
-						g.say(u,"이동 -2",g.RED)
-					"낙뢰":
-						if not u.calm and randi_range(1,6)+randi_range(1,6)+u.courage<10:
-							u.shaken = true
-					"화염": pass
-					_: g.shove(u,boss)
-	warning = []
-	# The attack leaves the boss exposed until it prepares the next one.
-	if not boss.get("open",false):
-		boss.open = true
-		boss.d -= 2
-	if state.get("shake",true):
-		g.shake = 11.0
-		g.kick = Vector2.DOWN
-	g.foley.skill(g.foley.boss_key(blast.kind,false),-1)
-	g.sound(preload("res://push.wav"),-5)
-	check()
+var blast = {} # the last attack of a lord
 
 func goal():
 	match job.mission:
