@@ -685,3 +685,7 @@ Motion, gallery, sounds, omens, charge, facing, shield, entrust, skills, siege, 
 - Faction battle: riders stuck out of the picture. Long golden buttons keep room for their badges. Portraits in the turn strip slide by time, not by frame.
 - `check-letters.gd` reads the gallery and the stronghold pages as well: 72 pages, no fault.
 - Not deployed.
+
+### Mounted shields
+- Integrated 420dfaf3. Screened the 103 mounted roster / RIDERS entries in ten poses. The fixes in game/rider_shields.gd are equipment layers inside battle.pose, using each unit's own atlas, detail or coat. Keep the original sheets as input. Théoden carries his round shield on the rein side. Boromir keeps his strapped on the saddle clear of the sword. Also corrected Théodred, Erkenbrand, the Gondor knight, Isildur, Eärnur, Arvedui, Thrydan and Hera.
+- From last-band/game, run Godot 4.6.2 with a renderer, --audio-driver Dummy --disable-vsync --script ../check-rider-shields.gd. Passed 39 changed poses, 25 strips including all five alternate coats. Passed check-motion, check-gallery, check-facing, check-charge, check-shield, check-letters (72 pages), and all 15 test.gd groups. Existing Godot resource warnings on exit. Ten new duel recordings (482 frames, zero contact shift). Chromium 844×390 checked three gallery links and Théoden's replay. Next sync the separate web roster previews and publish only warband/ including the 27 coat pages and refreshed clips.

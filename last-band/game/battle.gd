@@ -138,6 +138,7 @@ var hud = preload("res://hud.gd").new()
 
 var ambience = preload("res://ambience.gd").new()
 var signals = preload("res://signals.gd").new()
+var rider_shields = preload("res://rider_shields.gd").new()
 var sheets = preload("res://sheets.gd").new()
 var ground = preload("res://floor.gd").new()
 
@@ -2292,17 +2293,20 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 		var cell_size = FRAME * 2
 		var source = Rect2(Vector2(frame * cell_size.x, 0), cell_size)
 		on.draw_texture_rect_region(detail, Rect2(-FOOT, FRAME), source, tint)
+		rider_shields.draw(self,on,art,frame,tint,detail)
 		on.draw_set_transform(Vector2.ZERO)
 		return
 	if frame==9:
 		if signals.has_fall(art):
 			signals.draw(on,art,tint,true)
+			rider_shields.draw(self,on,art,frame,tint)
 			on.draw_set_transform(Vector2.ZERO)
 			return
 		frame = 4 if SHOWCASE[art]==GIANT.WATCHER else 3
 	if frame==8:
 		if signals.has_pose(art):
 			signals.draw(on,art,tint)
+			rider_shields.draw(self,on,art,frame,tint)
 			on.draw_set_transform(Vector2.ZERO)
 			return
 		frame = 2 if SHOWCASE[art]==GIANT.WATCHER else 5
@@ -2315,6 +2319,7 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 	var cell = region(art,frame).position
 	var atlas = sheet(art)
 	on.draw_texture_rect_region(atlas,Rect2(-FOOT,FRAME),Rect2(cell,FRAME),tint)
+	rider_shields.draw(self,on,art,frame,tint)
 	on.draw_set_transform(Vector2.ZERO)
 
 var coat = "" # the strip of the horse under the fighter now drawn, if it is not the painted one
