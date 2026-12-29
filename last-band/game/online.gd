@@ -14,6 +14,10 @@ var g
 var rules = Rules.new()
 var view = UI.new()
 var phase = "lobby"
+var practice = false
+var player = 0
+var other_band = {}
+var preview = {}
 var code = ""
 var typed = ""
 var token = ""
@@ -47,6 +51,7 @@ var rival = false
 var state = {}
 var selected = -1
 var actions = {}
+var parents = {}
 var confirm = -1
 var resign = false
 var age = 0.0
@@ -72,6 +77,9 @@ func open(prefill=""):
 	g.run.screen = "online"
 	rules.roster = g.roster
 	phase = "lobby"
+	practice = false
+	other_band = {}
+	host = false
 	message = ""
 	typed = ""
 	saved = {}
@@ -136,12 +144,47 @@ func send(op,path,method=HTTPClient.METHOD_GET,data={}):
 	var err = request.request(api+"/room"+path,headers,method,"" if get_only else JSON.stringify(data))
 	if err!=OK:finish(-1,0,[],PackedByteArray())
 
+# In practice the two editable bands swap places in the same shop. Keep the
+# local player's seat separate from the side currently being edited.
+func practice_draft():
+	practice = true
+	player = side
+	other_band = AUTO.company(rules,1-side)
+	phase = "draft"
+	filter(0)
+
+func swap_bands():
+	var current = {"ids":band,"gear":equipment}
+	band = other_band.ids
+	equipment = other_band.gear
+	other_band = current
+	side = 1-side
+	shop = -1
+	choosing = false
+	house = ""
+	filter(0)
+
+func practice_start():
+	if side!=player or not rules.valid(band,side,equipment):return
+	if not rules.valid(other_band.ids,1-side,other_band.gear):return
+	var teams = [{"ids":band,"gear":equipment},other_band]
+	if side==1:teams.reverse()
+	state = rules.start(teams[0].ids,teams[1].ids,teams[0].gear,teams[1].gear)
+	phase = "draft"
+	automatic = false
+	shop = -1
+	changed()
+
 func think(dt):
-	if not automatic or resign or state.turn!=side or not enabled():return
+	var cpu = practice and state.turn!=side
+	if resign or not enabled() or (not cpu and (not automatic or state.turn!=side)):return
 	auto_delay -= dt
 	if auto_delay>0:return
-	var plan = AUTO.choose(rules,state,side)
-	if plan:
+	var plan = AUTO.choose(rules,state,state.turn)
+	if cpu and plan:
+		plan.rev = state.rev
+		if rules.order(state,state.turn,plan):changed()
+	elif plan:
 		select(plan.actor)
 		command(plan.kind,plan.to)
 
@@ -150,6 +193,7 @@ func think(dt):
 func cycle_speed():
 	if stopped or state.winner!=-1:return
 	speed = speed%3+1
+	if practice:return
 	speed_pending = true
 	delay = 0
 
@@ -175,7 +219,7 @@ func tick(dt):
 	delay -= dt
 	if sent:waiting += dt
 	if phase=="battle" and not pending and not message:think(elapsed)
-	if pending or stopped or phase=="lobby" or delay>0:return
+	if practice or pending or stopped or phase=="lobby" or delay>0:return
 	if dirty:
 		var wire = state.duplicate()
 		wire.recent = recent.slice(0,-1)
@@ -340,7 +384,8 @@ func changed():
 func select(i):
 	selected = i
 	confirm = -1
-	actions = rules.options(state,i) if state.turn==side else {}
+	parents = {}
+	actions = rules.options(state,i,parents) if state.turn==side else {}
 
 func enabled():
 	return not stopped and not outgoing and not dirty and not playback and state.winner==-1 and age>=fx.duration
@@ -348,9 +393,12 @@ func enabled():
 func command(kind,dest=0):
 	if not enabled() or (kind=="giveup" and not resign):return
 	var c = {"kind":kind,"rev":state.rev,"actor":selected,"to":dest}
-	if host:
+	if practice:
+		if rules.order(state,side,c):changed()
+	elif host:
 		if rules.order(state,side,c):publish()
 	else:
+		confirm = -1
 		outgoing = c
 		delay = 0
 
@@ -358,7 +406,15 @@ func cell(n):
 	if resign or automatic or not enabled():return
 	if n in actions:
 		if confirm==n:command(actions[n],n)
-		else:confirm = n
+		else:
+			confirm = n
+			if actions[n]=="hit":
+				preview = rules.forecast(state,selected,Rules.at(state,n))
+			else:
+				var after = state.duplicate(true)
+				after.units[selected].cell = n
+				after.locked = selected
+				preview = {"targets":rules.options(after,selected).keys(),"path":Rules.route(parents,n)}
 		return
 	var i = Rules.at(state,n)
 	if state.locked==-1 or state.turn!=side:
@@ -444,6 +500,16 @@ func press(arg):
 	if phase=="battle":
 		match keyname:
 			"cell":cell(val)
+			"cancel":confirm = -1
+			"confirm":
+				if confirm>=0:cell(confirm)
+			"again","edit":
+				if not practice or state.winner==-1:return
+				if keyname=="again":practice_start()
+				else:
+					phase = "draft"
+					state = {}
+					filter(0)
 			"speed":cycle_speed()
 			"auto":
 				if not stopped and not resign and state.winner==-1:
@@ -465,6 +531,7 @@ func press(arg):
 			"budget":rules.budget = clampi(rules.budget+val*Rules.STEP,Rules.MIN_GOLD,Rules.MAX_GOLD)
 			"key":typed = clean(typed+val)
 			"erase":typed = typed.left(-1)
+			"practice":practice_draft()
 			"create":send("create","",HTTPClient.METHOD_POST,{"settings":{"mode":MODE,"gold":rules.budget,"host_side":side}})
 			"resume","join":
 				code = saved.code if keyname=="resume" else typed
@@ -472,6 +539,8 @@ func press(arg):
 					send("join","/"+code+"/join",HTTPClient.METHOD_POST,{"token":saved.token if saved.get("code")==code else ""})
 	elif phase=="draft" and not ready:
 		match keyname:
+			"swap":
+				if practice:swap_bands()
 			"houses":choosing = not choosing
 			"house":
 				house = val
@@ -495,8 +564,18 @@ func press(arg):
 				band = []
 				equipment = []
 				if keyname=="sample":
-					for id in SAMPLE[side]:hire(id)
+					if practice:
+						var draft = AUTO.company(rules,side)
+						band = draft.ids
+						equipment = draft.gear
+						filter(category)
+					else:
+						for id in SAMPLE[side]:hire(id)
 			"ready":
+				if practice:
+					if side!=player:swap_bands()
+					else:practice_start()
+					return
 				if rules.valid(band,side,equipment):
 					shop = -1
 					if pending=="room":

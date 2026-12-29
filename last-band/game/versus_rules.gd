@@ -135,6 +135,11 @@ static func speed(u):
 static func reach(u):
 	return clampi(roundi(u.shootRange/120.0),2,7) if u.shootRange>0 and u.shootValue>0 else 1
 
+static func route(parents,dest):
+	var path = [dest]
+	while parents.has(path[0]):path.push_front(parents[path[0]])
+	return path
+
 func options(s,i,parents=null):
 	var actions = {}
 	if not ready(s,i):return actions
@@ -168,30 +173,62 @@ func options(s,i,parents=null):
 			queue.append(dest)
 	return actions
 
-func strike(s,i,j,e):
+# The active fighter drops guard at the start of the order. Share every
+# modifier with the roll so the preview also works after moving or swapping gear.
+func matchup(s,i,j):
 	var a = s.units[i]
 	var b = s.units[j]
 	var u = profile(a)
 	var v = profile(b)
+	var shot = R.distance(xy(a.cell),xy(b.cell))>1
+	var charge = not shot and s.locked==i and "mounted" in u.traits and "mounted" not in v.traits
+	var strength = 3+u.get("pull",0) if shot else u.s
+	return {"shot":shot,"charge":charge,"aim":int(u.shootValue),"fight":signi(int(u.f-v.f)),
+		"attacks":1 if shot else int(u.a)+int(charge),"replies":int(v.a),
+		"need":R.wound(strength,v.d+int(b.guard)),"back":R.wound(v.s,u.d)}
+
+# Chance of losing at least one wound. For each successful penetration a
+# remaining Fate point cancels it on 4+, even if another blow already landed.
+static func wound_chance(n,need,fate):
+	var p = R.share(need)
+	var safe = pow(1-p,n)
+	var term = safe
+	for k in range(1,mini(n,int(fate))+1):
+		term *= (n-k+1)*p*.5/(k*(1-p))
+		safe += term
+	return 1-safe
+
+func forecast(s,i,j):
+	var d = matchup(s,i,j)
+	var win = 0.0
+	if d.shot:
+		win = clampf((7.0-d.aim)/6,0,1)
+	else:
+		var tie = .5+.5*d.fight
+		for k in range(1,7):
+			var lower = pow((k-1)/6.0,d.replies)
+			win += R.odds_of(d.attacks,k)*(lower+tie*R.odds_of(d.replies,k))
+	d.damage = win*wound_chance(d.attacks,d.need,s.units[j].fate)
+	d.risk = 0.0 if d.shot else (1-win)*wound_chance(d.replies,d.back,s.units[i].fate)
+	return d
+
+func strike(s,i,j,e):
+	var d = matchup(s,i,j)
 	e.victim = j
 	e.target = j
-	e.shot = R.distance(xy(a.cell),xy(b.cell))>1
-	var hits = int(u.a)
-	if e.shot:
-		if randi_range(1,6)<u.shootValue:
+	e.shot = d.shot
+	if d.shot:
+		if randi_range(1,6)<d.aim:
 			e.missed = true
 			return
-		hits = 1
 	else:
-		e.charge = s.locked==i and "mounted" in u.traits and "mounted" not in v.traits
-		hits += int(e.charge)
-		var diff = R.best_roll(hits)-R.best_roll(v.a)
-		if diff<0 or (diff==0 and (u.f<v.f or (u.f==v.f and randf()<.5))):
+		e.charge = d.charge
+		var diff = R.best_roll(d.attacks)-R.best_roll(d.replies)
+		if diff<0 or (diff==0 and (d.fight<0 or (d.fight==0 and randf()<.5))):
 			e.victim = i
-			hits = int(v.a)
 	var target = s.units[e.victim]
-	var strength = 3+u.get("pull",0) if e.shot else (u.s if e.victim==j else v.s)
-	var need = R.wound(strength,profile(target).d+int(target.guard))
+	var need = d.need if e.victim==j else d.back
+	var hits = d.attacks if e.victim==j else d.replies
 	for k in hits:
 		if target.hp and R.pierces(need):
 			if target.fate:
@@ -240,9 +277,7 @@ func order(s,side,c):
 	s.rev += 1
 	a.guard = kind=="guard"
 	if kind=="move":
-		var path = [dest]
-		while parents.has(path[0]):path.push_front(parents[path[0]])
-		s.event.path = path
+		s.event.path = route(parents,dest)
 		a.cell = dest
 		s.locked = i
 	else:

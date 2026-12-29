@@ -217,12 +217,19 @@ godot --audio-driver Dummy --disable-vsync --script ../render-riders.gd -- "$(re
 
 Commit the resulting `last-band/riders/*.webp` with the attachment changes. The web roster uses these Godot captures for the cards and the ten-pose viewer. Leave `moves/` and the field pages as original textures so the game can draw the layers exactly once.
 
-## Private online skirmish
+## Tactical skirmish and AI practice
 
 Open 온라인 대전 on the title screen or use `?online=1`. Pick 선 or 악,
 create a room and give the other player the six-character code. A link with
 `?room=ABC234` fills in the code without claiming the seat. The host chooses
 a side and the guest gets the other. Keep the host game open during play.
+
+For solo play, choose a side and budget, then tap AI 연습전. The opponent
+starts with a legal band. Use AI 편성 보기 to change its fighters and equipment.
+추천 편성 and 다시 뽑기 generate bands for the side currently on screen.
+AI 편성 완료 returns to your own draft. Start with 연습전 시작. After the match,
+재대결 keeps both rosters and equipment, and 다시 편성 reopens the draft.
+Practice runs locally, uses no room token and does not overwrite a reconnect.
 
 Before creating a room, the host sets a shared limit from 200 to 2,000 gold
 in steps of 100 (default 600). Each side spends its own allocation on 1–8
@@ -254,6 +261,13 @@ move. An attack or defense ends that fighter's activation. Guard adds one
 defense until the fighter next acts. Once everyone has acted a new round
 begins. Eliminate the enemy or have more HP left after 20 rounds.
 
+On the first tap, a translucent fighter previews the destination. Red marks
+show which enemies can be attacked from that hex. When targeting an enemy,
+the two percentages show the probability of each fighter losing at least
+one HP in that exchange, including guard, charge, equipment and Fate.
+A ranged shot has no retaliation. Tap the hex again or use the gold button
+to commit. 취소 clears the preview. Previewing rolls no dice.
+
 This is a separate skirmish ruleset. It uses the existing grid, opposed dice,
 fight values and wound table, with automatic fate, simplified shooting and a
 mounted charge bonus. There are no campaign abilities or deployment phase.
@@ -264,6 +278,7 @@ writes. The latest room token stays in user://versus.json for reconnects.
 Do not share that file. Separate players need separate browser storage.
 
 From last-band/game run `godot --headless --script ../check-versus.gd`.
+Run `godot --headless --script ../check-practice.gd` for forecasts and solo games.
 For a two-client test, run a local lwb-worker with an isolated D1 database
 and use `godot --headless --script ../check-online.gd -- 8787`, substituting
 the local port. This test writes only to loopback and separate test saves.
