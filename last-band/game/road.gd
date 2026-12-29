@@ -202,7 +202,7 @@ func map():
 					m.portrait(here.rival.id,c-Vector2(0,9),50,60)
 				else:
 					mark(here.kind,c-Vector2(0,8),2,tint)
-				h.write("숙적" if here.get("rival") and not passed else (r.front.SHORT[here.mission] if here.get("mission") else j.NAMES[here.kind]),box.position.x,box.end.y-9,16,RED if (here.kind=="elite" or here.get("rival")) and ready else (TEXT if ready else GRAY),size)
+				h.write("숙적" if here.get("rival") and not passed else (r.front.SHORT[here.mission] if here.get("mission") else "이야기" if here.kind=="event" and r.stories.waiting() and not passed else j.NAMES[here.kind]),box.position.x,box.end.y-9,16,RED if (here.kind=="elite" or here.get("rival")) and ready else (TEXT if ready else GRAY),size)
 			if peek and int(peek[0])==col and int(peek[1])==lane:
 				h.draw_rect(box.grow(5),Color("1c5f63"),false,4)
 			if ready:
@@ -337,6 +337,9 @@ func panel():
 		mark(here.kind,Vector2(x+193,230),5)
 		h.royal(j.NAMES[here.kind],x,352,36,GOLD,386)
 		m.text({"rest":"회복 · 훈련 · 군기 중 1","trade":"장비 · 병력 · 훈련 · 보급","event":"선택과 결과"}[here.kind],x,392,20,TEXT,386)
+		if here.kind=="event" and r.stories.waiting():
+			m.text("이어지는 이야기",x,452,18,GRAY,386)
+			m.text(r.stories.label(),x,486,h.fit(r.stories.label(),360,24),GOLD,386)
 		m.button(Rect2(x+22,600,342,76),"입장","enter",null,true)
 		return
 	var job = r.job
@@ -485,31 +488,79 @@ func stop():
 		offer(Rect2(640-(n*(w+20)-20)/2.0+i*(w+20),176,w,350),st.offers[i],"buy",i,state)
 	m.button(Rect2(490,578,300,76),"출발","leave",null,j.spent() or st.kind=="trade")
 
+# Two lines at most, broken between words.
+func lines(text,size,width):
+	if h.span(text,size)<=width:
+		return [text]
+	var words = text.split(" ")
+	var out = [""]
+	for w in words:
+		if out[-1] and h.span(out[-1]+" "+w,size)>width:
+			out.append(w)
+		else:
+			out[-1] = (out[-1]+" "+w).strip_edges()
+	return out
+
 func happening(st):
-	var tales = j.TALES
-	var story = tales.LIST[int(st.event)]
-	h.sheet_of(Rect2(186,100,908,584))
-	mark("event",Vector2(640,172),3)
-	m.text(story[0],200,248,31,GOLD,880)
-	m.text(story[1],200,286,h.fit(story[1],820,19),GRAY,880)
+	var T = r.stories
+	var view = T.scene(st)
+	h.sheet_of(Rect2(130,96,1020,592))
+	if st.has("tale"):
+		var parts = T.LIST[st.tale[0]].parts.size()
+		for k in parts:
+			h.gem(Vector2(640+(k-(parts-1)/2.0)*30,132),8 if k==int(st.tale[1]) else 5,Color("8c2a16") if k<=int(st.tale[1]) else Color("b79a68"))
+	else:
+		mark("event",Vector2(640,126),1.5)
+	m.text(view[0],150,190,31,GOLD,980)
+	var story = lines(view[1],19,900)
+	for i in story.size():
+		m.text(story[i],150,224+i*27,19,GRAY,980)
 	if st.done:
-		m.text(story[2+int(st.done[0])][0],200,350,22,TEAL,880)
+		var act = view[2][int(st.done[0])]
+		m.text(act.a,150,318,23,TEAL,980)
+		var tail = lines(str(st.get("tail","")),21,900)
+		for i in tail.size():
+			m.text(tail[i],150,362+i*30,21,TEXT,980)
+		h.draw_line(Vector2(440,412),Vector2(840,412),Color(.36,.2,.08,.45),2)
 		var rows = st.text.split("\n")
-		for i in rows.size():
-			m.text(rows[i],200,410+i*36,h.fit(rows[i],820,25),TEXT,880)
-		m.button(Rect2(470,566,340,82),"출발","leave",null,true)
+		for i in mini(rows.size(),4):
+			m.text(rows[i],150,450+i*33,h.fit(rows[i],900,23),GOLD,980)
+		m.button(Rect2(470,590,340,78),"출발","leave",null,true)
 		return
-	for i in 2:
-		var act = story[2+i]
-		var box = Rect2(232+i*416,312,400,340)
-		h.draw_rect(box.grow(-4),Color(.36,.2,.08,.10))
-		for y in [box.position.y+4,box.end.y-6]:
-			h.draw_rect(Rect2(box.position.x+4,y,box.size.x-8,2),Color(.36,.2,.08,.45))
-		m.text(act[0],box.position.x,box.position.y+48,26,TEXT,400)
-		var rows = tales.rows(act)
-		for k in rows.size():
-			m.text(rows[k],box.position.x,box.position.y+94+k*34,h.fit(rows[k],370,20),RED if rows[k].begins_with("실패") or rows[k].begins_with("금화 -") else TEAL,400)
-		m.button(Rect2(box.position.x+20,box.end.y-88,360,70),"선택","choose",i,true,s.gold>=act[1])
+	if st.has("riddle"):
+		var q = T.riddle()
+		m.text("%d / %d"%[int(st.riddle.at)+1,st.riddle.turns.size()],150,318,19,TEAL,980)
+		var ask = lines(q[0],25,880)
+		for i in ask.size():
+			m.text(ask[i],150,366+i*36,25,TEXT,980)
+		for i in 3:
+			m.button(Rect2(170+i*318,486,304,84),q[1][i],"answer",i)
+		return
+	var acts = view[2]
+	var wide = 960/acts.size()-16
+	for i in acts.size():
+		var act = acts[i]
+		var box = Rect2(160+i*(wide+16),284,wide,384)
+		var mate = T.helper(act.n) if act.has("n") else null
+		h.draw_rect(box,Color(.36,.2,.08,.10) if not mate else Color(.62,.42,.08,.20))
+		for y in [box.position.y,box.end.y-2]:
+			h.draw_rect(Rect2(box.position.x,y,box.size.x,2),Color(.36,.2,.08,.45))
+		var y = box.position.y+38
+		m.text(act.a,box.position.x+6,y,h.fit(act.a,wide-12,24),TEXT,wide-12)
+		if act.has("n"):
+			if mate:
+				h.face({art=g.SHOWCASE.find(mate.id),evil=false},Rect2(box.get_center().x-26,y+10,52,52),GOLD)
+				var name = r.company.called(mate).split("(")[0]
+				m.text(name,box.position.x+6,y+84,h.fit(name,wide-12,18),GOLD,wide-12)
+			else:
+				h.slot(Rect2(box.get_center().x-26,y+10,52,52),Color(LINE,.5))
+				h.glyph("plus",box.get_center()*Vector2(1,0)+Vector2(-21,y+15),Color(1,1,1,.3),3)
+				m.text(T.who(act.n)+" 필요",box.position.x+6,y+84,h.fit(T.who(act.n)+" 필요",wide-12,18),GRAY,wide-12)
+			y += 82
+		var rows = T.rows(act)
+		for k in mini(rows.size(),5):
+			m.text(rows[k][0],box.position.x+8,y+42+k*31,h.fit(rows[k][0],wide-16,19),RED if rows[k][1] else TEAL,wide-16)
+		m.button(Rect2(box.position.x+14,box.end.y-84,wide-28,70),"선택","choose",i,true,T.open(act))
 
 func handle(action,arg):
 	match action:
@@ -534,6 +585,8 @@ func handle(action,arg):
 		"choose":
 			j.choose(arg)
 			g.sound(preload("res://ui_confirm.wav"))
+		"answer":
+			g.sound(preload("res://reward_select.wav") if r.stories.answer(arg) else preload("res://ui_confirm.wav"))
 		"leave":
 			j.leave()
 			r.screen = "route" if r.front.waiting() else "map"

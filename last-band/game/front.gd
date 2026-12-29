@@ -180,6 +180,7 @@ func note(win):
 	r.state.act = act
 
 func turn_page():
+	r.annals.add("%d막   %s"%[r.journey.chapter()+1,r.data.stages[r.state.difficulty][r.journey.chapter()*5+4].title],"","act")
 	r.state.recap = r.state.get("act",{fights=0,won=0,kills=0,fell=[],gold=0})
 	r.state.recap.chapter = r.journey.chapter()
 	r.state.act = {fights=0,won=0,kills=0,fell=[],gold=0}

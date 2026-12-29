@@ -66,6 +66,11 @@ var alert = ""
 var journey = preload("res://journey.gd").new()
 var company = preload("res://company.gd").new()
 var hoard = preload("res://hoard.gd").new()
+var stories = preload("res://stories.gd").new()
+var annals = preload("res://annals.gd").new()
+var feuds = preload("res://feuds.gd").new()
+var sites = preload("res://sites.gd").new()
+var dead_now = [] # [name, how] of those a battle has cost
 var chronicle = preload("res://chronicle.gd").new()
 var perks = preload("res://perks.gd").new()
 var later = false # specialties put off until after the next battle
@@ -130,6 +135,10 @@ func refresh():
 	company.setup(self)
 	hoard.setup(self)
 	journey.setup(self)
+	stories.setup(self)
+	annals.setup(self)
+	feuds.setup(self)
+	sites.setup(self)
 	chronicle.setup(self)
 	sagas.r = self
 	siege.r = self
@@ -287,7 +296,7 @@ func camp():
 		recruits.open()
 		return
 	save()
-	g.sheets.ask(g.companies.names(state.army.map(func(m):return m.id)+job.ids,g,false))
+	g.sheets.ask(g.companies.names(state.army.map(func(m):return m.id)+job.ids+hoard.visitors(),g,false))
 
 func limit_points():
 	return int(data.limit+state.bought*data.step)
@@ -686,6 +695,7 @@ func start():
 				eagle.member = {tactic="free"}
 				break
 	front.open()
+	sites.lay()
 	depot.deploy()
 	if walled:
 		siege.arrange(g.units.duplicate())
@@ -748,6 +758,8 @@ func hold_fort(i):
 func field_member(m,c):
 	var u = g.make_unit(m.id,c)
 	u.member = m
+	company.dress(m)
+	u.name = company.called(m)
 	m.erase("auto") # older saves kept a lasting switch
 	u.evil = false
 	u.facing = 1
@@ -917,6 +929,8 @@ func fight():
 	front.strike_first()
 	hoard.open()
 	company.eager()
+	stories.arrive()
+	feuds.open()
 	g.begin()
 	g.foley.muster()
 	curtain = g.clock
@@ -936,6 +950,7 @@ func finish(win):
 	mark = judge() if win else ""
 	prize = 0
 	g.sound(preload("res://victory.wav") if win else preload("res://defeat.wav"),-4)
+	dead_now = []
 	if active:
 		toll()
 	if win:
@@ -956,12 +971,14 @@ func finish(win):
 		for n in company.reflect():
 			notes.append(["%s  %s"%[n[0].name,n[1]],n[2]])
 		state.next = []
+		state.guests = []
 		for u in g.units:
 			if u.evil and u.hp>0 and u.has("rival"):
 				company.fled.append(u.rival)
 		state.rivals.append_array(company.fled)
 		journey.won()
 		hoard.won()
+		sites.won()
 		if job.boss:
 			chronicle.act_cleared()
 	else:
@@ -971,6 +988,7 @@ func finish(win):
 			state.gold += last_reward
 		retreat = journey.lost()
 	if active:
+		annals.battle(win,dead_now)
 		front.note(win)
 	for name in chronicle.battle(win):
 		notes.push_front(["업적   "+name,true])
@@ -1012,6 +1030,7 @@ func toll():
 		m.full = int(u.w)
 		m.by = str(u.get("slayer",""))
 		dead.append(u.name)
+		dead_now.append([company.called(m).split("(")[0],(g.roster[m.id].name+".  " if m.get("call","") else "")+("%s에게 쓰러지다."%m.by if m.by else "돌아오지 못하다.")+("  처치 %d"%int(m.get("kills",0)) if int(m.get("kills",0)) else "")])
 		journey.bury(m)
 	if dead:
 		var count = {}

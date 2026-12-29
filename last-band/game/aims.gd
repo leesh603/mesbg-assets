@@ -92,7 +92,7 @@ func steer(u):
 				least = g.spent[c]
 				best = g.paths[c]
 		return best
-	return []
+	return r.sites.errand(u) if r.active and not u.evil and r.order(u)=="free" and task not in ["hold","ward"] else []
 
 # The free tile from which the way is shortest, keeping clear of blades.
 func toward(goals,u):

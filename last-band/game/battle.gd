@@ -342,6 +342,7 @@ func prepare():
 	auto = false
 	outcome = ""
 	cutin = {}
+	run.feuds.voice = {}
 	floats = []
 	history = []
 	memo = []
@@ -534,6 +535,8 @@ func line_up():
 
 func next_turn():
 	fuse = 0
+	if run.active: # leaps and hooks bring people there as well
+		run.sites.visit(current)
 	current.rush = 0
 	current.auto = false
 	if current.bound==2:
@@ -1058,6 +1061,7 @@ func raise(b):
 func strike():
 	if shield_call():
 		return
+	run.feuds.meet(current,target)
 	var extra = 0
 	var faction = int(current.evil)
 	if can_deploy_side() and (current.serial==0 or current.leader or current.art==1) and not support_used[faction]:
@@ -1628,6 +1632,7 @@ func _process(delta):
 						return
 				if run.active:
 					run.depot.trigger(current)
+					run.sites.visit(current)
 					run.check()
 					if current.hp<=0 or (target and target.hp<=0):
 						if not halted():next_turn()
@@ -1735,6 +1740,7 @@ func contact():
 		if striker.hunt or RULES.marked(striker,victim,"killMight"):
 			striker.m = mini(striker.m+1,int(striker.m0))
 			say(striker,"위력 +1",GOLD)
+		run.feuds.ended(striker,victim)
 		if run.active:
 			run.felled(striker,victim,result)
 	if result.damage and not result.ranged:
@@ -1913,6 +1919,8 @@ func paint_tiles():
 		for c in run.arrivals():
 			hex(c,RED,.10+.06*sin(clock*4),.55,2)
 	omens.ground()
+	if run.active:
+		run.sites.ground()
 	if run.sagas.now() and run.screen=="":
 		for w in run.sagas.coming():
 			for c in run.sagas.doors(w):
@@ -1945,6 +1953,8 @@ func paint_board():
 			if c.y==y and not occupant(c):
 				ellipse(pos(c)+Vector2(0,12),34,.34)
 				draw_texture_rect_region(run.PROP_SHEET,Rect2((pos(c)-Vector2(48,86)).round(),Vector2(96,112)),Rect2(run.PROPS[run.job.mission]*96,0,96,112))
+		if run.active:
+			run.sites.draw(y)
 		for u in ranks[y]:
 			actor(u)
 		land.draw(self,y,true)

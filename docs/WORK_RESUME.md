@@ -634,3 +634,9 @@ Motion, gallery, sounds, omens, charge, facing, shield, entrust, skills, siege, 
 - 24 relics, 25 gear, 8 supplies more, sets 8 to 12. Older gear that was only one more number got an effect (Angrist, Gurthang, Aeglos, Grond, the named horses, the Elfstone, the map of the north, the plate of Erebor).
 - Host grows 1.5% per relic (max 20%, not on easy). Bot, runs of 20 battles: normal 7 of 10, hard 1 of 8.
 - Not deployed.
+
+### Tales, names, feuds, sites, the book (Claude)
+- User: more varied, more of the world to sink into, more fun.
+- `stories.gd` (12 tales in 3 parts, third ways by companions for all 50 road events, 16 riddles of our own), `callings.gd` (names for soldiers), `annals.gd` (book of the expedition), `feuds.gd` (18 old enmities, lines of about 75 heroes), `sites.gd` (8 kinds of old things on the field), `fables.gd` (lore of the 76 relics, tap a relic). Check: `check-tales.gd`.
+- Bot, runs of 20 battles: normal 7 of 10, hard 2 of 8, as before.
+- All checks pass, web build runs in a phone-size browser. Not deployed.

@@ -705,6 +705,8 @@ func paint_page():
 	draw_lead()
 	draw_round()
 	draw_cutin()
+	draw_voice()
+	draw_sites()
 	draw_curtain()
 
 # In the very first battle a mark hangs over the next sensible step until a few have been made.
@@ -881,6 +883,44 @@ func draw_cutin():
 		draw_rect(Rect2(r.position+Vector2(94+x*.9,18+i*14),Vector2(34,2)),Color(1,.9,.6,.13))
 	write(u.name,r.position.x+104,r.position.y+35,fit(u.name,226,19),PALE)
 	royal(g.cutin.text,r.position.x+104,r.position.y+74,fit(g.cutin.text,228,31),RED if u.evil else GOLD)
+
+# What an old thing on the field is good for: while the band is placed, and when its tile is chosen.
+func draw_sites():
+	var S = g.run.sites
+	for e in S.list():
+		if e.gone or g.run.screen!="deploy" and (g.run.screen!="" or g.focus!=S.cell(e)):
+			continue
+		var p = g.field.camera*(g.pos(S.cell(e))-Vector2(0,84))
+		var k = S.KINDS[e.k]
+		var x = clampf(p.x-150,L+6,R-306)
+		var y = maxf(p.y,T+128)
+		outlined(k[0],x,y-20,18,GOLD,300)
+		outlined(k[1],x,y,17,PALE,300)
+
+# A line somebody calls out, where the cut-in stands when it has gone.
+func draw_voice():
+	var v = g.run.feuds.voice
+	if not v or g.cutin:
+		return
+	var age = g.clock-v.at
+	if age<0:
+		return
+	if age>g.run.feuds.LONG:
+		g.run.feuds.voice = {}
+		return
+	var line = v.text.trim_suffix(".")
+	var w = clampf(span(line,21)+100,240,430)
+	var show = smoothstep(0,.12,age)*(1-smoothstep(g.run.feuds.LONG-.3,g.run.feuds.LONG,age))
+	var r = Rect2(L+10-(1-show)*30,B-196,w,72)
+	modulate_plate(r,v.unit,show)
+	write(v.unit.name.split("(")[0],r.position.x+82,r.position.y+27,16,Color(RED if v.unit.evil else GOLD,show))
+	write(line,r.position.x+82,r.position.y+54,fit(line,w-92,21),Color(PALE,show))
+
+func modulate_plate(r,u,show):
+	if show<.35:
+		return
+	plate(r,RED if u.evil else GOLD,Color("1d1311ee") if u.evil else Color("191610ee"))
+	face(u,Rect2(r.position+Vector2(8,6),Vector2(60,60)),RED if u.evil else GOLD)
 
 func draw_zoom():
 	for i in 3:
@@ -1102,7 +1142,12 @@ func draw_sheet():
 		write(g.slain(u),104,637,28,GOLD,214,HORIZONTAL_ALIGNMENT_RIGHT)
 	var x = 362.0
 	var w = 400.0
-	write(u.name,x,92,fit(u.name,w,28),GOLD)
+	var kind = g.roster[u.id].name if g.roster.has(u.id) else u.name
+	if kind!=u.name:
+		write(u.name,x,92,28,GOLD)
+		write(kind,x+span(u.name,28)+14,91,fit(kind,w-span(u.name,28)-14,19),PALE)
+	else:
+		write(u.name,x,92,fit(u.name,w,28),GOLD)
 	bar(Rect2(x,106,w-64,14),u.hp,u.w,RED if u.evil else BLUE)
 	write("%d/%d"%[u.hp,u.w],x,120,20,PALE,w,HORIZONTAL_ALIGNMENT_RIGHT)
 	var cells = [["결투","f"],["힘","s"],["방어","d"],["공격","a"],["용기","courage"],["이동","budget"],["위력","m"],["의지","will"],["운명","t"]]

@@ -51,4 +51,11 @@ def dots(im,colours=16,fit=FIT,shun=''):
     out[ring&~s]=(*INK,255); return Image.fromarray(out)
 if __name__=='__main__':
     names=sys.argv[1:] or [f[6:-4] for k in ('relics','gear','items') for f in sorted(glob.glob('icons/%s/*.png'%k))]
-    for n in names: dots(Image.open('icons/%s.png'%n),shun=SHUN.get(n.split('/')[-1],'')).resize((G*UP,G*UP),Image.NEAREST).save('game/%s.png'%n)
+    for n in names:
+        if n!='sites': dots(Image.open('icons/%s.png'%n),shun=SHUN.get(n.split('/')[-1],'')).resize((G*UP,G*UP),Image.NEAREST).save('game/%s.png'%n)
+    # What stands on the field is one strip, two screen dots to a cell.
+    if not sys.argv[1:] or 'sites' in sys.argv[1:]:
+        fs=sorted(glob.glob('icons/sites/*.png')); strip=Image.new('RGBA',(G*2*len(fs),G*2))
+        for i,f in enumerate(fs):
+            im=dots(Image.open(f),fit=40); a=np.asarray(im)[...,3]>0; low=np.where(a.any(1))[0].max(); strip.paste(im.resize((G*2,G*2),Image.NEAREST),(i*G*2,(G-1-low)*2))
+        strip.save('game/sites.png')

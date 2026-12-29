@@ -350,6 +350,14 @@ func fireworks(foes,by):
 	if r.state.get("shake",true):
 		g.shake = 8.0
 
+# Whoever may turn up in the middle of the next battle: their drawings are fetched beforehand.
+func visitors():
+	var out = r.state.get("guests",[]).map(func(e):return e[0])
+	for e in [["beacon","rohan_rider"],["one_ring","nazgul_mounted"],["erech_stone","dead_soldier"],["dead_crown","dead_soldier"]]:
+		if e[0] in r.state.relics:
+			out.append(e[1])
+	return out
+
 func guest(id,c,evil):
 	var g = r.g
 	var u = g.make_unit(id,c)

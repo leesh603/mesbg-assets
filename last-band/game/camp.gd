@@ -109,12 +109,12 @@ func background():
 	road.h = h
 	road.j = r.journey
 	road.s = s
-	var name = {"camp":"부대 편성","factions":"진영 전투","trial_menu":"시련의 장","saga_menu":"역사 전투","fort_menu":"요새 방어","honours":"업적","graves":"전사자","rules":"규칙","relics":"전투단 유물","hire":"원정대 결성" if s.get("draft",false) else "병력 영입","member":"병력 정보","gear":"프랜싱 포니","settings":"설정","auto":"자동 전투","new":"새 원정"}.get(r.screen,"LAST WAR BAND")
+	var name = {"camp":"부대 편성","factions":"진영 전투","trial_menu":"시련의 장","saga_menu":"역사 전투","fort_menu":"요새 방어","honours":"업적","graves":"전사자","annals":"원정 연대기","rules":"규칙","relics":"전투단 유물","hire":"원정대 결성" if s.get("draft",false) else "병력 영입","member":"병력 정보","gear":"프랜싱 포니","settings":"설정","auto":"자동 전투","new":"새 원정"}.get(r.screen,"LAST WAR BAND")
 	# The band's purse belongs to the expedition, not to single battles or settings.
-	var single = r.screen in ["settings","auto","new","factions","trial_menu","saga_menu","fort_menu","honours","rules","graves"]
-	topbar(name,auto_from if r.screen=="auto" else "honours" if r.screen=="graves" else "title" if single or r.screen=="camp" or s.get("draft",false) else "camp",not single)
+	var single = r.screen in ["settings","auto","new","factions","trial_menu","saga_menu","fort_menu","honours","rules","graves","annals"]
+	topbar(name,auto_from if r.screen=="auto" else "honours" if r.screen=="graves" else annals_from if r.screen=="annals" else "title" if single or r.screen=="camp" or s.get("draft",false) else "camp",not single)
 
-const RUNIC = {"camp":"MUSTER","factions":"WAR","trial_menu":"DOOM","saga_menu":"SAGA","fort_menu":"WALL","honours":"FAME","graves":"SIMBELMYNE","rules":"LORE","relics":"HOARD","hire":"OAÞ","member":"KIN","gear":"INN","settings":"RUNES","auto":"WILL","deploy":"BATTLE","reward":"SPOIL","perk":"GIFT"}
+const RUNIC = {"camp":"MUSTER","factions":"WAR","trial_menu":"DOOM","saga_menu":"SAGA","fort_menu":"WALL","honours":"FAME","graves":"SIMBELMYNE","annals":"SAGA","rules":"LORE","relics":"HOARD","hire":"OAÞ","member":"KIN","gear":"INN","settings":"RUNES","auto":"WILL","deploy":"BATTLE","reward":"SPOIL","perk":"GIFT"}
 
 # One bar for every menu: back at the left edge, purse at the right.
 func topbar(name,to,purse=true,when=""):
@@ -151,6 +151,7 @@ func draw(hud):
 		topbar("출전 배치","map" if r.active else (r.lobby() if r.trial>=0 else "title"),false)
 		var goal = r.GOALS[r.job.mission] if r.active else (r.TRIALS.entry(r,r.trial).name if r.trial>=0 else r.FACTIONS[r.faction].name+"  VS  "+r.FACTIONS[r.opponent].name)
 		text(goal,340,53,h.fit(goal,600,24),TEXT,600)
+		h.draw_sites()
 		for e in [[0,false,TEAL],[1,true,h.RED]]:
 			h.glyph("skull" if e[1] else "shield",Vector2(h.R-196+e[0]*90,28))
 			text(r.alive(e[1]).size(),h.R-164+e[0]*90,53,24,e[2])
@@ -204,6 +205,7 @@ func draw(hud):
 			"fort_menu": FORTS.menu(self)
 			"honours": r.chronicle.honours(self)
 			"graves": r.chronicle.graves(self)
+			"annals": r.annals.draw(self)
 			"rules": r.chronicle.rules(self)
 			"relics": relics()
 			"hire": shop()
@@ -221,7 +223,9 @@ func draw(hud):
 			r.alert = ""
 			toast = 0
 
-func card(box,id,sub,price,action,arg,lit=false):
+var annals_from = "camp"
+
+func card(box,id,sub,price,action,arg,lit=false,called=""):
 	var u = g.roster[id]
 	var x = box.position.x
 	var y = box.position.y
@@ -232,7 +236,12 @@ func card(box,id,sub,price,action,arg,lit=false):
 	h.plate(box,GOLD if h.sunk(box) or (not g.field.touch and box.has_point(h.hover)) else (TEAL if lit else LINE),Color("152427ed") if lit else INK)
 	h.draw_rect(Rect2(x+6,y+6,91,box.size.y-12),Color("193033") if lit else Color("242523"))
 	stand(id,Vector2(x+51,box.end.y-9),.98*(box.size.y-12)/85.0,Rect2(x+6,y+6,91,box.size.y-12))
-	text(u.name,x+111,y+37,h.fit(u.name,box.size.x-126,21))
+	if called: # his own name first, his calling after it
+		text(called,x+111,y+37,21)
+		var from = h.span(called,21)+12
+		text(u.name,x+111+from,y+36,h.fit(u.name,box.size.x-126-from,17),GRAY)
+	else:
+		text(u.name,x+111,y+37,h.fit(u.name,box.size.x-126,21))
 	text(sub,x+111,y+70,h.fit(sub,box.size.x-205,17),TEAL if lit else GRAY)
 	h.write(price,x+box.size.x-95,y+71,18,GOLD,80,HORIZONTAL_ALIGNMENT_RIGHT)
 
@@ -281,7 +290,7 @@ func camp():
 				sub+="  ·  지휘관"
 			else:
 				sub+="  ·  %d XP"%u.xp
-			card(box,u.id,sub,"%d pt"%r.depot.points(u),"member",i,u.field)
+			card(box,u.id,sub,"%d pt"%r.depot.points(u),"member",i,u.field,u.get("call",""))
 			if lost:
 				var most = int(u.get("full",lost+1))
 				h.bar(Rect2(box.position.x+111,box.end.y-17+(3 if h.sunk(box) else 0),minf(150,most*34),7),maxi(1,most-lost),most,h.RED if most-lost<=most/2.0 else TEAL)
@@ -338,7 +347,8 @@ func camp():
 			text("계략  "+r.front.SCHEMES[r.front.plot()][0],960,498,18,h.RED,268,HORIZONTAL_ALIGNMENT_RIGHT)
 	else:
 		text("%d전 완수"%r.front.last(),811,470,28,TEXT)
-	button(Rect2(808,566,424,102),"새 원정" if complete else ("전리품" if s.loot else "원정 지도"),"new" if complete else "map",null,true)
+	button(Rect2(1118,566,114,102),"연대기","annals")
+	button(Rect2(808,566,300,102),"새 원정" if complete else ("전리품" if s.loot else "원정 지도"),"new" if complete else "map",null,true)
 
 # Sets of relics: what belongs together and how much of it is here.
 var kin_page = false
@@ -365,7 +375,37 @@ func kindred():
 	text("%d / %d"%[page+1,pages],456,662,21,TEXT,128)
 	button(Rect2(584,622,120,66),"다음","page",1,false,page+1<pages)
 
+# One relic taken from the shelf: large, with what is told of it.
+const FABLES = preload("res://fables.gd")
+var look = ""
+
+func closer():
+	var item = r.data.relics[look]
+	var has = look in s.relics
+	h.shade()
+	h.sheet_of(Rect2(180,96,920,520))
+	h.draw_rect(Rect2(216,140,264,264),Color(.14,.10,.07,.92))
+	h.draw_rect(Rect2(216,140,264,264),Color(.45,.28,.10),false,4)
+	h.draw_texture_rect(texture("res://relics/relic_%s.png"%look),Rect2(228,152,240,240),false,Color.WHITE if has else Color(.30,.29,.32))
+	text(["일반","희귀","영웅","전설"][clampi(int(item.rarity),0,3)],216,440,20,GRAY,264)
+	text(item.name,516,182,h.fit(item.name,540,33),GOLD)
+	text(r.effect(look),516,224,h.fit(r.effect(look),540,21),TEAL)
+	var key = r.hoard.family(look)
+	if key:
+		text("%s  %d/%d    %s"%[r.hoard.SETS[key][0],r.hoard.count(key),r.hoard.SETS[key][2],r.hoard.SETS[key][3]],516,256,18,GRAY)
+	h.draw_line(Vector2(516,276),Vector2(1056,276),Color(.36,.2,.08,.5),2)
+	if has:
+		var rows = road.lines(FABLES.OF.get(look,""),21,540)
+		for i in rows.size():
+			text(rows[i],516,318+i*34,21,TEXT)
+	else:
+		text("미발견",516,318,21,GRAY)
+	button(Rect2(490,520,300,70),"닫기","look","",true)
+
 func relics():
+	if look:
+		closer()
+		return
 	button(Rect2(880,622,180,66),"목록" if kin_page else "세트 효과","kindred",not kin_page,kin_page)
 	if kin_page:
 		kindred()
@@ -381,7 +421,8 @@ func relics():
 		var x = 32+(j%2)*615
 		var y = 164+int(j/2)*112
 		var has = id in s.relics
-		h.plate(Rect2(x,y,600,104),GOLD if has else LINE,INK)
+		buttons.append([Rect2(x,y,600,104),"look",id])
+		h.plate(Rect2(x,y,600,104),GOLD if has or h.sunk(Rect2(x,y,600,104)) else LINE,INK)
 		h.draw_texture_rect(texture("res://relics/relic_%s.png"%id),Rect2(x+9,y+8,88,88),false,Color.WHITE if has else Color(.34,.33,.36))
 		text(item.name,x+112,y+41,23,GOLD if has else GRAY)
 		text(r.effect(id),x+112,y+(65 if r.hoard.family(id) else 77),h.fit(r.effect(id),474,19),TEXT if has else GRAY)
@@ -545,7 +586,12 @@ func member():
 	h.trim(Rect2(24,100,300,590))
 	h.plate(Rect2(334,100,480,590),LINE,INK)
 	h.trim(Rect2(334,100,480,590))
-	text(stats.name,356,144,h.fit(stats.name,250,27),GOLD)
+	if u.get("call",""):
+		text(u.call,356,144,27,GOLD)
+		var from = h.span(u.call,27)+12
+		text(stats.name,356+from,143,h.fit(stats.name,250-from,18),TEXT)
+	else:
+		text(stats.name,356,144,h.fit(stats.name,250,27),GOLD)
 	var named = r.perks.title_name(u)
 	var nigh = r.perks.ahead(u)
 	if named:
@@ -940,6 +986,11 @@ func handle(action,arg):
 		"duel": r.skirmish(0,2,r.TRIALS.LIST.size()+1)
 		"trial_menu","saga_menu","fort_menu","honours","rules","finale","factions","graves": r.screen = action
 		"grave_page": r.chronicle.leaf = arg
+		"annals":
+			annals_from = r.screen
+			r.annals.page = -1
+			r.screen = "annals"
+		"annal_page": r.annals.page = arg
 		"again": r.chronicle.again()
 		"march_on": r.front.march_on()
 		"length": plan_goal = arg
@@ -994,7 +1045,9 @@ func handle(action,arg):
 		"relics":
 			page = 0
 			kin_page = false
+			look = ""
 			r.screen = action
+		"look": look = arg
 		"kindred":
 			page = 0
 			kin_page = arg

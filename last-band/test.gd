@@ -322,7 +322,10 @@ func verify_journey(g):
 			assert(r.screen=="stop")
 			r.state.gold = 5000
 			if r.state.stop.kind=="event":
-				j.choose(randi()%2)
+				var acts = r.stories.scene(r.state.stop)[2]
+				j.choose(range(acts.size()).filter(func(i):return r.stories.open(acts[i])).pick_random())
+				while r.state.stop.has("riddle"):
+					r.stories.answer(randi()%3)
 				assert(r.state.stop.text)
 			else:
 				for i in r.state.stop.offers.size():

@@ -367,10 +367,14 @@ func graves(m):
 		var x = box.position.x+130
 		var y = box.position.y
 		var name = g.roster[u.id].name
-		m.text(name,x,y+38,h.fit(name,160,21),m.GOLD)
+		if u.get("call",""):
+			m.text(u.call,x,y+30,h.fit(u.call,160,22),m.GOLD)
+			m.text(name,x,y+50,h.fit(name,160,15),m.GRAY)
+		else:
+			m.text(name,x,y+38,h.fit(name,160,21),m.GOLD)
 		var named = r.perks.title_name(u)
 		if named:
-			m.text(named,x,y+64,h.fit(named,160,17),m.TEAL)
+			m.text(named,x,y+72,h.fit(named,160,17),m.TEAL)
 		h.glyph("skull",Vector2(x-4,y+86))
 		m.text(int(u.get("kills",0)),x+28,y+110,23,m.TEXT)
 		m.text("%d전"%int(u.battles),x+80,y+109,18,m.GRAY)
@@ -403,7 +407,7 @@ func finale(m,over=false):
 		h.draw_circle(Vector2.ZERO,50,Color(0,0,0,.5))
 		h.draw_set_transform(Vector2.ZERO)
 		m.stand(line[i].id,c+Vector2(0,64),1.6,Rect2(c-Vector2(70,86),Vector2(140,160)),false)
-		h.outlined(g.roster[line[i].id].name,x-70,474,h.fit(g.roster[line[i].id].name,138,18),m.GOLD if i==0 else m.TEXT,140)
+		h.outlined(r.company.called(line[i]),x-70,474,h.fit(r.company.called(line[i]),138,18),m.GOLD if i==0 else m.TEXT,140)
 		var named = r.perks.title_name(line[i])
 		h.outlined("%s%d 처치"%[named+"  " if named else "",int(line[i].get("kills",0))],x-72,499,h.fit("%s%d 처치"%[named+"  " if named else "",int(line[i].get("kills",0))],144,18),m.TEAL,144)
 	h.plate(Rect2(190,522,900,66),m.LINE,m.INK)
@@ -411,6 +415,7 @@ func finale(m,over=false):
 	for i in 4:
 		m.text(["전투","승리","처치","전사"][i],220+i*220,563,19,m.GRAY)
 		m.text(int([t.fights,t.won,t.kills,t.lost][i]),280+i*220,565,27,m.GOLD)
+	m.button(Rect2(h.R-196,h.T+16,180,60),"연대기","annals")
 	if over:
 		h.outlined("%d / %d전"%[int(s.cleared),r.front.last()],240,216,22,m.GRAY,800)
 		m.button(Rect2(330,612,360,78),"새 원정","new",null,true)

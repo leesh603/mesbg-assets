@@ -91,7 +91,20 @@ func setup(run):
 	if int(s.market.at)!=int(s.cleared):
 		s.market = {at=s.cleared,ids=stock(4)}
 
+const CALLINGS = preload("res://callings.gd")
+
+# What his comrades call him, and that with his calling.
+func called(m): return m.call if m.get("call","") else r.g.roster[m.id].name
+func full(m): return m.call+"  ·  "+r.g.roster[m.id].name if m.get("call","") else r.g.roster[m.id].name
+
+func christen(m):
+	if m.has("call"):
+		return
+	var band = r.state.army+r.state.graves if r.state.has("graves") else r.state.army
+	m.call = CALLINGS.pick(r.g.roster[m.id],band.map(func(v):return v.get("call","")),randi())
+
 func dress(m):
+	christen(m)
 	for key in [["gear",[]],["mark",""],["left",0],["tactic","free"]]:
 		if not m.has(key[0]):
 			m[key[0]] = key[1]

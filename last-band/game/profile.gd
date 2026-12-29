@@ -343,6 +343,7 @@ func info(id):
 	var bits = id.split(":")
 	var x = bits[1] if bits.size()>1 else ""
 	match bits[0]:
+		"feud": return g.run.feuds.rule(x)
 		"hate": return ["증오","%s 상대 부상 +1"%FOES[x],[["wound",1,word(x),"","m"]]]
 		"ancient": return ["숙적","%s 상대 부상 1 재굴림"%FOES[x],[["again",1,word(x),"","m"]]]
 		"sworn": return ["수호 맹세","%s 생존 시 용기 판정 자동 통과"%g.roster.get(x,g.roster.get(x+"_foot",{name=x})).name.split("(")[0],[["sworn",1,"id="+x]]]

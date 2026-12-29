@@ -267,6 +267,7 @@ func dice_of(id): return hash(id+str(int(s.road.seed) if s.road.has("seed") else
 func advance():
 	var road = s.road
 	var lane = int(road.pick) if int(road.pick) in open() else open()[0]
+	r.annals.pass_days(1 if at_stop() else 2)
 	road.trail.append(lane)
 	road.lane = lane
 	road.pick = -1
@@ -286,6 +287,7 @@ func won():
 		cure(99)
 	elif "lembas" in s.relics:
 		cure(1)
+	r.stories.returned()
 	if s.cleared>=r.front.last():
 		s.loot = []
 		return
@@ -377,7 +379,7 @@ func raise_dead():
 	s.army.append(m)
 	m.field = false
 	m.field = r.field_count()<r.MAX_ARMY and r.points()+r.depot.points(m)<=r.limit_points()
-	return r.g.roster[m.id].name
+	return r.company.called(m)
 
 func scars(m): return int(m.get("scar",0))
 
@@ -520,7 +522,9 @@ func enter():
 		"rest": stop.offers = [{kind="heal",n=1},{kind="xp",n=6},{kind="morale",n=1}]
 		"trade":
 			stop.offers = stall()
-		"event": stop.event = draw_tale()
+		"event":
+			if not r.stories.draw(stop):
+				stop.event = draw_tale()
 	s.stop = stop
 	advance()
 	r.save()
@@ -557,24 +561,7 @@ func used():
 func spent():
 	return s.stop.kind!="trade" and s.stop.done.size()>=(2 if s.stop.kind=="rest" and "pipeweed" in s.relics else 1)
 
-func choose(i):
-	var stop = s.stop
-	if not stop.done.is_empty():
-		return
-	var act = TALES.LIST[int(stop.event)][2+i]
-	if s.gold<act[1]:
-		r.alert = "금화 부족"
-		return
-	stop.done.append(i)
-	s.gold -= act[1]
-	var notes = []
-	var good = randf()<act[3]
-	for e in act[2] if good else act[4]:
-		var note = happen(e)
-		if note:
-			notes.append(note)
-	stop.text = "\n".join(notes) if notes else ("변화 없음" if good else "빈손")
-	r.save()
+func choose(i): r.stories.choose(i)
 
 func happen(e):
 	match e[0]:
@@ -621,14 +608,14 @@ func happen(e):
 		"troop":
 			var id = recruit()
 			r.enlist(id)
-			return r.g.roster[id].name+" 합류"
+			return r.company.full(s.army.back())+" 합류"
 		"stat":
 			var pool = s.army.filter(func(m):return e[1]!="hero" or r.g.roster[m.id].hero)
 			if not pool:
 				return "대상 없음"
 			var m = pool.pick_random()
 			m.drills.append(e[2])
-			return "%s  ·  %s %+d"%[r.g.roster[m.id].name,TALES.NAMES[e[2]],e[3]]
+			return "%s  ·  %s %+d"%[r.company.called(m),TALES.NAMES[e[2]],e[3]]
 		"next":
 			s.next.append({side=e[1],stat=e[2],n=e[3]})
 			return TALES.word(e)
@@ -640,7 +627,7 @@ func wound():
 		return "피해 없음"
 	var m = fit.pick_random()
 	m.hurt = true
-	return r.g.roster[m.id].name+" 부상"
+	return r.company.called(m)+" 부상"
 
 func leave():
 	s.stop = {}
