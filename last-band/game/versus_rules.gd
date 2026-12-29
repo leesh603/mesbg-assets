@@ -31,7 +31,22 @@ const MAPS = [
 	{"name":"잿빛 고개","walls":{3:2,7:2,16:6,26:2,28:2,46:2,52:2,60:6},"trees":{14:11,18:11,49:11,69:11,73:11}}
 ]
 var arena = 1
+# Warband-3 retains its old one-use powers on reconnect.
 var powers = Powers.new()
+const Campaign = preload("res://versus_campaign.gd")
+var campaign = Campaign.new()
+var full = true
+
+# Room versions before warband-4 have no action point pool.
+static func campaign_mode(s):
+	return s.has("ap")
+
+func _init():
+	campaign.attach(campaign)
+
+func _notification(what):
+	if what==NOTIFICATION_PREDELETE:campaign.attach(null)
+
 var landscapes = {}
 
 static func field(s):
@@ -47,12 +62,16 @@ func sight(s,a,b):
 	return landscapes[index].sight(xy(a),xy(b))
 
 func book(a):
-	return powers.book(a.id,roster[a.id])
+	return campaign.book(a.id,roster[a.id]) if a.has("mods") else powers.book(a.id,roster[a.id])
 
 func targets(s,i,slot):
 	var options_ = {}
 	if not ready(s,i) or not s.get("arena",0):return options_
 	var a = s.units[i]
+	if a.has("mods"):
+		if not book(a).has(slot):return {}
+		campaign.prepare(self,s,i)
+		return campaign.options(slot)
 	if a.get(slot,true) or not book(a).has(slot):return options_
 	var power = book(a)[slot]
 	var ranged = power.aim in ["shot","bolt"]
@@ -83,14 +102,20 @@ func cost(ids,gear=[]):
 	return total
 
 # The wire format contains item identifiers only. Compute every modifier here.
-func profile(a):
+func profile(a,expiring=null,index=-1):
 	var u = roster[a.id]
 	var item = a.get("gear","")
-	if not item and not a.get("status",""):return u
+	if not item and not a.get("status","") and not a.has("mods"):return u
 	var equipped = u.duplicate()
 	var mods = COMPANY.BASE[item][0] if item else {}
 	for key in mods:equipped[key] = u.get(key,0)+mods[key]
-	Powers.modify(equipped,a.get("status",""))
+	if a.has("mods"):
+		Campaign.apply(a,equipped)
+		if expiring:
+			for loan in expiring.loans:
+				if loan[0]==index:equipped[loan[1]] = equipped.get(loan[1],0)-loan[2]
+		equipped.t = campaign.base(a.id,u).t+int(item=="guardian_feather")
+	else:Powers.modify(equipped,a.get("status",""))
 	return equipped
 
 func fits(id,item):
@@ -117,6 +142,8 @@ func start(good,evil,good_gear=[],evil_gear=[]):
 		return {}
 	var st = {"units":[],"round":1,"rev":1,"turn":randi_range(0,1),"locked":-1,"winner":-1,"event":{}}
 	if arena:st.arena = arena
+	campaign.roster = roster
+	if arena and full:st.merge({"fires":[],"ap":0})
 	for side in 2:
 		var ids = [good,evil][side]
 		var gear = [good_gear,evil_gear][side]
@@ -131,6 +158,7 @@ func start(good,evil,good_gear=[],evil_gear=[]):
 			if arena:
 				# Damage, eliminations, healing and successful Fate saves.
 				st.units.back().merge({"record":[0,0,0,0],"status":"","act":false,"cast":false})
+				if full:campaign.seed_unit(st.units.back(),roster[id])
 	return st
 
 static func integer(x,limit):
@@ -145,9 +173,15 @@ func snapshot(s):
 	var ids = [[],[]]
 	var gear = [[],[]]
 	if not integer(s.get("arena",0),MAPS.size()):return false
+	if campaign_mode(s)!=(full and s.get("arena",0)>0):return false
+	if s.has("fires")!=campaign_mode(s):return false
+	if campaign_mode(s):
+		if not s.fires is Array or not integer(s.get("ap"),100):return false
+		for c in s.fires:
+			if not integer(c,SIZE):return false
 	var occupied = []
 	for a in s.units:
-		if not a is Dictionary or not integer(a.get("side"),2) or not integer(a.get("cell"),SIZE) or not roster.has(a.get("id")):
+		if not a is Dictionary or a.has("mods")!=campaign_mode(s) or not integer(a.get("side"),2) or not integer(a.get("cell"),SIZE) or not roster.has(a.get("id")):
 			return false
 		if s.get("arena",0):
 			if not a.get("record") is Array or a.record.size()!=4:return false
@@ -155,7 +189,10 @@ func snapshot(s):
 				if not integer(count,1000):return false
 			if not Powers.STATUS.has(a.get("status")) or not a.get("act") is bool or not a.get("cast") is bool:return false
 			if int(a.cell) in field(s).walls:return false
-		if not fits(a.id,a.get("gear","")):return false
+			if campaign_mode(s):
+				if not Campaign.valid_unit(self,s,a):return false
+
+		if not fits(a.id,a.get("gear","")) or (campaign_mode(s) and not a.has("gear")):return false
 		gear[int(a.side)].append(a.get("gear",""))
 		if not integer(a.get("hp"),roster[a.id].w+1) or not integer(a.get("fate"),profile(a).t+1) or not a.get("guard") is bool or not a.get("used") is bool:
 			return false
@@ -168,12 +205,15 @@ func snapshot(s):
 	var e = s.get("event")
 	if not e is Dictionary:return false
 	if e.is_empty():return true
-	if not e.get("path",[]) is Array or e.get("path",[]).size()>7:return false
+	if not e.get("path",[]) is Array or e.get("path",[]).size()>SIZE:return false
 	for cell in e.get("path",[]):
 		if not integer(cell,SIZE):return false
 	for flag in ["missed","saved","charge"]:
 		if not e.get(flag,false) is bool:return false
-	if e.has("power") or e.get("kind")=="power":
+	if campaign_mode(s) and (e.has("power") or e.get("kind")=="power"):
+		if e.get("kind")!="power" or not e.get("power") is String or not integer(e.get("actor"),s.units.size()) or not integer(e.get("target"),s.units.size()):return false
+		if not Campaign.valid_power(self,s,e,s.units[int(e.actor)]):return false
+	elif e.has("power") or e.get("kind")=="power":
 		var slot = e.get("power")
 		if not s.get("arena",0) or slot not in Powers.SLOTS or not integer(e.get("actor"),s.units.size()):return false
 		var user = s.units[int(e.actor)]
@@ -212,20 +252,26 @@ func options(s,i,parents=null):
 	if not ready(s,i):return actions
 	var a = s.units[int(i)]
 	var u = profile(a)
+	var steps = speed(u)
+	var may_hit = true
+	if campaign_mode(s):
+		var actor = campaign.prepare(self,s,int(i))
+		may_hit = not actor.bound and campaign.ap>=3
+		steps = mini(speed(profile(a,a if s.locked==-1 else null,i)),campaign.ap)
 	var adjacent = false
 	for b in s.units:
 		if b.hp and b.side!=a.side and R.distance(xy(a.cell),xy(b.cell))==1:adjacent = true
 	for b in s.units:
-		if b.hp and b.side!=a.side and R.distance(xy(a.cell),xy(b.cell))<=(1 if adjacent else reach(u)) and sight(s,a.cell,b.cell):
+		if may_hit and b.hp and b.side!=a.side and R.distance(xy(a.cell),xy(b.cell))<=(1 if adjacent else reach(u)) and sight(s,a.cell,b.cell):
 			actions[int(b.cell)] = "hit"
-	if s.locked!=-1:return actions
+	if s.locked!=-1 and (not campaign_mode(s) or a.moved):return actions
 	var board = field(s)
 	var flight = "flying" in u.traits
 	var queue = [int(a.cell)]
 	var distance = {int(a.cell):0}
 	# A ground fighter must finish a move when entering enemy contact.
 	for cell in queue:
-		if distance[cell]>=speed(u):continue
+		if distance[cell]>=steps:continue
 		if cell!=a.cell and "flying" not in u.traits:
 			var engaged = false
 			for b in s.units:
@@ -236,8 +282,8 @@ func options(s,i,parents=null):
 			var dest = p.x+p.y*COLS
 			var cost = 2 if dest in board.trees and not flight and "ranger" not in u.traits else 1
 			var path_cost = distance[cell]+cost
-			if path_cost>speed(u) or path_cost>=distance.get(dest,999):continue
-			if dest not in board.walls and at(s,dest)<0:actions[dest] = "move"
+			if path_cost>steps or path_cost>=distance.get(dest,999):continue
+			if dest not in board.walls and dest not in s.get("fires",[]) and at(s,dest)<0:actions[dest] = "move"
 			elif not flight:continue
 			if parents!=null:parents[dest] = cell
 			distance[dest] = path_cost
@@ -249,13 +295,21 @@ func options(s,i,parents=null):
 func matchup(s,i,j,slot=""):
 	var a = s.units[i]
 	var b = s.units[j]
+	# The actor's previous loans also end on the first order in the preview.
+	if campaign_mode(s) and s.locked==-1 and (a.loans or a.mark or a.shaken or a.down):
+		var prepared = s.duplicate(true)
+		Campaign.cleanup(prepared,i)
+		a = prepared.units[i]
+		b = prepared.units[j]
+		a.shaken = false
+		a.down = false
 	var u = profile(a)
 	var v = profile(b)
 	var power = book(a)[slot] if slot else {}
 	var effect = power.get("effect","")
 	var magic = power.get("aim")=="bolt"
 	var shot = R.distance(xy(a.cell),xy(b.cell))>1
-	var charge = not shot and s.locked==i and "mounted" in u.traits and "mounted" not in v.traits
+	var charge = not shot and s.locked==i and (not campaign_mode(s) or a.moved or s.ap==0) and "mounted" in u.traits and "mounted" not in v.traits
 	var strength = 3+u.get("pull",0) if shot else u.s
 	var attacks = 1 if shot else int(u.a)+int(charge)
 	var replies = int(v.a)
@@ -282,15 +336,18 @@ func matchup(s,i,j,slot=""):
 		"breaker":need = mini(4,need)
 		"chill":need = 1
 	# A temporary defensive bonus on the actor also applies to a counter.
-	return {"shot":shot,"charge":charge,"aim":clampi(aim,1,6),"fight":signi(int(u.f-v.f)),
+	var d = {"shot":shot,"charge":charge,"aim":clampi(aim,1,6),"fight":signi(int(u.f-v.f)),
 		"attacks":attacks,"replies":replies,"need":need,"back":R.wound(v.s,u.d),
 		"cover":cover,"ignore_fate":effect=="crown"}
+	if campaign_mode(s):Campaign.modify_matchup(d,a,b,u,v,i,j)
+	return d
 
 # Chance of losing at least one wound. For each successful penetration a
 # remaining Fate point cancels it on 4+, even if another blow already landed.
-static func wound_chance(n,need,fate):
+static func wound_chance(n,need,fate,again=false):
 	if need==1:return 1.0 if n>fate else 1.0-pow(.5,n)
 	var p = R.share(need)
+	if again:p = 1-pow(1-p,2)
 	var safe = pow(1-p,n)
 	var term = safe
 	for k in range(1,mini(n,int(fate))+1):
@@ -303,13 +360,14 @@ func forecast(s,i,j,slot=""):
 	var win = 0.0
 	if d.shot:
 		win = clampf((7.0-d.aim)/6,0,1)
+		if d.get("aim_again"):win = 1-pow(1-win,2)
 	else:
 		var tie = .5+.5*d.fight
 		for k in range(1,7):
-			var lower = pow((k-1)/6.0,d.replies)
-			win += R.odds_of(d.attacks,k)*(lower+tie*R.odds_of(d.replies,k))
-	d.damage = win*wound_chance(d.attacks,d.need,0 if d.ignore_fate else s.units[j].fate)
-	d.risk = 0.0 if d.shot else (1-win)*wound_chance(d.replies,d.back,s.units[i].fate)
+			var lower = pow((k-1)/6.0,d.get("parry",d.replies))
+			win += R.odds_of(d.get("dice",d.attacks),k)*(lower+tie*R.odds_of(d.get("parry",d.replies),k))
+	d.damage = win*wound_chance(d.attacks,d.need,0 if d.ignore_fate else s.units[j].fate,d.get("repeat",false))
+	d.risk = 0.0 if d.shot else (1-win)*wound_chance(d.replies,d.back,s.units[i].fate,d.get("reply_repeat",false))
 	return d
 
 func strike(s,i,j,e):
@@ -318,19 +376,19 @@ func strike(s,i,j,e):
 	e.target = j
 	e.shot = d.shot
 	if d.shot:
-		if randi_range(1,6)<d.aim:
+		if randi_range(1,6)<d.aim and (not d.get("aim_again") or randi_range(1,6)<d.aim):
 			e.missed = true
 			return
 	else:
 		e.charge = d.charge
-		var diff = R.best_roll(d.attacks)-R.best_roll(d.replies)
+		var diff = R.best_roll(d.get("dice",d.attacks))-R.best_roll(d.get("parry",d.replies))
 		if diff<0 or (diff==0 and (d.fight<0 or (d.fight==0 and randf()<.5))):
 			e.victim = i
 	var target = s.units[e.victim]
 	var need = d.need if e.victim==j else d.back
 	var hits = d.attacks if e.victim==j else d.replies
 	for k in hits:
-		if target.hp and R.pierces(need):
+		if target.hp and (R.pierces(need) or d.get("repeat" if e.victim==j else "reply_repeat",false) and R.pierces(need)):
 			if target.fate and not (d.ignore_fate and e.victim==j):
 				target.fate -= 1
 				if randi_range(1,6)>=4:
@@ -353,7 +411,14 @@ func advance(s):
 		if s.round>=LAST:
 			s.winner = 2 if alive[0]==alive[1] else int(alive[1]>alive[0])
 			return
-		for a in s.units:a.used = false
+		for a in s.units:
+			a.used = false
+			if campaign_mode(s):
+				a.act = false
+				a.cast = false
+				a.spree = false
+				a.moved = false
+				a.again = 0
 		s.round += 1
 		s.turn = 1-s.turn
 	elif available[int(1-s.turn)]:s.turn = 1-s.turn
@@ -373,13 +438,50 @@ func order(s,side,c):
 	var dest = int(c.to)
 	var parents = {}
 	var special = kind in Powers.SLOTS
+	var slot = c.get("spell","") if kind=="cast" and campaign_mode(s) else kind
 	if special:
-		if not targets(s,i,kind).has(dest):return false
+		if not (slot is String or slot is StringName) or (kind=="cast" and slot=="act") or not targets(s,i,slot).has(dest):return false
+		if kind=="cast" and campaign_mode(s) and (not integer(c.get("dice"),mini(4,int(campaign.current.will))+1) or not c.dice):return false
 	elif kind!="guard" and options(s,i,parents).get(dest)!=kind:return false
 	var a = s.units[i]
 	var e = {"kind":kind,"actor":i,"victim":i,"from":a.cell,"to":dest,"shot":false,"loss":0}
 	s.event = e
 	s.rev += 1
+	if campaign_mode(s):
+		campaign.prepare(self,s,i)
+		if special:
+			campaign.perform(slot,xy(dest),int(c.dice) if kind=="cast" else 1,e)
+			a[kind] = true
+			a.uses += 1
+		campaign.commit(s,e)
+		s.locked = i
+		if special:
+			if not a.hp or not s.units.any(func(b):return b.hp and b.side!=a.side):
+				a.used = true
+				s.locked = -1
+				advance(s)
+			return true
+		if kind=="move":
+			e.path = route(parents,dest)
+			a.cell = dest
+			a.moved = true
+			var u = profile(a)
+			for step in e.path.slice(1):
+				s.ap -= 2 if step in field(s).trees and "flying" not in u.traits and "ranger" not in u.traits else 1
+			return true
+		if kind=="guard":a.guard = not a.bound
+		if kind=="hit":
+			strike(s,i,at(s,dest),e)
+			var hitter = s.units[e.target if e.victim==i else i]
+			hitter.record[0] += e.loss
+			if not s.units[e.victim].hp:hitter.record[1] += 1
+			if campaign.after_hit(self,s,e) and s.units.any(func(b):return b.hp and b.side!=a.side):return true
+		a.bound = false
+		a.used = true
+		s.locked = -1
+		s.ap = 0
+		advance(s)
+		return true
 	a.guard = kind=="guard"
 	if kind=="move":
 		e.path = route(parents,dest)

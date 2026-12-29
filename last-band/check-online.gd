@@ -53,6 +53,9 @@ func go():
 			assert(v.pool.size()>0)
 			for id in v.pool:assert(not faction or v.rules.roster[id].faction==faction)
 		v.press("sample")
+		if v==guest:
+			v.band[0] = "legolas"
+			v.band[2] = "aragorn"
 		v.press(["shop",0])
 		v.press(["equip","plate"])
 		v.press(["equip",""])
@@ -78,25 +81,35 @@ func go():
 		v.cell(dest)
 		await until(func():return host.state.locked==i and guest.state.locked==i and guest.enabled() and host.enabled(),"move")
 		assert(guest.state.units[i].cell==dest)
-		var slot = "cast" if v.side else "act"
-		var target = host.state.units[0].cell
-		v.press(slot)
-		assert(v.slot==slot and target in v.actions)
-		v.cell(target)
+		var slot = "sap" if v.side else "act"
+		if v.side:
+			v.press("cast")
+			assert(v.choosing_spell and v.rules.book(v.state.units[i]).size()==6)
+			v.press(["spell",slot])
+			v.cell(host.state.units[0].cell)
+			assert(v.preview.chance>0)
+			v.press(["dice",-1])
+			assert(v.dice==1)
+		else:v.press("act")
+		assert(v.slot==slot and v.confirm>=0)
 		v.press("confirm")
-		await until(func():return guest.state.locked==-1 and host.state.locked==-1 and not host.dirty,"ability")
+		await until(func():return guest.state.event.get("power")==slot and host.state.event.get("power")==slot and host.enabled() and guest.enabled(),"ability")
 		for client in clients:
-			assert(client.state.event.power==slot and client.state.units[i][slot])
+			assert(client.state.locked==i and client.state.units[i].uses==1)
+			if v.side:assert(client.state.event.dice==1)
+			else:assert(client.state.units[i].again==2)
+		v.press("guard")
+		await until(func():return guest.state.locked==-1 and host.state.locked==-1 and not host.dirty,"end turn")
 	for v in clients:
 		v.leave()
 		v.open()
 		v.press("resume")
 	await until(func():return host.state and guest.state and guest.enabled(),"resume")
-	assert(host.state.rev==5 and guest.state.rev==5)
+	assert(host.state.rev==7 and guest.state.rev==7)
 	for v in clients:
 		assert(v.speed==3 and v.rules.arena==2 and v.state.arena==2)
 		assert(v.state.units[0].act and v.state.units[8].cast)
-		assert(v.state.units[0].status=="command")
+		assert(v.state.units[0].mods.aimed==1 and v.state.units[0].m==2)
 		assert(v.state.units[8].record==host.state.units[8].record)
 		assert(v.rules.budget==700 and v.state.units[0].gear=="plate" and v.state.units[8].gear=="plate")
 		v.press("auto")

@@ -52,7 +52,7 @@ func begin(v,animate):
 	source = fighter(v,actor)
 	if e.has("power"):
 		power = v.rules.book(v.state.units[actor])[e.power]
-		spell = e.power=="cast"
+		spell = e.power!="act"
 	if kind=="power":
 		target = int(e.target)
 		contact = .54
@@ -86,6 +86,8 @@ func advance(v):
 	var f = v.g.foley
 	if power and last<0:
 		var cue = ("spell_" if spell else "hero_")+power.key
+		if spell and not v.state.event.get("success",true):
+			cue = "spell_resist" if v.state.event.resisted else "spell_fail"
 		f.skill(cue if power.key else "deed_combat",-6)
 	if kind=="move":
 		var flying = "flying" in source.traits
@@ -123,7 +125,10 @@ func remaining(v,i):
 
 func shown_hp(v,i):
 	var hp = v.state.units[i].hp
-	if kind=="power" and power.effect=="heal" and i==target and v.age<contact:hp -= 1
+	if kind=="power" and Rules.campaign_mode(v.state) and v.age<contact:
+		for line in v.state.event.changes:
+			if line[0]==i:hp -= line[2]
+	elif kind=="power" and power.effect=="heal" and i==target and v.age<contact:hp -= 1
 	if kind=="hit" and i==victim and v.age<contact:hp += result.damage
 	return int(hp)
 
@@ -210,6 +215,17 @@ func magic_fx(v,h):
 					FX.dot(h,pos+way.orthogonal()*ripple,3,Color(tint,alpha))
 				else:FX.glow(h,pos,11,tint)
 				prev = pos
+		return
+	if kind=="power" and Rules.campaign_mode(v.state):
+		var event = v.state.event
+		for item in event.rows:
+			var point = v.view.point(v.state.units[int(item[0])].cell)-above
+			glow_row(h,int(item[1]),int(life/.067),point,1.08,Color.WHITE)
+		if life<.46 and effect in ["blast","flame","wrath","flood"] and event.get("success",true):FX.shock(h,b,life/.46)
+		for line in event.changes:
+			var point = v.view.point(v.state.units[int(line[0])].cell)-above
+			var label = "%+d"%line[2] if line[2] else line[3]
+			if label:Strike.number(h,label,point,life,v.g.RED if line[2]<0 else tint,false)
 		return
 	if kind=="hit" and (result.missed or result.counter):return
 	var row = {"heal":Glow.HEAL,"ward":Glow.WARD,"veil":Glow.WARD,"march":Glow.RUSH,

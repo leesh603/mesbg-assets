@@ -257,10 +257,11 @@ Network retries and the number of actions per turn stay the same. The upper
 bars show team HP. Each block under a fighter represents one wound, with
 a pale trail for damage just taken. The shield marks a guarded fighter.
 
-The opening side is random. Select an unused ally,
-tap a highlighted hex twice to move or attack, then attack, use a power or defend after a
-move. Each of these ends the activation. Guard adds one
-defense until the fighter next acts. Once everyone has acted a new round
+The opening side is random. Select an unused ally and tap a highlighted hex
+twice to move or attack. In a new room a move, hero act or spell locks
+the activation to that fighter. Attack or guard to finish. An attack needs
+three action points. A volley or a kill with a combat bonus can give another
+attack. Guard adds one defense until the fighter next acts. Once everyone has acted a new round
 begins. Eliminate the enemy or have more HP left after 20 rounds.
 
 On the first tap, a translucent fighter previews the destination. Red marks
@@ -271,22 +272,33 @@ A ranged shot has no retaliation. Tap the hex again or use the gold button
 to commit. 취소 clears the preview. Previewing rolls no dice.
 
 The host and AI practice player can choose 숲길, 옛 성터 or 잿빛 고개 with
-the arrows below the two faction portraits. New rooms use warband-3. Both
-players need an updated client. The current client can also resume older
-rooms, which retain their open board, basic actions and previous result view.
+the arrows below the two faction portraits. New rooms use warband-4. Both
+players need an updated client. Warband-1 and warband-2 rooms retain their
+open board and basic actions. Warband-3 rooms retain their terrain and
+one-use actions. Start a fresh match to play with the full campaign books.
 Rocks and ruins block walking and line of sight. Flyers can cross them but
 must land on an open hex. Entering woods costs two movement points, or one
 for rangers and flyers. Cover penalizes the shooter's hit roll by one.
 
-Select a hero, tap 기술 or 마법, then choose a highlighted target and confirm.
-Each slot can be spent once per battle, even if the attack misses. The
-campaign's 217 named deeds map to tactical effects for 291 hero profiles.
-Melkor and Annatar get 영웅의 전투. Casters receive one spell from their
-campaign book. Offensive bolts need a casting roll and line of sight, and
-cannot be used next to an enemy. Support and debuff actions take effect
-without a roll. New statuses replace the previous status and expire when
-the recipient ends their next activation. Movement alone keeps the effect.
-Gold and red diamonds mark bonuses and penalties respectively.
+Select a hero and tap 기술 to see the activation condition, cost and
+highlighted recipients. Confirm to apply the entire group. The host calls
+the campaign's Valor.subjects and Valor.perform, including the named act's
+filters, sorting, target limit, Might or Will cost and all action steps.
+This includes 217 named acts across 291 profiles. Melkor and Annatar use
+the campaign fallback 영웅의 전투. If a condition or resource is missing
+the button explains why. The ready filter uses unspent activations in
+the alternating turn order. A loan ends when its source activates again
+or dies. Marks and follow-up attacks carry over between orders.
+
+Tap 마법 to open that caster's complete Magic.ready book. Choose a spell,
+select a highlighted target for directed spells, choose 1 to 4 Will dice
+within the available pool, then confirm. The preview includes resistance.
+The host calls Magic.cells and Magic.cast for all 17 spells. Engaged units
+cannot cast. Each attempt costs two action points and the selected Will
+dice, including failures and resisted spells. An eligible fighter can use
+one hero act and one spell per activation while resources allow. Neither
+automatically ends the activation. A failed cast still counts in the report.
+Auto can choose from the same books. No campaign progress is required.
 
 The result lists remaining HP, actual damage dealt, kills, HP restored,
 successful Fate saves and total powers used. Counters credit the fighter

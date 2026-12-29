@@ -21,6 +21,44 @@ static func approach(s,side):
 			queue.append(cell)
 	return distance
 
+# Use the same eligible sets as manual orders, including support and denial.
+static func ability(r,s,i):
+	var a = s.units[i]
+	var book = r.book(a)
+	if not book:return {}
+	var game = r.campaign
+	var u = game.prepare(r,s,i)
+	var best = {}
+	var top = 0.0
+	for slot in book:
+		var choices = game.options(slot)
+		if not choices:continue
+		if slot=="act":
+			return {"actor":i,"kind":"act","to":choices.keys()[0],"score":210}
+		for cell in choices:
+			var v = game.occupant(r.xy(cell))
+			var score = 0.0
+			match slot:
+				"bind":score = 3+v.a+int(v.hero)*2
+				"command","blast":
+					var result = game.magic.outlook(u,slot,v)
+					score = (5 if slot=="blast" else 1)+3*int(result[1] in ["hit","fire"])
+				"flood":score = 4*game.circle(v,1).size()
+				"wrath":score = 3*game.valor.foes(u,3).size()
+				"light","fury":score = game.circle(u,3).size()*1.3
+				"heal":score = 10 if v.hp==1 else 7
+				"will":score = 2 if v.spells and v.will<v.will0 else 0
+				"dread":score = 1.5 if v.courage>2 else 0
+				"curse","sap":score = 2*minf(4,v.t if slot=="curse" else v.will)
+				"wither":score = 2 if v.s>2 else 0
+				_:score = 6+int(v.hp==1)*3
+			var dice = 2 if u.will>=3 and book[slot].difficulty>=4 else 1
+			score *= game.odds(slot,v.cell,dice)
+			if score>top:
+				top = score
+				best = {"actor":i,"kind":"cast","spell":slot,"to":cell,"dice":dice,"score":(201 if game.ap>=5 else 111)+score}
+	return best
+
 static func choose(rules,s,side):
 	if s.turn!=side or s.winner!=-1:return {}
 	var path = approach(s,side)
@@ -31,7 +69,12 @@ static func choose(rules,s,side):
 		var a = s.units[i]
 		var u = rules.profile(a)
 		var actions = rules.options(s,i)
-		for slot in Rules.Powers.SLOTS:
+		if Rules.campaign_mode(s):
+			var plan = ability(rules,s,i)
+			if plan and plan.score>value:
+				value = plan.score
+				best = plan
+		for slot in ([] if Rules.campaign_mode(s) else Rules.Powers.SLOTS):
 			var choices = rules.targets(s,i,slot)
 			if not choices:continue
 			var power = rules.book(a)[slot]

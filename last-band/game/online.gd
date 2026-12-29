@@ -1,7 +1,7 @@
 extends RefCounted
 const Rules = preload("res://versus_rules.gd")
 const UI = preload("res://versus_view.gd")
-const MODE = "warband-3"
+const MODE = "warband-4"
 const AUTO = preload("res://versus_auto.gd")
 const KEYS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const SAMPLE = [
@@ -19,6 +19,10 @@ var player = 0
 var other_band = {}
 var preview = {}
 var slot = ""
+var choosing_spell = false
+var dice = 1
+var resources = {}
+var unavailable = {}
 var report = true
 var tile = -1
 var code = ""
@@ -79,6 +83,7 @@ func open(prefill=""):
 	leave()
 	g.run.screen = "online"
 	rules.roster = g.roster
+	rules.campaign.roster = g.roster
 	phase = "lobby"
 	practice = false
 	other_band = {}
@@ -102,6 +107,7 @@ func open(prefill=""):
 	recent.clear()
 	rules.budget = Rules.GOLD
 	rules.arena = 1
+	rules.full = true
 	house = ""
 	choosing = false
 	code = ""
@@ -190,7 +196,7 @@ func think(dt):
 		if rules.order(state,state.turn,plan):changed()
 	elif plan:
 		select(plan.actor)
-		command(plan.kind,plan.to)
+		command(plan.kind,plan.to,plan)
 
 # Room pace travels separately from command revisions. Changing speed must
 # never consume an activation or invalidate a move already on the wire.
@@ -202,7 +208,7 @@ func cycle_speed():
 	delay = 0
 
 func settings():
-	var version = MODE if rules.arena else ("warband-1" if legacy else "warband-2")
+	var version = (MODE if rules.full else "warband-3") if rules.arena else ("warband-1" if legacy else "warband-2")
 	return {"mode":version,"gold":rules.budget,"host_side":side,"arena":rules.arena,"speed":speed,"ack":speed_ack}
 
 func send_speed():
@@ -303,9 +309,10 @@ func compatible(settings):
 	if settings is Dictionary and Rules.integer(settings.get("host_side"),2):
 		legacy = settings.get("mode")=="warband-1" and settings.get("gold")==Rules.GOLD
 		var version = settings.get("mode")
-		var map_id = settings.get("arena",1) if version==MODE else 0
+		var map_id = settings.get("arena",1) if version in [MODE,"warband-3"] else 0
 		var valid_map = Rules.integer(map_id,Rules.MAPS.size()) and map_id>0
-		if legacy or ((version=="warband-2" or (version==MODE and valid_map)) and Rules.valid_budget(settings.get("gold"))):
+		if legacy or ((version=="warband-2" or (version in [MODE,"warband-3"] and valid_map)) and Rules.valid_budget(settings.get("gold"))):
+			rules.full = version==MODE
 			rules.arena = int(map_id)
 			rules.budget = int(settings.gold)
 			return true
@@ -396,18 +403,33 @@ func changed():
 
 func select(i):
 	slot = ""
+	choosing_spell = false
+	resources = {}
+	unavailable = {}
 	tile = -1
 	selected = i
 	confirm = -1
 	parents = {}
 	actions = rules.options(state,i,parents) if state.turn==side else {}
 
+	if Rules.campaign_mode(state) and Rules.ready(state,i):
+		var u = rules.campaign.prepare(rules,state,i)
+		resources = {"m":int(u.m),"will":int(u.will),"ap":rules.campaign.ap}
+		for key in rules.book(state.units[i]):
+			var why = rules.campaign.reason(key)
+			if not why and not rules.campaign.options(key):
+				why = "발동 조건 미충족" if key=="act" else "대상 없음"
+			unavailable[key] = why
+
 func enabled():
 	return not stopped and not outgoing and not dirty and not playback and state.winner==-1 and age>=fx.duration
 
-func command(kind,dest=0):
+func command(kind,dest=0,plan={}):
 	if not enabled() or (kind=="giveup" and not resign):return
 	var c = {"kind":kind,"rev":state.rev,"actor":selected,"to":dest}
+	if kind=="cast" and Rules.campaign_mode(state):
+		c.spell = plan.get("spell",slot)
+		c.dice = plan.get("dice",dice)
 	if practice:
 		if rules.order(state,side,c):changed()
 	elif host:
@@ -420,7 +442,18 @@ func command(kind,dest=0):
 func choose_power(key):
 	if not enabled() or automatic or resign or not Rules.ready(state,selected):return
 	var a = state.units[selected]
-	if not state.get("arena",0) or key not in rules.book(a) or a[key]:return
+	if not state.get("arena",0):return
+	if Rules.campaign_mode(state):
+		if key=="cast":
+			if rules.book(a).size()<=int(rules.book(a).has("act")):return
+			select(selected)
+			choosing_spell = true
+			actions = {}
+			return
+		if not rules.book(a).has(key):return
+		choosing_spell = false
+		dice = clampi(resources.will,1,2)
+	elif key not in rules.book(a) or a[key]:return
 	if slot==key:
 		select(selected)
 		return
@@ -428,15 +461,25 @@ func choose_power(key):
 	confirm = -1
 	tile = -1
 	actions = rules.targets(state,selected,slot)
+	if Rules.campaign_mode(state):
+		for c in actions:actions[c] = "act" if key=="act" else "cast"
+		if actions and (key=="act" or rules.book(a)[key].aim=="self"):cell(actions.keys()[0])
+
+func cast_chance():
+	rules.campaign.prepare(rules,state,selected)
+	return roundi(100*rules.campaign.odds(slot,Rules.xy(confirm),dice))
 
 func cell(n):
-	if resign or automatic or not enabled():return
+	if resign or automatic or choosing_spell or not enabled():return
 	tile = n
 	if n in actions:
 		if confirm==n:command(actions[n],n)
 		else:
 			confirm = n
-			if slot and rules.book(state.units[selected])[slot].aim in ["ally","foe","heal"]:
+			if slot and Rules.campaign_mode(state):
+				preview = {"support":true}
+				if slot!="act":preview.chance = cast_chance()
+			elif slot and rules.book(state.units[selected])[slot].aim in ["ally","foe","heal"]:
 				preview = {"support":true}
 			elif actions[n]!="move":
 				preview = rules.forecast(state,selected,Rules.at(state,n),slot)
@@ -444,6 +487,9 @@ func cell(n):
 				var after = state.duplicate(true)
 				after.units[selected].cell = n
 				after.locked = selected
+				if Rules.campaign_mode(state):
+					after = state.duplicate(true)
+					rules.order(after,side,{"actor":selected,"kind":"move","rev":after.rev,"to":n})
 				preview = {"targets":rules.options(after,selected).keys(),"path":Rules.route(parents,n)}
 		return
 	if slot:
@@ -537,10 +583,16 @@ func press(arg):
 		match keyname:
 			"cell":cell(val)
 			"act","cast":choose_power(keyname)
+			"spell":
+				if choosing_spell:choose_power(val)
+			"dice":
+				if slot and slot!="act" and resources:
+					dice = clampi(dice+val,1,mini(4,resources.will))
+					if confirm>=0:preview.chance = cast_chance()
 			"report":
 				if state.winner!=-1:report = not report
 			"cancel":
-				if slot:select(selected)
+				if slot or choosing_spell:select(selected)
 				else:confirm = -1
 			"confirm":
 				if confirm>=0:cell(confirm)

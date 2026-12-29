@@ -97,11 +97,12 @@ func test(u,v,key):
 		"hurt": return v.hp<=ceili(v.w/2.0) and v.hp<v.w
 		"engaged": return engaged(v)
 		"free": return not engaged(v)
-		"ready": return v==u or g.units.find(v)>g.units.find(u)
+		"ready": return v==u or v.get("available",g.units.find(v)>g.units.find(u))
 		"moved": return v.moved
 		"still": return not v.moved
 		"charged": return v.charge
 		"fear": return v.shaken
+		"prone": return v.down
 		"missingWill": return v.will<v.will0
 		"missingMight": return v.m<v.m0
 		"missingFate": return v.t<v.t0

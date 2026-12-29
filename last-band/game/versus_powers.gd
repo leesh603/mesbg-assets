@@ -1,5 +1,5 @@
 extends RefCounted
-# Adapt the campaign's roster -> deed and spell book to alternating activations.
+# Compatibility only for existing warband-3 rooms. New rooms use versus_campaign.gd.
 # A power replaces the attack. Each slot is spent separately, even on a miss.
 const Magic = preload("res://magic.gd")
 const SLOTS = ["act","cast"]
