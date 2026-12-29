@@ -29,11 +29,13 @@ func lobby(m,v):
 	var h = m.h
 	m.button(Rect2(26,22,144,62),"메인으로","vs","exit")
 	h.outlined("온라인 대전",310,65,40,m.GOLD,660)
-	h.outlined("1 대 1    ·    양쪽 각 %d 골드    ·    최대 %d명"%[Rules.GOLD,Rules.LIMIT],310,108,23,m.TEXT,660)
+	h.outlined("1 대 1    ·    같은 예산    ·    최대 %d명"%Rules.LIMIT,310,108,23,m.TEXT,660)
 	h.plate(Rect2(44,140,516,468),m.LINE,BG)
 	h.plate(Rect2(580,140,656,468),m.LINE,BG)
 	var free = not v.pending
-	m.text("내 진영 선택",44,187,26,m.GOLD,516)
+	m.button(Rect2(66,151,88,50),"−","vs",["budget",-1],false,free and v.rules.budget>Rules.MIN_GOLD)
+	m.text("각 %d 골드"%v.rules.budget,156,186,26,m.GOLD,292)
+	m.button(Rect2(450,151,88,50),"+","vs",["budget",1],false,free and v.rules.budget<Rules.MAX_GOLD)
 	for i in 2:
 		var x = 65+i*242
 		var box = Rect2(x,208,232,185)
@@ -57,14 +59,18 @@ func lobby(m,v):
 func draft(m,v):
 	var h = m.h
 	var editing = not v.ready and v.pending!="band" and not v.stopped
-	var gold = Rules.GOLD-v.rules.cost(v.band)
+	var gold = v.rules.budget-v.rules.cost(v.band,v.equipment)
 	h.plate(Rect2(22,14,1236,80),m.LINE,BG)
 	m.button(Rect2(36,25,120,58),"나가기","vs","back")
 	m.text("방 코드",176,64,21,m.GRAY)
 	m.text(v.code,265,66,31,m.GOLD)
 	m.text(("방장" if v.host else "참가자")+"   ·   "+NAME[v.side]+" 진영",452,64,24,TEAM[v.side],230)
 	m.text("상대 준비 완료" if v.rival else ("상대 편성 중" if v.joined else "상대 입장 대기"),694,64,22,m.TEXT,246)
-	m.text("%d / %d 골드"%[gold,Rules.GOLD],966,65,26,m.GOLD,270)
+	m.text("%d / %d 골드"%[gold,v.rules.budget],966,65,26,m.GOLD,270)
+	if v.shop>=0 and editing:
+		shop(m,v)
+		selection(m,v,editing)
+		return
 	var label = m.g.companies.FACTIONS.get(v.house,"모든 세력")
 	m.button(Rect2(26,110,196,58),"닫기" if v.choosing else label+" +","vs","houses",v.choosing,editing)
 	if v.choosing and editing:
@@ -87,7 +93,7 @@ func cards(m,v,editing,gold):
 		var x = 26+i%3*269
 		var y = 181+int(i/3)*217
 		var box = Rect2(x,y,260,208)
-		var can = editing and v.rules.valid(v.band+[id],v.side)
+		var can = editing and v.can_hire(id)
 		var tier = m.g.legion.tier(u)[1] if u.hero else ""
 		var tone = m.HERALDRY.METAL[tier] if u.hero else TEAM[v.side]
 		h.plate(box,tone if can else m.LINE,BG)
@@ -99,9 +105,14 @@ func cards(m,v,editing,gold):
 		m.text("%d G"%u.price,x+14,y+33,20,m.GOLD if u.price<=gold else m.RED)
 		if id in v.band:m.text("×%d"%v.band.count(id),x+202,y+33,22,m.TEAL,50)
 		m.text(u.name,x+9,y+151,h.fit(u.name,242,21),tone,242)
-		m.text("전투 %d   공격 %d   체력 %d"%[u.f,u.a,u.w],x+4,y+186,18,m.GRAY,252)
+		var group = v.forms.get(u.unique,[])
+		if group.size()>1:
+			var label = "형태 전환" if v.member(id)<0 or id in v.band else "다른 형태"
+			m.button(Rect2(x+12,y+157,236,45),label+"  %d/%d"%[group.find(id)+1,group.size()],"vs",["form",idx],false,editing)
+			if can and v.member(id)>=0:m.text("교체",x+194,y+33,19,m.TEAL,56)
+		else:m.text("전투 %d   공격 %d   체력 %d"%[u.f,u.a,u.w],x+4,y+186,18,m.GRAY,252)
 		if can:m.buttons.append([box,"vs",["add",id]])
-		else:h.draw_rect(box,Color("0b10174d"))
+		else:h.draw_rect(Rect2(x,y,260,154 if group.size()>1 else 208),Color("0b10174d"))
 	if not v.pool:
 		h.outlined("이 세력에는 해당 병종이 없습니다",26,404,24,m.TEXT,798)
 		return
@@ -109,21 +120,52 @@ func cards(m,v,editing,gold):
 	h.outlined("선택하여 영입    ·    %d / %d"%[v.page+1,ceili(v.pool.size()/6.0)],180,668,22,m.TEXT,486)
 	m.button(Rect2(670,625,154,68),">","vs",["page",1],false,editing)
 
+func shop(m,v):
+	var h = m.h
+	var id = v.band[v.shop]
+	var current = v.equipment[v.shop]
+	m.button(Rect2(26,110,168,58),"편성으로","vs",["shop",-1])
+	var label = m.g.roster[id].name+"  ·  장비 1개"
+	h.outlined(label,208,149,h.fit(label,610,23),m.TEXT,610)
+	for i in Rules.ITEMS.size():
+		var item = Rules.ITEMS.keys()[i]
+		var worn = current==item
+		var x = 26+i%3*269
+		var y = 181+int(i/3)*217
+		var box = Rect2(x,y,260,208)
+		var can = v.can_equip(item)
+		h.plate(box,m.GOLD if worn else m.LINE,BG)
+		if worn:h.draw_rect(box.grow(-6),m.GOLD,false,2)
+		h.draw_texture_rect(m.texture("res://gear/"+item+".png"),Rect2(x+83,y+10,94,94),false)
+		m.text(v.rules.costs[item][0],x,y+125,23,m.TEXT,260)
+		m.text(Rules.ITEMS[item],x,y+153,19,m.TEAL,260)
+		var price = "%d 골드"%v.rules.price(item)
+		var action = "장착 중 · 환불" if worn else price+(" · 교체" if current else " · 구매")
+		if not can:action = price+" · 잔액 부족" if v.rules.fits(id,item) else "사격 유닛 전용"
+		m.text(action,x,y+188,19,m.GOLD if can else m.GRAY,260)
+		if can:m.buttons.append([box,"vs",["equip","" if worn else item]])
+	h.outlined("교체 시 기존 장비 전액 환불    ·    오른쪽에서 장착 대상 선택",26,668,21,m.TEXT,798)
+
 func selection(m,v,editing):
 	var h = m.h
 	h.plate(Rect2(842,110,414,583),TEAM[v.side],BG)
-	m.text("내 부대    %d / %d"%[v.band.size(),Rules.LIMIT],842,152,25,TEAM[v.side],414)
+	m.text("내 부대  %d / %d"%[v.band.size(),Rules.LIMIT],854,152,22,TEAM[v.side],200)
+	if not v.legacy:
+		m.button(Rect2(1055,116,188,47),"장비 상점" if v.shop<0 else "상점 닫기","vs",["shop",0 if v.shop<0 else -1],v.shop>=0,editing and not v.band.is_empty())
 	for i in Rules.LIMIT:
 		var box = Rect2(854,168+48*i,390,45)
-		h.draw_rect(box,Color("ffffff0f"))
-		m.text(str(i+1),862,box.position.y+30,18,m.GRAY)
+		h.draw_rect(box,Color("b47a344e") if v.shop==i else Color("ffffff0f"))
+		if i<v.equipment.size() and v.equipment[i]:
+			h.draw_texture_rect(m.texture("res://gear/"+v.equipment[i]+".png"),Rect2(853,box.position.y+5,35,35),false)
+		else:m.text(str(i+1),862,box.position.y+30,18,m.GRAY)
 		if i>=v.band.size():continue
 		var u = m.g.roster[v.band[i]]
 		m.text(u.name,889,box.position.y+30,h.fit(u.name,252,19),m.TEXT,252,HORIZONTAL_ALIGNMENT_LEFT)
-		m.text(str(int(u.price)),1144,box.position.y+30,19,m.GOLD,56)
+		m.text(str(int(u.price)+v.rules.price(v.equipment[i])),1144,box.position.y+30,19,m.GOLD,56)
 		if editing:
 			m.text("×",1204,box.position.y+31,22,m.RED,32)
-			m.buttons.append([box,"vs",["remove",i]])
+			if not v.legacy:m.buttons.append([Rect2(box.position,Vector2(336,45)),"vs",["shop",i]])
+			m.buttons.append([Rect2(1190,box.position.y,54,45),"vs",["remove",i]])
 	if editing:
 		m.button(Rect2(854,562,190,52),"추천 편성","vs","sample")
 		m.button(Rect2(1051,562,192,52),"비우기","vs","clear")
@@ -132,7 +174,7 @@ func selection(m,v,editing):
 
 static func point(n):
 	var cell = Rules.xy(n)
-	return Vector2(104+(cell.x+.5*(cell.y%2))*102,162+cell.y*64)
+	return Vector2(104+(cell.x+.5*(cell.y%2))*102,222+cell.y*55)
 
 func battle(m,v):
 	var h = m.h
@@ -157,7 +199,7 @@ func battle(m,v):
 	for n in Rules.SIZE:
 		var p = point(n)
 		var poly = PackedVector2Array()
-		for j in 6:poly.append(p+Vector2(55*sin(j*PI/3),40*cos(j*PI/3)))
+		for j in 6:poly.append(p+Vector2(55*sin(j*PI/3),36*cos(j*PI/3)))
 		var edge = Color("eee4c544")
 		var focus = n==v.confirm or (v.selected>=0 and s.units[v.selected].cell==n)
 		if n in v.actions or focus:
@@ -165,9 +207,12 @@ func battle(m,v):
 			h.draw_colored_polygon(poly,Color(edge,.36 if focus else .18))
 		poly.append(poly[0])
 		h.draw_polyline(poly,edge,3 if focus else 1)
-		m.buttons.append([Rect2(p.x-51,p.y-38,102,64),"vs",["cell",n]])
+		m.buttons.append([Rect2(p.x-51,p.y-30,102,57),"vs",["cell",n]])
+	var bars = []
 	for i in order:
-		fighter(m,v,i)
+		bars.append(fighter(m,v,i))
+	for j in order.size():
+		health(m,v,order[j],bars[j])
 	if s.event.get("shot",false) and v.age<.38:
 		var p = point(s.event.from)-Vector2(0,42)
 		var end = point(s.event.to)-Vector2(0,40)
@@ -180,10 +225,11 @@ func battle(m,v):
 	m.text("%s  ·  %s 진영"%[v.code,NAME[v.side]],37,48,21,TEAM[v.side],236)
 	m.text("%d / %d 라운드"%[s.round,Rules.LAST],288,48,21,m.TEXT,190)
 	m.text("전투 종료" if s.winner!=-1 else ("내 차례" if active else "상대 차례"),500,50,26,TEAM[team],206)
-	m.text("선  %d"%total[0],738,48,22,TEAM[0],128)
-	m.text("악  %d"%total[1],870,48,22,TEAM[1],128)
+	m.text("선  %d"%total[0],713,48,21,TEAM[0],90)
+	m.text("악  %d"%total[1],812,48,21,TEAM[1],90)
 	if s.winner==-1 and not v.stopped:
-		m.button(Rect2(1080,14,166,50),"취소" if v.resign else "항복","vs","resign")
+		m.button(Rect2(918,14,162,50),"오토 끄기" if v.automatic else "오토 켜기","vs","auto",v.automatic,not v.resign)
+		m.button(Rect2(1092,14,154,50),"취소" if v.resign else "항복","vs","resign")
 	else:m.button(Rect2(1070,14,176,50),"대전 대기실","vs","back",false,not v.dirty or v.stopped)
 	h.plate(Rect2(20,591,1240,115),m.LINE,BG)
 	if s.winner!=-1:
@@ -197,14 +243,17 @@ func battle(m,v):
 		return
 	if v.selected>=0:
 		var a = s.units[v.selected]
-		var u = m.g.roster[a.id]
-		m.text(u.name,34,635,h.fit(u.name,372,23),TEAM[int(a.side)],372)
+		var u = v.rules.profile(a)
+		var gear = a.get("gear","")
+		if gear:h.draw_texture_rect(m.texture("res://gear/"+gear+".png"),Rect2(40,600,45,45),false)
+		m.text(u.name,86,635,h.fit(u.name,322,23),TEAM[int(a.side)],322)
 		m.text("체력 %d/%d   방어 %d   이동 %d   사거리 %d"%[a.hp,u.w,u.d+int(a.guard),Rules.speed(u),Rules.reach(u)],34,678,18,m.TEXT,372)
 	else:
 		m.text("적 부대 전멸",38,637,24,m.GOLD,362)
 		m.text("20라운드 종료 시 남은 체력으로 판정",38,678,18,m.GRAY,362)
 	var hint = "행동할 아군을 선택하세요" if active else "상대가 행동 중입니다"
 	if v.outgoing or v.dirty:hint = "명령 동기화 중"
+	elif v.automatic:hint = "자동 전투 중" if active else "자동 전투 대기 중"
 	elif v.confirm>=0:
 		hint = "한 번 더 눌러 이동"
 		if v.actions[v.confirm]=="hit":
@@ -218,7 +267,7 @@ func battle(m,v):
 		var who = m.g.roster[s.units[int(e.actor)].id].name
 		logline = who+"  ·  "+{"move":"이동","guard":"방어 +1","hit":("사격" if e.shot else ("반격당함" if e.actor==e.victim else "근접 공격"))+"   피해 %d"%e.loss}[e.kind]
 	m.text(logline,416,676,h.fit(logline,544,19),m.GRAY,544)
-	m.button(Rect2(976,614,258,68),"방어 후 종료","vs","guard",true,my_turn and Rules.ready(s,v.selected))
+	m.button(Rect2(976,614,258,68),"방어 후 종료","vs","guard",true,my_turn and not v.automatic and Rules.ready(s,v.selected))
 
 func fighter(m,v,i):
 	var h = m.h
@@ -231,6 +280,8 @@ func fighter(m,v,i):
 	var shade = TEAM[int(a.side)]
 	var frame = 4 if a.guard else 0
 	var face = 1 if a.side==0 else -1
+	var fell = a.id in g.GIANT.FELL
+	var lift = 0.0
 	var e = s.event
 	if e and v.age<.48:
 		var t = v.age/.48
@@ -238,7 +289,10 @@ func fighter(m,v,i):
 			pos = point(e.from).lerp(pos,smoothstep(0,1,t))
 			face = 1 if p.x>=point(e.from).x else -1
 			frame = 1 if t<.5 else 7
-			if "flying" in g.roster[a.id].traits:pos.y -= 65*sin(t*PI)
+			if fell:
+				frame = 1 if t<.3 else (g.GIANT.GLIDE if t<.68 else 7)
+			if "flying" in g.roster[a.id].traits:
+				lift = minf(65,maxf(0,pos.y-210))*sin(t*PI)
 		if i==e.actor and e.kind=="hit":
 			var dir = point(e.to)-p
 			face = 1 if dir.x>=0 else -1
@@ -251,7 +305,17 @@ func fighter(m,v,i):
 		h.draw_arc(Vector2.ZERO,39,0,TAU,32,m.GOLD if i==v.selected else shade,4)
 	h.draw_set_transform(Vector2.ZERO)
 	var k = minf(g.GIANT.scale_for(g,art),minf(117.0/g.companies.width(art),93.0/g.HEIGHTS[art]))
-	g.pose(art,frame,pos,face,Color("bababa") if a.used else Color.WHITE,k,0,g.clock*2+i,h,e.get("shot",false) and i==e.actor and frame==2)
+	# The flight sheets have a 3x source and show both rider and mount.
+	# Keep one scale through the wing beat, attack and guarded pose.
+	if fell:k = 1.68
+	g.pose(art,frame,pos-Vector2(0,lift),face,Color("bababa") if a.used else Color.WHITE,k,0,g.clock*2+i,h,e.get("shot",false) and i==e.actor and frame==2)
+	return pos
+
+func health(m,v,i,pos):
+	var h = m.h
+	var g = m.g
+	var a = v.state.units[i]
+	var shade = TEAM[int(a.side)]
 	h.draw_rect(Rect2(pos.x-31,pos.y+3,62,10),Color("08090c"))
 	h.draw_rect(Rect2(pos.x-29,pos.y+5,58*a.hp/g.roster[a.id].w,6),shade)
 	if a.guard:h.gem(pos+Vector2(36,8),5,m.GOLD)

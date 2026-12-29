@@ -1,7 +1,8 @@
 extends RefCounted
 const Rules = preload("res://versus_rules.gd")
 const UI = preload("res://versus_view.gd")
-const MODE = "warband-1"
+const MODE = "warband-2"
+const AUTO = preload("res://versus_auto.gd")
 const KEYS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const SAMPLE = [
 	["aragorn","boromir","legolas","gimli","theoden","gondor_archer","mt_spear","rohan_rider"],
@@ -21,6 +22,12 @@ var host = false
 var side = 0
 var message = ""
 var band = []
+var equipment = []
+var shop = -1
+var forms = {}
+var automatic = false
+var auto_delay = 0.0
+var legacy = false
 var pool = []
 var page = 0
 var category = 0
@@ -65,6 +72,11 @@ func open(prefill=""):
 	side = 0
 	state = {}
 	band = []
+	equipment = []
+	shop = -1
+	legacy = false
+	automatic = false
+	rules.budget = Rules.GOLD
 	house = ""
 	choosing = false
 	code = ""
@@ -111,10 +123,20 @@ func send(op,path,method=HTTPClient.METHOD_GET,data={}):
 	var err = request.request(api+"/room"+path,headers,method,"" if get_only else JSON.stringify(data))
 	if err!=OK:finish(-1,0,[],PackedByteArray())
 
+func think(dt):
+	if not automatic or resign or state.turn!=side or not enabled():return
+	auto_delay -= dt
+	if auto_delay>0:return
+	var plan = AUTO.choose(rules,state,side)
+	if plan:
+		select(plan.actor)
+		command(plan.kind,plan.to)
+
 func tick(dt):
 	age += dt
 	delay -= dt
 	if sent:waiting += dt
+	if phase=="battle" and not pending and not message:think(dt)
 	if pending or stopped or phase=="lobby" or delay>0:return
 	if dirty:
 		send("sync","/"+code+"/state",HTTPClient.METHOD_PUT,{"token":token,"seq":state.rev,"state":state})
@@ -174,10 +196,19 @@ func finish(result,status,_headers,body):
 	if dirty or (outgoing and not sent):delay = 0
 
 func compatible(settings):
-	if settings is Dictionary and settings.get("mode")==MODE and settings.get("gold")==Rules.GOLD and Rules.integer(settings.get("host_side"),2):return true
+	if settings is Dictionary and Rules.integer(settings.get("host_side"),2):
+		legacy = settings.get("mode")=="warband-1" and settings.get("gold")==Rules.GOLD
+		if legacy or (settings.get("mode")==MODE and Rules.valid_budget(settings.get("gold"))):
+			rules.budget = int(settings.gold)
+			return true
 	message = "이 버전의 대전 방이 아닙니다"
 	stopped = phase!="lobby"
 	return false
+
+func valid_band(data,team):
+	if not data is Dictionary:return false
+	var gear = data.get("gear",[])
+	return (not legacy or gear==[]) and rules.valid(data.get("ids"),team,gear)
 
 func receive_room(data):
 	if not compatible(data.settings):return
@@ -197,16 +228,21 @@ func receive_room(data):
 		return
 	var mine = data.hostBand if host else data.guestBand
 	var other = data.guestBand if host else data.hostBand
-	rival = other is Dictionary and rules.valid(other.get("ids"),1-side)
+	rival = valid_band(other,1-side)
 	if phase=="loading":
 		phase = "draft"
 		filter(0)
-	if mine is Dictionary and rules.valid(mine.get("ids"),side):
+	if valid_band(mine,side):
 		band = mine.ids
+		equipment = mine.get("gear",[])
+		while equipment.size()<band.size():equipment.append("")
+		shop = -1
 		ready = true
 	if other!=null and not rival:message = "상대 편성 오류"
 	if host and ready and rival:
-		state = rules.start(band if not side else other.ids,other.ids if not side else band)
+		var good = other if side else mine
+		var evil = mine if side else other
+		state = rules.start(good.ids,evil.ids,good.get("gear",[]),evil.get("gear",[]))
 		publish()
 
 func publish():
@@ -222,6 +258,8 @@ func changed():
 	elif state.event.kind=="hit":
 		g.sound(preload("res://arrow_release.wav") if state.event.shot else preload("res://sword_armor.wav"),-8)
 	phase = "battle"
+	auto_delay = .72
+	if state.winner!=-1:automatic = false
 	resign = false
 	age = 0
 	select(int(state.locked) if state.turn==side else -1)
@@ -244,7 +282,7 @@ func command(kind,dest=0):
 		delay = 0
 
 func cell(n):
-	if resign or not enabled():return
+	if resign or automatic or not enabled():return
 	if n in actions:
 		if confirm==n:command(actions[n],n)
 		else:confirm = n
@@ -260,22 +298,66 @@ func load_art(ids):
 func filter(n):
 	category = n
 	pool = []
+	forms = {}
 	houses = [""]
 	for id in g.roster:
 		var u = g.roster[id]
-		if u.side!=Rules.SIDES[side] or u.price>Rules.GOLD:continue
+		if u.side!=Rules.SIDES[side] or u.price>rules.budget:continue
 		if u.faction not in houses:houses.append(u.faction)
 		if house and u.faction!=house:continue
 		if n==1 and not u.hero:continue
 		if n==2 and u.hero:continue
 		if n==3 and Rules.reach(u)==1:continue
 		if n==4 and not ("mounted" in u.traits or "flying" in u.traits):continue
-		pool.append(id)
+		if u.unique:
+			if not forms.has(u.unique):
+				forms[u.unique] = []
+				pool.append(id)
+			forms[u.unique].append(id)
+			if id in band:pool[pool.find(forms[u.unique][0])] = id
+		else:pool.append(id)
 	turn_page(0)
 
 func turn_page(n):
 	page = posmod(n,maxi(1,ceili(pool.size()/6.0)))
 	load_art(pool.slice(page*6,page*6+6))
+
+func change_form(idx):
+	var id = pool[idx]
+	var group = forms[g.roster[id].unique]
+	var next = group[(group.find(id)+1)%group.size()]
+	pool[idx] = next
+	load_art([next])
+
+func member(id):
+	var key = g.roster[id].unique
+	if key:
+		for i in band.size():
+			if g.roster[band[i]].unique==key:return i
+	return -1
+
+func can_hire(id):
+	var index = member(id)
+	if index<0:return rules.valid(band+[id],side,equipment+[""])
+	if band[index]==id:return false
+	var swapped = band.duplicate()
+	swapped[index] = id
+	return rules.valid(swapped,side,equipment)
+
+func hire(id):
+	if not can_hire(id):return
+	var index = member(id)
+	if index>=0:
+		band[index] = id
+	else:
+		band.append(id)
+		equipment.append("")
+
+func can_equip(item):
+	if legacy or shop<0 or shop>=band.size():return false
+	var next = equipment.duplicate()
+	next[shop] = item
+	return rules.valid(band,side,next)
 
 func press(arg):
 	var keyname = arg[0] if arg is Array else arg
@@ -289,19 +371,27 @@ func press(arg):
 	if phase=="battle":
 		match keyname:
 			"cell":cell(val)
-			"resign":resign = not resign
+			"auto":
+				if not stopped and not resign and state.winner==-1:
+					automatic = not automatic
+					auto_delay = .6
+					confirm = -1
+			"resign":
+				automatic = false
+				resign = not resign
 			"giveup":command("giveup")
 			"guard":
-				if Rules.ready(state,selected) and state.turn==side:command("guard")
+				if not automatic and not resign and Rules.ready(state,selected) and state.turn==side:command("guard")
 		return
 	if stopped or pending in ["join","create","band"]:return
 	if phase=="lobby":
 		message = ""
 		match keyname:
 			"side":side = val
+			"budget":rules.budget = clampi(rules.budget+val*Rules.STEP,Rules.MIN_GOLD,Rules.MAX_GOLD)
 			"key":typed = clean(typed+val)
 			"erase":typed = typed.left(-1)
-			"create":send("create","",HTTPClient.METHOD_POST,{"settings":{"mode":MODE,"gold":Rules.GOLD,"host_side":side}})
+			"create":send("create","",HTTPClient.METHOD_POST,{"settings":{"mode":MODE,"gold":rules.budget,"host_side":side}})
 			"resume","join":
 				code = saved.code if keyname=="resume" else typed
 				if code.length()==6:
@@ -315,18 +405,31 @@ func press(arg):
 				filter(0)
 			"filter":filter(val)
 			"page":turn_page(page+val)
-			"add":
-				if rules.valid(band+[val],side):band.append(val)
-			"remove":band.remove_at(val)
-			"clear":band = []
-			"sample":band = SAMPLE[side].duplicate()
+			"form":change_form(val)
+			"add":hire(val)
+			"shop":
+				choosing = false
+				shop = val
+			"equip":
+				if can_equip(val):equipment[shop] = val
+			"remove":
+				band.remove_at(val)
+				equipment.remove_at(val)
+				shop = -1
+			"clear","sample":
+				shop = -1
+				band = []
+				equipment = []
+				if keyname=="sample":
+					for id in SAMPLE[side]:hire(id)
 			"ready":
-				if rules.valid(band,side):
+				if rules.valid(band,side,equipment):
+					shop = -1
 					if pending=="room":
 						request.cancel_request()
 						request.queue_free()
 						pending = ""
-					send("band","/"+code+"/band",HTTPClient.METHOD_POST,{"token":token,"band":{"ids":band}})
+					send("band","/"+code+"/band",HTTPClient.METHOD_POST,{"token":token,"band":{"ids":band,"gear":[] if legacy else equipment}})
 
 func draw(menu):
 	view.draw(menu,self)

@@ -32,6 +32,7 @@ func go():
 	var host = clients[0]
 	var guest = clients[1]
 	host.press(["side",1])
+	host.press(["budget",1])
 	host.press("create")
 	await until(func():return host.phase=="draft","create")
 	guest.typed = host.code
@@ -39,11 +40,25 @@ func go():
 	await until(func():return guest.phase=="draft" and host.joined,"join")
 	assert(guest.side==0 and host.side==1)
 	for v in clients:
+		assert(v.rules.budget==700)
+		if v==guest:
+			assert(v.pool[0]=="glorfindel_mounted" and "glorfindel_foot" not in v.pool)
+			v.press(["add",v.pool[0]])
+			v.press(["form",0])
+			v.press(["add",v.pool[0]])
+			assert(v.band==["glorfindel_foot"])
 		for faction in v.houses.duplicate():
 			v.press(["house",faction])
 			assert(v.pool.size()>0)
 			for id in v.pool:assert(not faction or v.rules.roster[id].faction==faction)
 		v.press("sample")
+		v.press(["shop",0])
+		v.press(["equip","plate"])
+		v.press(["equip",""])
+		assert(v.equipment[0]=="")
+		v.press(["equip","guardian_feather"])
+		v.press(["equip","plate"])
+		assert(v.equipment[0]=="plate")
 		v.press("ready")
 	await until(func():return guest.state and host.state and not host.dirty,"start")
 	for n in 2:
@@ -64,10 +79,21 @@ func go():
 		v.press("resume")
 	await until(func():return host.state and guest.state and guest.enabled(),"resume")
 	assert(host.state.rev==5 and guest.state.rev==5)
+	for v in clients:
+		assert(v.rules.budget==700 and v.state.units[0].gear=="plate" and v.state.units[8].gear=="plate")
+		v.press("auto")
+	await until(func():return host.state.rev>=11 and guest.state.rev>=11,"both auto")
+	for v in clients:v.press("auto")
+	await until(func():return host.enabled() and guest.enabled() and host.state.rev==guest.state.rev,"manual")
+	var rev = host.state.rev
+	for i in 20:
+		for v in clients:v.tick(.1)
+		await create_timer(.01).timeout
+	assert(host.state.rev==rev and guest.state.rev==rev)
 	guest.press("resign")
 	guest.press("giveup")
 	await until(func():return host.state.winner==1 and guest.state.winner==1,"surrender")
-	print("PASS two clients: reversed sides, join, lock, moves, guards, both reconnect, guest resignation")
+	print("PASS two clients: reversed sides, join, lock, moves, guards, both reconnect, 700 gold, gear, forms, auto on/off, guest resignation")
 	for v in clients:
 		v.leave()
 		v.g.free()

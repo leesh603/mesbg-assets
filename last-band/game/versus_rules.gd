@@ -3,7 +3,17 @@ extends RefCounted
 # row-major odd-r hexes in the same orientation on both screens.
 const R = preload("res://rules.gd")
 const GOLD = 600
+const MIN_GOLD = 200
+const MAX_GOLD = 2000
+const STEP = 100
 const LIMIT = 8
+const COMPANY = preload("res://company.gd")
+const ITEMS = {
+	"whetstone":"결투 +1", "pike":"근접 힘 +1", "plate":"방어 +1",
+	"ranger_boots":"이동 +1", "guardian_feather":"운명 +1", "arrowhead":"사격 힘 +1"
+}
+var budget = GOLD
+var costs = JSON.parse_string(FileAccess.get_file_as_string("res://lore.json")).costs
 const SIDES = ["good","evil"]
 const COLS = 11
 const ROWS = 7
@@ -11,37 +21,63 @@ const SIZE = COLS*ROWS
 const LAST = 20
 var roster
 
-func cost(ids):
+static func valid_budget(value):
+	return integer(value,MAX_GOLD+1) and value>=MIN_GOLD and int(value)%STEP==0
+
+func price(item):
+	return int(costs[item][1]) if item else 0
+
+func cost(ids,gear=[]):
 	var total = 0
 	for id in ids:
 		total += int(roster[id].price)
+	for item in gear:total += price(item)
 	return total
 
-func valid(ids,side):
+# The wire format contains item identifiers only. Compute every modifier here.
+func profile(a):
+	var u = roster[a.id]
+	var item = a.get("gear","")
+	if not item:return u
+	var equipped = u.duplicate()
+	var mods = COMPANY.BASE[item][0]
+	for key in mods:equipped[key] = u.get(key,0)+mods[key]
+	return equipped
+
+func fits(id,item):
+	return item is String and (item=="" or (ITEMS.has(item) and (item!="arrowhead" or reach(roster[id])>1)))
+
+func valid(ids,side,gear=[]):
 	if not ids is Array or ids.is_empty() or ids.size()>LIMIT:
 		return false
+	if not gear is Array or (gear.size()!=0 and gear.size()!=ids.size()):return false
 	var seen = []
-	for id in ids:
+	for i in ids.size():
+		var id = ids[i]
 		if not id is String or not roster.has(id):
 			return false
+		if gear and not fits(id,gear[i]):return false
 		var u = roster[id]
 		if u.side!=SIDES[side] or (u.unique and u.unique in seen):
 			return false
 		seen.append(u.unique)
-	return cost(ids)<=GOLD
+	return cost(ids,gear)<=budget
 
-func start(good,evil):
-	if not valid(good,0) or not valid(evil,1):
+func start(good,evil,good_gear=[],evil_gear=[]):
+	if not valid(good,0,good_gear) or not valid(evil,1,evil_gear):
 		return {}
 	var st = {"units":[],"round":1,"rev":1,"turn":randi_range(0,1),"locked":-1,"winner":-1,"event":{}}
 	for side in 2:
 		var ids = [good,evil][side]
+		var gear = [good_gear,evil_gear][side]
 		for i in ids.size():
 			var id = ids[i]
-			var row = [3,1,5,2,4,0,6,3][i]
-			var col = 0 if i==7 else 1
+			# Leave room above the centre for wings to open without obscuring a fighter.
+			var row = [3,1,5,0,4,0,6,6][i]
+			var col = 1 if i in [0,5,6] else 0
 			var cell = row*COLS+(col if not side else COLS-1-col)
-			st.units.append({"id":id,"side":side,"cell":cell,"hp":int(roster[id].w),"fate":int(roster[id].t),"used":false,"guard":false})
+			var item = gear[i] if gear else ""
+			st.units.append({"id":id,"gear":item,"side":side,"cell":cell,"hp":int(roster[id].w),"fate":int(roster[id].t)+int(item=="guardian_feather"),"used":false,"guard":false})
 	return st
 
 static func integer(x,limit):
@@ -54,17 +90,20 @@ func snapshot(s):
 	if not integer(s.get("rev"),10000) or not integer(s.get("round"),LAST+1) or (s.get("winner")!=-1 and not integer(s.get("winner"),3)):
 		return false
 	var ids = [[],[]]
+	var gear = [[],[]]
 	var occupied = []
 	for a in s.units:
 		if not a is Dictionary or not integer(a.get("side"),2) or not integer(a.get("cell"),SIZE) or not roster.has(a.get("id")):
 			return false
-		if not integer(a.get("hp"),roster[a.id].w+1) or not integer(a.get("fate"),roster[a.id].t+1) or not a.get("guard") is bool or not a.get("used") is bool:
+		if not fits(a.id,a.get("gear","")):return false
+		gear[int(a.side)].append(a.get("gear",""))
+		if not integer(a.get("hp"),roster[a.id].w+1) or not integer(a.get("fate"),profile(a).t+1) or not a.get("guard") is bool or not a.get("used") is bool:
 			return false
 		if a.hp:
 			if a.cell in occupied:return false
 			occupied.append(a.cell)
 		ids[int(a.side)].append(a.id)
-	if not valid(ids[0],0) or not valid(ids[1],1):return false
+	if not valid(ids[0],0,gear[0]) or not valid(ids[1],1,gear[1]):return false
 	if s.get("locked")!=-1 and not integer(s.get("locked"),s.units.size()):return false
 	var e = s.get("event")
 	if not e is Dictionary:return false
@@ -85,7 +124,7 @@ static func ready(s,i):
 	return a.hp>0 and not a.used and a.side==s.turn and (s.locked==-1 or s.locked==i)
 
 static func speed(u):
-	return 5 if "flying" in u.traits else clampi(roundi(u.move/100.0),2,5)
+	return (5 if "flying" in u.traits else clampi(roundi(u.move/100.0),2,5))+int(u.get("budget",0))
 
 static func reach(u):
 	return clampi(roundi(u.shootRange/120.0),2,7) if u.shootRange>0 and u.shootValue>0 else 1
@@ -94,7 +133,7 @@ func options(s,i):
 	var actions = {}
 	if not ready(s,i):return actions
 	var a = s.units[int(i)]
-	var u = roster[a.id]
+	var u = profile(a)
 	var adjacent = false
 	for b in s.units:
 		if b.hp and b.side!=a.side and R.distance(xy(a.cell),xy(b.cell))==1:adjacent = true
@@ -125,8 +164,8 @@ func options(s,i):
 func strike(s,i,j,e):
 	var a = s.units[i]
 	var b = s.units[j]
-	var u = roster[a.id]
-	var v = roster[b.id]
+	var u = profile(a)
+	var v = profile(b)
 	e.victim = j
 	e.shot = R.distance(xy(a.cell),xy(b.cell))>1
 	var hits = int(u.a)
@@ -140,8 +179,8 @@ func strike(s,i,j,e):
 			e.victim = i
 			hits = int(v.a)
 	var target = s.units[e.victim]
-	var strength = 3 if e.shot else (u.s if e.victim==j else v.s)
-	var need = R.wound(strength,roster[target.id].d+int(target.guard))
+	var strength = 3+u.get("pull",0) if e.shot else (u.s if e.victim==j else v.s)
+	var need = R.wound(strength,profile(target).d+int(target.guard))
 	for k in hits:
 		if target.hp and R.pierces(need):
 			if target.fate:

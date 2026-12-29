@@ -224,10 +224,25 @@ create a room and give the other player the six-character code. A link with
 `?room=ABC234` fills in the code without claiming the seat. The host chooses
 a side and the guest gets the other. Keep the host game open during play.
 
-Each player has 600 gold for 1–8 fighters, using roster prices and unique
-IDs across mounted and foot variants. Tap a fighter to hire, tap a chosen
-row to remove it. Confirming locks the band. No campaign gold, upgrades or
-save slots are involved. The opening side is random. Select an unused ally,
+Before creating a room, the host sets a shared limit from 200 to 2,000 gold
+in steps of 100 (default 600). Each side spends its own allocation on 1–8
+fighters and their equipment. Variants of the same hero share a card. Use
+형태 전환 to preview forms and tap the portrait to recruit or swap in place.
+A swap retains compatible equipment. Use × to remove a fighter.
+
+Tap a recruited fighter or 장비 상점 to buy one item per fighter. The six
+items use campaign prices and base bonuses. Arrowheads require a shooter.
+Tap a worn item for a full refund or choose another to pay the difference.
+Confirming locks the band and purchases. The host checks item IDs, costs
+and eligibility on both sides. Rooms created on warband-1 retain their
+600-gold limit and no shop. Campaign saves and inventories stay separate.
+
+오토 켜기 gives the local side automatic movement, shooting, melee and guard
+orders. The host validates them just like manual orders. 오토 끄기 stops
+future orders, leaving a submitted action to finish. Rejoining restores
+manual control. Both players may enable auto independently.
+
+The opening side is random. Select an unused ally,
 tap a highlighted hex twice to move or attack, then attack or defend after a
 move. An attack or defense ends that fighter's activation. Guard adds one
 defense until the fighter next acts. Once everyone has acted a new round
