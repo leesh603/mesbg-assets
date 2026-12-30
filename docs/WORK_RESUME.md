@@ -811,4 +811,4 @@ Released source 296984cd (including comrades) as main 896bbb8a. GitHub Pages dep
 
 ### Act openings, endings and the battle log (Claude, Dec 30)
 - Each act opens on a painted land with the band walking in and its lord first as a shadow; victory and defeat have their own pictures; the battle log is cards with faces. See README "Opening of an act".
-- Suite passed except check-online (needs a local lwb-worker, not run); random taps 151 and 152 clean; in Chromium at 915x412 a new expedition went title, draft, camp, opening, map, and the opening did not come back. Not tried on a real phone. Not deployed.
+- Suite passed except check-online (needs a local lwb-worker, not run); random taps 151 and 152 clean; in Chromium at 915x412 a new expedition went title, draft, camp, opening, map, and the opening did not come back. Not tried on a real phone. Released as main d78ac75a, Pages succeeded.
