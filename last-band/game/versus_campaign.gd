@@ -210,7 +210,7 @@ func reason(slot):
 	if u.bound:return "마비 상태"
 	if slot=="act":
 		if not u.feat:return "이번 차례 사용 완료"
-		if not valor.can_act(u):return "위력 부족" if u.act.resource=="might" else "의지 부족"
+		if not valor.can_act(u):return "권능 부족" if u.act.resource=="might" else "의지 부족"
 	elif not magic.can(u):return magic.why(u)
 	return ""
 
@@ -400,7 +400,7 @@ func after_hit(r,s,e):
 		return true
 	return false
 
-const TERMS = {"other":"본인 제외","engaged":"교전 중","alone":"고립","shield":"방패","threat":"5칸 내 적","hero":"영웅","wounded":"부상","shoot":"사격","ready":"행동 전","foot":"보병","armoured":"방어 6 이상","mounted":"기마","monster":"괴수","spear":"창","free":"비교전","fear":"공포 상태","hurt":"체력 절반 이하","elite":"결투 5 이상","moved":"이동 후","charged":"돌격","crowded":"적 2명 이상 인접","troop":"병사","light":"방어 5 이하","missingWill":"의지 소모","hasMight":"위력 보유","missingMight":"위력 소모","prone":"프론","hasWill":"의지 보유","stronger":"힘 우위","still":"이동 전","terror":"공포 유발","tag=flying":"비행","tag=dwarf":"드워프","tag=ranger":"레인저"}
+const TERMS = {"other":"본인 제외","engaged":"교전 중","alone":"고립","shield":"방패","threat":"5칸 내 적","hero":"영웅","wounded":"부상","shoot":"사격","ready":"행동 전","foot":"보병","armoured":"방어 6 이상","mounted":"기마","monster":"괴수","spear":"창","free":"비교전","fear":"공포 상태","hurt":"체력 절반 이하","elite":"결투 5 이상","moved":"이동 후","charged":"돌격","crowded":"적 2명 이상 인접","troop":"병사","light":"방어 5 이하","missingWill":"의지 소모","hasMight":"권능 보유","missingMight":"권능 소모","prone":"프론","hasWill":"의지 보유","stronger":"힘 우위","still":"이동 전","terror":"공포 유발","tag=flying":"비행","tag=dwarf":"드워프","tag=ranger":"레인저"}
 func condition(id):
 	var act = templates[id].act
 	var text = []

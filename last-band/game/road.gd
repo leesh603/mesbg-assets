@@ -503,7 +503,7 @@ func stop():
 		return
 	if st.kind=="rest": # round the fire
 		vistas.band([[430,8],[322,34],[850,10],[214,4],[112,36]])
-		vistas.fire(Vector2(640,644),1.05)
+		vistas.fire(Vector2(640,656),1.6)
 	else:
 		vistas.band([[116,0],[222,34],[326,6],[436,38],[540,2]])
 	header(j.NAMES[st.kind])

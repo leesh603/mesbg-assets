@@ -684,7 +684,7 @@ func remove(c):
 	works.erase(c)
 	maps = {}
 
-const MENDS = {"gate":["성문 수리","+4",3],"wall":["성벽 복구","1칸",4],"heal":["치료","상처 +1",2],"might":["위력","+1",4],"will":["의지","+2",3],"fate":["운명","+1",3]}
+const MENDS = {"gate":["성문 수리","+4",3],"wall":["성벽 복구","1칸",4],"heal":["치료","상처 +1",2],"might":["권능","+1",4],"will":["의지","+2",3],"fate":["운명","+1",3]}
 
 func can_mend(k):
 	var u = g.current

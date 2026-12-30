@@ -3,7 +3,7 @@ extends RefCounted
 # id -> [name, text, plain bonuses (company.add), who may take it]
 const LIST = {
 	"vigor":["강골","상처 +1",{w=1},""], "nimble":["경보","이동 +1",{budget=1},""], "nerve":["담력","용기 +2",{courage=2},""], "luck":["천운","운명 +1",{t=1},""],
-	"duel":["검술","결투 +1",{f=1},""], "guard":["철벽","방어 +1",{d=1},""], "might":["투지","위력 +1",{m=1},"hero"], "sage":["명상","의지 +1",{will=1},"hero"],
+	"duel":["검술","결투 +1",{f=1},""], "guard":["철벽","방어 +1",{d=1},""], "might":["투지","권능 +1",{m=1},"hero"], "sage":["명상","의지 +1",{will=1},"hero"],
 	"free":["유연","교전 이탈 무료",{},"foot"], "craft":["숙련","기술 행동점 -1",{},""], "pincer":["협공수","협공 타격 +1",{},"melee"], "hill":["산악병","고지 비용 1  ·  고지 주사위 +1",{},""],
 	"zeal":["고취","전투 시작 기세 +1",{},""], "reap":["수확","처치 시 기세 +1",{},""], "hunter":["괴수 사냥","괴수 부상 +1",{monster=1},""], "orcbane":["오크 사냥","오크 부상 +1",{orc=1},""],
 	"stand":["버팀목","밀림 면역",{hold=1},"melee"], "tough":["질긴 가죽","피격 부상 -1",{tough=1},"melee"], "eye":["명사수","명중 +1",{shootValue=-1},"bow"], "far":["장거리","사거리 +1",{reach=1},"bow"],

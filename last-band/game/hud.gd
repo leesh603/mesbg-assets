@@ -1226,7 +1226,7 @@ func draw_sheet():
 		write(u.name,x,92,fit(u.name,w,28),GOLD)
 	bar(Rect2(x,106,w-64,14),u.hp,u.w,RED if u.evil else BLUE)
 	write("%d/%d"%[u.hp,u.w],x,120,20,PALE,w,HORIZONTAL_ALIGNMENT_RIGHT)
-	var cells = [["결투","f"],["힘","s"],["방어","d"],["공격","a"],["용기","courage"],["이동","budget"],["위력","m"],["의지","will"],["운명","t"]]
+	var cells = [["결투","f"],["힘","s"],["방어","d"],["공격","a"],["용기","courage"],["이동","budget"],["권능","m"],["의지","will"],["운명","t"]]
 	for i in 10:
 		var box = Rect2(x+(i%5)*81,134+int(i/5)*58,77,54)
 		var name = ""
@@ -1266,7 +1266,7 @@ func draw_sheet():
 		write(art[5],x+58,303,fit(art[5],w-58,20),PALE)
 	if u.hero:
 		write(u.act.name,x,y,fit(u.act.name,w-70,20),GOLD)
-		write("무료" if u.act.cost==0 else ("위력" if u.act.resource=="might" else "의지")+" %d"%u.act.cost,x,y,20,DIM,w,HORIZONTAL_ALIGNMENT_RIGHT)
+		write("무료" if u.act.cost==0 else ("권능" if u.act.resource=="might" else "의지")+" %d"%u.act.cost,x,y,20,DIM,w,HORIZONTAL_ALIGNMENT_RIGHT)
 		y += 24
 		write(g.valor.describe(u.act),x,y,fit(g.valor.describe(u.act),w,20),PALE)
 		y += 32
@@ -1590,7 +1590,7 @@ func draw_aim():
 		label = "발동"
 		why = g.deeds.why(u,deed)
 		if own:
-			why = "사용 완료" if not u.feat else (("위력 부족" if u.act.resource=="might" else "의지 부족") if not g.valor.can_act(u) else "대상 없음")
+			why = "사용 완료" if not u.feat else (("권능 부족" if u.act.resource=="might" else "의지 부족") if not g.valor.can_act(u) else "대상 없음")
 	var width = (confirm_box().position.x-14 if not gain else mid-10)-x
 	royal(name,x,B-70+up,27,tone,(mid if gain else confirm_box().position.x)-x-14,HORIZONTAL_ALIGNMENT_LEFT)
 	paragraph(words,x,B-39+up,width,19)
@@ -1829,7 +1829,7 @@ func draw_might():
 	if g.elapsed<.38 and not g.result.seen:
 		return
 	var gain = "피해 +1" if g.result.step=="wound" else ("명중" if g.result.ranged else "역전")
-	choice(gain,"위력 %d / %d"%[g.ask.n,g.ask.u.m],"유지")
+	choice(gain,"권능 %d / %d"%[g.ask.n,g.ask.u.m],"유지")
 
 func confirm_bar(r,text,price):
 	var b = metal(Rect2(r.position+Vector2(0,60),Vector2(r.size.x,r.size.y-61)))

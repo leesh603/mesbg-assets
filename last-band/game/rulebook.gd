@@ -10,7 +10,7 @@ const DUEL = [
 	["g:blades","결투","최고 주사위 비교"],["g:sword","공격","주사위 수  ·  타격 수"],["a:0","동률","결투 수치 우위"],["g:fist","힘","높을수록 부상 쉬움"],
 	["g:shield","방어","높을수록 부상 어려움"],["d:accuracy","사격","명중 굴림  →  부상 굴림"],["g:round","주도권","라운드마다 주사위"],["g:crown","기세","처치 · 추락 · 충돌 +1"]]
 const MEANS = [
-	["g:flame","위력","굴림 눈 +1"],["g:will","의지","마법 시전  ·  저항"],["g:fate","운명","4+  피해 1 차단"],["d:resolve","용기","5 미만  공포에 결투 -1"],
+	["g:flame","권능","굴림 눈 +1"],["g:will","의지","마법 시전  ·  저항"],["g:fate","운명","4+  피해 1 차단"],["d:resolve","용기","5 미만  공포에 결투 -1"],
 	["m:drill","특기","진급 · 전투 경험 시 1개"],["m:heal","상처","다음 전투까지 유지"],["g:skull","전사","쓰러지면 영구 이탈"],["s:dread","붕괴","절반 전사 시 도주 · 동요"]]
 const TACTICS = [
 	["g:shield","방패","주사위 2배  ·  반격 없음"],["d:combat","협공","적 반대편 아군  ·  타격 +1"],["s:bind","포위","퇴로 없는 적 타격 2배"],["d:charge","창 지원","뒤 창병  ·  주사위 +1"],
@@ -123,7 +123,7 @@ func draw(m):
 		h.gem(Vector2(1126,184),8,Color("ff9b4a"))
 		m.text("기세",1142,191,20,m.TEXT)
 	elif m.rule_page==2:
-		m.text("위력 1" if part<2 else "행동점 2",900,191,20,m.TEAL,340,HORIZONTAL_ALIGNMENT_RIGHT)
+		m.text("권능 1" if part<2 else "행동점 2",900,191,20,m.TEAL,340,HORIZONTAL_ALIGNMENT_RIGHT)
 
 # Strength against defence, told by dice.
 func wounds(m):

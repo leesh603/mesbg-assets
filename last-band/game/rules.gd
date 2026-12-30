@@ -293,7 +293,7 @@ static func finish(a,b,r):
 		r.verb = "포위"
 	if prevented:
 		r.verb = "운명 방어"
-	r.log = "%s%s   ·   %s   ·   부상 %s   ·   피해 %d"%[head,"   ·   위력 %d"%r.spent if r.spent else "",r.verb,label(r.threshold),damage]
+	r.log = "%s%s   ·   %s   ·   부상 %s   ·   피해 %d"%[head,"   ·   권능 %d"%r.spent if r.spent else "",r.verb,label(r.threshold),damage]
 	return r
 
 static func attack(a,b,boost,extra,ally_f):

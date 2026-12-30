@@ -1287,7 +1287,7 @@ func worth_might(u,n):
 
 func spend(u,n):
 	profile.pay(u,n)
-	say(u,"위력 -%d"%n,GOLD)
+	say(u,"권능 -%d"%n,GOLD)
 	glow.at_unit(glow.MIGHT,u,.9)
 	if result.step=="wound":
 		result.hits += 1
@@ -1974,7 +1974,7 @@ func contact():
 		legion.fall(victim)
 		if striker.hunt or RULES.marked(striker,victim,"killMight"):
 			striker.m = mini(striker.m+1,int(striker.m0))
-			say(striker,"위력 +1",GOLD)
+			say(striker,"권능 +1",GOLD)
 		run.feuds.ended(striker,victim)
 		if run.active:
 			run.felled(striker,victim,result)

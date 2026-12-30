@@ -803,3 +803,8 @@ Released source 296984cd (including comrades) as main 896bbb8a. GitHub Pages dep
 - Next verify the integrated Web pack with two local clients, publish only warband/index.html and warband/index.pck over 0be0017e and compare both remote hashes and the Pages result.
 - Released 54326783 on main c23f7c68. The integrated 844×390 two-client test also passed with the other team moving first, 3× speed, both powers, auto, final stats and identical revision 15 on both clients. The public main commit contained exactly the two verified files. Pages deployment 8945028901 and Actions 52636449828 and 52636447317 all succeeded. The source comparison file hash matches GitHub.
 - Public GET through this cloud environment returned HTTP 403 even on retry. No public room was used. No deployment is pending. The remaining external check is a live phone session on the published URL, especially the forest and river at landscape zoom.
+
+### Might is now 권능 (Claude, Dec 30)
+- The user chose 권능 for Might instead of 위력, everywhere in the game; 의지 and 운명 stay. Only the relic 위력의 반지 keeps its name. Please use 권능 in new text.
+- The campfire and hall torches of `vistas.gd` had lost their flames when tiles.png was repacked (row 2 became row 1; public in c23f7c68). They now take the last row of the sheet, and check-vistas looks for flames there.
+- Suite passed except check-online (not run). Not deployed.

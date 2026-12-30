@@ -12,7 +12,7 @@ const GAINS = {
 }
 const SHORT = {"annihilation":"전멸","hold":"거점","purge":"소굴","survive":"생존","commander":"적장","breakthrough":"돌파","rescue":"구출","escort":"호송","scouting":"정찰","defense":"요새"}
 const SCHEMES = {
-	"levy":["총동원령","적 병사 +2"], "iron":["강철 대장간","적 영웅 방어 +1"], "hatred":["증오의 맹세","적 영웅 위력 +1  ·  의지 +1"],
+	"levy":["총동원령","적 병사 +2"], "iron":["강철 대장간","적 영웅 방어 +1"], "hatred":["증오의 맹세","적 영웅 권능 +1  ·  의지 +1"],
 	"terror":["공포의 그림자","아군 용기 -1"], "haste":["강행군","적 첫 라운드 행동점 +1"], "dark":["어둠의 장막","아군 사거리 -1"],
 	"plunder":["초토화","승리 금화 -25%"]
 }

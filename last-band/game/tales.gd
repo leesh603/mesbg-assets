@@ -56,7 +56,7 @@ const LIST = [
 ]
 static func raises(i): return LIST[i].slice(2).any(func(act):return act[2].any(func(e):return e[0]=="raise"))
 
-const NAMES = {f="결투",s="힘",d="방어",a="공격",w="상처",courage="용기",m="위력",will="의지",t="운명",budget="이동"}
+const NAMES = {f="결투",s="힘",d="방어",a="공격",w="상처",courage="용기",m="권능",will="의지",t="운명",budget="이동"}
 
 static func word(e):
 	match e[0]:

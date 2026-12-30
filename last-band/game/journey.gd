@@ -7,7 +7,7 @@ const NAMES = {"battle":"전투","elite":"정예","boss":"결전","rest":"야영
 const MARKS = {"battle":0,"elite":1,"boss":2,"rest":3,"trade":4,"event":5,"gold":6,"heal":7,"morale":8,"drill":9,"xp":9,"gear":9,"item":4,"raise":7}
 const MORALE = 3
 const SKIES = ["clear","clear","clear","rain","gale","fog","snow","mud","dark"]
-const STATS = {f="결투",s="힘",d="방어",a="공격",w="상처",courage="용기",m="위력",will="의지",t="운명"}
+const STATS = {f="결투",s="힘",d="방어",a="공격",w="상처",courage="용기",m="권능",will="의지",t="운명"}
 const TALES = preload("res://tales.gd")
 var r
 var s

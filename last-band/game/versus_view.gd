@@ -300,7 +300,7 @@ func campaign_orders(m,v):
 		var width = 476
 		if v.slot=="act":
 			if d.limit>1:bottom = bottom.replace(" %d명"%d.limit," 최대 %d명"%d.limit)
-			var price = ("위력" if d.resource=="might" else "의지")+" %d"%d.cost if d.cost else "무료"
+			var price = ("권능" if d.resource=="might" else "의지")+" %d"%d.cost if d.cost else "무료"
 			var hint = v.unavailable.act
 			if not hint:hint = "대상 %d명"%v.actions.size()
 			heading += " · "+price+" · "+hint
@@ -323,7 +323,7 @@ func campaign_orders(m,v):
 		return
 	var has_spells = slots.size()>int(slots.has("act"))
 	var heading = slots.act.title if slots.has("act") else "주문서"
-	var note = "위력 %d   의지 %d   행동점 %d"%[stats.m,stats.will,stats.ap]
+	var note = "권능 %d   의지 %d   행동점 %d"%[stats.m,stats.will,stats.ap]
 	if a.bound:heading = "마비 · 이동만 가능"
 	elif a.again:heading = "추가 공격 %d회"%a.again
 	elif a.act:heading = "기술 사용 완료"

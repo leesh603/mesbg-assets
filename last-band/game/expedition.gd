@@ -51,7 +51,7 @@ const EFFECTS = {
 	"banner":"곤도르 병사 방어 +1","eagle_feather":"전원 이동 +1","horn":"첫 라운드 영웅 행동 무료",
 	"phial":"어둠 · 안개 · 일식 무효","mithril":"영웅 상처 +1",
 	"second_breakfast":"출전 운명 +1","crown_west":"전원 용기 +1","warbanner":"영웅 부상 1회 재굴림","durin_axe":"포위 부상 +1",
-	"vilya":"라운드마다 의지 1 회복","silmaril":"영웅 위력 · 의지 · 운명 +1","palantir":"승전 금화 +10  ·  적 명중 -1",
+	"vilya":"라운드마다 의지 1 회복","silmaril":"영웅 권능 · 의지 · 운명 +1","palantir":"승전 금화 +10  ·  적 명중 -1",
 	"elessar":"막마다 첫 전사자 생환","miruvor":"영웅 전사 시 4+ 생환",
 	"cart":"3전마다 큰 독수리 지원","darkpact":"악의 영웅 영입"
 }

@@ -55,7 +55,7 @@ func can(u,id):
 	return true
 
 func why(u,id):
-	return "도전 거절" if silenced(u) else ("사용 완료" if u.done.has(id) else ("위력 부족" if u.m<cost(u) else ("발동 중" if id=="combat" and u.chain>0 else "대상 없음")))
+	return "도전 거절" if silenced(u) else ("사용 완료" if u.done.has(id) else ("권능 부족" if u.m<cost(u) else ("발동 중" if id=="combat" and u.chain>0 else "대상 없음")))
 
 # Companions who have yet to act this round follow at once.
 func hasten(list):
@@ -72,7 +72,7 @@ func perform(u,id,free=false):
 	if not free:
 		var whip = g.profile.best("whip",u) if u.hooks else 0
 		if whip and randi_range(1,6)>=whip:
-			g.say(u,"위력 무료",g.GOLD)
+			g.say(u,"권능 무료",g.GOLD)
 		else:
 			g.profile.pay(u,cost(u))
 	u.done[id] = true
@@ -184,7 +184,7 @@ func barred(a,b):
 func ended(winner,loser):
 	if winner.dared==loser.serial and winner.m<winner.m0:
 		winner.m += 1
-		g.say(winner,"위력 +1",g.GOLD)
+		g.say(winner,"권능 +1",g.GOLD)
 	if loser.foe==winner.serial:
 		winner.foe = -1
 		winner.dared = -1

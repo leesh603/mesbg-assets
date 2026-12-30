@@ -34,7 +34,7 @@ const RELICS = {
 	"riddle_box":["수수께끼 상자",0,0,"전투마다 무작위 축복"],
 	"bullroarer_club":["황소울음의 곤봉",0,0,"돌진 승리 시 4+ 프론"],
 	"esgaroth_barrel":["에스가로스 술통",1,0,"소모품 사용 행동점 -1"],
-	"broken_staff":["부러진 지팡이",1,0,"적 영웅 위력 -1"],
+	"broken_staff":["부러진 지팡이",1,0,"적 영웅 권능 -1"],
 	"ent_bark":["나무수염의 껍질",1,0,"수풀 안 아군 방어 +1"],
 	"leaf_crown":["숲왕의 단풍관",1,0,"요정 전원 은신  ·  수풀 감속 없음"],
 	"mumak_bell":["무마크의 방울",1,0,"괴수 상대 부상 +1"],
@@ -46,12 +46,12 @@ const RELICS = {
 	"balrog_whip":["발로그의 채찍",2,4,"영웅 근접 부상 6 피해 2"],
 	"feanor_lamp":["페아노르의 등불",2,4,"궁수 엄폐 무시"],
 	"watcher_arm":["감시자의 촉수",2,4,"2라운드부터 매 라운드 적 1명 마비"],
-	"sceptre":["안누미나스의 홀",2,4,"영웅 처치 시 위력 1 회복"],
+	"sceptre":["안누미나스의 홀",2,4,"영웅 처치 시 권능 1 회복"],
 	"durin_crown":["두린의 왕관",2,4,"전원 밀림 · 프론 4+ 무시"],
 	"smaug_scale":["스마우그의 비늘",3,8,"전원 사격 피해 5+ 무시"],
 	"dead_crown":["망자왕의 왕관",3,8,"적 영웅 처치 시 망자 병사 1기 소환"],
 	"iron_crown":["모르고스의 강철 왕관",3,8,"영웅 공격 +1  ·  전원 운명 -1"],
-	"one_ring":["절대반지",3,10,"라운드마다 영웅 위력 1 회복  ·  3라운드 나즈굴 습격"]
+	"one_ring":["절대반지",3,10,"라운드마다 영웅 권능 1 회복  ·  3라운드 나즈굴 습격"]
 }
 # relic: [the rule of profile.gd it teaches, whom]
 const LENT = {"bullroarer_club":["bullroar","all"],"ent_bark":["treebark","all"],"leaf_crown":["woodcraft","elf"],"mumak_bell":["bigame","all"],
@@ -61,7 +61,7 @@ const BOONS = [["f","결투 +1"],["d","방어 +1"],["s","힘 +1"],["budget","이
 const CURSED = ["dragon_gold","morgul_shard","iron_crown","one_ring"] # taken only by one's own choice
 # id: [name, members, how many, effect, who, what he gains]
 const SETS = {
-	"rings":["요정의 세 반지",["narya","nenya","vilya"],3,"영웅 위력 · 의지 +1","hero",{m=1,will=1}],
+	"rings":["요정의 세 반지",["narya","nenya","vilya"],3,"영웅 권능 · 의지 +1","hero",{m=1,will=1}],
 	"doriath":["도리아스의 보물",["silmaril","nauglamir","luthien_cloak","barahir"],2,"영웅 상처 +1","hero",{w=1}],
 	"elendil":["엘렌딜의 유산",["narsil","crown_west","elessar","palantir","white_sapling","amon_hen","sceptre"],3,"영웅 결투 +1","hero",{f=1}],
 	"durin":["두린의 보고",["durin_axe","mithril","mazarbul","thrain_key","thror_ring","durin_crown"],3,"전원 방어 +1","all",{d=1}],
@@ -310,7 +310,7 @@ func turn():
 		list.sort_custom(func(a,b):return a.m0-a.m>b.m0-b.m)
 		if list:
 			list[0].m += 1
-			g.say(list[0],"위력 +1",g.GOLD)
+			g.say(list[0],"권능 +1",g.GOLD)
 	var grave = kept().get("grave")
 	if grave!=null and not kept().get("risen",false):
 		kept().risen = true

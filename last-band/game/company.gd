@@ -56,9 +56,9 @@ func _init():
 	for id in HOARD.GEAR:
 		GEAR[id] = HOARD.GEAR[id].slice(3)
 
-const WORDS = {f="결투",s="힘",d="방어",a="공격",w="상처",courage="용기",m="위력",will="의지",t="운명",budget="이동",reach="사거리",pull="사격 힘"}
+const WORDS = {f="결투",s="힘",d="방어",a="공격",w="상처",courage="용기",m="권능",will="의지",t="운명",budget="이동",reach="사거리",pull="사격 힘"}
 const SPECIAL = {
-	veil="피사격 명중 -1",calm="공포 면역",bow="사격 4칸",edge="부상 1회 재굴림",hunt="처치 시 위력 +1",tough="피격 부상 -1",reroll="결투 주사위 +1",
+	veil="피사격 명중 -1",calm="공포 면역",bow="사격 4칸",edge="부상 1회 재굴림",hunt="처치 시 권능 +1",tough="피격 부상 -1",reroll="결투 주사위 +1",
 	spree="처치 시 추가 공격",aimed="명중 재굴림",riposte="결투 패배 시 힘 4 반격"
 }
 const FOES = {orc="오크",monster="괴수",any=""}

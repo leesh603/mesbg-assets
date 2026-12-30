@@ -17,7 +17,7 @@ const ITEMS = {
 	"stone_brew":["돌가죽 물약",35,"ally",1,"방어 +2"],
 	"long_shafts":["라스갈렌 화살",25,"archer",2,"사거리 +3"],
 	"dark_berry":["머크우드 열매",25,"ally",1,"결투 +2"],
-	"king_oath":["왕의 서약인장",45,"hero",2,"위력 +1"],
+	"king_oath":["왕의 서약인장",45,"hero",2,"권능 +1"],
 	"beorn_mead":["베오른 벌꿀술",45,"circle",2,"주변 아군 결투 +1  ·  공포 면역"],
 	"field_banner":["야전 군기",45,"circle",2,"주변 아군 방어 +1"],
 	"signal_horn":["신호 뿔나팔",50,"circle",3,"주변 아군 다음 행동점 +1"],
@@ -196,7 +196,7 @@ func use(u,id,c):
 		"king_oath":
 			v.m += 1
 			F.at_unit(F.BLESS,v)
-			g.say(v,"위력 +1",g.GOLD)
+			g.say(v,"권능 +1",g.GOLD)
 		"beorn_mead","anduin_mist":
 			for w in g.circle(u,2):
 				if id=="beorn_mead":

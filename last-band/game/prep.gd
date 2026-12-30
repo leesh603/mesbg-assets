@@ -132,7 +132,7 @@ static func mends(m):
 		price(m,box,e[2],S.supply>=e[2])
 	var line = "%s   상처 %d/%d"%[u.name,u.hp,u.w]
 	if u.hero:
-		line += "   ·   위력 %d/%d   ·   의지 %d/%d   ·   운명 %d/%d"%[u.m,u.m0,u.will,u.will0,u.t,u.t0]
+		line += "   ·   권능 %d/%d   ·   의지 %d/%d   ·   운명 %d/%d"%[u.m,u.m0,u.will,u.will0,u.t,u.t0]
 	strip(m,line,m.TEXT)
 
 static func handle(m,arg):

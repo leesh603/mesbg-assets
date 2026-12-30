@@ -217,7 +217,7 @@ func draw(hud):
 		button(Rect2(418,282,444,68),"계속","continue",null,true)
 		button(Rect2(418,365,216,68),"효과음   "+("켜짐" if s.sound else "꺼짐"),"sound")
 		button(Rect2(646,365,216,68),music_label(),"music")
-		button(Rect2(418,448,216,68),"위력 사용   "+("직접 선택" if s.get("might",true) else "자동"),"might")
+		button(Rect2(418,448,216,68),"권능 사용   "+("직접 선택" if s.get("might",true) else "자동"),"might")
 		button(Rect2(646,448,216,68),"방패   "+("직접 선택" if s.get("shield",true) else "자동"),"shield")
 		button(Rect2(418,531,216,68),"자동 전투","auto")
 		button(Rect2(646,531,216,68),"퇴각" if r.active else "전투 포기","withdraw" if r.active else (r.lobby() if r.trial>=0 else "title"))
@@ -690,7 +690,7 @@ func member():
 	elif nigh:
 		text("%s  %d/%d"%nigh,596,142,h.fit("%s  %d/%d"%nigh,200,19),GRAY,200,HORIZONTAL_ALIGNMENT_RIGHT)
 	text("%d pt  ·  %d전  ·  처치 %d  ·  %d XP"%[r.depot.points(u),u.battles,int(u.get("kills",0)),u.xp],356,174,20,TEAL)
-	var cells = [["결투","f"],["힘","s"],["방어","d"],["공격","a"],["상처","w"],["이동","budget"],["용기","courage"],["위력","m"],["의지","will"],["운명","t"],["명중","shootValue"],["사거리","reach"]]
+	var cells = [["결투","f"],["힘","s"],["방어","d"],["공격","a"],["상처","w"],["이동","budget"],["용기","courage"],["권능","m"],["의지","will"],["운명","t"],["명중","shootValue"],["사거리","reach"]]
 	for i in 12:
 		var x = 350+(i%6)*76
 		var y = 206+int(i/6)*62
@@ -706,7 +706,7 @@ func member():
 	if base.hero:
 		var act = g.valor.lore.acts[g.valor.lore.heroes[u.id]] if u.id in g.valor.lore.heroes else g.valor.PLAIN
 		text("영웅 행동",356,y,19,GRAY)
-		var price = "무료" if act.cost==0 else ("위력" if act.resource=="might" else "의지")+" %d"%act.cost
+		var price = "무료" if act.cost==0 else ("권능" if act.resource=="might" else "의지")+" %d"%act.cost
 		text(price,560,y,19,GOLD,234,HORIZONTAL_ALIGNMENT_RIGHT)
 		text(act.name,356,y+30,h.fit(act.name,438,22),GOLD)
 		fold(g.valor.describe(act),356,y+57,438,19,TEAL)
@@ -1051,7 +1051,7 @@ func auto_battle():
 		var rows = lines(words,310,18)
 		for k in mini(2,rows.size()):
 			text(rows[k],box.position.x+80,box.position.y+(68 if rows.size()<2 else 59+k*22)+press_.y,18,GRAY)
-	h.royal("위력 배분",440,552,24,GOLD)
+	h.royal("권능 배분",440,552,24,GOLD)
 	for k in 3:
 		button(Rect2(560+k*228,494,220,92),["굴림 우선","균형","행동 우선"][k],"thrift",k,int(s.get("thrift",1))==k)
 	button(Rect2(1010,606,240,70),"초기화","heroic_reset",null,false,not will.is_empty() or int(s.get("thrift",1))!=1)

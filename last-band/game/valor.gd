@@ -199,11 +199,11 @@ func affect(u,v,verb,key,n,list):
 		"restore":
 			var field = {might="m",will="will",fate="t"}[key]
 			v[field] = mini(int(v[field+"0"]),v[field]+n)
-			g.say(v,"%s +%d"%[{might="위력",will="의지",fate="운명"}[key],n],g.GOLD)
+			g.say(v,"%s +%d"%[{might="권능",will="의지",fate="운명"}[key],n],g.GOLD)
 		"drain":
 			var field = {might="m",will="will",fate="t"}[key]
 			v[field] = maxi(0,v[field]-n)
-			g.say(v,"%s -%d"%[{might="위력",will="의지",fate="운명"}[key],n],g.RED)
+			g.say(v,"%s -%d"%[{might="권능",will="의지",fate="운명"}[key],n],g.RED)
 		"fear":
 			if not v.calm and not g.profile.dauntless(v) and randi_range(1,6)+randi_range(1,6)+g.profile.nerve(v)<10:
 				v.shaken = true
@@ -265,14 +265,14 @@ func describe(act):
 			"slow": text = "이동 -2"
 			"rally": text = "공포 해제"
 			"heal": text = "상처 회복 %s"%key
-			"restore": text = "%s +%d"%[{might="위력",will="의지",fate="운명"}[key],n]
-			"drain": text = "%s -%d"%[{might="위력",will="의지",fate="운명"}[key],n]
+			"restore": text = "%s +%d"%[{might="권능",will="의지",fate="운명"}[key],n]
+			"drain": text = "%s -%d"%[{might="권능",will="의지",fate="운명"}[key],n]
 			"fear": text = "공포 판정"
 			"push": text = "밀침"
 			"hit": text = "힘 %s 타격"%key
 			"volley": text = "%s연사"%key
 			"riposte": text = "패배 시 반격"
-			"mark": text = {"reroll":"부상 재굴림","woundBonus":"부상 +1","cap":"부상 %d+ 고정"%n,"killMight":"처치 시 위력 +1","shotBonus":"사격 부상 +1",
+			"mark": text = {"reroll":"부상 재굴림","woundBonus":"부상 +1","cap":"부상 %d+ 고정"%n,"killMight":"처치 시 권능 +1","shotBonus":"사격 부상 +1",
 				"shotReroll":"사격 부상 재굴림","push":"추가 밀침","leech":"상처 흡수","leechWill":"의지 흡수","spectral":"방어 대신 용기로 부상","shotCap":"사격 부상 %d+ 고정"%n}.get(key,"")
 		if text:
 			var front = "" if v[0]=="self" or v[1]=="mark" else who+(" %d명"%act.limit if act.limit>1 else "")+" "

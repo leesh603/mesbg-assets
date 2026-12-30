@@ -1,7 +1,7 @@
 extends RefCounted
 # The places the road leads through, as pictures behind its stops, with the player's own band standing in them.
 # Painted by vistas.py at 640x288; here come the things that move: flames, sparks, snow, mist, light on water.
-const FIRES = preload("res://tiles.png")
+const FIRES = preload("res://tiles.png") # the flames are its last row, four frames of 80x88
 const FEET = 652.0 # where the band stands
 # Single events in the order of tales.gd; the parts of the longer stories below.
 const EVENTS = ["wood","stones","road","peak","wood","camp","ruin","road","wood","wood","ruin","wood","hall","wood","shore","ruin","wood","camp","camp","camp",
@@ -76,7 +76,7 @@ func sparks(at,wide,n,power=1.0):
 func fire(at,size=1.0):
 	for i in 3: h.draw_circle(at+Vector2(0,-16),(58+i*46+5*sin(g.clock*(7+i*3)))*size,Color(1,.52,.18,.05))
 	var frame = int(g.clock*8)%4
-	h.draw_texture_rect_region(FIRES,Rect2(at-Vector2(60,96)*size,Vector2(120,132)*size),Rect2(Vector2(frame,2)*Vector2(80,88),Vector2(80,88)))
+	h.draw_texture_rect_region(FIRES,Rect2(at-Vector2(60,96)*size,Vector2(120,132)*size),Rect2(frame*80,FIRES.get_height()-88,80,88))
 
 # Those who take the field, heroes first. spots: [x, how far back]; the ones at the back are drawn first.
 func band(spots,size=1.55):
