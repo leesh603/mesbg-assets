@@ -337,7 +337,7 @@ func use(u,c):
 					F.at_unit(F.BLESS,w)
 					g.say(w,"행동점 +2",g.GREEN)
 	g.history.push_front("%s   %s%s"%[u.name,info(u)[0],"  >  "+v.name if v and v!=u else ""])
-	g.history = g.history.slice(0,9)
+	g.history = g.history.slice(0,10)
 	if loud and g.run.state.get("shake",true):
 		g.shake = loud
 		g.kick = g.pos(u.cell).direction_to(at)

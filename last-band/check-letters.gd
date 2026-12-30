@@ -155,7 +155,7 @@ func go():
 	r.fellows.tell(army[1],army[3],"생사의 전우"); r.front.turn_page()
 	r.camp(); act("annals"); await read("annals")
 	r.camp(); act("auto"); await read("auto")
-	r.screen = "map"; await read("map")
+	r.state.opened = -1; r.screen = "map"; await read("opening"); r.state.opened = r.journey.chapter(); await read("map")
 	var done = {}
 	for round in 14:
 		r.journey.generate()

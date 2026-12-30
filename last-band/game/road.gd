@@ -10,6 +10,7 @@ const LINE = Color("796440")
 const INK = Color("111515f4")
 const SCREENS = ["title","map","reward","stop","perk","route"]
 var vistas = preload("res://vistas.gd").new()
+var began = -1.0 # when the opening of this act came up
 var peek = null # a place further on that is being looked at: [col,lane]
 var m # menu (camp.gd): text, button and portrait helpers
 var h
@@ -155,7 +156,45 @@ func chart():
 	m.text(r.job.name,page.position.x+36,page.position.y+50,27,GOLD)
 	h.ink = false
 
+# ---- the opening of an act: the land, the band coming in, and who waits at its end
+func opening():
+	var now = j.chapter()
+	var last = r.data.stages[s.difficulty][now*5+4]
+	var act = vistas.ACTS[now%vistas.ACTS.size()]
+	if began<0:
+		began = g.clock
+	var t = g.clock-began
+	var ease = func(a,b):return smoothstep(a,b,t)
+	vistas.draw(act[0],.12)
+	# The lord of the act: a shape against the sky first.
+	var u = g.roster[last.boss]
+	var great = u.mm>=50 or u.role in ["monster","beast"]
+	var box = Rect2(790,206,460,464) if great else Rect2(870,250,320,420)
+	var lit = ease.call(1.7,2.7)
+	h.draw_set_transform(Vector2(box.get_center().x,vistas.FEET),0,Vector2(1,.2))
+	h.draw_circle(Vector2.ZERO,190 if great else 86,Color(0,0,0,.5))
+	h.draw_set_transform(Vector2(box.get_center().x*2,0),0,Vector2(-1,1)) # he looks at those who come
+	m.stand(last.boss,Vector2(box.get_center().x,vistas.FEET+4),4.4 if great else 2.9,box,false,"",Color(.03,.02,.05).lerp(Color.WHITE,lit))
+	h.draw_set_transform(Vector2.ZERO)
+	vistas.band([[452,0],[352,34],[256,4],[164,38],[82,6]],1.6,-420*(1-ease.call(.1,1.7)))
+	# Bars above and below, as for something told.
+	h.draw_rect(Rect2(h.L,h.T,h.R-h.L,40),Color("05060a"))
+	h.draw_rect(Rect2(h.L,h.B-40,h.R-h.L,40),Color("05060a"))
+	for i in 10:
+		h.draw_rect(Rect2(h.L,h.T+40,h.R-h.L,(228-h.T)*(1-i*.09)),Color(.02,.02,.04,.075))
+	var a = ease.call(.3,.9)
+	h.outlined("%s%d막"%[r.chronicle.label(),now+1],0,96-10*(1-a),27,Color(GOLD,a),1280)
+	h.outlined(last.title,0,154,h.fit(last.title,900,52),Color(TEXT,ease.call(.6,1.2)),1280)
+	if t>.9: h.herald.divider(h,Vector2(640,176),250*ease.call(.9,1.4))
+	if YEARS[now%YEARS.size()]: h.outlined(YEARS[now%YEARS.size()],0,208,20,Color(GRAY,ease.call(1.1,1.6)),1280)
+	h.outlined(act[1],0,246 if YEARS[now%YEARS.size()] else 214,22,Color(TEXT,ease.call(1.4,2.0)),1280)
+	if lit>0: h.outlined(u.name,box.position.x-60,h.B-11,h.fit(u.name,box.size.x+120,25),Color(RED,lit),box.size.x+120)
+	m.button(Rect2(536,h.B-116,230,70),"원정 지도","opened",null,true)
+
 func map():
+	if int(s.get("opened",-1))!=j.chapter() and int(s.road.col)==0:
+		opening()
+		return
 	var road = s.road
 	var now = int(road.col)
 	h.hall()
@@ -607,6 +646,10 @@ func happening(st):
 
 func handle(action,arg):
 	match action:
+		"opened":
+			s.opened = j.chapter()
+			began = -1.0
+			r.save()
 		"node":
 			peek = null
 			j.pick(arg)

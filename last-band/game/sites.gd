@@ -71,7 +71,7 @@ func visit(u):
 		g.rebuild()
 		if did:
 			g.history.push_front("%s   %s   %s"%[name,u.name,did])
-			g.history = g.history.slice(0,9)
+			g.history = g.history.slice(0,10)
 			if not u.evil:
 				r.annals.add("%s  ·  %s"%[name,u.name.split("(")[0]],did,"road",[u.id])
 		return
@@ -145,7 +145,7 @@ func visit(u):
 		F.at_cell(F.BLESS,u.cell,.9)
 	r.annals.add("%s  ·  %s"%[name,u.name.split("(")[0]],got if got else "차가운 손만 닿았다.","road",[u.id])
 	g.history.push_front("%s   %s   %s"%[name,u.name,got])
-	g.history = g.history.slice(0,9)
+	g.history = g.history.slice(0,10)
 
 # Whoever was cut out of a web and lived through the day stays with the band.
 func won():

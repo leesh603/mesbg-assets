@@ -75,7 +75,7 @@ func portrait(id,c,size,limit=999,coat=""):
 # Short folk are lifted a little on a card, or a hobbit would be lost in it.
 const SHORT = {"shire":1.2,"dwarf":1.08,"iron_hills":1.08,"erebor":1.08,"moria":1.08}
 
-func stand(id,base,k,box,cut=true,coat=""):
+func stand(id,base,k,box,cut=true,coat="",tint=Color.WHITE):
 	var art = g.SHOWCASE.find(id)
 	if art<0:
 		return
@@ -95,9 +95,9 @@ func stand(id,base,k,box,cut=true,coat=""):
 	if part.has_area():
 		var worn = g.sheets.strip(coat) if coat else null
 		if worn: # twice as fine as the common sheets
-			h.draw_texture_rect_region(worn,part,Rect2((part.position-all.position)/f*2,part.size/f*2))
+			h.draw_texture_rect_region(worn,part,Rect2((part.position-all.position)/f*2,part.size/f*2),tint)
 			return
-		h.draw_texture_rect_region(g.sheet(art),part,Rect2(g.region(art,0).position+(part.position-all.position)/f,part.size/f))
+		h.draw_texture_rect_region(g.sheet(art),part,Rect2(g.region(art,0).position+(part.position-all.position)/f,part.size/f),tint)
 
 func art_of(id):
 	var u = g.roster[id].duplicate()
@@ -953,11 +953,50 @@ func log_book():
 	h.sheet_of(Rect2(140,50,1000,620))
 	h.runes("SAGA",Vector2(1000,92),2,Color("8a4a22"))
 	h.royal("전투 기록",180,116,28,GOLD)
-	for i in g.history.size():
-		text(g.history[i],180,160+i*46,h.fit(g.history[i],920,20),TEXT if i else GOLD)
+	# Two columns, newest first: who, against whom, what the dice said, what came of it.
+	for i in mini(g.history.size(),10):
+		var part = str(g.history[i]).split("   ",false)
+		var box = Rect2(172+i%2*474,134+int(i/2)*88,462,80)
+		h.draw_rect(box,Color(.36,.2,.08,.20 if i==0 else .09))
+		h.draw_rect(Rect2(box.position,Vector2(5,box.size.y)),Color("a8761f") if i==0 else Color(.36,.2,.08,.4))
+		var names = part[0].split(" > ") if part else []
+		if names.size()<2 and part.size()>2 and part[1].strip_edges()==">":
+			names = [part[0],part[2]]
+			part = [part[0]]+Array(part).slice(3)
+		var x = box.position.x+16
+		var at = 0
+		for name in names:
+			if at: h.glyph("sword",Vector2(x+2,box.position.y+28),Color("8a4a22"),2)
+			if at: x += 34
+			var who = g.units.filter(func(u):return u.name==name)
+			if not who: # gone from the field already
+				for id in g.roster:
+					if g.roster[id].name==name and g.SHOWCASE.find(id)>=0:
+						who = [{art=g.SHOWCASE.find(id),evil=g.roster[id].side!="good"}]
+						break
+			if who:
+				var frame = Rect2(x,box.position.y+10,60,60)
+				h.face(who[0],frame,h.RED if who[0].evil else TEAL)
+				x += 68
+			at += 1
+		var bits = Array(part).slice(1).map(func(e):return e.strip_edges().trim_prefix("·").strip_edges()).filter(func(e):return e!="")
+		var hurt = ""
+		for e in bits:
+			if e.begins_with("피해 "): hurt = e.trim_prefix("피해 ")
+		bits = bits.filter(func(e):return not e.begins_with("피해 "))
+		bits = bits.filter(func(e):return e not in ["공격","반격"])
+		var wide = box.end.x-x-(94 if hurt else 14)
+		var title = "  >  ".join(names)
+		if h.span(title,20)>wide and names.size()>1: # the picture says who struck
+			title = names[1]
+		text(title,x+4,box.position.y+33,h.fit(title,wide,20),TEXT)
+		text(h.joined(bits,wide,19),x+4,box.position.y+61,19,GRAY)
+		if hurt: # what came of it
+			var none = hurt=="0"
+			text("막음" if none else "-"+hurt,box.end.x-82,box.position.y+(49 if none else 53),21 if none else 34,GRAY if none else h.RED,72)
 	if not g.history:
 		text("기록 없음",150,360,22,GRAY,980)
-	button(Rect2(490,584,300,60),"닫기","continue",null,true)
+	button(Rect2(490,588,300,66),"닫기","continue",null,true)
 
 func music_label():
 	return "음악   "+["꺼짐","작게","켜짐"][int(s.get("music",2))]

@@ -2031,7 +2031,7 @@ func contact():
 		if victim.riposte>0 and RULES.pierces(RULES.wound(victim.riposte,striker.d)):
 			hurt(striker,victim,1)
 	history.push_front("%s > %s   %s"%[current.name,target.name,result.log])
-	history = history.slice(0,9)
+	history = history.slice(0,10)
 	if result.block:
 		arts.stir(target.evil) # a blow turned aside lifts the whole side
 	struck_at = clock

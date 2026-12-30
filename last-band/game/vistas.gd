@@ -9,6 +9,10 @@ const EVENTS = ["wood","stones","road","peak","wood","camp","ruin","road","wood"
 	"plain","road","camp","road","ruin","camp","hall","camp","peak","shore"]
 const TALES = {"smeagol":["camp","hall","peak"],"moria":["peak","hall","hall"],"dead":["stones","peak","shore"],"rohan":["road","plain","plain"],"ents":["wood","wood","wood"],"ithilien":["camp","wood","field"],
 	"mountain":["camp","hall","peak"],"trolls":["wood","hall","camp"],"necromancer":["wood","ruin","ruin"],"luthien":["wood","hall","hall"],"gondolin":["shore","peak","plain"],"turin":["stones","shore","peak"]}
+# The land each act opens on, and one line for it.
+const ACTS = [["hall","광산의 어둠이 발소리를 세다."],["tower","흰 손이 숲을 베어 용광로를 먹이다."],["field","해 없는 아침, 성벽 앞에 검은 깃발이 서다."],["gate","문이 열리다.  돌아갈 길은 세지 않다."],
+	["wood","산 밑에서 천 개의 눈이 켜지다."],["peak","다섯 깃발이 한 골짜기에 모이다."],["hoard","금 더미가 숨을 쉬다."],["ruin","버려진 요새의 주인이 이름을 되찾다."],["fire","겨울밤, 북쪽 산이 불을 토하다."],
+	["wood","굶주린 늑대가 숲을 가로지르다."],["stones","빛이 먼저 죽고, 별이 뒤를 따르다."],["peak","숨은 도시의 문을 누군가 가르쳐 주다."],["fire","하늘이 날개로 덮이다."],["gate","첫 어둠이 왕좌에서 일어서다."]]
 const STOPS = {"rest":"camp","trade":"road"}
 var m
 var h
@@ -44,6 +48,13 @@ func draw(name,shade=0.0):
 				if sin(t*(1.1+spark(i)*2)+i*2.1)>.75: h.draw_rect(Rect2(at.call(int(spark(i+.3)*640),int(spark(i+.6)*96)),Vector2(k,k)),Color("eef2ff"))
 			sparks(at.call(320,248),150,16)
 		"field": sparks(at.call(320,280),wide*.9,26,.5)
+		"gate","fire","tower":
+			sparks(at.call(320,286),wide*.95,34,.7)
+			if name!="tower": # ash
+				for i in 40: h.draw_rect(Rect2(h.L+fposmod(spark(i)*wide-t*(12+16*spark(i+.4)),wide),h.T+fposmod(spark(i+.2)*tall+t*(20+22*spark(i+.7)),tall),4,3),Color(.62,.55,.54,.45))
+		"hoard":
+			for i in 40:
+				if sin(t*2.1+i*2.7)>.7: h.draw_rect(Rect2(at.call(int(spark(i)*640),int(216+spark(i+.3)*70)),Vector2(k,k)*(2 if i%4==0 else 1)),Color("fffbe0"))
 		"peak":
 			for i in 70:
 				var p = Vector2(fposmod(spark(i)*wide+t*(14+18*spark(i+.4))+sin(t*.8+i)*14,wide),fposmod(spark(i+.2)*tall+t*(34+40*spark(i+.7)),tall))
@@ -58,7 +69,7 @@ func draw(name,shade=0.0):
 		"shore":
 			for i in 34:
 				if sin(t*1.7+i*1.9)>.2: h.draw_rect(Rect2(at.call(int(150+spark(i)*330),int(168+spark(i+.3)*64)),Vector2((3+int(spark(i+.8)*7))*k,k)),Color("fff4d8",.55))
-		"plain","road":
+		"plain","road","dawn":
 			for i in 16: h.draw_rect(Rect2(h.L+fposmod(spark(i)*wide+t*(22+20*spark(i+.4)),wide),h.B-40-spark(i+.6)*230+sin(t+i)*16,4,3),Color("fff0b0",.55))
 		"hall":
 			for x in [106,534]:
@@ -79,7 +90,7 @@ func fire(at,size=1.0):
 	h.draw_texture_rect_region(FIRES,Rect2(at-Vector2(60,96)*size,Vector2(120,132)*size),Rect2(frame*80,FIRES.get_height()-88,80,88))
 
 # Those who take the field, heroes first. spots: [x, how far back]; the ones at the back are drawn first.
-func band(spots,size=1.55):
+func band(spots,size=1.55,shift=0.0):
 	var men = r.state.army.filter(func(u):return u.get("field",false))
 	men.sort_custom(func(a,b):return g.roster[a.id].points>g.roster[b.id].points)
 	var line = []
@@ -87,7 +98,7 @@ func band(spots,size=1.55):
 		line.append([men[i],spots[i]])
 	line.sort_custom(func(a,b):return a[1][1]>b[1][1])
 	for e in line:
-		var at = Vector2(e[1][0],FEET-e[1][1])
+		var at = Vector2(e[1][0]+shift,FEET-e[1][1]-absf(sin(g.clock*9+e[1][0]))*4*minf(1,absf(shift)/60)) # a step in it while they come
 		var k = size*(1-e[1][1]*.0022)
 		h.draw_set_transform(at,0,Vector2(1,.26))
 		h.draw_circle(Vector2.ZERO,38*k/1.55*(1.5 if g.mounted(g.SHOWCASE.find(e[0].id)) else 1.0),Color(0,0,0,.42))

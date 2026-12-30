@@ -289,5 +289,96 @@ def field():
         m=((XX-x)/13.0)**2+((YY-y)/6.0)**2<=1; a.p[m]=C('1c1418')[0]; m=((XX-x)/11.5)**2+((YY-y)/4.8)**2<=1; a.p[m]=C(c)[0]; a.p[m&(YY-y<-2)]=np.minimum(255,C(c)[0]*1.35); a.rect(x-2,y-2,4,3,'b0a898')
     for (x,y) in ((224,70),(246,58),(270,76),(360,48),(384,60),(330,84),(196,92)): a.line([(x-6,y-3),(x,y),(x+6,y-4)],'140e14',1); a.rect(x-1,y,3,2,'140e14')
     a.stones(20,238,284,'140e14 3a2c2c 685048',(3,8)); a.tufts(190,220,287,'1c1416 4c3424 a0704c',(3,8)); a.shade(.35); a.save('field')
-ALL=dict(camp=camp,road=road,wood=wood,stones=stones,ruin=ruin,peak=peak,hall=hall,shore=shore,plain=plain,field=field)
+def tower(): # the ring of the white hand: a black tower over forges
+    a=Art(113); a.sky('10161c 1c2a2c 34443c 5c6444 947c48',200); a.disc(420,70,16,'e8e0b8 c0b48c',50,'808860'); a.clouds('141c20 24302e 3c4a40 58604a',0,150,.45,4,8)
+    a.peaks(206,[(80,70,150),(220,110,110),(560,84,150),(430,130,90)],'141c22 1c282c 2a383a 3c4c4a','8c9c94 4c5c58',1); a.fog(196,16,'6c7050',.45)
+    a.hills(206,8,'0e1012 1a1c1a 2c2a22 443c2c 5c4c34',3,.4,.6)
+    # four horns on a shaft
+    c='0a0c10 181c22 262c34 3a424c'
+    was=a.p.copy(); a.masonry(446,52,52,176,c,13,11); a.poly([(438,228),(446,176),(498,176),(506,228)],'181c22'); a.poly([(438,228),(446,176),(456,176),(452,228)],'262c34')
+    for (x,l) in ((446,-6),(460,-2),(474,2),(488,6)): a.poly([(x,58),(x+l,14),(x+10,58)],'181c22'); a.poly([(x,58),(x+l,14),(x+3,58)],'3a424c')
+    for y in range(70,200,22): a.rect(470,y,4,9,'f0b040' if y%3 else '504028')
+    a.rect(462,206,20,22,'06070a'); a.disc(472,206,10,'06070a'); a.glow(472,120,60,'605020',.25)
+    for (x,w) in ((60,30),(150,40),(262,36),(352,26),(560,40),(616,24)): # pits
+        y=238+int(x*7%23); m=((XX-x)/float(w))**2+((YY-y)/(w*.24))**2<=1; a.p[m]=C('ff9030')[0]; m2=((XX-x)/(w*.8))**2+((YY-y-1)/(w*.17))**2<=1; a.p[m2]=C('ffd870')[0]; m3=m&(YY<y-w*.06); a.p[m3]=C('3a1a10')[0]; a.glow(x,y,w*2.4,'803410',.42,1.8)
+        for k in range(110):
+            yy=y-10-k; cx=x+math.sin(k*.06+x)*8+k*.25; half=3+k*.13
+            if yy>0: q=(np.abs(XX[yy]-cx)<half)&(DITHER[yy]<.5-.42*k/110); a.p[yy][q]=a.p[yy][q]*.4+C('241e1c')[0]*.6
+    for (x,y,h) in ((108,232,46),(210,226,40),(306,232,50),(530,236,44)): a.line([(x-14,y),(x,y-h),(x+14,y)],'4a3420',2); a.line([(x-9,y-h//2),(x+9,y-h//2)],'6a4a2c',2); a.line([(x,y-h),(x+20,y-h+6)],'6a4a2c',2); a.line([(x+20,y-h+6),(x+20,y-14)],'2c2018')
+    for x in (24,86,186,238,330,600): a.rect(x,250+x%9,9,7,'2c2018'); a.rect(x+1,249+x%9,7,2,'8c6c40')
+    a.stones(30,238,286,'0e1012 2c2a24 504838',(3,8)); a.shade(.4); a.save('tower')
+def gate():
+    a=Art(127); a.sky('180c10 34141a 601c1c 9c3420 dc6c28',200); a.clouds('140c10 281418 48201c 74301c',0,170,.42,4,8)
+    a.peaks(212,[(326,86,120)],'1c1014 2a161a 3c2020 542c24',None,1); 
+    m=a.poly([(300,90),(326,80),(352,92),(344,98),(326,92),(308,98)],'ffb040'); a.glow(326,84,150,'78280c',.42); 
+    for (x,s) in ((326,1),(318,-1),(334,2)):
+        px=x
+        for k in range(100):
+            px+=s*.35+math.sin(k*.35+x)*.9; a.rect(int(px),92+k,2,1,'ff9038' if k<60 else 'c04c1c')
+    a.peaks(218,[(70,92,150),(590,78,160),(190,140,90),(470,136,90)],'120a0e 1e1216 2e1c1e 462a26',None,-1); a.fog(204,18,'6c3024',.35)
+    c='0c080c 1c1418 30242a 4c3c3e'
+    a.masonry(116,172,412,54,c,16,8); 
+    for x in range(116,528,12): a.rect(x,166,7,8,'1c1418'); a.rect(x,166,7,1,'4c3c3e')
+    for x in (96,506): a.masonry(x,112,44,116,c,13,9); 
+    for x in (96,506):
+        for q in range(-2,46,12): a.poly([(x+q,114),(x+q+4,96),(x+q+9,114)],'1c1418')
+        for y in (134,160): a.rect(x+20,y,4,9,'ff9030')
+        a.glow(x+22,142,34,'a03810',.35)
+    a.rect(262,150,120,78,'0c080c'); a.rect(266,156,55,72,'30242a'); a.rect(323,156,55,72,'281c22')
+    for y in range(162,226,13): a.rect(266,y,112,3,'0c080c'); 
+    for x in range(272,378,14):
+        for y in range(163,226,13): a.rect(x,y,2,1,'8c7068')
+    a.poly([(256,152),(322,130),(388,152)],'1c1418'); a.line([(256,152),(322,130),(388,152)],'4c3c3e')
+    for (x,h) in ((140,40),(184,34),(222,38),(420,38),(462,34),(492,40)): spear(a,x,168,h//2,2)
+    a.hills(226,8,'0e080a 1c1214 2e1e1c 48302a 644238',3,.4,.6); 
+    for (x,y,h) in ((40,250,70),(600,254,80),(564,246,50)): a.line([(x,y),(x+3,y-h)],'1c1418',3); a.line([(x-9,y-h+10),(x+13,y-h+8)],'1c1418',2)
+    a.stones(46,232,286,'0e080a 32221f 604438',(3,10)); a.tufts(60,236,287,'140a0a 34201a 5c3c28',(2,5)); a.shade(.4); a.save('gate')
+def fire(): # three peaks over the iron hells
+    a=Art(131); a.sky('0c0812 1e0e1c 401424 78202a c04428',210); a.clouds('0a0610 1a0e18 341422 5c1c24',0,190,.40,4,7)
+    a.peaks(226,[(320,6,150),(170,44,150),(480,38,160)],'0a080e 14101a 221a26 382a34',None,1); a.peaks(230,[(40,120,110),(610,110,120)],'08060a 120c14 1e1620 302430',None,-1)
+    for (x,y,r) in ((320,14,70),(170,50,56),(480,44,58)): a.glow(x,y,r*1.7,'702410',.40); a.poly([(x-7,y+2),(x,y-7),(x+8,y+3),(x,y+8)],'ffc050')
+    for (x,y,s,n) in ((320,18,-1,190),(326,20,1,190),(170,54,1,150),(166,56,-1,150),(480,48,-1,160),(486,48,1,150)):
+        px=float(x)
+        for k in range(n): 
+            px+=s*.42+math.sin(k*.27+x)*1.0; a.rect(int(px),y+k,1+int(k%37<9)+int(k>100),1,'ffb040' if k<n*.5 else 'e0541c')
+    a.fog(214,20,'5c2018',.45); a.poly([(270,236),(276,190),(320,164),(364,190),(370,236)],'08060a'); a.poly([(286,236),(290,198),(320,178),(350,198),(354,236)],'c83c14'); a.poly([(296,236),(299,204),(320,190),(341,204),(344,236)],'ffa840'); 
+    for x in (302,314,326,338): a.rect(x,184,3,52,'08060a')
+    a.rect(290,206,60,3,'08060a'); a.glow(320,222,190,'7c2c10',.42,1.6)
+    a.hills(230,8,'0a0608 180e10 2a1816 442420 663428',3,.4,.6)
+    for k in range(5): # cracks full of fire
+        x=float(a.r.integers(30,610)); y=236.0
+        while y<288: a.rect(int(x),int(y),3,1,'ff9030'); a.rect(int(x)-1,int(y),1,1,'a03414'); x+=a.r.normal(0,1.6)+(x-320)*.006; y+=.6
+    for x in (30,92,150,420,520,600): a.poly([(x-7,262),(x+a.r.integers(-5,5),200+x%31),(x+8,264)],'0a0810'); a.poly([(x+2,262),(x,210+x%31),(x+8,264)],'2a1a20')
+    a.stones(40,238,286,'0a0608 2a1a1a 583430',(3,9)); a.shade(.4); a.save('fire')
+def hoard():
+    a=Art(71); hall_=a; a.p[:]=C('07080e')[0]; n=a.n2(30,16,3); a.ramp(YY<H,np.clip((n-.35)*.7+(YY/float(H))*.22,0,1),C('080a0c 101814 1c2a22 2c4030'))
+    for k,(y0,w,sp,cols) in enumerate(((0,18,74,'0a100e 14201a 20322a 304a3a'),(0,34,150,'0c1210 1c2c24 304a3c 4a6c54'))):
+        for x in np.arange(W/2-sp*4.5,W,sp):
+            x=int(x); a.masonry(x-w//2,0,w,226,cols,w//2,10+k*3,1 if x<W/2 else -1); a.rect(x-w//2-4,26+k*8,w+8,4,cols.split()[3]); a.rect(x-w//2-4,30+k*8,w+8,2,cols.split()[0])
+        a.fog(190+k*8,24,'6c6030',.3)
+    y=(204+a.n1(W,5,.5,4)*34-24*np.exp(-((np.arange(W)-450)/110.0)**2)).astype(int); m=YY>=y[None,:]; n=a.n2(60,60,3); a.ramp(m,np.clip(1.0-(YY-y[None,:])/110.0+(n-.5)*1.1,0,1),C('3c240c 6c4414 a8741c dca82c f8d858 fff4a8'))
+    for _ in range(1500):
+        x=int(a.r.integers(0,W)); q=int(a.r.integers(min(286,y[x]+2),288)); a.rect(x,q,2,1,['fff4a8','f8d858','6c4414','3c240c'][a.r.integers(0,4)])
+    for _ in range(26):
+        x=int(a.r.integers(10,W-10)); q=int(a.r.integers(min(280,y[x]+8),284)); col=['d83838','38b0d8','48c868','e8ecf4'][a.r.integers(0,4)]; a.poly([(x-3,q),(x,q-3),(x+3,q),(x,q+3)],col); a.rect(x-1,q-1,1,1,'ffffff')
+    for (x,h) in ((96,34),(214,26),(356,30),(566,36)): 
+        q=int(y[x])+14; a.poly([(x-10,q-h),(x+10,q-h),(x+6,q-h//2),(x+2,q-h//2+3),(x+2,q-3),(x+8,q),(x-8,q),(x-2,q-3),(x-2,q-h//2+3),(x-6,q-h//2)],'dca82c'); a.rect(x-8,q-h,3,h//3,'fff4a8'); a.rect(x-10,q-h,20,2,'fff4a8')
+    for (x,l) in ((150,10),(300,-8),(610,-10)): q=int(y[x])+18; a.line([(x,q),(x+l,q-44)],'8c98a8',3); a.line([(x,q),(x+l,q-44)],'e8ecf4'); a.line([(x+l*.72-7,q-31),(x+l*.72+7,q-33)],'dca82c',2)
+    a.glow(450,190,150,'a06c14',.4,1.4); d=(np.abs(XX-(230+(YY*.32)))<16+YY*.07)&(YY<230)&(DITHER<.24); a.p[d]=np.minimum(255,a.p[d]+C('50583c')[0]); a.shade(.4); a.save('hoard')
+def dawn(): # the way home
+    a=Art(149); a.sky('3c5c94 6c84b4 b094b0 f0a890 fcd098 fff0c0',186); a.disc(214,150,24,'fffce0 ffecb0',40,'ffe8b0'); a.clouds('a088ac d8a0a4 f8c8a8 fff0d0',20,128,.53,4,9); a.peaks(186,[(70,120,120),(470,96,140),(600,120,110),(330,130,90)],'6c70a0 7c80ac 98a0c0 b8bcd0','fff0e4 b0b4d4',-1); a.fog(178,16,'ffe0b8',.55)
+    a.hills(182,14,'4c6c50 6c8c54 98ac5c d0cc78',4,.4,.35); a.forest(192,36,10,20,'34503c 446444 6c8850',5); 
+    x=np.arange(W); 
+    for y in range(184,214): cx=250+math.sin((y-184)*.16)*46-(y-184)*1.2; half=1+(y-184)*.34; a.p[y][np.abs(XX[y]-cx)<half]=C('fff0c8' if (y*3)%5 else 'f8c890')[0]
+    a.hills(206,16,'3c5c34 5c8038 8ca444 c4c860 ecdc80',3,.4,.5)
+    for y in range(214,H):
+        t=(y-214)/74.0; cx=352-t*90+math.sin(t*3)*30; half=9+t*110; m=np.zeros((H,W),bool); m[y]=np.abs(XX[y]-cx)<half; a.rough(m,'8c6c44 b08c58 d0ac70 ecd098',50,70)
+    # a white tree on the hill, and roofs under it
+    for (hx,hy,w) in ((470,206,16),(506,212,19),(438,214,14),(546,208,15)): a.rect(hx-w+3,hy-11,w*2-6,13,'e0d0b0'); a.rect(hx-w+3,hy-11,5,13,'fff4dc'); a.poly([(hx-w,hy-10),(hx-w*.5,hy-23),(hx+w*.5,hy-23),(hx+w,hy-10)],'a04c38'); a.poly([(hx-w,hy-10),(hx-w*.5,hy-23),(hx-w*.1,hy-23),(hx-w*.4,hy-10)],'d07850'); a.rect(hx-2,hy-7,4,9,'5c3c2c'); a.line([(hx+w*.4,hy-23),(hx+w*.4,hy-29)],'8c5c48',3)
+    broad(a,580,246,104,11,'8c8c98 b4b4bc dcdce0 fffcf4','c8d0dc f0f0f0 ffffff',1.0)
+    a.tufts(420,222,287,'3c5c30 7c9c3c e0d870',(4,10),0,230); a.tufts(320,222,287,'3c5c30 7c9c3c e0d870',(4,10),430,640)
+    for _ in range(70):
+        q=int(a.r.choice([a.r.integers(0,210),a.r.integers(450,640)])); yy=int(a.r.integers(230,284)); c=['ffffff','f8e070','f09cb0'][a.r.integers(0,3)]; a.rect(q,yy,2,2,c)
+    banner(a,40,254,78,'142a54 2c5490 5c88c0'); a.shade(.18); a.save('dawn')
+ALL=dict(camp=camp,road=road,wood=wood,stones=stones,ruin=ruin,peak=peak,hall=hall,shore=shore,plain=plain,field=field,tower=tower,gate=gate,fire=fire,hoard=hoard,dawn=dawn)
 for k in sys.argv[1:] or ALL: ALL[k]()

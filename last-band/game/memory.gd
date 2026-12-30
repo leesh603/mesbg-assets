@@ -69,11 +69,15 @@ func draw(m,over):
 	var h = m.h
 	var list = scenes(over)
 	r.chronicle.book.r = r
-	h.outlined("원정의 기억",240,116,46,h.RED if over else m.GOLD,800)
-	h.herald.divider(h,Vector2(640,138),220)
-	var top = 160
+	if over: # few are left standing
+		m.road.vistas.band([[120,0],[226,12],[330,4]],1.42)
+	else:
+		m.road.vistas.band([[790,0],[690,10],[590,2],[490,12],[390,0],[290,12],[190,2],[96,10]],1.42,-300*(1-smoothstep(0,2.2,r.g.clock-h.wiped)))
+	h.outlined("원정의 기억",240,h.T+58,44,h.RED if over else m.GOLD,800)
+	h.herald.divider(h,Vector2(640,h.T+76),220)
+	var top = 92
 	var rows = ceili(list.size()/2.0)
-	var tall = 136
+	var tall = 132
 	for i in list.size():
 		var e = list[i]
 		var late = smoothstep(.25+i*.35,.7+i*.35,r.g.clock-h.wiped)
@@ -91,4 +95,4 @@ func draw(m,over):
 		var wide = box.end.x-x-14
 		m.text(e[1],x,box.position.y+50,h.fit(e[1],wide,25),tone)
 		m.fold(e[2],x,box.position.y+82,wide,20,m.TEXT)
-	m.button(Rect2(470,622,340,74),"계속","recalled",null,true)
+	m.button(Rect2(930,612,310,76),"계속","recalled",null,true)

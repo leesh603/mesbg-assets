@@ -160,7 +160,7 @@ func cast(u,id,c,n):
 
 func note(text):
 	g.history.push_front(text)
-	g.history = g.history.slice(0,9)
+	g.history = g.history.slice(0,10)
 
 func land(u,id,v):
 	var F = g.glow

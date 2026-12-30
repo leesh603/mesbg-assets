@@ -216,7 +216,7 @@ func strike():
 					var by = other.filter(func(v):return v.hp>0 and v.evil!=u.evil)
 					g.supplies.strike(u,by[0] if by else u,7)
 	g.history.push_front(LIST[id][0]+"   "+LIST[id][1])
-	g.history = g.history.slice(0,9)
+	g.history = g.history.slice(0,10)
 	seen = {id=id,at=g.clock,cells=g.omen.cells,cell=g.omen.get("on_cell",g.ZERO)}
 	g.omen = after if after else {past=true}
 

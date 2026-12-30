@@ -298,10 +298,9 @@ func finale(m,over=false):
 	var h = m.h
 	var g = r.g
 	var view = Rect2(h.L,h.T,h.R-h.L,h.B-h.T)
-	h.draw_texture_rect(h.herald.SKY,view,false,Color(.72,.72,.80))
-	for i in 12:
-		h.draw_rect(Rect2(h.L,h.B-330+i*14,view.size.x,330-i*14),Color(.02,.02,.05,.10))
-	h.herald.motes(h,view,g.clock,false,70)
+	var recalling = m.recalled!="%d/%d"%[int(s.cleared),int(s.tally.fights)]
+	m.road.tie(m)
+	m.road.vistas.draw("field" if over else "dawn",.0 if recalling else .38) # the last field, or the way home
 	if m.recalled!="%d/%d"%[int(s.cleared),int(s.tally.fights)]:
 		r.memory.draw(m,over)
 		return

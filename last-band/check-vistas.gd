@@ -37,6 +37,15 @@ func go():
 	assert(used.size()==10,str(used))
 	print("tight ",tight)
 	assert(tight.is_empty())
+	# every act opens on its own land, once
+	assert(V.ACTS.size()==14 and road.YEARS.size()==14)
+	for a in V.ACTS: assert(ResourceLoader.exists("res://vistas/%s.png"%a[0]))
+	for id in ["dawn","field"]: assert(ResourceLoader.exists("res://vistas/%s.png"%id))
+	r.state.draft = false; r.journey.generate(); r.refresh(); r.state.stop = {}; r.state.loot = []
+	assert(int(r.state.get("opened",-1))!=0 and int(r.state.road.col)==0)
+	road.handle("opened",null); assert(int(r.state.opened)==0)
+	assert("opened" in FileAccess.get_file_as_string(r.file)) # kept
+	r.fresh(); assert(int(r.state.get("opened",-1))==-1) # and shown again on a new road
 	var sheet = V.FIRES.get_image(); if sheet.is_compressed(): sheet.decompress()
 	for f in 4: # flames, whatever else the sheet holds
 		var hot = 0
