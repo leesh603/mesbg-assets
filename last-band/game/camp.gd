@@ -608,8 +608,11 @@ func shop():
 	var bill = r.recruits.total(q,"price")
 	var pts = r.recruits.total(q,"points")
 	var opening = s.get("draft",false)
-	text("영웅 최대 1명  ·  병사는 수량 선택" if opening else "승전마다 후보 교체",34,134,21,TEAL)
-	button(Rect2(708,97,195,57),"선택 비우기" if q else "추천 선택","advise")
+	var captain = r.recruits.selected_captain()
+	var prompt = "영웅 1명 선택 후 병사를 추천받을 수 있습니다" if opening else "승전마다 후보 교체"
+	if captain:prompt = g.roster[captain].name+"  ·  함께 싸울 병사를 추천합니다"
+	text(prompt,34,134,h.fit(prompt,660,21),TEAL)
+	button(Rect2(708,97,195,57),"병사 추천" if captain else ("선택 비우기" if q else "추천 선택"),"advise")
 	button(Rect2(913,97,337,57),"후보 교체  %d금"%r.recruits.cost(),"reroll_units")
 	for i in shop.ids.size():
 		var id = shop.ids[i]

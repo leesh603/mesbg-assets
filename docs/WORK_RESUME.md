@@ -1052,3 +1052,8 @@ Passed signet draft and migration tests, campaign routes, oaths, scars, 10 suspe
 ## Warband release b638060d
 
 Built 1ce26b68ee0e66d9ad6bed408aa9114eefca4fe8 on last-warband-sprites. Published main b638060db94014e3033fed23950bfc45d0a4c414 to /warband/?v=b638060d. Verified the 28 remote release blobs and 15 review files, and the 922,992,640 byte archive. GitHub Actions 52995417215 and 52995415105 succeeded along with deployment 8988391352. Local Chromium touch gallery, roster and playback passed four revised cavalry paths. Godot played two battles automatically, loading the save twice, changing the first draw, selecting the saddle and verifying the extra enemy Fight expired after the second victory. Native test shutdown still logs texture and resource warnings. CONNECT to github.io returned proxy 403 twice. Next verify the live site on a physical phone and playtest long-run balance.
+
+### Passage / captain-led opening
+- Opening rolls now include two affordable captains of different houses when possible and companions chosen for vows, allies and field roles. Select one captain, then 병사 추천 to fill around them. See [selection](review/passage/captain.png) and [recommendation](review/passage/company.png).
+- Passed check-companions (480 selections, 132 heroes, six standards), recruitment, camera, standards and vows. Compared six auto roads, but measure-road previously skipped signets so these are not balance targets.
+- Next update the persistent campaign driver for signet choices, test seeded runs and add a contested signal fire and regional help. Publish only verified warband output on main.

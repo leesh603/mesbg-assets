@@ -45,7 +45,10 @@ func pick(pool,weights):
 	return pool.back()
 
 func draw(pool,roles):
-	if s.get("draft",false):return pool.pick_random()
+	if s.get("draft",false):
+		var recent = s.get("history",[])
+		var fresh = pool.filter(func(id):return id not in recent)
+		return (fresh if fresh else pool).pick_random()
 	var armies = {}
 	for id in pool:
 		var f = roster[id].faction
@@ -75,6 +78,48 @@ func draw(pool,roles):
 	if fresh:group=fresh
 	return pick(group,group.map(func(id):return WEIGHT.get(roster[id].rarity,1.0)*(.15 if id in s.get("history",[]) else 1.0)))
 
+# Company origins affect the first six offers, never eligibility or the
+# faction of a unit. A wizard, eagle or wanderer can call on local allies.
+const FRIENDS = {
+	"men":["dale"], "maiar":["shire","gondor","arnor"], "eagle":["elf","dale"],
+	"beorning":["dale","mirkwood"], "rivendell":["elf","lothlorien"],
+	"dwarf":["iron_hills","dale"], "gondor":["dol_amroth"], "elf":["mirkwood"]
+}
+
+func kinsmen(captain,choices):
+	var home = roster[captain].faction
+	var native = choices.filter(func(id):return roster[id].faction==home)
+	if native:return native
+	return choices.filter(func(id):return roster[id].faction in FRIENDS.get(home,[]))
+
+# Keep at least one cheap line fighter in an ordinary draft. The two
+# standard slots have priority over the preferences of either leader.
+func opening_pool(choices,offers,roles,i,like):
+	if i==0:
+		var fit = choices.filter(func(id):return roster[id].points<=r.limit_points()*.5 and roster[id].price<=s.gold*.48)
+		return fit if fit else choices
+	if i==1 and offers:
+		# Leave enough space for an escort even under the reduced cap.
+		var fit = choices.filter(func(id):return roster[id].points<=r.limit_points()-20 and roster[id].price<=s.gold-20)
+		if fit:choices=fit
+		var other = choices.filter(func(id):return roster[id].faction!=roster[offers[0]].faction)
+		return other if other else choices
+	var soldiers = choices.filter(func(id):return roster[id].role in ["infantry","cavalry"])
+	if soldiers:choices=soldiers
+	if i==4 and not offers.any(func(id):return not roster[id].hero and role(roster[id]) in ["foot","pole"] and roster[id].points<=15):
+		var line = choices.filter(func(id):return role(roster[id]) in ["foot","pole"] and roster[id].points<=15)
+		if line:choices=line
+	if i==5 and not roles.has("bow"):
+		var archers = choices.filter(func(id):return role(roster[id])=="bow")
+		if archers:choices=archers
+	if i in [2,3] and offers.size()>i-2 and roster[offers[i-2]].hero:
+		var kin = kinsmen(offers[i-2],choices)
+		if kin:choices=kin
+	if not like:
+		var new_role = choices.filter(func(id):return role(roster[id]) not in roles)
+		if new_role:choices=new_role
+	return choices
+
 func roll():
 	var offers = []
 	var families = []
@@ -94,6 +139,7 @@ func roll():
 		if like:
 			var fit = choices.filter(func(id):return role(roster[id])==like or like=="foot" and role(roster[id])=="pole")
 			if fit:choices=fit
+		if s.get("draft",false):choices = opening_pool(choices,offers,roles,i,like)
 		var id = draw(choices,[] if like else roles)
 		offers.append(id)
 		families.append(family(id))
@@ -148,9 +194,17 @@ func adjust(id,delta):
 	r.save()
 
 # A sound choice from what is on offer: one captain, then a mixed line, with some gold kept back.
+func selected_captain():
+	var q = s.market_units.qty
+	if s.get("draft",false) and q.size()==1:
+		var id = q.keys()[0]
+		if roster[id].hero:return id
+	return ""
+
 func advise():
 	var shop = s.market_units
-	if shop.qty:
+	var captain = selected_captain()
+	if shop.qty and not captain:
 		shop.qty = {}
 		r.save()
 		return
@@ -162,21 +216,32 @@ func advise():
 	var offers = shop.ids.filter(eligible)
 	var lords = offers.filter(func(id):return roster[id].hero and roster[id].points<=room*(.5 if opening else 1.0) and roster[id].price<=purse*.6)
 	lords.sort_custom(func(a,b):return roster[a].points>roster[b].points)
-	if lords and seats>0:
-		q[lords[0]] = 1
+	if captain:
+		if roster[captain].points>room or seats<2:
+			r.alert = "출전 한도 도달"
+			return
+		q[captain] = 1
+		purse = maxi(purse,int(s.gold)-20)
+	elif lords and seats>0:
+		captain = lords[0]
+		q[captain] = 1
+	var kin = kinsmen(captain,offers.filter(func(id):return not roster[id].hero)) if captain else []
 	while true:
 		var filled = q.values().reduce(func(a,b):return a+b,0)
 		if filled>=seats:
 			break
 		# Nobody takes the places of three others while the line is still short.
-		var share = 2.0*(room-total(q,"points"))/maxf(1,mini(seats,9)-filled)
+		var share = maxf(20,2.0*(room-total(q,"points"))/maxf(1,mini(seats,9)-filled))
 		var best = ""
 		var most = 0.0
 		for id in offers:
 			var u = roster[id]
-			if u.hero or (u.unique or "banner" in u.traits) and q.has(id) or total(q,"price")+u.price>purse or total(q,"points")+u.points>room or u.points>share:
+			if u.hero or u.role=="civil" or (u.unique or "banner" in u.traits or u.role=="support") and q.has(id) or total(q,"price")+u.price>purse or total(q,"points")+u.points>room or u.points>share:
 				continue
 			var worth = pow(u.points,.4)*pow(.78,q.get(id,0))
+			if id in kin:worth *= 1.32
+			if role(u)==r.oaths.want():worth *= 1.18
+			if u.role=="support":worth *= .6
 			if worth>most:
 				most = worth
 				best = id
