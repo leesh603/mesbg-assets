@@ -213,6 +213,11 @@ func raise(out,stage):
 	var ids = out.ids.filter(func(id):return id not in lords)
 	var most = mini(22,11+stage/2)+int(out.get("elite",false))*2
 	most += {"easy":-2,"normal":0,"hard":2,"despair":3}[s.difficulty]
+	# Ease the late ordinary road without changing named encounters or elites.
+	if s.difficulty=="normal" and not lords and not out.get("elite",false):
+		var relief = smoothstep(30.0,60.0,float(stage))
+		goal *= 1.0-.14*relief
+		most -= roundi(2*relief+3*smoothstep(49.0,66.0,float(stage)))
 	# Too many of them, or worth too much for this level: the cheapest or the dearest stay at home.
 	while ids.size()>most:
 		ids.erase(ids.reduce(func(a,b):return a if cost(a)<=cost(b) else b))

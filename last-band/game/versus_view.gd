@@ -650,10 +650,9 @@ func fighter(m,v,i):
 				face = 1 if fx.receiver.push.x<=0 else -1
 				if fx.result.counter and t<.3:frame = 5
 				if not fx.result.missed and life>=0:
-					var strength = 21 if fx.heavy else 13
-					offset = fx.receiver.push*strength*(1-smoothstep(.01,.32,life))
+					offset = fx.receiver.push*g.CUES.recoil(life,fx.receiver.mm,fx.heavy,fx.result.damage)
 					if life<.3:frame = 3 if fx.result.damage else 4
-					if fx.result.damage:tint = Color(1.8,1.45,1.18).lerp(Color.WHITE,smoothstep(.0,.16,life))
+					if fx.result.damage and g.run.state.get("flash",true):tint = Color(1.8,1.45,1.18).lerp(Color.WHITE,smoothstep(.0,.16,life))
 					if not a.hp:
 						frame = 3 if life<.1 else 9
 						tint.a = 1-smoothstep(.24,.58,life)

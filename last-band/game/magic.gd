@@ -153,6 +153,7 @@ func cast(u,id,c,n):
 				note(line+"   저항 %d"%answer)
 				return false
 	g.foley.skill("spell_"+id)
+	g.glow.sign_cue = {at=g.clock,key=id,point=g.pos(c)-Vector2(0,36)}
 	note(line)
 	g.say(u,e[0],g.BLUE)
 	land(u,id,v)

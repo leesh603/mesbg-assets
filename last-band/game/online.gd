@@ -222,7 +222,7 @@ func tick(dt):
 	var elapsed = dt*speed
 	# Even a slow mobile frame at 3x must show contact before the recoil.
 	if phase=="battle" and fx.kind in ["hit","power"] and age<fx.contact:
-		elapsed = minf(elapsed,fx.contact+.055-age)
+		elapsed = minf(elapsed,fx.contact-age)
 	age += elapsed
 	if phase=="battle":
 		fx.advance(self)

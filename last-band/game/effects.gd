@@ -86,3 +86,49 @@ static func impact(g,point,victim):
 		for j in 4:
 			var ray = Vector2.from_angle(j*PI*.5+.4)
 			g.pixel_streak(point,point+ray*(28 if hard else 19)*p,Color(WHITE,p),3)
+
+# Spell accents share one clock in the campaign and the versus replay. Keep
+# particles pixel-aligned and deterministic, including when frames are skipped.
+# [shape, colour, radius, ray count]
+const SIGNS = {
+	"bind":["chains","c293ff",34,8], "command":["chains","ffc773",27,5],
+	"blast":["shards","9addff",53,9], "dart":["shards","cf73ff",31,5],
+	"chill":["shards","9df6ff",38,6], "flame":["rise","ff8d36",37,11],
+	"flood":["wave","54cbff",66,14], "wrath":["wave","b1db73",57,11],
+	"light":["rise","fff8bc",50,12], "fury":["rise","ff6945",35,8],
+	"heal":["rise","71ffc5",26,6], "will":["rise","7bbcff",23,5],
+	"dread":["drain","b18ace",39,7], "sap":["drain","7978ee",31,9],
+	"curse":["chains","e55b82",38,6], "wither":["drain","adcb55",41,6],
+	"banish":["shards","fffac9",61,12]
+}
+
+static func sign_at(g,key,at,age):
+	if age<0 or age>=.48 or not key in SIGNS:return
+	var shape = SIGNS[key]
+	var t = age/.48
+	var radius = shape[2]
+	var tint = Color(Color(shape[1]),1-smoothstep(.18,1,t))
+	for i in shape[3]:
+		var angle = TAU*i/shape[3]
+		var ray = Vector2.from_angle(angle)
+		var p = at
+		match shape[0]:
+			"chains":
+				var ring = radius*(1-.58*smoothstep(.04,.68,t))
+				var a = angle+t*1.45
+				p += Vector2(cos(a),sin(a)*.39)*ring+Vector2.UP*12*t
+				var b = a+TAU/shape[3]-.12
+				g.pixel_streak(p,at+Vector2(cos(b),sin(b)*.39)*ring+Vector2.UP*12*t,tint,3)
+			"rise":
+				p += Vector2(sin(angle+t*2.4)*radius*.69,21+(i*11%21)-t*(43+radius))
+				g.pixel_streak(p,p+Vector2.DOWN*(4+i%4),tint,3)
+			"drain":
+				p += ray.rotated(t*1.6)*radius*(1-t)
+				g.pixel_streak(p,p+ray.rotated(t*1.4)*8,tint,3)
+			"shards":
+				p += ray*(5+radius*(1-pow(1-t,3)))
+				g.pixel_streak(p,p-ray*(12*(1-t)+3),tint,4)
+			"wave":
+				p += ray*Vector2(1,.38)*radius*(1-pow(1-t,2))+Vector2.DOWN*(24-16*sin(PI*t))
+				g.pixel_streak(p,p+Vector2.DOWN*(5+i%4)*sin(PI*t),tint,4)
+		dot(g,p,3,Color(WHITE,tint.a))

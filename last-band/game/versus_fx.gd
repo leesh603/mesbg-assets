@@ -104,7 +104,7 @@ func advance(v):
 		f.play("rattle",-14)
 	elif kind=="hit":
 		if last<0 and result.ranged and not spell:f.wind_up(source)
-		var cue = v.g.release_time(source) if result.ranged else contact-.12
+		var cue = v.g.release_time(source) if result.ranged else contact-v.g.CUES.lead(source.id)
 		if not spell and last<cue and v.age>=cue:
 			if result.ranged:f.release(source)
 			else:f.swing(source)
@@ -140,6 +140,10 @@ func moving(v):
 	var b = v.view.point(path[n+1])
 	return [a.lerp(b,progress-n),progress,1 if b.x>=a.x else -1]
 
+func chest(v,art):
+	var height = v.g.HEIGHTS[art]*v.view.scale_for(v.g,art)
+	return roundf(height*(.44 if v.g.SHOWCASE[art] in v.g.GIANT.FELL else .56))
+
 func draw(v,h):
 	var g = v.g
 	if power and v.age<duration:magic_fx(v,h)
@@ -149,8 +153,8 @@ func draw(v,h):
 	if kind!="hit" or v.age>contact+freeze+.64:return
 	var src = v.view.point(v.state.units[attacker].cell)
 	var dst = v.view.point(v.state.units[victim].cell)
-	var from = src-Vector2(0,40)
-	var hit = dst-Vector2(0,37)
+	var from = src-Vector2(0,chest(v,source.art))
+	var hit = dst-Vector2(0,chest(v,receiver.art))
 	var life = elapsed(v)
 	var t = g.CONTACT+life
 	var dir = from.direction_to(hit)
@@ -178,12 +182,16 @@ func draw(v,h):
 	var label = ("실패" if spell else "빗나감") if result.missed else ("운명" if v.state.event.get("saved",false) else "방어")
 	if result.damage:label = "−%d"%result.damage
 	var color = g.GOLD if receiver.hp<=0 else (g.RED if result.damage else g.PALE)
-	Strike.number(h,label,hit,age,color,receiver.hp<=0 or result.damage>1)
+	Strike.number(h,label,Vector2(hit.x,maxf(155,hit.y)),age,color,receiver.hp<=0 or result.damage>1)
 
 # This board is drawn on the HUD. Use the campaign spell atlas in the same
 # pixel space as its fighters, with a single clock for travel, hit and audio.
+func magic_anchor(v,index):
+	var u = v.state.units[index]
+	var art = v.g.SHOWCASE.find(u.id)
+	return v.view.point(u.cell)-Vector2(0,chest(v,art))
+
 func magic_fx(v,h):
-	var a = v.view.point(v.state.units[actor].cell)
 	var b = v.view.point(v.state.units[target].cell)
 	var life = v.age-contact
 	var effect = power.effect
@@ -192,9 +200,9 @@ func magic_fx(v,h):
 	if effect in ["dart","chill","bind","weak","dread","crown"]:tint = Color("c182ff")
 	if effect in ["blast","flood"]:tint = Color("67d7ff")
 	if effect=="flame":tint = Color("ff7129")
-	var above = Vector2(0,38)
-	var origin = a-Vector2(0,92 if source.id in v.g.GIANT.FELL else 38)
-	var end = b-above
+	if spell and power.key in FX.SIGNS:tint = Color(FX.SIGNS[power.key][1])
+	var origin = magic_anchor(v,actor)
+	var end = magic_anchor(v,target)
 	if life<0:
 		var p = clampf(v.age/contact,0,1)
 		glow_row(h,Glow.MIGHT,int(p*8),origin,.96,tint)
@@ -216,16 +224,18 @@ func magic_fx(v,h):
 				else:FX.glow(h,pos,11,tint)
 				prev = pos
 		return
+	if spell and v.state.event.get("success",true) and not (kind=="hit" and result.missed):
+		FX.sign_at(h,power.key,end,life)
 	if kind=="power" and Rules.campaign_mode(v.state):
 		var event = v.state.event
 		for item in event.rows:
-			var point = v.view.point(v.state.units[int(item[0])].cell)-above
+			var point = magic_anchor(v,int(item[0]))
 			glow_row(h,int(item[1]),int(life/.067),point,1.08,Color.WHITE)
 		if life<.46 and effect in ["blast","flame","wrath","flood"] and event.get("success",true):FX.shock(h,b,life/.46)
 		for line in event.changes:
-			var point = v.view.point(v.state.units[int(line[0])].cell)-above
+			var point = magic_anchor(v,int(line[0]))
 			var label = "%+d"%line[2] if line[2] else line[3]
-			if label:Strike.number(h,label,point,life,v.g.RED if line[2]<0 else tint,false)
+			if label:Strike.number(h,label,Vector2(point.x,maxf(155,point.y)),life,v.g.RED if line[2]<0 else tint,false)
 		return
 	if kind=="hit" and (result.missed or result.counter):return
 	var row = {"heal":Glow.HEAL,"ward":Glow.WARD,"veil":Glow.WARD,"march":Glow.RUSH,

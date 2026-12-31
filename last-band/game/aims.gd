@@ -84,6 +84,9 @@ func steer(u):
 			return g.paths[mark]
 		if at(foes,u.cell).is_empty():
 			return toward([mark],u)
+	if task=="ward" and RULES.distance(u.cell,mark)>1 and not at(foes,mark):
+		var walk = toward([mark],u)
+		if walk and RULES.distance(walk.back(),mark)<=1:return walk
 	if task=="through" and u.cell.x<16:
 		var best = []
 		var least = 999
@@ -120,7 +123,14 @@ func toward(goals,u):
 func lure(c,u):
 	match task:
 		"hold": return -8*int(RULES.distance(c,mark)<=1) if short else 0
-		"ward": return -9*int(RULES.distance(c,mark)<=1)
+		"ward":
+			# Keep a guard on the cart while the others clear the road.
+			var d = RULES.distance(c,mark)
+			if d<=1:return -16-2*int(c.x>mark.x)
+			return 8 if RULES.distance(u.cell,mark)<=1 else 0
+		"clear":
+			var lead = Vector2i(mini(16,mark.x+3),mark.y)
+			return -5*int(RULES.distance(c,lead)<=1)
 		"through": return -.8*c.x-(10 if c.x>=16 else 0)
 	return 0
 

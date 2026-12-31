@@ -491,6 +491,23 @@ func visitors():
 				if act[0]=="call": out.append_array(act[1])
 	return out.filter(func(id):return g.roster.has(id))
 
+# The HUD and release use the same victim tests. Count unoccupied summon
+# spaces separately: walking onto one prevents a reinforcement.
+func response():
+	match kind():
+		"소집":
+			var open = 0
+			for c in cells():
+				if not g.occupant(c):open += 1
+			return "증원 %d칸" % open if open else "차단 성공"
+		"조롱":
+			return "기세 %d / 3" % g.spirit[0] if g.spirit[0]<3 else "대응 완료"
+	var risk = marked().size()
+	if r.warning:
+		for u in men():
+			if u.cell in r.warning:risk += 1
+	return "위험 %d명" % risk if risk else "대응 완료"
+
 func ground():
 	if not r.boss or r.boss.hp<=0:
 		return

@@ -33,6 +33,7 @@ const GREEN = Color("a6df83")
 const FX = preload("res://effects.gd")
 const RULES = preload("res://rules.gd")
 const GIANT = preload("res://colossus.gd")
+const CUES = preload("res://combat_cues.gd")
 const STRIKES = preload("res://strikes.gd")
 const ZERO = Vector2i(-99,-99)
 # IDs in sprite and portrait atlas order, independent of deployment.
@@ -144,12 +145,12 @@ var sheets = preload("res://sheets.gd").new()
 var ground = preload("res://floor.gd").new()
 
 func _exit_tree():
-	# Break both RefCounted owner links when a session or test closes.
-	run.journey.r = null
-	run.company.r = null
-	run.chronicle.r = null
-	run.recruits.r = null
-	run.perks.r = null
+	# Release every back-reference to the RefCounted expedition, including
+	# rules that are initialised only after visiting a map or a camp.
+	for part in [run.aims,run.front,run.siege,run.sagas,run.recruits,run.journey,run.company,
+		run.hoard,run.stories,run.annals,run.feuds,run.sites,run.sites.engines,run.lords,
+		run.realms,run.chronicle,run.oaths,run.fellows,run.plays,run.lessons,run.memory,run.perks]:
+		part.r = null
 	arts.g = null
 	foley.g = null
 	omens.g = null
@@ -160,8 +161,6 @@ func _exit_tree():
 	profile.auras = []
 	RULES.book = null
 	run.siege.g = null
-	run.siege.r = null
-	run.sagas.r = null
 	land.siege = null
 	if hud:
 		hud.menu.road.m = null
@@ -340,6 +339,8 @@ func reset():
 	prepare()
 
 func prepare():
+	# A replacement army can have the same serial and focus as the previous one.
+	scene_was = []
 	arts.arrow = []
 	arts.sentry = null
 	field.reset()
@@ -1321,10 +1322,18 @@ func answer(yes):
 	settle_dice(not yes)
 
 var recent_sound = {}
+const UI_CLIPS = ["coin.wav","deny.wav","forge.wav","gate.wav","page.wav","reward_select.wav","tap.wav","ui_confirm.wav","ui_select.wav"]
+
+func mix_level(channel):
+	if not run.state.get("sound",true):return 0
+	return clampi(int(run.state.get(channel,2)),0,2)
+
+func mix_gain(channel):
+	return [-60.0,-9.0,0.0][mix_level(channel)]-(7 if run.state.get("quiet",false) else 0)
 
 func sound(stream,loud=0.0,pitch=1.0):
-	if not run.state.get("sound",true):
-		return
+	var channel = "mix_ui" if stream.resource_path.get_file() in UI_CLIPS else "mix_battle"
+	if not mix_level(channel):return
 	var now = Time.get_ticks_msec()
 	if now-recent_sound.get(stream,-500)<85:
 		return
@@ -1339,7 +1348,7 @@ func sound(stream,loud=0.0,pitch=1.0):
 	voices.erase(voice)
 	voices.append(voice)
 	voice.stream = stream
-	voice.volume_db = loud - 3 - minf(5,active*1.4) - (7 if run.state.get("quiet",false) else 0)
+	voice.volume_db = loud - 3 - minf(5,active*1.4) + mix_gain(channel)
 	voice.pitch_scale = pitch*(1.0+.035*sin(clock*37.0)) # repeated blows never sound identical
 	voice.play()
 
@@ -1952,7 +1961,7 @@ func _process(delta):
 					clear_selection()
 					rebuild()
 		"strike":
-			if not swung and elapsed>=(release_time(current) if result.ranged else CONTACT-.12):
+			if not swung and elapsed>=(release_time(current) if result.ranged else CONTACT-CUES.lead(current.id)):
 				swung = true
 				if result.ranged:
 					foley.release(current)
@@ -2078,13 +2087,13 @@ func contact():
 	if result.block:
 		arts.stir(target.evil) # a blow turned aside lifts the whole side
 	struck_at = clock
-	freeze = STRIKES.stop(result,victim,big,striker.mm)+(.07 if result.block else 0.0)
+	freeze = STRIKES.stop(result,victim,big,striker.mm)
 	kick_at = clock
 	# How far the dead are thrown: by the weight of the blow against the weight of the man.
 	victim.fling = 1.0+.55*int(big)+.7*int(current.charge and striker==current)+.35*mini(result.damage-1,3)+.6*int(striker.mm>=60 and victim.mm<50)
 	if result.damage and (big or striker.mm>=50) and not result.ranged:
 		tremor = {at=clock,from=pos(victim.cell),cell=victim.cell,size=1.6 if striker.mm>=60 else 1.0}
-	flash_until = clock+.065
+	flash_until = clock+.065 if run.state.get("flash",true) else -1.0
 	if run.state.get("shake",true):
 		shake = STRIKES.quake(result,victim,big)
 		kick = victim.push
@@ -2623,6 +2632,7 @@ func attack_frame(art,t,ranged):
 		if STRIKES.breath(roster[SHOWCASE[art]]):
 			return 5 if t<.16 else (2 if t<.52 else (6 if t<.72 else 0))
 		return 5 if t<.13 else (2 if t<LOOSE+.04 else (6 if t<.46 else 0))
+	if id in CUES.BEATS:return CUES.frame(id,t)
 	# A short cut, a two-handed chop and a low torch plant have distinct recoveries.
 	match id:
 		"uruk_scout": return 5 if t<.24 else (2 if t<.45 else (6 if t<.60 else 0))
@@ -2646,6 +2656,7 @@ func lunge(t):
 # Limit the motion of the whole body. The painted attack already extends
 # a lance, snout or club far beyond the feet. Keep the board cell as pivot.
 func attack_step(u,t):
+	if u.id in CUES.BEATS:return CUES.travel(u.id,t,u.charge)
 	if u.id==GIANT.WATCHER:return .32*lunge(t)
 	if u.kit in ["wyvern","mammoth","dragon","cart"]:
 		return .24*lunge(t)-.19*smoothstep(0,.22,t)*(1-smoothstep(.51,.81,t))
@@ -2990,10 +3001,15 @@ func collapse(u,ground):
 			STRIKES.frame(self,STRIKES.FALL,int((age-stop)/.05),shadow-Vector2(0,26),0,1,1.4 if giant else .87)
 
 func hud_bar(r,hp,most,color,trail=0.0,on=self):
-	on.draw_rect(r.grow(2),Color("060504"))
+	on.draw_rect(r.grow(2),Color("080c12"))
+	on.draw_rect(Rect2(r.position+Vector2(-2,r.size.y+2),Vector2(r.size.x+4,2)),Color(0,0,0,.42))
 	var w = (r.size.x-(most-1)*2)/most
 	for j in int(most):
-		on.draw_rect(Rect2(r.position.x+j*(w+2),r.position.y,w,r.size.y),color if j<hp else Color("4a3a31"))
+		var segment = Rect2(r.position.x+j*(w+2),r.position.y,w,r.size.y)
+		on.draw_rect(segment,color if j<hp else Color("48363a"))
+		if j<hp and r.size.y>=5:
+			on.draw_rect(Rect2(segment.position,Vector2(w,1)),color.lightened(.55))
+			on.draw_rect(Rect2(segment.position+Vector2(0,r.size.y-2),Vector2(w,2)),color.darkened(.34))
 		if j>=hp and trail>j:
 			on.draw_rect(Rect2(r.position.x+j*(w+2),r.position.y,w*minf(1,trail-j),r.size.y),Color("ffe9c4"))
 

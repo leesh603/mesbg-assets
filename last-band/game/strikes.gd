@@ -215,8 +215,8 @@ static func stop(res,victim,big,mass=25):
 	if res.missed:
 		return 0.0
 	if not res.damage:
-		return .055+(.025 if big else 0.0)
-	return .085+.035*mini(res.damage-1,2)+(.07 if victim.hp<=0 else 0.0)+(.04 if big else 0.0)+(.04 if mass>=60 else 0.0)
+		return .055 if big else .04
+	return minf(.080,.050+.010*mini(res.damage-1,2)+(.015 if big or mass>=60 else 0.0)+(.015 if victim.hp<=0 else 0.0))
 
 static func quake(res,victim,big):
 	if res.missed:

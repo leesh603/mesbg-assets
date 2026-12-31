@@ -17,10 +17,12 @@ const AIRS = {
 var g
 var live = []
 var scars = []
+var sign_cue = {}
 var blink = 0.0
 var blink_color = Color.WHITE
 
 func clear():
+	sign_cue = {}
 	live = []
 	scars = []
 	blink = 0.0
@@ -35,7 +37,7 @@ func burn(u,seconds):
 	live.append({row=MIGHT,unit=u,at=g.clock,size=1.35 if u.mm>=50 else 1.0,tint=Color.WHITE,loop=seconds})
 
 func flash(color,power):
-	if g.run.state.get("shake",true):
+	if g.run.state.get("shake",true) and g.run.state.get("flash",true):
 		blink = power
 		blink_color = color
 
@@ -68,6 +70,12 @@ func frame(row,index,at,size=1.0,tint=Color.WHITE,flip=1):
 
 # Rings and flames lie behind the fighters, bursts in front.
 func draw(front):
+	if front and sign_cue:
+		var age = g.clock-sign_cue.at
+		if age>=.48:
+			sign_cue = {}
+		else:
+			g.FX.sign_at(g,sign_cue.key,sign_cue.point,age)
 	var kept = []
 	for e in live:
 		var age = g.clock-e.at

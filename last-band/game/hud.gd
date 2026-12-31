@@ -936,10 +936,13 @@ func draw_lord(m):
 		return
 	var y = m.end.y+(42 if g.land.sky!="clear" else 16)
 	var hint = r.lords.hint()
-	var w = 34+maxf(span(k,24),span(hint,20))
+	var response = r.lords.response()
+	var safe = response in ["대응 완료","차단 성공"]
+	var w = 34+maxf(span(k,24)+20+span(response,20),span(hint,20))
 	draw_rect(Rect2(L+4,y,w,62),Color(.09,.03,.03,.82))
 	draw_rect(Rect2(L+4,y,4,62),RED)
 	outlined(k,L+20,y+27,24,Color(RED,.8+.2*sin(g.clock*5)))
+	outlined(response,L+40+span(k,24),y+26,20,g.GREEN if safe else GOLD)
 	outlined(hint,L+20,y+51,20,PALE)
 
 func draw_sites():

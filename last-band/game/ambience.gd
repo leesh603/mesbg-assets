@@ -31,12 +31,13 @@ func update(g,delta):
 	var rain = field and g.land.sky in ["rain","gale"]
 	var music = int(g.run.state.get("music",2)) if local_score(g) else 0
 	var live = not g.outcome and g.run.screen==""
-	var cue = [not field and music>0,field and music>0,rain and g.run.state.sound]
+	var cue = [not field and music>0,field and music>0,rain and g.mix_level("mix_world")>0]
 	for i in tracks.size():
 		var v = tracks[i]
 		if cue[i] and not v.playing:
 			v.play()
 		var db = GAIN[i] - (7 if i<2 and music==1 else 0) - (6 if field and not live else 0)
+		if i==2:db += g.mix_gain("mix_world")
 		if not cue[i]:
 			db = -60.0
 		v.volume_db = move_toward(v.volume_db,db,delta*(55 if cue[i] else 85))

@@ -82,6 +82,12 @@ func boss_key(kind,warning):
 	return ("boss_warn_" if warning else "boss_hit_")+key
 
 func play(kind,loud=0.0,pitch=1.0):
+	# Suppress crowded movement layers, never the primary strike or release.
+	var rapid = (g.online.speed if g.run.screen=="online" else g.speed)>=3
+	if rapid and kind in ["soil","canter","sweep","rattle","stomp"]:
+		if g.clock<next_call.get(kind,-1.0):return
+		next_call[kind] = g.clock+.11
+		loud -= 3.0
 	var takes = TAKES[kind]
 	var i = (int(last.get(kind,-1))+1)%takes.size()
 	last[kind] = i
@@ -169,7 +175,7 @@ func blow(striker,victim,res,big,dead):
 	if fire or stone:
 		play("stomp" if fire or striker.pull>1 else "soil",-4,.86)
 	elif not res.damage:
-		var shield = victim.guard or "shield" in victim.weapon
+		var shield = res.get("block",false) or victim.guard or "shield" in victim.weapon
 		play("wood" if shield else ("edge" if victim.d>=5 else "wound"),-4,1.0-.12*weight)
 	elif res.ranged:
 		play("pierce",-3,1.0-.15*weight)
@@ -205,6 +211,9 @@ func landed(u):
 
 # ---- what lies under the battle: wind, a hall, leaves, or a great fight all around
 func bed():
+	if not g.mix_level("mix_world"):return ""
+	if g.run.screen=="online" and g.online.phase=="battle":
+		return ["wind","leaves","cave","wind"][g.online.rules.arena]
 	if g.run.screen not in ["","deploy","pause","log"] or g.showcase_index>=0 or g.outcome or not g.run.state.get("sound",true) or not g.units:
 		return ""
 	if g.run.screen=="" and (g.run.siege.on or g.units.filter(func(u):return u.hp>0).size()>=18):
@@ -234,6 +243,6 @@ func update(delta):
 		var v = beds[name]
 		if name==now and not v.playing:
 			v.play()
-		v.volume_db = move_toward(v.volume_db,(-20.0 if g.run.state.get("quiet",false) else -13.0) if name==now else -60.0,delta*(40 if name==now else 50))
+		v.volume_db = move_toward(v.volume_db,(-13.0+g.mix_gain("mix_world")) if name==now else -60.0,delta*(40 if name==now else 50))
 		if name!=now and v.playing and v.volume_db<=-59:
 			v.stop()

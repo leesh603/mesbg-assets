@@ -938,7 +938,14 @@ func place(c):
 	elif not siege.on or c not in siege.walls or siege.toll(c,g.current)<9:
 		g.current.cell = c
 
+func starts_auto():
+	var mode = int(state.get("auto_start",0))
+	return active and (mode==2 or mode==1 and not job.get("boss") and not job.get("elite",false))
+
 func fight():
+	# Apply once on deployment. A manual override survives later siege waves.
+	if active and (not siege.on or siege.wave==1) and int(state.get("auto_start",0))!=0:
+		g.auto = starts_auto()
 	if siege.on:
 		if active and siege.wave==1:
 			depot.begin()

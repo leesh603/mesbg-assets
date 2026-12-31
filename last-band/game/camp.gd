@@ -1058,20 +1058,31 @@ func new_run():
 	h.glyph("right",box.position+Vector2(246,25+give))
 	button(Rect2(714,580,326,78),"원정 시작","reset",null,true)
 
+const CHANNELS = ["mix_battle","mix_world","mix_ui"]
+const VOLUME = ["꺼짐","작게","보통"]
+
 func settings():
-	h.plate(Rect2(248,145,784,500),LINE,INK)
-	h.trim(Rect2(248,145,784,500))
-	h.royal("원정 난이도",289,206,26,GOLD)
+	var panel = Rect2(181,110,918,555)
+	h.plate(panel,LINE,INK)
+	h.trim(panel)
+	h.royal("원정 난이도",212,161,25,GOLD)
 	for i in 4:
-		button(Rect2(289+i*178,234,166,69),r.TITLES[i],"level",i,r.LEVELS[i]==s.difficulty)
-	button(Rect2(289,340,342,70),"효과음   "+("켜짐" if s.sound else "꺼짐"),"sound")
-	button(Rect2(645,340,342,70),"전투 속도   ×%d"%g.speed,"speed")
-	button(Rect2(289,440,342,70),"흔들림 · 진동   "+("켜짐" if s.shake else "꺼짐"),"shake")
-	button(Rect2(645,440,342,70),music_label(),"music")
-	button(Rect2(289,540,166,70),"카메라   "+("켜짐" if s.get("camera",true) else "꺼짐"),"camera")
-	button(Rect2(466,540,166,70),"자동 전투","auto")
-	button(Rect2(643,540,166,70),"학습   "+("켜짐" if s.get("lessons",true) else "꺼짐"),"lessons")
-	button(Rect2(820,540,167,70),"새 원정","new")
+		button(Rect2(212+i*216,177,207,74),r.TITLES[i],"level",i,r.LEVELS[i]==s.difficulty)
+	h.royal("소리와 연출",212,295,25,GOLD)
+	for i in 3:
+		var key = CHANNELS[i]
+		var name = ["전투음","환경음","버튼음"][i]
+		button(Rect2(212+i*216,312,207,74),name+"   "+VOLUME[g.mix_level(key)],"mix",key,false,s.sound)
+	button(Rect2(860,312,207,74),music_label(),"music")
+	button(Rect2(212,398,207,74),"효과음   "+("켜짐" if s.sound else "꺼짐"),"sound")
+	button(Rect2(428,398,207,74),"진동·흔들림   "+("켜짐" if s.shake else "꺼짐"),"shake")
+	button(Rect2(644,398,207,74),"섬광   "+("켜짐" if s.get("flash",true) else "꺼짐"),"flash")
+	button(Rect2(860,398,207,74),"카메라   "+("켜짐" if s.get("camera",true) else "꺼짐"),"camera")
+	h.royal("진행",212,520,25,GOLD)
+	button(Rect2(212,540,207,74),"전투 속도   ×%d"%g.speed,"speed")
+	button(Rect2(428,540,207,74),"자동 전투","auto")
+	button(Rect2(644,540,207,74),"학습   "+("켜짐" if s.get("lessons",true) else "꺼짐"),"lessons")
+	button(Rect2(860,540,207,74),"새 원정","new")
 
 # ---- the heroes' orders for a battle that runs by itself
 var auto_from = "settings"
@@ -1102,7 +1113,10 @@ func auto_battle():
 	h.royal("권능 배분",440,552,24,GOLD)
 	for k in 3:
 		button(Rect2(560+k*228,494,220,92),["굴림 우선","균형","행동 우선"][k],"thrift",k,int(s.get("thrift",1))==k)
-	button(Rect2(1010,606,240,70),"초기화","heroic_reset",null,false,not will.is_empty() or int(s.get("thrift",1))!=1)
+	h.royal("원정 시작 시",40,653,23,GOLD)
+	for k in 3:
+		button(Rect2(207+k*243,606,232,76),["직접 조작","일반전만 자동","모두 자동"][k],"auto_start",k,int(s.get("auto_start",0))==k)
+	button(Rect2(1010,606,240,76),"초기화","heroic_reset",null,false,not will.is_empty() or int(s.get("thrift",1))!=1 or int(s.get("auto_start",0))!=0)
 
 func press(p):
 	if drawn!=r.screen:
@@ -1183,6 +1197,13 @@ func handle(action,arg):
 		"might":
 			s.might = not s.get("might",true)
 			r.save()
+		"mix":
+			if arg in CHANNELS and s.sound:
+				s[arg] = (g.mix_level(arg)+1)%3
+				r.save()
+		"flash":
+			s.flash = not s.get("flash",true)
+			r.save()
 		"music":
 			s.music = (int(s.get("music",2))+1)%3
 			r.save()
@@ -1205,7 +1226,11 @@ func handle(action,arg):
 				will.erase(arg)
 			s.heroic = will
 			r.save()
+		"auto_start":
+			s.auto_start = arg
+			r.save()
 		"heroic_reset":
+			s.auto_start = 0
 			s.heroic = {}
 			s.thrift = 1
 			r.save()
