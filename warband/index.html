@@ -58,7 +58,7 @@ async function play(){
   // Keep the current track audible while a long cue downloads. Multiple
   // pointer events may await the same decode, so only swap once.
   let data=await load(name);
-  if(!data&&name==='08-refuge'&&want===name)data=await load('01-embers');
+  if(!data&&['08-refuge','09-bag-end'].includes(name)&&want===name)data=await load('01-embers');
   if(!data||want!==name||node?.tune===name||ctx.state!=='running')return;
   fadeOut();
   gain=ctx.createGain();gain.gain.value=0;gain.connect(ctx.destination);
@@ -73,7 +73,7 @@ document.addEventListener('visibilitychange',()=>{if(ctx)document.hidden?ctx.sus
 </script>
 <script src="index.js"></script>
 <script>
-const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":26512612,"index.wasm":37695054},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4},L=document.getElementById('load'),B=document.querySelector('#bar i'),M=document.getElementById('msg');
+const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":26512644,"index.wasm":37695054},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4},L=document.getElementById('load'),B=document.querySelector('#bar i'),M=document.getElementById('msg');
 const total=Object.values(cfg.fileSizes||{}).reduce((a,b)=>a+b,0)||1;
 new Engine(cfg).startGame({onProgress:(c,t)=>{B.style.width=Math.min(100,100*c/(t||total))+'%';if(c>=(t||total))M.textContent='불러오는 중'}}).then(()=>L.remove(),e=>{M.textContent='실행 불가: '+(e&&e.message||e)});
 </script>
