@@ -215,21 +215,70 @@ func lure(c,u):
 func cells(): return plan().cells.map(func(c):return Vector2i(int(c[0]),int(c[1])))
 
 # Who stands to suffer from an attack that marks people and not ground.
-func marked():
+# Preview without moving a fighter, rolling dice or changing the sight map.
+func place(v,mover,at):
+	return at if is_same(v,mover) else v.cell
+
+func marked(mover=null,at=Vector2i.ZERO):
 	match kind():
 		"비명":
-			var lead = men().filter(func(u):return u.hero)
-			return men().filter(func(u):return not u.hero and u.calm<=0 and not lead.any(func(h):return g.RULES.distance(h.cell,u.cell)<=3))
+			var crew = men()
+			var lead = crew.filter(func(u):return u.hero)
+			return crew.filter(func(u):return not u.hero and u.calm<=0 and not lead.any(func(h):return g.RULES.distance(place(h,mover,at),place(u,mover,at))<=3))
 		"눈길":
 			var u = target()
-			return [u] if u and g.land.sight(r.boss.cell,u.cell) else []
+			return [u] if u and g.land.sight(r.boss.cell,place(u,mover,at)) else []
 		"목소리":
 			var u = target()
-			return [u] if u and not men().any(func(v):return v.hero and g.RULES.distance(v.cell,r.boss.cell)==1) else []
+			return [u] if u and not men().any(func(v):return v.hero and g.RULES.distance(place(v,mover,at),r.boss.cell)==1) else []
 		"처형":
 			var u = target()
-			return [u] if u and men().filter(func(v):return v!=u and g.RULES.distance(v.cell,u.cell)==1).size()<2 else []
+			return [u] if u and men().filter(func(v):return v!=u and g.RULES.distance(place(v,mover,at),place(u,mover,at))==1).size()<2 else []
 	return []
+
+func risk(mover=null,at=Vector2i.ZERO):
+	match kind():
+		"소집":
+			var n = 0
+			for c in cells():
+				if mover and c==at:continue
+				if not g.occupant(c) or mover and mover.cell==c:n+=1
+			return n
+		"조롱":return maxi(0,3-g.spirit[0])
+	if r.warning:
+		return men().filter(func(u):return place(u,mover,at) in r.warning).size()
+	return marked(mover,at).size()
+
+# Only offer paths that improve the situation. Do not transfer a new
+# threat to a different ally to save one, or run through flames to get there.
+func shelter(u):
+	var before = risk()
+	if not before or kind()=="조롱":return g.ZERO
+	var original = marked()
+	var best = g.ZERO
+	var top = INF
+	for c in g.paths:
+		if c==u.cell or c in r.warning or c in g.land.pits or g.omens.hot(c):continue
+		if g.paths[c].any(func(q):return q in g.land.fires):continue
+		var left = risk(u,c)
+		if left>=before:continue
+		if kind()=="비명" and marked(u,c).any(func(v):return v not in original):continue
+		var d = left*100+g.spent[c]*3+int(c not in g.land.woods)
+		if d<top:
+			top = d
+			best = c
+	return best
+
+func preview():
+	var c = shelter(g.current)
+	if c==g.ZERO:
+		g.note("이 전투원에게는 대응할 수 있는 이동 경로가 없습니다")
+		return
+	g.clear_selection()
+	g.focus = c
+	g.route = g.paths[c]
+	g.field.look((g.pos(g.current.cell)+g.pos(c))*.5)
+	g.sound(preload("res://ui_select.wav"),-16)
 
 func strike_at(u,n=1):
 	g.hurt(u,r.boss,n)
@@ -508,19 +557,11 @@ func visitors():
 # The HUD and release use the same victim tests. Count unoccupied summon
 # spaces separately: walking onto one prevents a reinforcement.
 func response():
+	var n = risk()
 	match kind():
-		"소집":
-			var open = 0
-			for c in cells():
-				if not g.occupant(c):open += 1
-			return "증원 %d칸" % open if open else "차단 성공"
-		"조롱":
-			return "기세 %d / 3" % g.spirit[0] if g.spirit[0]<3 else "대응 완료"
-	var risk = marked().size()
-	if r.warning:
-		for u in men():
-			if u.cell in r.warning:risk += 1
-	return "위험 %d명" % risk if risk else "대응 완료"
+		"소집":return "증원 %d칸"%n if n else "차단 성공"
+		"조롱":return "기세 %d / 3"%g.spirit[0] if n else "대응 완료"
+	return "위험 %d명"%n if n else "대응 완료"
 
 func ground():
 	if not r.boss or r.boss.hp<=0:
@@ -530,8 +571,16 @@ func ground():
 			g.hex(c,Color("ff6a4a"),.16+.08*sin(g.clock*5),.9,3)
 	# Whoever he has chosen turns green once the answer is given.
 	var struck = marked()
+	var moving = g.current if g.route and g.phase=="ready" and not g.current.evil and not g.hands_off() else null
+	var at = g.route.back() if moving else g.ZERO
+	if moving:
+		var future = marked(moving,at)
+		if risk(moving,at)<risk():g.hex(at,g.GREEN,.2,.98,3)
+		for u in struck:
+			if u not in future:g.hex(place(u,moving,at),g.GREEN,.24,.9,2)
+		struck = future
 	var who = target()
 	if who and who not in struck:
-		g.hex(who.cell,g.GREEN,.30,.96,3)
+		g.hex(place(who,moving,at),g.GREEN,.30,.96,3)
 	for u in struck:
-		g.hex(u.cell,VIOLET,.42+.12*sin(g.clock*5),.96,3)
+		g.hex(place(u,moving,at),VIOLET,.42+.12*sin(g.clock*5),.96,3)

@@ -139,7 +139,7 @@ func might_button(i):
 
 # Anything under the interface belongs to the interface, never to the map below.
 func covers(p):
-	return p.y<T+74 or p.y>B-DEEP or g.can_deploy() and leader_button().has_point(p)
+	return ward_key.has_point(p) or p.y<T+74 or p.y>B-DEEP or g.can_deploy() and leader_button().has_point(p)
 
 # A held button sinks.
 func sunk(r):
@@ -946,7 +946,13 @@ func draw_cutin():
 
 # What an old thing on the field is good for: while the band is placed, and when its tile is chosen.
 # What the lord is about to do, and the answer to it, beside his face.
+var ward_key = Rect2()
+
+func can_seek():
+	return not g.run.screen and not g.outcome and g.run.active and g.run.boss and g.run.boss.hp>0 and g.run.lords.kind() and g.phase=="ready" and not g.current.evil and not g.hands_off() and not g.marching and not g.using and not g.spell and not g.arting and not g.cutin
+
 func draw_lord(m):
+	ward_key = Rect2()
 	var r = g.run
 	if not r.active or not r.boss or r.boss.hp<=0 or r.siege.on or r.screen!="" or g.outcome:
 		return
@@ -959,12 +965,23 @@ func draw_lord(m):
 	var hint = r.lords.hint()
 	var response = r.lords.response()
 	var safe = response in ["대응 완료","차단 성공"]
+	var offer = can_seek() and k!="조롱"
+	if offer and g.route:
+		var left = r.lords.risk(g.current,g.route.back())
+		var n = r.lords.risk()
+		safe = left==0
+		response = ("증원 %d → %d칸" if k=="소집" else "위험 %d → %d명")%[n,left]
+		if left>n:response += " !"
 	var w = 34+maxf(span(k,24)+20+span(response,20),span(hint,20))
 	draw_rect(Rect2(L+4,y,w,62),Color(.09,.03,.03,.82))
 	draw_rect(Rect2(L+4,y,4,62),RED)
 	outlined(k,L+20,y+27,24,Color(RED,.8+.2*sin(g.clock*5)))
 	outlined(response,L+40+span(k,24),y+26,20,g.GREEN if safe else GOLD)
 	outlined(hint,L+20,y+51,20,PALE)
+	if offer and r.lords.risk()>0 and not safe:
+		ward_key = Rect2(L+w+9,y,116,62)
+		knob(ward_key,Color("6bbcac"),Color("10312f"))
+		outlined("대응 경로",ward_key.position.x,y+39,21,Color("adfff1"),116)
 
 func draw_sites():
 	var S = g.run.sites
@@ -982,7 +999,7 @@ func draw_sites():
 # A line somebody calls out, where the cut-in stands when it has gone.
 func draw_voice():
 	var v = g.run.feuds.voice
-	if not v or g.cutin:
+	if not v or g.cutin or g.route:
 		return
 	var age = g.clock-v.at
 	if age<0:
@@ -2240,6 +2257,9 @@ func draw_outcome():
 func hit(r,p,pad=4): return r.grow(pad).has_point(p)
 
 func press(p):
+	if ward_key.has_point(p) and can_seek():
+		g.run.lords.preview()
+		return true
 	if hit(mission(),p):
 		g.run.screen = "pause"
 		return true
