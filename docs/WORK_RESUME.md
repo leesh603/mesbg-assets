@@ -865,3 +865,8 @@ godot --rendering-method gl_compatibility --write-movie /tmp/tempo.avi --fixed-f
 ```
 - Reran the new capture flags at 1× and 3× and byte-compared both traces with the recordings. The 20,834,032-byte web pack passed the two-client browser run at 844×390 with a local Worker, including practice, equipment, 3×, abilities, automatic play, resignation and final statistics. No browser errors. Next verify release blobs, Pages and clip URLs, then compare on iPhone speakers and headphones.
 - Published source da752671 to main 8aaac674. The GitHub commit API returned the tested shell 8fca06ee and pack 15674b91. Publish game site 52946136030, Pages 52946134081 and deployment 8982270510 succeeded. All three MP4 URLs returned HTTP 200 and matched local bytes. This environment's proxy refused CONNECT to the public game with 403 on retry. Next check /mesbg-assets/warband/?v=8aaac674 on an iPhone, especially a turn into a cavalry charge and ranged contacts during 3× automatic play.
+
+### Gear page, gear for Beorn the bear and Huan, letters of the grades (Claude, Dec 31)
+- The user asked why Beorn could not carry anything: the bear counted as a monster and all gear was barred without a word. Heroes among beasts and monsters may now carry 장신구. The gear page was laid out anew and says why a piece cannot be carried and what it changes. See README "Fitting out".
+- Grade in the result line in Ringbearer, hero ranks in the carved Hangul, at the user's wish.
+- Suite passed except check-online (needs a local lwb-worker, not run); random taps 171 and 172 clean; gear page used by touch in Chromium at 915x412. Not tried on a real phone. Not deployed.

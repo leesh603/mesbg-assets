@@ -641,11 +641,13 @@ func gear_icon(id,box):
 	h.draw_rect(box,Color("0a0e10"))
 	h.draw_texture_rect(texture("res://gear/%s.png"%id),box.grow(-3),false)
 
-func member():
+# His numbers as he would take the field, with this gear or another.
+func sheet(u,gear=null):
 	var c = r.company
-	var u = s.army[index]
-	var base = g.roster[u.id]
-	var stats = base.duplicate()
+	if gear!=null:
+		u = u.duplicate()
+		u.gear = gear
+	var stats = g.roster[u.id].duplicate()
 	for key in u.drills:
 		stats[key]+=1
 	# The same code that dresses the fighter for battle feeds this sheet.
@@ -666,6 +668,14 @@ func member():
 	stats.d += int(rank>=2)
 	stats.w += int(rank>=3)
 	stats.a += int(rank>=3 and not stats.bow)
+	return stats
+
+func member():
+	var c = r.company
+	var u = s.army[index]
+	var base = g.roster[u.id]
+	var stats = sheet(u)
+	var rank = r.rank_of(u)
 	h.plate(Rect2(24,100,300,590),LINE,INK)
 	h.draw_texture_rect_region(r.map,Rect2(31,107,286,576),Rect2(345,0,357,720),Color(.44,.44,.46))
 	portrait(u.id,Vector2(174,336),int(205*r.company.BUILDS[u.get("build","")][3]),276,r.depot.coat(u))
@@ -795,7 +805,8 @@ func member():
 	if not base.hero:
 		ladder(u)
 		return
-	text("장비",846,140,24,GOLD)
+	var slot = "장신구" if c.wild(u) else "장비"
+	text(slot,846,140,24,GOLD)
 	for k in 2:
 		var box = Rect2(842,160+k*218,396,206)
 		h.plate(box,LINE,Color("171b1c"))
@@ -809,7 +820,7 @@ func member():
 			buttons.append([box,"gear",index])
 			h.slot(box.grow(-6),LINE)
 			h.glyph("plus",box.get_center()-Vector2(21,34),Color(1,1,1,.7),3)
-			text("장비",box.position.x,box.get_center().y+34,20,GRAY,box.size.x)
+			text(slot,box.position.x,box.get_center().y+34,20,GRAY,box.size.x)
 	if u.id in r.RIDES:
 		button(Rect2(842,606,102,64),"상점","gear",index)
 		for k in r.RIDES.size():
@@ -880,10 +891,11 @@ func gear():
 		pantry()
 		return
 	var at = maxi(0,heroes.find(index))
-	var first = clampi(at-3,0,maxi(0,heroes.size()-6))
-	for k in mini(6,heroes.size()):
+	var many = 13 if shelf==0 else 6
+	var first = clampi(at-many/2,0,maxi(0,heroes.size()-many))
+	for k in mini(many,heroes.size()):
 		var i = heroes[first+k]
-		var box = Rect2(30+k*88,163,82,70)
+		var box = Rect2(30+k*94,163,88,70) if shelf==0 else Rect2(30+k*88,163,82,70)
 		h.plate(box,GOLD if i==index else LINE,Color("33260f") if i==index else INK)
 		stand(s.army[i].id,Vector2(box.get_center().x,box.end.y-6),.76,box.grow(-4),true,r.depot.coat(s.army[i]))
 		buttons.append([box,"wearer",i])
@@ -891,39 +903,164 @@ func gear():
 	if shelf==2:
 		stable(u)
 		return
-	for k in c.slots(u):
-		var box = Rect2(572+k*344,163,336,70)
-		h.plate(box,LINE,INK)
-		if k<u.gear.size():
-			var id = u.gear[k]
-			gear_icon(id,Rect2(box.position+Vector2(6,6),Vector2(70,70)))
-			text(c.label(id),box.position.x+86,box.position.y+29,h.fit(c.label(id),240,20),TONES[c.rarity(id)])
-			fold(c.effect(id),box.position.x+86,box.position.y+54,244,18,TEAL)
-			buttons.append([box,"strip",id])
-		else:
-			text("빈 칸",box.position.x,box.position.y+49,20,GRAY,box.size.x)
-	var stored=s.stash+s.resale
-	var pages = maxi(1,ceili(stored.size()/4.0))
-	page = clampi(page,0,pages-1)
-	for k in 4:
-		var i = page*4+k
-		if i<stored.size():
-			ware(Rect2(30,236+k*95,596,89),stored[i],u,true)
-	if not stored:
-		text("보관함 비어 있음",30,420,20,TEXT,596)
-	for k in s.market.ids.size():
-		ware(Rect2(656,236+k*95,596,89),s.market.ids[k],u,false)
-	if not s.market.ids:
-		text("품절",656,420,21,GRAY,596)
-	button(Rect2(30,626,100,62),"<","page",-1,false,page>0)
-	text("%d / %d"%[page+1,pages],130,664,20,GRAY,140)
-	button(Rect2(270,626,100,62),">","page",1,false,page+1<pages)
-	if u.has("tack"):
-		button(Rect2(390,626,242,62),"안장 해제","strip",u.tack)
+	outfit(u)
+
+# ---- fitting one man out: himself and his places at the left, what there is at the right, below it the piece in hand
+var bin = 0 # 0 the store, 1 the merchant
+var pick = "" # the piece in hand
+var nook = 0 # which of his places is meant
+const SHEET = [["결투","f"],["힘","s"],["방어","d"],["공격","a"],["상처","w"],["이동","budget"],["용기","courage"],["권능","m"],["의지","will"],["운명","t"],["명중","shootValue"],["사거리","reach"]]
+
+func outfit(u):
+	var c = r.company
+	var base = g.roster[u.id]
+	var stored = s.stash+s.resale
+	var list = (stored if bin==0 else s.market.ids).duplicate()
+	var able = func(id):return c.fits(id,u)
+	list.sort_custom(func(a,b): # what he can carry first, the finest of it foremost
+		var x = int(able.call(a))*10+c.rarity(a)
+		var y = int(able.call(b))*10+c.rarity(b)
+		return x>y or x==y and a<b)
+	var worn = pick in u.gear or pick!="" and pick==u.get("tack","")
+	if not worn and pick not in list:
+		pick = list[0] if list else (u.gear[0] if u.gear else "")
+		worn = pick in u.gear
+	var places = c.slots(u)
+	nook = clampi(nook,0,places-1)
+	var full = u.gear.size()>=places
+	# What he would be with the piece in hand.
+	var trial = u.gear.duplicate()
+	if worn:
+		trial.erase(pick)
+	elif pick and c.fits(pick,u) and pick!="rohan_saddle":
+		if full: trial[nook] = pick
+		else: trial.append(pick)
+	var now = sheet(u)
+	var then = sheet(u,trial)
+	if worn: # what he owes to the piece he has on
+		var bare = then
+		then = now
+		now = bare
+	# ---- himself
+	h.plate(Rect2(30,243,392,449),LINE,INK)
+	h.trim(Rect2(30,243,392,449))
+	var frame = Rect2(40,253,140,150)
+	h.draw_rect(frame,Color("0c1013"))
+	stand(u.id,Vector2(110,396),1.55,frame,true,r.depot.coat(u))
+	var name = u.get("call","") if u.get("call","") else base.name
+	text(name,194,284,h.fit(name,216,23),GOLD)
+	if u.get("call",""):
+		text(base.name,194,312,h.fit(base.name,216,19),TEXT)
 	else:
-		text(g.roster[u.id].name,390,665,h.fit(g.roster[u.id].name,240,20),GOLD,240)
-	text("상점  ·  전투마다 갱신",659,663,20,GOLD)
-	button(Rect2(981,625,269,64),"상품 교체   8금","restock",null,false,s.gold>=8)
+		text(("영웅" if base.hero else "병사")+({"monster":"  ·  괴수","beast":"  ·  짐승"}.get(base.role,"")),194,312,19,TEXT)
+	var rule = "비전투원 불가" if base.role=="civil" else (("장신구만  ·  %d칸"%places if base.hero else "착용 불가") if c.wild(u) else ("모든 장비  ·  %d칸"%places if base.hero else "일반 장비  ·  1칸"))
+	text(rule,194,342,h.fit(rule,216,19),TEAL)
+	var sorts = [["mounted","기병"]] if "mounted" in base.traits else []
+	sorts.append(["","궁수" if base.shootRange>0 else "근접"])
+	text("  ·  ".join(sorts.map(func(e):return e[1])),194,371,19,GRAY)
+	if u.has("tack"):
+		button(Rect2(190,378,222,34),"안장 해제","strip",u.tack)
+	for k in places:
+		var box = Rect2(40,416+k*66,372,60)
+		var mine = u.gear[k] if k<u.gear.size() else ""
+		var held = mine!="" and mine==pick
+		h.plate(box,GOLD if held or full and k==nook and not worn else LINE,Color("33260f") if held else Color("171b1c"))
+		if mine:
+			gear_icon(mine,Rect2(box.position+Vector2(5,5),Vector2(50,50)))
+			text(c.label(mine),box.position.x+66,box.position.y+26,h.fit(c.label(mine),298,20),TONES[c.rarity(mine)])
+			text(brief(c.effect(mine),298,18),box.position.x+66,box.position.y+50,18,TEAL)
+		else:
+			h.slot(box.grow(-4),LINE)
+			text("빈 칸",box.position.x,box.position.y+38,19,GRAY,box.size.x)
+		buttons.append([box,"nook",k])
+	for i in 12:
+		var key = SHEET[i][1]
+		var x = 38+i%6*63
+		var y = 572+int(i/6)*62
+		if i>9 and not now.bow and not then.bow:
+			text(SHEET[i][0],x,y,18,GRAY,63)
+			text("-",x,y+29,22,GRAY,63)
+			continue
+		var d = int(then[key])-int(now[key])
+		var good = d<0 if key=="shootValue" else d>0
+		if d: h.draw_rect(Rect2(x+2,y-17,59,54),Color(TEAL if good else RED,.16))
+		text(SHEET[i][0],x,y,18,GRAY,63)
+		if d:
+			text(("%d+" if key=="shootValue" else "%d")%then[key],x,y+29,23,TEAL if good else RED,34)
+			text("%+d"%(-d if key=="shootValue" else d),x+31,y+28,18,TEAL if good else RED,30)
+		else:
+			text(("%d+" if key=="shootValue" else "%d")%then[key],x,y+29,22,TEXT,63)
+	# ---- what there is
+	button(Rect2(434,243,196,54),"보관함  %d"%stored.size(),"bin",0,bin==0)
+	button(Rect2(638,243,196,54),"상점  %d"%s.market.ids.size(),"bin",1,bin==1)
+	var pages = maxi(1,ceili(list.size()/6.0))
+	page = clampi(page,0,pages-1)
+	if bin==1:
+		button(Rect2(1010,243,240,54),"상품 교체  8금","restock",null,false,s.gold>=8)
+	elif pages>1:
+		button(Rect2(1010,243,70,54),"<","page",-1,false,page>0)
+		text("%d / %d"%[page+1,pages],1080,278,20,GRAY,100)
+		button(Rect2(1180,243,70,54),">","page",1,false,page+1<pages)
+	for k in mini(6,list.size()-page*6):
+		ware(Rect2(434+k%2*412,305+int(k/2)*88,404,82),list[page*6+k],u)
+	if not list:
+		text("보관함 비어 있음" if bin==0 else "품절",434,440,21,GRAY,816)
+	# ---- the piece in hand
+	var box = Rect2(434,573,816,119)
+	h.plate(box,TONES[c.rarity(pick)] if pick else LINE,Color("171b1c"))
+	if not pick:
+		return
+	gear_icon(pick,Rect2(box.position+Vector2(10,12),Vector2(94,94)))
+	var why = c.bar(pick,u)
+	var x = box.position.x+118
+	text(c.label(pick),x,box.position.y+32,h.fit(c.label(pick),206,22),TONES[c.rarity(pick)])
+	var sort = c.kind(pick)+"  ·  "+(why if why else ("착용 중" if worn else c.bearer(pick)))
+	text(sort,x+212,box.position.y+31,h.fit(sort,216,18),RED if why else GRAY,216,HORIZONTAL_ALIGNMENT_RIGHT)
+	fold(c.effect(pick),x,box.position.y+61,428,19,TEAL)
+	if not worn and not why and full and pick!="rohan_saddle":
+		var swap = "교체 대상   "+c.label(u.gear[nook])
+		text(swap,x,box.position.y+109,h.fit(swap,428,18),GOLD)
+	var a = Rect2(box.end.x-258,box.position.y+20,248,80)
+	var word = "교체" if full and pick!="rohan_saddle" else "장착"
+	if worn:
+		button(a,"해제","strip",pick)
+	elif bin==1:
+		var cost = c.price(pick)
+		var fitted = not why and (not full or pick=="rohan_saddle")
+		if not full or why:
+			text("바로 장착" if fitted else "보관함으로",x,box.position.y+109,18,GOLD if fitted else GRAY)
+		button(a,"구매  %d금"%cost,"purchase",pick,not why,s.gold>=cost)
+	elif pick in s.resale:
+		button(a,"재구매  %d금"%(c.worth(pick)/2),"buyback",pick,false,s.gold>=c.worth(pick)/2)
+	else:
+		button(Rect2(a.position,Vector2(140,80)),word,"equip",pick,true,not why)
+		button(Rect2(a.position+Vector2(148,0),Vector2(100,80)),"판매 %d"%(c.worth(pick)/2),"sell",pick)
+
+# As much of a list as a line holds; the dots say there is more, which the piece in hand tells in full.
+func brief(v,width,size):
+	var words = v.split("  ·  ")
+	var line = words[0]
+	for i in range(1,words.size()):
+		if h.span(line+"  ·  "+words[i]+("" if i==words.size()-1 else "  …"),size)>width:
+			return line+"  …"
+		line += "  ·  "+words[i]
+	return line
+
+func ware(box,id,u):
+	var c = r.company
+	var why = c.bar(id,u)
+	var held = id==pick
+	h.plate(box,GOLD if held else (TONES[c.rarity(id)] if c.rarity(id)>1 and not why else LINE),Color("33260f") if held else INK)
+	gear_icon(id,Rect2(box.position+Vector2(7,7),Vector2(68,68)))
+	var x = box.position.x+86
+	var note = why if why else (c.kind(id) if bin==0 else "%d금"%c.price(id))
+	var side = h.span(note,18)
+	text(c.label(id),x,box.position.y+33,h.fit(c.label(id),300-side,20),TONES[c.rarity(id)])
+	text(brief(c.effect(id),306,18),x,box.position.y+62,18,TEAL)
+	if why: # out of his reach: shown, but in the shade
+		h.draw_rect(box.grow(-3),Color(.04,.05,.06,.58))
+	text(note,x,box.position.y+33,18,RED if why else (GOLD if bin else GRAY),308,HORIZONTAL_ALIGNMENT_RIGHT)
+	buttons.append([box,"piece",id])
 
 # One-use items: always in stock, eight to a bag.
 func pantry():
@@ -948,24 +1085,6 @@ func pantry():
 		text(item[0],box.position.x+108,box.position.y+30,h.fit(item[0],284,20),GOLD)
 		fold(item[4],box.position.x+108,box.position.y+54,184,19,TEAL)
 		button(Rect2(box.end.x-106,box.position.y+44,96,52),"%d 금"%P.price(id),"stockup",id,true,s.gold>=P.price(id) and P.total()<P.LIMIT)
-
-func ware(box,id,u,mine):
-	var c = r.company
-	var fit = c.fits(id,u)
-	h.plate(box,TONES[c.rarity(id)] if c.rarity(id)>1 else LINE,INK)
-	gear_icon(id,Rect2(box.position+Vector2(7,7),Vector2(75,75)))
-	var x = box.position.x+94
-	var w = 300 if mine else 360
-	text(c.label(id),x,box.position.y+29,h.fit(c.label(id),w-110,20),TONES[c.rarity(id)])
-	text(c.bearer(id),x,box.position.y+29,18,GRAY if fit else RED,w,HORIZONTAL_ALIGNMENT_RIGHT)
-	fold(c.effect(id),x,box.position.y+54,w,19,TEAL)
-	if mine and id in s.resale:
-		button(Rect2(box.end.x-190,box.position.y+13,178,63),"재구매 %d금"%(c.worth(id)/2),"buyback",id,false,s.gold>=c.worth(id)/2)
-	elif mine:
-		button(Rect2(box.end.x-190,box.position.y+13,94,63),"장착","equip",id,true,fit and (c.room(u,id) or c.slots(u)==1))
-		button(Rect2(box.end.x-90,box.position.y+13,82,63),"판매 %d"%(c.worth(id)/2),"sell",id)
-	else:
-		button(Rect2(box.end.x-126,box.position.y+13,116,63),("장착 " if fit and c.room(u,id) else "보관 ")+"%d금"%c.price(id),"purchase",id,true,s.gold>=c.price(id))
 
 func log_book():
 	h.shade()
@@ -1295,7 +1414,22 @@ func handle(action,arg):
 			index = arg
 			page = 0
 			r.screen = "gear"
-		"wearer": index = arg
+		"wearer":
+			index = arg
+			nook = 0
+			page = 0
+			if pick not in s.stash+s.resale+s.market.ids or not r.company.fits(pick,s.army[arg]):
+				pick = "" # what suits him best comes to hand
+		"bin":
+			bin = arg
+			page = 0
+			pick = ""
+		"piece": pick = arg
+		"nook":
+			nook = arg
+			var his = s.army[index].gear
+			if arg<his.size(): # his own piece in hand, or, asked again, the place meant for the one in hand
+				pick = his[arg] if pick!=his[arg] else ""
 		"shelf":
 			shelf = arg
 			page = 0
@@ -1304,7 +1438,7 @@ func handle(action,arg):
 			g.supplies.gain(arg)
 			g.sound(preload("res://reward_select.wav"),-6)
 			r.save()
-		"equip": r.company.equip(s.army[index],arg)
+		"equip": r.company.equip(s.army[index],arg,nook)
 		"strip": r.company.strip(s.army[index],arg)
 		"sell": r.company.sell(arg)
 		"purchase": r.company.buy(arg,s.army[index])

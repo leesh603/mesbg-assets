@@ -117,7 +117,7 @@ static func frame(h,box,name,time):
 		h.draw_rect(Rect2(at-Vector2(3,2),Vector2(6,4)),Color(shine,amount))
 
 static func tag_width(h,tier,small=false):
-	return h.span(tier[1],18 if small else 20)+(34 if small else 46)
+	return ceilf(h.royal_span(tier[1],18 if small else 20))+(34 if small else 46)
 
 static func tag(h,top,tier,small=false):
 	var name = tier[1]
@@ -128,7 +128,7 @@ static func tag(h,top,tier,small=false):
 	h.draw_rect(box.grow(-2),tone.darkened(.81))
 	h.draw_rect(box.grow(-1),Color(tone,.78),false,1)
 	crest(h,name,box.position+Vector2(16 if small else 20,16),2)
-	h.write(name,box.position.x+(30 if small else 37),top.y+23,18 if small else 20,tone.lightened(.34))
+	h.royal(name,box.position.x+(30 if small else 37),top.y+23,18 if small else 20,tone.lightened(.34))
 
 static func profile(h,tier):
 	var name = tier[1]
@@ -139,5 +139,5 @@ static func profile(h,tier):
 		h.draw_rect(line,tone.darkened(.25))
 		h.gem(center+Vector2(side*92,0),6,tone)
 	crest(h,name,center,4)
-	h.write(name if name=="소영웅" else name+" 영웅",92,150,26,tone,250)
+	h.royal(name if name=="소영웅" else name+" 영웅",92,150,27,tone,250)
 	h.write("병사 최대 %d명 지휘"%tier[2],92,575,22,tone.lightened(.5),250)

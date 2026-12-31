@@ -1296,7 +1296,10 @@ func draw_sheet():
 		else:
 			continue
 		slot(box,Color("3d372d"),Color("16161a"))
-		write(name,box.position.x,box.position.y+20,19,DIM,box.size.x)
+		if i==9 and u.hero:
+			royal(name,box.position.x,box.position.y+20,17,menu.HERALDRY.METAL[name].lightened(.3),box.size.x)
+		else:
+			write(name,box.position.x,box.position.y+20,19,DIM,box.size.x)
 		var pic = ["sword","fist","shield","blades","","foot","flame","will","fate",""][i]
 		if pic:
 			glyph(pic,box.position+Vector2(8,23))
@@ -2081,6 +2084,11 @@ func draw_outcome():
 			draw_rect(Rect2(560,y,558,36),Color(1,.95,.8,.045))
 			gem(Vector2(584,y+18),int(lerpf(22,13,late)),GOLD,notes[k][1])
 			var line = shortened(notes[k][0],490)
+			if g.run.mark and line.begins_with("전투 등급 %s"%g.run.mark): # the grade in the letters of its seal
+				write("전투 등급",610,y+26,20,PALE)
+				royal(g.run.mark,702,y+29,27,WAX[g.run.mark].lightened(.35),40)
+				write("+%d"%g.run.prize,752,y+26,20,PALE)
+				continue
 			write(line,610,y+26,fit(line,490,20),PALE if notes[k][1] else DIM)
 	var w = minf(62,558.0/mine.size())
 	for i in mine.size():

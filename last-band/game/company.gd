@@ -62,7 +62,7 @@ const SPECIAL = {
 	spree="처치 시 추가 공격",aimed="명중 재굴림",riposte="결투 패배 시 힘 4 반격"
 }
 const FOES = {orc="오크",monster="괴수",any=""}
-const WHO = {bow="궁수",melee="비궁수",mounted="기병",dwarf="드워프",shire="호빗",elf="요정"}
+const WHO = {bow="궁수",melee="근접",mounted="기병",dwarf="드워프",shire="호빗",elf="요정"}
 # id: [text, gold]
 const GOALS = {
 	"flawless":["무손실 승리",30],"blitz":["4라운드 내 승리",25],"headsman":["적 영웅 처치",25],"volley":["사격 처치 4",20],
@@ -183,9 +183,46 @@ func bearer(id):
 			return u.name.split("(")[0]+" 전용"
 	return "영웅"
 
+# What sort of thing it is. A bear or a hound of renown wears what hangs on a neck, and nothing that needs hands or a tailor.
+const KINDS = {
+	"무기":"aeglos anduril angmar_mace angrist aranruth barrow_blade boar_spear chain_hook drake_glaive dramborleg durin_axe glamdring grond_eq gurthang guthwine hadhafang herugrim morgul_blade mumak_lance orcrist pike ringil rohan_lance sting twin_knives whetstone gamgee_pan brown_staff",
+	"활":"arrowhead belthronding black_arrow bodkin fire_arrows galadhrim_quiver hunting_bow hobbit_sling lorien_arrow lorien_bow numenor_bow yew_bow",
+	"방어구":"barrow_shroud black_cloak bronze_helm dragon_helm dwarf_mask elven_cloak_eq erebor_plate galvorn gambeson gondor_shield khazad_shield mithril_helm mithril_shirt_eq plate rear_shield tower_shield war_gauntlets helm_gauntlet goat_boots iron_boots ranger_boots",
+	"마구":"asfaloth brego firefoot hasufel shadowfax barding eored_spurs rohan_saddle",
+	"장신구":"arkenstone beorn_token dunedain_star dunland_totem elendilmir elfstone galadriel_phial gondolin_charm guardian_feather oath_stone rivendell_circlet star_flower war_paint warg_fang woses_belt",
+	"도구":"healer_satchel horn_gondor king_standard maglor_harp miner_lamp north_map orc_draught palantir red_arrow spider_venom swan_banner thief_pouch war_horn war_pennant watch_horn wizard_powder"
+}
+var kinds = {}
+
+func kind(id):
+	if not kinds:
+		for k in KINDS:
+			for one in KINDS[k].split(" "):
+				kinds[one] = k
+	return kinds.get(id,"도구")
+
+func wild(m): return r.g.roster[m.id].role in ["beast","monster"]
+
+# Why he cannot carry it, in as few words as will do; nothing when he can.
+func bar(id,m):
+	if fits(id,m):
+		return ""
+	var u = r.g.roster[m.id]
+	if u.role=="civil":
+		return "비전투원 착용 불가"
+	if wild(m):
+		var sort = "짐승" if u.role=="beast" else "괴수"
+		return sort+("은" if sort=="짐승" else "는")+" 장신구만" if u.hero else sort+" 착용 불가"
+	if not u.hero and id not in HOARD.COMMON:
+		return "영웅만"
+	var who = GEAR[id][1]
+	return WHO[who]+"만" if who in WHO else bearer(id)
+
 func fits(id,m):
 	var u = r.g.roster[m.id]
-	if not u.hero and id not in HOARD.COMMON or u.role in ["civil","beast","monster"]:
+	if not u.hero and id not in HOARD.COMMON or u.role=="civil":
+		return false
+	if wild(m) and (not u.hero or kind(id)!="장신구"):
 		return false
 	if GEAR[id].size()<2:
 		return true
@@ -265,22 +302,29 @@ func buyback(id,m):
 	if fits(id,m) and room(m,id):equip(m,id)
 	else:r.save()
 
-func equip(m,id):
+# Into a free place, or in exchange for what is in the given one.
+func equip(m,id,place=-1):
 	if id not in s.stash:return
 	if not fits(id,m):
-		r.alert = bearer(id)
-	elif not room(m,id) and slots(m)==1 and id!="rohan_saddle": # his only piece is exchanged
-		s.stash.append(m.gear.pop_back())
-		s.stash.erase(id)
+		r.alert = bar(id,m)
+		return
+	if id=="rohan_saddle":
+		if m.has("tack"):
+			r.alert = "안장 착용 중"
+			return
+		m.tack = id
+	elif room(m,id):
 		m.gear.append(id)
-		r.save()
-	elif not room(m,id):
-		r.alert = "장비 칸 없음"
 	else:
-		s.stash.erase(id)
-		if id=="rohan_saddle":m.tack=id
-		else:m.gear.append(id)
-		r.save()
+		if slots(m)==1: # his only piece is exchanged
+			place = 0
+		if place<0 or place>=m.gear.size():
+			r.alert = "장비 칸 없음"
+			return
+		s.stash.append(m.gear[place])
+		m.gear[place] = id
+	s.stash.erase(id)
+	r.save()
 
 func strip(m,id):
 	if m.get("tack","")==id:m.erase("tack")
