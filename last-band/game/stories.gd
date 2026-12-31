@@ -333,7 +333,7 @@ func word(e):
 		"supply": return "소모품 %d개"%e[1]
 		"ally": return "다음 전투 아군 %s %d"%[r.g.roster[e[1]].name,e[2]]
 		"foe": return "다음 전투 적 %s %d"%[r.g.roster[e[1]].name,e[2]]
-		"join": return "합류  "+r.g.roster[e[1]].name.split("(")[0] if not here(e[1]) else "금화 +60"
+		"join": return "합류  "+r.g.roster[e[1]].name.split("(")[0] if not here(e[1]) and not r.slain(e[1]) else "금화 +60"
 		"fall": return "%s 이탈  ·  %d전 뒤 귀환"%[r.g.roster[e[1]].name,e[3]]
 	return r.journey.TALES.word(e)
 
@@ -417,7 +417,7 @@ func happen(e):
 			s.guests.append([e[1],int(e[2]),e[0]=="foe"])
 			return word(e)
 		"join":
-			if here(e[1]):
+			if here(e[1]) or r.slain(e[1]):
 				s.gold += 60
 				return "금화 +60"
 			r.enlist(e[1])

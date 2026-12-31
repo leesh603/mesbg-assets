@@ -11,7 +11,7 @@ const DUEL = [
 	["g:shield","방어","높을수록 부상 어려움"],["d:accuracy","사격","명중 굴림  →  부상 굴림"],["g:round","주도권","라운드마다 주사위"],["g:crown","기세","처치 · 추락 · 충돌 +1"]]
 const MEANS = [
 	["g:flame","권능","굴림 눈 +1"],["g:will","의지","마법 시전  ·  저항"],["g:fate","운명","4+  피해 1 차단"],["d:resolve","용기","5 미만  공포에 결투 -1"],
-	["m:drill","특기","진급 · 전투 경험 시 1개"],["m:heal","상처","다음 전투까지 유지"],["g:skull","전사","쓰러지면 영구 이탈"],["s:dread","붕괴","절반 전사 시 도주 · 동요"]]
+	["m:drill","특기","진급 · 전투 경험 시 1개"],["m:heal","상처","다음 전투까지 유지"],["g:skull","전사","쓰러지면 영구 이탈  ·  영웅 재영입 불가"],["s:dread","붕괴","절반 전사 시 도주 · 동요"]]
 const TACTICS = [
 	["g:shield","방패","주사위 2배  ·  반격 없음"],["d:combat","협공","적 반대편 아군  ·  타격 +1"],["s:bind","포위","퇴로 없는 적 타격 2배"],["d:charge","창 지원","뒤 창병  ·  주사위 +1"],
 	["a:charge","카발리 차지","2칸 돌격  ·  승리 시 프론"],["g:foot","프론","반격 불가  ·  피격 2배"],["d:move","교전 이탈","행동점 +2"],["g:gate","증원","붉은 칸 점거 시 차단"],["g:eye","적 의도","붉은 점선  ·  위협 버튼  전체 표시"]]
@@ -43,7 +43,8 @@ func parts(k):
 	match k:
 		0: return [["결투",DUEL],["부상",[]],["능력 · 생존",MEANS],["전술",TACTICS]]
 		1:
-			return halves("기술",g.arts.ORDER.map(func(id):return ["a:"+id,g.arts.LIST[id][0],g.arts.LIST[id][5],[g.arts.LIST[id][1],g.arts.LIST[id][2]]]))+[["지형",GROUND]]
+			var skill = func(id):return ["a:"+id,g.arts.LIST[id][0],g.arts.LIST[id][5],[g.arts.LIST[id][1],g.arts.LIST[id][2]]]
+			return halves("기술",g.arts.ORDER.filter(func(id):return id not in g.arts.LENT).map(skill))+halves("장비 기술",g.arts.LENT.map(skill))+[["지형",GROUND]]
 		2:
 			return halves("영웅",g.deeds.LIST.keys().map(func(id):return ["d:"+id,g.deeds.LIST[id][0],g.deeds.LIST[id][1]]))+halves("마법",g.magic.LIST.keys().map(func(id):return ["s:"+id,g.magic.LIST[id][0],g.magic.LIST[id][4],"%d+"%g.magic.LIST[id][1]]))
 		3:

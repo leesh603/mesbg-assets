@@ -12,7 +12,7 @@ func check():
 	var keys = ["spell_fail","spell_resist"]
 	for spell in g.magic.LIST: keys.append("spell_"+spell)
 	for deed in g.deeds.LIST: keys.append("deed_"+deed)
-	for art in g.arts.LIST: keys.append("art_"+art)
+	for art in g.arts.LIST: if art not in g.arts.LENT: keys.append("art_"+art)
 	for id in g.valor.lore.acts: keys.append("hero_"+id)
 	for hero in g.valor.lore.heroes:
 		assert(g.valor.lore.heroes[hero] in g.valor.lore.acts)

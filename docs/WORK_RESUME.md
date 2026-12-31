@@ -905,3 +905,8 @@ Replaced the partial throw-only override with a 40-cell equipped atlas covering 
 - The user found him far too weak. By measure he slew 3.0 men before his first mood, 1.4 after it and 0.3 at the end, because the fall from the fell beast took his strength from 6 to 4 at the first third. Now two more wounds, first mood in the saddle (attack +1, dread), last mood on foot (strength 7, attack +1, cleave).
 - A man on a cut bridge raised a script error while he fell (engines.gd set `fell` without `slide.from`); public until this is released. Fixed, checked in check-engines.
 - Suite passed except check-online (needs a local lwb-worker, not run); random taps 191 and 192 clean. Released as main fcb7f0c1, Pages succeeded.
+
+### Gear of renown with rules and arts of its own; fallen heroes stay fallen (Claude, Dec 31)
+- The user wanted unique gear with character (sweeps and the like), true to MESBG and the books. 30-odd pieces reworked: Anduril (free heroic combat, wounds on 4+ at worst), Orcrist (1-3 wounds on orcs, orcs fear it), Guthwine (sixes strike again), Herugrim (wins ties), Aiglos (+1 to wound, mighty blow), Durin's axe, Sting, Glamdring, horn of Gondor, Phial, palantir and others. Nine new arts, icons in icons.py. Sounds of the new arts reuse existing ones (`arts.VOICE`).
+- Dead heroes cannot be hired again in the same expedition, in any form. Raising them by relic or event still works.
+- Suite passed except check-online (needs a local lwb-worker, not run). Balance of the reworked gear was not measured. Not deployed.

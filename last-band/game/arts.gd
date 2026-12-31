@@ -18,10 +18,23 @@ const LIST = {
 	"cheer":["고무",3,1,"self",2,"주변 2칸 아군 다음 행동점 +2",true],
 	"leap":["도약",4,1,"foe",3,"3칸 도약 공격  ·  협공 판정",true],
 	"barge":["밀어붙이기",3,1,"self",0,"인접한 적 전원 2칸 밀침  ·  프론",false],
-	"rend":["찢기",3,1,"foe",1,"공격  ·  방어 대신 힘으로 부상 판정",true]
+	"rend":["찢기",3,1,"foe",1,"공격  ·  방어 대신 힘으로 부상 판정",true],
+	# lent by things of renown
+	"feint":["페인트",4,1,"foe",1,"상대 결투 주사위 -1  ·  부상 1 재굴림",true],
+	"pierce":["꿰뚫기",4,1,"foe",1,"힘 +1~3  ·  패배 시 방어 같은 수 감소",true],
+	"stun":["기절시키기",3,1,"foe",1,"결투 승리 후 4+  ·  1턴 마비",true],
+	"seven":["일곱 상처",4,3,"foe",1,"공격 3회",true],
+	"quake":["대지 강타",4,2,"self",0,"인접한 적 전원 힘 6 타격  ·  프론",true],
+	"fatal":["마지막 화살",4,0,"foe",9,"명중 2+  ·  피해 3  ·  전투당 1회",true],
+	"horn":["곤도르의 뿔",2,0,"self",4,"주변 4칸 용기 판정  ·  공포 · 행동점 -3  ·  전투당 1회",false],
+	"light":["별빛",2,0,"self",3,"주변 3칸 적 공포  ·  거미 · 망령 마비  ·  전투당 1회",false],
+	"foresee":["천리안",2,0,"self",0,"다음 라운드 주도권  ·  전투당 1회",false]
 }
-const SHORT = {"bash":"밀치기","flurry":"연격","pin":"제압","hurl":"던지기","charge":"차지"} # button names
-const ORDER = ["bash","brace","sweep","smash","flurry","slip","pin","charge","hurl","blast","cheer","leap","barge","rend"]
+const ONCE = ["fatal","horn","light","foresee"] # once in a battle
+const LENT = ["feint","pierce","stun","seven","quake","fatal","horn","light","foresee"] # never a fighter's own
+const VOICE = {"feint":"slip","pierce":"rend","stun":"smash","seven":"flurry","quake":"barge","fatal":"pin","light":"blast","foresee":"brace"}
+const SHORT = {"bash":"밀치기","flurry":"연격","pin":"제압","hurl":"던지기","charge":"차지","stun":"기절","seven":"일곱 상처","quake":"강타","fatal":"화살","horn":"뿔피리"} # button names
+const ORDER = ["bash","brace","sweep","smash","flurry","slip","pin","charge","hurl","blast","cheer","leap","barge","rend","feint","pierce","stun","seven","quake","fatal","horn","light","foresee"]
 const POWERS = ["hurl","barge","rend"] # what a troll or a giant chooses from
 const MOST = 6 # spirit a side can hold
 const ACROSS = [1,0,5,4,3,2] # opposite direction in RULES.neighbours
@@ -59,6 +72,9 @@ func ready(u):
 	u.skill = pick(u)
 	u.spent_power = ""
 	u.powers = POWERS if u.skill=="hurl" else [u.skill]
+	u.used = {}
+	u.trick = "" # the special strike of the blow being dealt
+	u.thrust = 0
 	u.brace = false
 	u.sly = false
 	u.stun = false
@@ -73,7 +89,14 @@ func ready(u):
 func info(u): return LIST[u.skill]
 func price(u): return maxi(1,info(u)[1]-int("craft" in u.perks))
 func spirit(u): return info(u)[2]
-func can(u): return not u.bound and g.ap>=price(u) and g.spirit[int(u.evil)]>=spirit(u)
+func used_up(u): return u.skill in ONCE and u.get("used",{}).has(u.skill)
+func lend(u,id): # what he carries teaches him one art more
+	if u.has("powers") and id not in u.powers:
+		u.powers = u.powers+[id]
+func calm_down(u):
+	u.trick = ""
+	u.thrust = 0
+func can(u): return not u.bound and not used_up(u) and g.ap>=price(u) and g.spirit[int(u.evil)]>=spirit(u)
 
 func stir(evil,n=1):
 	g.spirit[int(evil)] = clampi(g.spirit[int(evil)]+n,0,MOST)
@@ -167,7 +190,7 @@ func scorch(v,by=null):
 
 # ---- choosing a target; a fighter may walk up first
 func stands(u,v):
-	var far = 1 if info(u)[4]==1 else (int(u.reach) if u.skill=="pin" else info(u)[4])
+	var far = 1 if info(u)[4]==1 else (int(u.reach) if u.skill in ["pin","fatal"] else info(u)[4])
 	var out = []
 	for c in g.paths:
 		if g.spent[c]+price(u)<=g.ap and fits(u,v,c,far):
@@ -182,7 +205,8 @@ func fits(u,v,c,far):
 		"bash": return v.mm<60 or u.mm>=60
 		"hurl": return v.mm<50
 		"blast": return v.mm<60 and (d<2 or g.sees(c,v))
-		"pin": return d>1 and g.sees(c,v)
+		"stun": return v.mm<60 and not v.bound
+		"pin","fatal": return u.bow and d>1 and g.sees(c,v)
 		"leap": return d>1 and landing(u,v)!=g.ZERO
 		"charge": return v.mm<=32 and (u.charge if c==u.cell else g.gallop(u,g.paths[c]))
 	return true
@@ -201,7 +225,7 @@ func cells(u):
 	if not can(u):
 		return out
 	if info(u)[3]=="self":
-		if u.skill not in ["sweep","barge"] or around(u,u.cell):
+		if u.skill not in ["sweep","barge","quake","horn","light"] or reached(u,u.cell):
 			out[u.cell] = u.cell
 		return out
 	for v in g.units:
@@ -211,6 +235,15 @@ func cells(u):
 				list.sort_custom(func(a,b):return g.spent[a]<g.spent[b])
 				out[v.cell] = list[0]
 	return out
+
+# Whom a stance would touch from there.
+func reached(u,c):
+	if u.skill in ["horn","light"]:
+		return g.units.filter(func(v):return v.hp>0 and v.evil!=u.evil and RULES.distance(v.cell,c)<=info(u)[4])
+	return around(u,c)
+
+const SPIDERS = ["shelob","mirkwood_spider","spider_queen","ungoliant"]
+func dark(v): return g.valor.test(v,v,"wraith") or SPIDERS.any(func(id):return g.valor.kin(v,id))
 
 func around(u,c):
 	return g.units.filter(func(v):return v.hp>0 and v.evil!=u.evil and RULES.distance(v.cell,c)==1)
@@ -254,14 +287,21 @@ func use(u,c):
 	stir(u.evil,-spirit(u))
 	at = g.pos(c)
 	u.spent_power = id
-	g.foley.skill("art_"+id,-5 if id in ["bash","blast","barge","brace","cheer"] else -3)
+	u.used = u.get("used",{})
+	u.used[id] = true
+	calm_down(u)
+	g.foley.skill("art_"+VOICE.get(id,id),-5 if id in ["bash","blast","barge","brace","cheer","quake","light","foresee"] else -3)
 	if v and v!=u:
 		u.facing = 1 if at.x>g.pos(u.cell).x else -1
 	over = info(u)[6]
 	if id!="charge":
 		g.say(u,info(u)[0],g.GOLD)
 	# Blows with their own animation run through the ordinary strike.
-	if id in ["smash","flurry","pin","leap","charge","rend"]:
+	if id in ["smash","flurry","pin","leap","charge","rend","feint","pierce","seven","fatal"]:
+		u.trick = id
+		if id=="pierce":
+			u.thrust = randi_range(1,3)
+			g.dice.cast(u,[u.thrust*2],1,"힘 +%d"%u.thrust,true)
 		u.rip = id=="rend"
 		if id=="leap":
 			var to = landing(u,v)
@@ -274,6 +314,8 @@ func use(u,c):
 				g.foley.play("soil",-12,.88)
 		elif id=="flurry":
 			u.again += 1
+		elif id=="seven":
+			u.again += 2
 		g.stamp = id
 		g.target = v
 		g.ap += 3
@@ -315,6 +357,56 @@ func use(u,c):
 			for w in near_:
 				if w.hp>0 and push(w,u,way(u.cell,w.cell),2) and not w.fell:
 					g.topple(w,true)
+		"quake":
+			F.at_cell(F.QUAKE,u.cell,1.9,0,Color(1,1,1,.85))
+			F.scar(u.cell,"crack")
+			g.foley.play("stomp",-8,.7)
+			loud = 13.0
+			g.tremor = {at=g.clock,from=g.pos(u.cell),cell=u.cell,size=2.0}
+			for w in around(u,u.cell):
+				g.supplies.strike(w,u,6)
+				if w.hp>0:
+					g.topple(w)
+		"stun":
+			g.size_up(u,v,u.cell)
+			var won = randf()<RULES.chance(u,v,0,0,0,false)
+			var die = randi_range(1,6)
+			if won:
+				g.dice.cast(u,[die],4,"기절",die>=4)
+			if won and die>=4:
+				v.bound = 1
+				v.guard = false
+				v.brace = false
+				g.glow.at_unit(g.glow.QUAKE,v,.8)
+				g.say(v,"기절",g.RED)
+				g.foley.play("wood",-7,.7)
+			else:
+				g.say(v,"막음",g.PALE)
+		"horn","light","foresee":
+			loud = 0
+			u.order_at = g.clock
+			match id:
+				"foresee":
+					u.foresee = g.cycle
+					F.at_unit(F.WARD,u,1.2)
+				"horn":
+					g.foley.horn(u,-4)
+					F.at_unit(F.BLESS,u,1.6)
+					for w in reached(u,u.cell):
+						if not g.valor.steady(w):
+							w.shaken = true
+							w.stun = true
+							g.say(w,"공포",g.RED)
+				"light":
+					F.at_unit(F.BLESS,u,2.2)
+					F.flash(Color("e6f4ff"),.22)
+					for w in reached(u,u.cell):
+						if dark(w) and w.mm<100:
+							w.bound = 1
+							g.say(w,"마비",g.PALE)
+						if w.calm<=0:
+							w.shaken = true
+							g.say(w,"공포",g.RED)
 		"brace":
 			u.brace = true
 			g.foley.call_once("shieldwall",-11,2.0)
@@ -479,6 +571,30 @@ func weigh(u,rival):
 				out = {value=n*1.7,cell=u.cell,stand=u.cell}
 			return out
 		"slip": return out
+		"foresee":
+			if g.ap>=price(u)+3 and foes.any(func(v):return RULES.distance(v.cell,u.cell)<=5):
+				out = {value=rival+.6,cell=u.cell,stand=u.cell}
+			return out
+		"horn","light":
+			var sum = 0.0
+			for v in reached(u,u.cell):
+				if not v.shaken and (id=="light" and v.calm<=0 or not v.hero and v.calm<=0):
+					sum += 1.5
+				if id=="light" and dark(v) and v.mm<100:
+					sum += 4.0
+			if sum>maxf(rival,3.5):
+				out = {value=sum,cell=u.cell,stand=u.cell}
+			return out
+		"quake":
+			for c in g.paths:
+				if g.spent[c]+price(u)<=g.ap and c not in g.land.fires:
+					var hit = around(u,c)
+					var sum = -.35*g.spent[c]
+					for v in hit:
+						sum += (4.2 if v.mm<60 else 2.0)+2*int(v.hp<=1)
+					if hit.size()>1 and sum>out.value:
+						out = {value=sum,cell=c,stand=c}
+			return out
 		"barge":
 			for c in g.paths:
 				if g.spent[c]+price(u)<=g.ap and c not in g.land.fires:
@@ -531,6 +647,11 @@ func weigh(u,rival):
 						worth += 3.5*rank
 				"smash": worth += e.value+2.4*rank
 				"flurry": worth += e.value*1.7
+				"seven": worth += e.value*2.2
+				"feint": worth += e.value+.9
+				"pierce": worth += e.value+(1.5 if v.d>=6 else .5)
+				"stun": worth += e.win*(1.8+1.6*rank+.8*int(v.a>1))
+				"fatal": worth += e.value+(5.0*rank if v.hero or v.leader or v.mm>=60 else -3.0)
 				"pin": worth += e.value+2.2*rank
 				"leap": worth += e.value+2.5
 				"rend":

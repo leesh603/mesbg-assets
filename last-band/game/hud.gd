@@ -1531,13 +1531,14 @@ func draw_list():
 			var was = g.current.skill
 			g.current.skill = id
 			var on = not g.arts.cells(g.current).is_empty()
+			var gone = g.arts.used_up(g.current)
 			g.current.skill = was
 			r = knob(r,GOLD if on else EDGE,Color("3a2a16") if on else Color("10131c"),on)
 			draw_texture_rect_region(g.arts.SHEET,Rect2(c-24,r.position.y+10,48,48),Rect2(g.arts.ORDER.find(id)*24,0,24,24),Color.WHITE if on else Color(.42,.40,.40,.75))
 			badge(Vector2(r.end.x-17,r.position.y+18),e[1],GREEN,on)
 			if e[2]:
 				badge(Vector2(r.end.x-17,r.position.y+45),e[2],Color("ff9b4a"),on)
-			royal(e[0],r.position.x,r.end.y-12,21,PALE if on else Color("8f8676"),r.size.x)
+			royal("사용 완료" if gone else e[0],r.position.x,r.end.y-12,21 if span(e[0],21)<r.size.x-6 else 18,PALE if on else Color("8f8676"),r.size.x)
 		elif book=="magic":
 			var e = g.magic.LIST[id]
 			var on = g.magic.can(g.current) and not g.magic.cells(g.current,id).is_empty()
@@ -1622,7 +1623,7 @@ func draw_aim():
 		words = art[5]
 		on = g.focus in open
 		price = g.arts.price(u)
-		why = "행동점 부족" if g.ap<price else ("기세 부족" if not g.arts.can(u) else ("대상 선택" if open else "대상 없음"))
+		why = "행동점 부족" if g.ap<price else ("사용 완료" if g.arts.used_up(u) else "기세 부족" if not g.arts.can(u) else ("대상 선택" if open else "대상 없음"))
 		if on:
 			var stand = open[g.focus]
 			var v = g.occupant(g.focus)
@@ -1632,14 +1633,18 @@ func draw_aim():
 				gain = "밀림 면역" if t[1]=="firm" else {"fall":"추락  "+("즉사" if g.arts.dies(v) else "피해 2"),"drop":"추락  피해 1","hit":"충돌 피해","fire":"화상 피해","edge":"","":"%d칸 밀침"%t[0].size()}[t[1]]
 				tint = DIM if t[1]=="firm" else (RED if t[1] in ["fall","hit","fire","drop"] else GOLD)
 			elif art[3]=="foe":
-				var shoot = u.skill=="pin"
+				var shoot = u.skill in ["pin","fatal"]
+				u.trick = u.skill
 				g.size_up(u,v,stand)
 				if u.skill=="leap":
 					u.flank = 1
 				var ride = u.skill=="charge"
-				gain = ("명중 " if shoot else "승률 ")+percent(RULES.chance(u,v,0,0,0,shoot,ride))
-			elif u.skill=="sweep":
-				gain = "대상 %d명"%g.arts.around(u,u.cell).size()
+				gain = ("명중 " if shoot else "승률 ")+percent(RULES.chance(u,v,0,0,0,shoot,ride)*(.5 if u.skill=="stun" else 1.0))
+				g.arts.calm_down(u)
+				if u.skill=="stun":
+					gain = gain.replace("승률","기절")
+			elif u.skill in ["sweep","quake","horn","light"]:
+				gain = "대상 %d명"%g.arts.reached(u,u.cell).size()
 			write(gain,mid,B-46,fit(gain,216,27),tint,216)
 	else:
 		var own = deed=="own"

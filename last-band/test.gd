@@ -817,7 +817,7 @@ func verify_arts(g):
 		var k = A.pick(u)
 		assert(A.LIST.has(k))
 		kinds[k] = kinds.get(k,0)+1
-	assert(kinds.size()+2==A.ORDER.size()) # barge and rend belong to those who hurl
+	assert(kinds.size()+2+A.LENT.size()==A.ORDER.size()) # barge and rend belong to those who hurl
 	for k in 6:
 		var c = Vector2i(6,5)
 		assert(R.neighbours(R.neighbours(c)[k])[A.ACROSS[k]]==c)

@@ -41,6 +41,7 @@ static func shots(a):return 1 if a.get("javelin",false) else int(a.a)
 
 # Cover and foul weather each make a shot one harder.
 static func aim(a,b):
+	if a.get("trick","")=="fatal":return 2
 	var open_ = a.sure>0 or book.has(a,"sure")
 	return clampi(int(a.shootValue)+(0 if open_ else int(b.cover or b.veil>0))-book.sum("hit",a,b,true)+book.sum("shade",b)+int(a.foul)+int(b.high>0)-int(a.high>0),2,6)
 
@@ -59,10 +60,10 @@ static func dice(a,b,extra,lead):
 	return int(a.a)+extra+int(lead and charged(a,b))+craft(a,b)+int(lead and a.rush>0)+int(a.rank>=1)+int(a.reroll>0)+a.backed+int(a.high)+int(a.flank)
 
 static func scared(a,b):
-	return "terror" in b.traits and not "terror" in a.traits and a.calm<=0 and book.nerve(a)<5 and not book.has(a,"calm")
+	return ("terror" in b.traits or book.hooks("awe",b,a)) and not "terror" in a.traits and a.calm<=0 and book.nerve(a)<5 and not book.has(a,"calm")
 
 # Extra duel dice his own rules and his companions lend him, less what the enemy takes away.
-static func craft(a,b): return book.sum("die",a,b)+book.sum("edge",a,b)+int(a.dared==b.serial)-book.sum("cramp",b,a)
+static func craft(a,b): return book.sum("die",a,b)+book.sum("edge",a,b)+int(a.dared==b.serial)-book.sum("cramp",b,a)-int(b.get("trick","")=="feint")
 
 static func skill(a,b):
 	var n = a.f+a.tie-int(scared(a,b))-int(a.shaken)+book.sum("fight",a,b)-book.sum("daze",b,a)
@@ -82,7 +83,7 @@ static func bane(a,b):
 	return cut
 
 static func threshold_for(a,b,shoot,charge):
-	var base = wound(a.pull+a.lit if shoot else a.s+book.sum("force",a,b),b.d+2*int(b.caught and "mazarbul" in b.relics)+int(b.guard and shoot)*(1+int(bears(b)))+b.wall+book.armour(b)-int(shoot)*int(b.get("soft",0)))
+	var base = wound(a.pull+a.lit if shoot else a.s+book.sum("force",a,b)+a.get("thrust",0),b.d-b.get("thrust",0)+2*int(b.caught and "mazarbul" in b.relics)+int(b.guard and shoot)*(1+int(bears(b)))+b.wall+book.armour(b)-int(shoot)*int(b.get("soft",0)))
 	if shoot:
 		if a.first_shot and "arrow" in a.relics and ("monster" in b.traits or b.mm>=60):
 			base-=2
@@ -214,6 +215,13 @@ static func strike_out(a,b,r):
 	var again = maxi(2 if keen(striker,victim,r.ranged) or r.ranged and a.rank>=3 and not a.moved else 0,book.top("again",striker,victim,r.ranged))
 	var blow = maxi(1,book.top("blow",striker,victim,r.ranged))
 	var six = maxi(blow,book.top("six",striker,victim,r.ranged))
+	if striker.get("trick","")=="feint":
+		again = maxi(again,1)
+	elif striker.get("trick","")=="fatal":
+		blow = maxi(blow,3)
+		six = maxi(six,blow)
+	var cleft = book.hooks("cleft",striker,victim).size()>0 and not r.ranged
+	var chain = book.hooks("chain6",striker,victim).size()>0 and not r.ranged
 	var spare = int(striker.edge)
 	if not striker.bound and (r.wins or (not r.ranged and not b.guard and not b.down)):
 		for i in (shots(striker) if r.ranged else blows(striker,victim,r.charge)):
@@ -227,7 +235,10 @@ static func strike_out(a,b,r):
 				roll = randi_range(1,6)
 				through = pierces(need,roll)
 			if through:
-				r.hits += six if roll==6 else blow
+				r.hits += maxi(six if roll==6 else blow,randi_range(1,3) if cleft else 0)
+				while chain and roll==6: # Guthwine bites again as long as sixes fall
+					roll = randi_range(1,6)
+					r.hits += int(pierces(need,roll))
 			elif need<=6: # no single point of Might opens the heaviest armour
 				r.short = mini(r.short,need-roll)
 	return r

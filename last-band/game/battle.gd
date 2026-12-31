@@ -394,6 +394,7 @@ func begin():
 	current.brace = false
 	current.watch = false
 	current.rip = false
+	arts.calm_down(current)
 	current.sly = false
 	current.charge = false
 	current.done = {}
@@ -535,6 +536,11 @@ func line_up():
 			wise[int(u.evil)] = 1
 	while not toss or toss[0]==toss[1]:
 		toss = [mini(6,randi_range(1,6)+wise[0]),mini(6,randi_range(1,6)+wise[1])]
+	var seers = units.filter(func(u):return u.hp>0 and u.has("foresee") and int(u.foresee)==cycle-1)
+	if seers and seers.all(func(u):return u.evil==seers[0].evil): # who looked into the stone knew it beforehand
+		var k = int(seers[0].evil)
+		toss = [mini(toss[0],5),mini(toss[1],5)]
+		toss[k] = 6
 	lead = int(toss[1]>toss[0])
 	van = null
 	var ranks = [[],[]]
@@ -2118,6 +2124,7 @@ func contact():
 		else:
 			topple(victim)
 	stamp = ""
+	arts.calm_down(current)
 	for t in result.tells:
 		say(t[0],t[1],GOLD)
 	for t in result.throws:
@@ -2844,7 +2851,7 @@ func actor(u):
 	elif u==arts.sentry and phase=="art":
 		face = int(signf(u.shot_to.x-center.x)) if u.shot_to.x!=center.x else face
 		frame = attack_frame(u.art,elapsed,true)
-	elif phase=="art" and (u==current and arts.info(u)[3]=="foe" and not arts.sentry or u==current and u.skill in ["sweep","barge"] or clock-u.get("lunge_at",-9.0)<.6):
+	elif phase=="art" and (u==current and arts.info(u)[3]=="foe" and not arts.sentry or u==current and u.skill in ["sweep","barge","quake"] or clock-u.get("lunge_at",-9.0)<.6):
 		var t = (elapsed if u==current else clock-u.lunge_at)+.22
 		way = {kind="blow",t=t,far=false}
 		frame = attack_frame(u.art,t,false)

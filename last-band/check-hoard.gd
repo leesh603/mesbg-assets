@@ -219,7 +219,7 @@ func go():
 	for id in S.GEAR:
 		var mods = S.GEAR[id][3]
 		if mods.has("rule"):
-			assert(g.profile.RULES.has(mods.rule),id)
+			for one in mods.rule.split(" "): assert(g.profile.RULES.has(one),id)
 	field([],["aragorn","legolas"],[],{"legolas":["fire_arrows"],"aragorn":["morgul_blade","black_cloak"]})
 	var mark = foes()[0]
 	mark.shaken = false

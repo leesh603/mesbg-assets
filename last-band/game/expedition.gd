@@ -343,6 +343,13 @@ func owns(id,except=-1):
 			return true
 	return false
 
+# A hero who fell on this expedition is not for hire again, in any of his forms.
+func slain(id):
+	if not g.roster[id].hero:
+		return false
+	var key = family(id)
+	return key in state.get("lost",[]) or state.get("graves",[]).any(func(m):return family(m.id)==key)
+
 func enlist(id):
 	var field = points()+g.roster[id].points<=limit_points() and field_count()<MAX_ARMY
 	var drill = 0

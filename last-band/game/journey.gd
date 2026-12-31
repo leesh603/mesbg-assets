@@ -385,6 +385,8 @@ func bury(m):
 	m.fell = int(s.cleared)
 	m.by = str(m.get("by",""))
 	s.graves.append(m)
+	if r.g.roster[m.id].hero: # the list of graves is cut short, this one never
+		s.lost = s.get("lost",[])+[r.family(m.id)]
 	if s.graves.size()>24:
 		s.graves.remove_at(0)
 
@@ -398,6 +400,8 @@ func raise_dead():
 	if not m:
 		return ""
 	s.graves.remove_at(s.graves.find_custom(func(x):return is_same(x,m)))
+	if s.has("lost"):
+		s.lost.erase(r.family(m.id))
 	m.hurt = true
 	m.scar = maxi(0,int(m.get("full",r.g.roster[m.id].w))-1)
 	m.x = -1

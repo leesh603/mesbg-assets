@@ -55,6 +55,21 @@ const RULES = {
 	"voice12":["우렁찬 목소리","통솔 범위 6칸",[["voice",6]]],
 	"banner":["군기","주변 3칸 아군 결투 주사위 +1",[["die",1,"","","m",3]]],
 	# ---- lent by gear and relics
+	"flame":["서쪽의 불꽃","영웅적 전투 무료  ·  부상 판정 최대 4+",[["combat",1],["cap",4,"","","m"]]],
+	"foehammer":["적을 치는 망치","힘 +1  ·  오크에게 공포",[["force",1,"","","m"],["awe",1,"r=orc"]]],
+	"goblincleaver":["고블린을 베는 칼","오크 상대 피해 1~3  ·  오크에게 공포",[["cleft",1,"r=orc","","m"],["awe",1,"r=orc"]]],
+	"spiderbane":["거미의 가시","힘 +1  ·  거미 상대 부상 재굴림",[["force",1,"","","m"],["again",2,"id=shelob|id=mirkwood_spider|id=spider_queen|id=ungoliant","","m"]]],
+	"friendwar":["싸움의 벗","부상 6마다 추가 부상 판정",[["chain6",1,"","","m"]]],
+	"kingscry":["왕의 함성","주변 3칸 로한 부상 1 재굴림",[["again",1,"","","m",3,"f=rohan"]]],
+	"westernesse":["서쪽나라의 칼","망령 상대 부상 재굴림  ·  망령 방어 -2",[["again",2,"wraith","","m"],["rend",1,"wraith","","m"]]],
+	"ironwall":["철벽","밀림 · 프론 2+ 무시  ·  찢기 면역",[["stand",2],["tight",1]]],
+	"oathstone":["서약돌","정지 시 방어 +2  ·  밀림 · 프론 3+ 무시",[["armour",2,"","still"],["stand",3]]],
+	"brego":["브레고의 충정","치명상 전투당 1회 버팀",[["cling",1]]],
+	"icestar":["얼음의 별","피해 준 적 행동점 -3  ·  영웅 부상 6 피해 2",[["slow",1,"","","m"],["six",2,"hero","","m"]]],
+	"dragonhelm":["도르로민의 용투구","공포 유발  ·  사격 피해 5+ 무시",[["save",5,"","","s"]]],
+	"ironrift":["무쇠 가르기","방어 -2로 부상 판정  ·  피해 준 적 방어 -1",[["rend",1,"","","m"],["notch",1,"","","m"]]],
+	"westernstar":["서쪽의 별","영웅적 행동 4+ 권능 무료",[["whip",4]]],
+	"warhorn":["전쟁 뿔피리","주변 6칸 아군 용기 +1",[["nerve",1,"","","",6]]],
 	"ironfoot":["쇠장화","밀림 · 프론 3+ 무시",[["stand",3]]],
 	"woodcraft":["숲의 기술","수풀 감속 없음  ·  은신",[["wood",1],["stalk",1]]],
 	"looter":["약탈","처치 시 금화 +4",[["loot",4]]],
@@ -104,7 +119,7 @@ const RULES = {
 	"nenya":["네냐","운명 재굴림",[["fate",1]]],
 	"vilya":["빌랴","운명 재굴림",[["fate",1]]],
 	"lord_west":["서방의 군주","결투 주사위 +1  ·  부상 1 재굴림",[["die",1,"","","m"],["again",1,"","","m"]]],
-	"hadhafang":["하드하팡","망령 상대 부상 +1",[["wound",1,"terror","","m"]]],
+	"hadhafang":["하드하팡","공포 유발 적 부상 +1",[["wound",1,"terror","","m"]]],
 	"demonbane":["곤돌린의 갑주","괴수 상대 부상 +1  ·  찢기 면역",[["wound",1,"monster","","m"],["tight",1]]],
 	"curunir":["쿠루니르의 목소리","통솔 범위 6칸",[["voice",6]]],
 	"deceit":["기만","대상 저항 주사위 -1",[["guile",1]]],
@@ -407,10 +422,13 @@ func hang(u,id):
 
 # A rule lent by what he carries.
 func grant(u,id):
-	if id not in u.rules:
-		u.rules.append(id)
-		hang(u,id)
-		stale = true
+	for one in str(id).split(" "):
+		if one not in u.rules:
+			u.rules.append(one)
+			hang(u,one)
+			stale = true
+			if one=="dragonhelm" and "terror" not in u.traits:
+				u.traits = u.traits+["terror"]
 
 # Struck to death he may yet hold on, once. Returns the damage that is left.
 func cling(v,n):
@@ -453,6 +471,7 @@ func when(a,b,text):
 		"charge": return a.charge or a.rush>0
 		"mounted": return "mounted" in a.traits
 		"bleeding": return a.hp<a.w
+		"still": return not a.moved
 		"inwood": return a.cell in g.land.woods
 		"trapped": return b!=null and b.caught
 		"crowded": return g.valor.foes(a,1).size()>1
@@ -504,7 +523,7 @@ func has(u,key): return u.hooks.has(key)
 
 # ---- courage
 func nerve(u):
-	var n = int(u.courage)
+	var n = int(u.courage)+top("nerve",u)
 	for v in g.units:
 		if v.hp>0 and v.evil!=u.evil and v.hooks.has("dread") and RULES_.distance(u.cell,v.cell)<=int(v.hooks.dread[0][1]):
 			return n-1
@@ -588,6 +607,9 @@ func won(striker,victim,res):
 	if victim.hp>0 and res.damage and hooks("slow",striker,victim) and not victim.stun:
 		victim.stun = true
 		g.say(victim,"중독",g.GREEN)
+	if victim.hp>0 and res.damage and hooks("notch",striker,victim) and victim.d>2:
+		victim.d -= 1
+		g.say(victim,"방어 -1",g.RED)
 	if victim.hp>0 and res.damage and hooks("scare",striker,victim,shoot) and victim.calm<=0 and not victim.shaken:
 		victim.shaken = true
 		g.say(victim,"공포",g.RED)

@@ -831,7 +831,7 @@ func member():
 			var id = u.gear[k]
 			gear_icon(id,Rect2(box.position+Vector2(12,12),Vector2(104,104)))
 			text(c.label(id),box.position.x+130,box.position.y+44,h.fit(c.label(id),252,22),TONES[c.rarity(id)])
-			fold(c.effect(id),box.position.x+130,box.position.y+74,254,19,TEAL)
+			fold(c.effect(id),box.position.x+130,box.position.y+70,254,18,TEAL,3)
 			button(Rect2(box.position.x+12,box.end.y-70,372,58),"해제","strip",id)
 		else:
 			buttons.append([box,"gear",index])
@@ -1041,7 +1041,13 @@ func outfit(u):
 	var sort = c.kind(pick)+"  ·  "+(why if why else ("착용 중" if worn else c.bearer(pick)))
 	text(sort,x+212,box.position.y+31,h.fit(sort,216,18),RED if why else GRAY,216,HORIZONTAL_ALIGNMENT_RIGHT)
 	fold(c.effect(pick),x,box.position.y+61,428,19,TEAL)
-	if not worn and not why and full and pick!="rohan_saddle":
+	var art = c.GEAR[pick][0].get("art","")
+	if art: # what the thing teaches him; the piece it would replace is lit on the left
+		text(g.arts.LIST[art][0],x,box.position.y+109,18,GOLD)
+		var from = h.span(g.arts.LIST[art][0],18)+14
+		var tale = g.arts.LIST[art][5]
+		text(tale,x+from,box.position.y+109,h.fit(tale,428-from,18),TEXT)
+	elif not worn and not why and full and pick!="rohan_saddle":
 		var swap = "교체 대상   "+c.label(u.gear[nook])
 		text(swap,x,box.position.y+109,h.fit(swap,428,18),GOLD)
 	var a = Rect2(box.end.x-258,box.position.y+20,248,80)
@@ -1051,7 +1057,7 @@ func outfit(u):
 	elif bin==1:
 		var cost = c.price(pick)
 		var fitted = not why and (not full or pick=="rohan_saddle")
-		if not full or why:
+		if not art and (not full or why):
 			text("바로 장착" if fitted else "보관함으로",x,box.position.y+109,18,GOLD if fitted else GRAY)
 		button(a,"구매  %d금"%cost,"purchase",pick,not why,s.gold>=cost)
 	elif pick in s.resale:

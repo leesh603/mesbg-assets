@@ -35,20 +35,20 @@ const HOARD = preload("res://hoard.gd")
 const JAVELIN = preload("res://javelins.gd")
 const BASE = {
 	"whetstone":[{f=1}],"plate":[{d=1}],"tower_shield":[{d=2,budget=-1}],"mithril_helm":[{d=1,t=1}],"pike":[{s=1}],
-	"ranger_boots":[{budget=1}],"war_horn":[{courage=2}],"gondor_shield":[{d=1,courage=1}],"war_gauntlets":[{s=1,f=1}],
+	"ranger_boots":[{budget=1}],"war_horn":[{courage=1,rule="warhorn"}],"gondor_shield":[{d=1,courage=1}],"war_gauntlets":[{s=1,f=1}],
 	"star_flower":[{courage=1,t=1}],"dunedain_star":[{m=1}],"wizard_powder":[{will=1}],"guardian_feather":[{t=1}],
-	"elven_cloak_eq":[{veil=1}],"elfstone":[{t=1,rule="healer"}],"north_map":[{budget=1,rule="ghost"}],"galadriel_phial":[{t=2,calm=1}],
+	"elven_cloak_eq":[{veil=1,rule="stalk"}],"elfstone":[{t=1,rule="healer"}],"north_map":[{budget=1,rule="ghost"}],"galadriel_phial":[{t=1,calm=1,art="light"}],
 	"hunting_bow":[{bow=4},"melee"],"galadhrim_quiver":[{reach=2},"bow"],"lorien_arrow":[{shootValue=-1},"bow"],"arrowhead":[{pull=1},"bow"],
 	"rohan_lance":[{a=1},"mounted"],"rohan_saddle":[{budget=1},"mounted"],"war_pennant":[{f=1,courage=2},"mounted"],
-	"anduril":[{a=1,f=1,edge=1,hunt=1},"aragorn"],"barrow_blade":[{f=1,orc=1}],"mithril_shirt_eq":[{d=1,t=1,tough=1}],
-	"king_standard":[{courage=3,reroll=1}],"glamdring":[{a=1,f=1,orc=1},"gandalf"],"erebor_plate":[{d=2,rule="stout"}],
-	"durin_axe":[{s=1,any=1},"dwarf"],"twin_knives":[{a=1,edge=1}],"oath_stone":[{w=1,d=1}],"sting":[{a=1,f=1,orc=1},"shire"],
-	"palantir":[{m=1,will=1,courage=1}],"horn_gondor":[{courage=3,m=1},"boromir"],"orcrist":[{a=1,f=1,orc=1},"dwarf"],
-	"lorien_bow":[{reach=1,shootValue=-1},"bow"],"shadowfax":[{budget=3,calm=1},"mounted"],"asfaloth":[{budget=2,rule="swift"},"mounted"],
-	"brego":[{budget=2,rule="fearless"},"mounted"],"firefoot":[{budget=2,rule="rush"},"mounted"],"hasufel":[{budget=2,rule="rider"},"mounted"],
-	"ringil":[{a=1,edge=1,spree=1}],"guthwine":[{f=1,edge=1},"eomer"],"herugrim":[{f=1,courage=1,reroll=1},"theoden"],
-	"aeglos":[{any=1,s=1,rule="cleave"}],"grond_eq":[{any=1,s=1,rule="mattock"}],"belthronding":[{shootValue=-1,aimed=1},"bow"],"dragon_helm":[{d=1,tough=1,t=1,calm=1}],
-	"gurthang":[{a=1,monster=1,rule="bearheart"}],"black_arrow":[{monster=2,pull=1},"bow"],"angrist":[{f=1,rule="ironbane"}],"elendilmir":[{m=2}],"arkenstone":[{w=1,courage=2,t=1}]
+	"anduril":[{a=1,f=1,rule="flame"},"aragorn"],"barrow_blade":[{f=1,rule="westernesse"}],"mithril_shirt_eq":[{d=1,t=1,rule="mithril charm"}],
+	"king_standard":[{courage=1,rule="banner"}],"glamdring":[{a=1,rule="foehammer",art="smash"},"gandalf"],"erebor_plate":[{d=2,rule="ironwall"}],
+	"durin_axe":[{s=1,rule="durin_axe burly",art="sweep"},"dwarf"],"twin_knives":[{a=1,rule="parry",art="flurry"}],"oath_stone":[{w=1,rule="oathstone"}],"sting":[{a=1,f=1,rule="spiderbane",art="feint"},"shire"],
+	"palantir":[{m=1,will=1,art="foresee"}],"horn_gondor":[{courage=1,m=1,art="horn"},"boromir"],"orcrist":[{a=1,rule="goblincleaver"},"dwarf"],
+	"lorien_bow":[{reach=2,rule="sharp"},"bow"],"shadowfax":[{budget=3,rule="ghost fearless"},"mounted"],"asfaloth":[{budget=2,rule="swift"},"mounted"],
+	"brego":[{budget=2,rule="brego"},"mounted"],"firefoot":[{budget=2,rule="rush"},"mounted"],"hasufel":[{budget=2,rule="rider"},"mounted"],
+	"ringil":[{a=1,rule="icestar",art="seven"}],"guthwine":[{f=1,edge=1,rule="friendwar"},"eomer"],"herugrim":[{f=1,rule="herugrim kingscry",art="cheer"},"theoden"],
+	"aeglos":[{f=1,rule="aeglos blow",art="brace"}],"grond_eq":[{s=2,rule="mattock",art="quake"}],"belthronding":[{pull=1,reach=1,aimed=1,rule="sharp"},"bow"],"dragon_helm":[{d=1,t=1,calm=1,rule="dragonhelm"}],
+	"gurthang":[{a=1,rule="wyrm bearheart"}],"black_arrow":[{rule="black_arrow",art="fatal"},"bow"],"angrist":[{f=1,rule="ironrift"}],"elendilmir":[{m=1,rule="westernstar"}],"arkenstone":[{w=1,rule="arken iron_lord"}]
 }
 var GEAR = {} # the older pieces and those of hoard.gd
 
@@ -154,7 +154,9 @@ func ask(n): return ceili(n*.75) if "thrain_key" in s.relics else int(n)
 func rarity(id):
 	return int(r.g.valor.lore.costs[id][2])
 
+# What sets it apart comes first, the plain numbers after.
 func words(mods):
+	var first = []
 	var out = []
 	for key in mods:
 		if key in WORDS:
@@ -162,12 +164,15 @@ func words(mods):
 		elif key=="shootValue":
 			out.append("명중 %+d"%-mods[key])
 		elif key in SPECIAL:
-			out.append(SPECIAL[key])
+			first.append(SPECIAL[key])
 		elif key=="rule":
-			out.append(r.g.profile.RULES[mods.rule][1])
+			for one in str(mods.rule).split(" "):
+				first.append(r.g.profile.RULES[one][1])
+		elif key=="art":
+			first.push_front("기술 %s"%r.g.arts.LIST[mods.art][0])
 		elif key in FOES:
 			out.append("%s부상 +%d"%[FOES[key]+" " if FOES[key] else "",mods[key]])
-	return "  ·  ".join(out)
+	return "  ·  ".join(first+out)
 
 func effect(id):
 	return words(GEAR[id][0])
@@ -357,6 +362,7 @@ func add(u,mods):
 			"rule":
 				if u.has("hooks"):
 					r.g.profile.grant(u,n)
+			"art": r.g.arts.lend(u,n)
 			"spree": u.chain += 1
 			"budget": u.budget = maxi(4,u.budget+n)
 			_: u[key] = maxi(1 if key in ["f","s","d","a","w","courage"] else 0,int(u[key])+n)
