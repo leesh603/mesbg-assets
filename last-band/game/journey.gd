@@ -319,6 +319,7 @@ func won():
 	settle_injuries()
 	cure(int("herb" in s.signets.held)+int(r.SIGNS.count(s,"fire")>=2))
 	r.front.won(last)
+	r.shade.won(last)
 	r.oaths.won(last)
 	if last.boss:
 		s.morale = mini(MORALE,int(s.morale)+1)
@@ -346,6 +347,7 @@ func lost():
 	return lose_flag()
 
 func lose_flag(remuster=""):
+	r.shade.lost()
 	s.signets.burden = ""
 	s.morale = int(s.morale)-1
 	if s.morale<=0:

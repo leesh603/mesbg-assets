@@ -8,7 +8,7 @@ const TEAL = Color("85d6cb")
 const RED = Color("f58667")
 const LINE = Color("796440")
 const INK = Color("111515f4")
-const SCREENS = ["title","map","rally","reward","stop","perk","route","signets"]
+const SCREENS = ["title","map","rally","reward","stop","perk","route","signets","shade"]
 var vistas = preload("res://vistas.gd").new()
 var signal_at = -1.0
 var began = -1.0 # when the opening of this act came up
@@ -41,6 +41,7 @@ func draw(menu):
 			elif s.signets.offers:signets(true)
 			else:reward()
 		"signets":signets(false)
+		"shade":r.shade.page(self)
 		"stop": stop()
 		"perk": specialty()
 
@@ -52,7 +53,7 @@ func mark(kind,c,size=2,tint=Color.WHITE):
 const YEARS = ["제3시대 3019년","제3시대 3019년","제3시대 3019년","제3시대 3019년","제3시대 2941년","제3시대 2941년","제3시대 2941년","","제1시대 455년","제1시대 466년","제1시대 472년","제1시대 510년","제1시대 545년",""]
 
 func header(name):
-	m.topbar(name,"camp" if r.screen in ["map","route"] else "",true,YEARS[j.chapter()] if r.screen=="map" and j.chapter()<YEARS.size() else "")
+	m.topbar(name,"camp" if r.screen in ["map","route"] else "close_signets" if r.screen=="shade" else "",true,YEARS[j.chapter()] if r.screen=="map" and j.chapter()<YEARS.size() else "")
 
 func purse():
 	var gold = m.chip(h.R-16,134)
@@ -207,15 +208,16 @@ func map():
 	chart()
 	header("%s%d막   %s"%[r.chronicle.label(),j.chapter()+1,r.data.stages[s.difficulty][j.chapter()*5+4].title])
 	tidings()
+	r.shade.badge(m,h)
 	if s.signets.held:
-		m.button(Rect2(22,607,112,72),"인장 %d"%s.signets.held.size(),"view_signets")
+		m.button(Rect2(h.L+(128 if h.L<=-90 else 10)+12,607,112,72),"인장 %d"%s.signets.held.size(),"view_signets")
 	if s.watch.escort or (not j.at_stop() and r.beacons.available()):
 		var label = g.roster[s.watch.escort].name+"  ×2" if s.watch.escort else "봉화 선점  ·  지원군"
-		h.plate(Rect2(350,154,240,38),Color("c7823c"),Color("341f19"))
-		m.text(label,354,180,h.fit(label,230,20),GOLD,230)
+		h.plate(Rect2(596,152,240,38),Color("c7823c"),Color("341f19"))
+		m.text(label,600,178,h.fit(label,230,20),GOLD,230)
 	if s.signets.burden:
-		h.plate(Rect2(350,111,236,42),Color("8e2118"),Color("3b1711"))
-		m.text("다음 전투  적 %s +1"%r.SIGNS.FOES[s.signets.burden],350,140,20,Color("ffbe93"),236)
+		h.plate(Rect2(318,152,240,38),Color("8e2118"),Color("3b1711"))
+		m.text("다음 전투  적 %s +1"%r.SIGNS.FOES[s.signets.burden],318,178,20,Color("ffbe93"),240)
 	var sheet_end = 846
 	h.write("남은 재도전 %d"%maxi(0,r.front.tries()),sheet_end-250,140,20,Color("7c2f12"),236,HORIZONTAL_ALIGNMENT_RIGHT)
 	if s.grit:
@@ -798,6 +800,10 @@ func handle(action,arg):
 				r.save()
 				g.sound(preload("res://reward_select.wav"))
 		"view_signets": r.screen = "signets"
+		"shade": r.screen = "shade"
+		"shade_act":
+			if r.screen=="shade" and r.shade.act(arg):
+				g.foley.play("screech" if r.shade.ACTS[arg][2]>0 else "seal",-14)
 		"close_signets": r.screen = "map"
 		"redraw_signets","keep_signet","bargain":
 			if r.screen!="reward":return

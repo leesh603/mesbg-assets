@@ -3,7 +3,7 @@ extends SceneTree
 # directions. Optional argument after -- is an existing screenshot folder.
 const Rank = preload("res://ranks.gd")
 var g
-var panel = Node2D.new()
+var panel
 var lineup = []
 var action = 0
 var face = 1
@@ -99,6 +99,7 @@ func check():
 	await RenderingServer.frame_post_draw
 	capture("battle")
 	g.hide()
+	panel = Node2D.new()
 	root.add_child(panel)
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	panel.draw.connect(draw_pairs)

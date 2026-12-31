@@ -79,6 +79,7 @@ var lords = preload("res://lords.gd").new()
 var realms = preload("res://realms.gd").new()
 var hosts = preload("res://hosts.gd").new()
 var destiny = preload("res://destiny.gd").new()
+var shade = preload("res://shade.gd").new()
 var fates = [] # great throws of the reckoning, shown one by one before it
 var dead_now = [] # [name, how, id] of those a battle has cost
 var chronicle = preload("res://chronicle.gd").new()
@@ -164,6 +165,7 @@ func refresh():
 	realms.setup(self)
 	hosts.setup(self)
 	destiny.setup(self)
+	shade.setup(self)
 	chronicle.setup(self)
 	oaths.setup(self)
 	fellows.setup(self)
@@ -189,7 +191,7 @@ func open_map():
 func effect(id): return EFFECTS.get(id,hoard.effect(id))
 
 func pay():
-	return int(job.reward)+10*int("numenor_map" in state.relics)+10*int("palantir" in state.relics)+hoard.pay()
+	return shade.gold(int(job.reward)+10*int("numenor_map" in state.relics)+10*int("palantir" in state.relics)+hoard.pay())
 
 # Buttons under the result: left goes on, right returns to camp.
 func after_battle(onward):
@@ -551,6 +553,8 @@ func can_undo_pick():
 	return not picked.is_empty() and picked.army.size()==state.army.size() and range(state.army.size()).all(func(i):return state.army[i]==picked.army[i] and state.army[i].field==(state.army[i] in picked.now))
 
 func auto_pick():
+	if state.army.is_empty(): # nobody left to choose from
+		return
 	if can_undo_pick():
 		for m in state.army:
 			m.field = among(m,picked.was)
@@ -871,7 +875,9 @@ func field_member(m,c):
 		u.d += 1
 	if "mithril" in state.relics and u.hero:
 		u.w += 1
-	if active:SIGNS.friend(g,state,u)
+	if active:
+		SIGNS.friend(g,state,u)
+		shade.friend(u)
 	hoard.friend(u)
 	front.friend(u)
 	oaths.friend(u)
@@ -961,6 +967,8 @@ func muster(c):
 	front.enemy(u)
 	if job.has("host"):
 		hosts.dress([u])
+	if active:
+		shade.foe(u)
 	oaths.enemy(u)
 	if active and state.signets.burden in SIGNS.FOES:
 		u[state.signets.burden] += 1

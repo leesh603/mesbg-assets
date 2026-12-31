@@ -1145,9 +1145,20 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 ### More frequent music / published
 - Verified source 5cfc32341c9b3baf69fbbe7ebe868a7f7a873434, [warband](https://leesh603.github.io/mesbg-assets/warband/?v=801cce76) main 801cce766f9ce65542a4f48080f8e512ccbb8301. Both files matched the remote tree, site archive stayed at 936,693,760 bytes. Actions 53050629985 and 53050630005 plus Pages deployment 8995003591 succeeded. Public HEAD returned proxy 403 twice. Next verify on physical iOS Safari by returning to camp after the first battle and listening for Bag End to resume.
 
+### 2027-01-01 — 희망과 그림자 (Claude)
+
+- New expedition-long scale `last-band/game/shade.gd`, its page, badge on the map, rule cards, and `check-shade.gd`; described in `last-band/README.md`.
+- The map's signet button moved left of the scheme panel, whose labels it covered.
+- `auto_pick()` returns when the army is empty (errors seen in a simulated expedition).
+- Six simulated expeditions on normal: 5 of 6 finished, before 5 of 6 (restarts used); too few to show a difference.
+- Full suite passed; `check-lifetime` found that the new part kept the expedition in memory, fixed in `battle._exit_tree()`. `check-online` and `check-mounted-idle` not run here. Emulated browser only, no real phone.
+- Not deployed; waits for the user's word.
+
 ### Soldier individuality / release candidate
 - 186 ordinary troop and creature types get six stable cosmetic slots across both sides. Of these, 128 also have an alternate planted stance selected from their own existing poses. No player stat, combat roll or duel packet changed. Members keep the slot across saves. Enemy formations rotate the starting slot by chapter. Named heroes, special bosses and unique creatures keep their own art.
 - Twelve new alternate rows in last-band/game/ranks, each with ten poses. Six allies (Minas Tirith sword and shield, High Elf spear, Rohan archer and rider, Swan Knight, goat rider) and six enemies (Gundabad orc and warg rider, Moria goblin, orc swordsman, Mirkwood spider, warg rider). Dynamic loading uses the existing strip cache. No extra field URLs. The ordinary Rohan horse coat allocation stays separate.
 - Godot 4.6.2 check-ranks verified slots, replacement, legacy missing key, campaign and local-only duel identities, each pose's bounds and uniqueness within a row. Rendered 120 new poses in both directions on Mesa. Comparison captures in docs/review/ranks include a staged battle with HUD hidden and three copies per group at rest and attacking. Also passed motion (510), companions (480), hosts, recruitment, steeds, builds, suspend (10), versus (12 matches) and local two-client reconnect, orders, gear, 3x and auto.
 - The touch browser session at 844 x 390 passed draft, company reload, deployment, speed and automatic combat. Fixed a false alarm on cold backgrounds by comparing active button warmth against the adjacent log control. Some headless draft runs reported one resource still in use on process exit after passing assertions.
 - Next verify the full duplicate rank file on the most crowded cavalry formations, then publish only warband/index.html and warband/index.pck and check both blobs and Pages.
+- Concurrent upstream 24a4aa4d includes Hope and Shadow, explicitly awaiting separate approval for publication. Keep both features together on the source branch. Publish the already verified soldier build from d853f911 (parent 8040cf09, based on the current music release) only. Do not include the pending chapter changes in that build.
+- Combined source passed check-ranks in headless and rendered modes, check-shade, six rendered lifetime cycles and ten check-suspend continuations. The extra change to check-ranks confines the comparison panel to rendered runs. No changes to the already verified web archive. The 844 x 390 touch run covered a crowded column of mounted dead in addition to the staged 24-actor comparisons. The next step is publishing the verified soldier-only archive.

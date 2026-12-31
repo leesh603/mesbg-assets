@@ -295,6 +295,7 @@ func confirm():
 		if roster[id].hero:heroes+=1
 	if s.get("draft",false) and heroes>1:return
 	s.gold-=bill
+	r.shade.hired(q.keys())
 	for id in shop.ids.duplicate():
 		if id not in q:continue
 		for i in int(q[id]):r.enlist(id)
