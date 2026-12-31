@@ -191,6 +191,21 @@ func needs():
 		out.append("한도")
 	return out
 
+# Resolve in the same offer order as confirm, including a smaller recruit
+# who can fit after an expensive one has gone to the reserve.
+func preview():
+	var used = r.points()
+	var seats = r.MAX_ARMY-r.field_count()
+	var active = 0
+	var reserve = 0
+	for id in s.market_units.ids:
+		for i in int(s.market_units.qty.get(id,0)):
+			if active<seats and used+roster[id].points<=r.limit_points():
+				used += roster[id].points
+				active += 1
+			else:reserve += 1
+	return {field=active,reserve=reserve,points=used}
+
 func confirm():
 	var shop=s.market_units
 	var q=shop.qty

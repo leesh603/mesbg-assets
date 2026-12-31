@@ -435,6 +435,12 @@ func outlined(text,x,y,size,color,width=0,align=HORIZONTAL_ALIGNMENT_CENTER):
 	write(text,x,y,size,color,width,align)
 	ink = was
 
+func shortened(text,width):
+	var line = str(text)
+	if span(line,18)<=width:return line
+	while line and span(line+"…",18)>width:line = line.left(-1)
+	return line+"…"
+
 func fit(text,width,size):
 	while size>18 and FONT.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>width:
 		size -= 1
@@ -2037,7 +2043,8 @@ func draw_outcome():
 		seal_of(Vector2(frame.end.x-34,frame.position.y+42),g.run.mark,age-.62)
 	# facts, one after another
 	var bonus = []
-	var rows = [["round","라운드",str(g.cycle),PALE],["shield","생존","%d / %d"%[mine.filter(func(u):return u.hp>0).size(),mine.size()],PALE]]
+	var survivors = mine.filter(func(u):return u.hp>0 or u.safe).size()
+	var rows = [["round","라운드",str(g.cycle),PALE],["shield","생환" if mine.any(func(u):return u.hp<=0 and u.safe) else "생존","%d / %d"%[survivors,mine.size()],PALE]]
 	if g.run.active:
 		if win:
 			rows.append(["plus","금화","+%d"%int(g.run.last_reward*smoothstep(.4,1.0,age)),GOLD])
@@ -2073,16 +2080,21 @@ func draw_outcome():
 			var y = 292+k*42
 			draw_rect(Rect2(560,y,558,36),Color(1,.95,.8,.045))
 			gem(Vector2(584,y+18),int(lerpf(22,13,late)),GOLD,notes[k][1])
-			write(notes[k][0],610,y+26,fit(notes[k][0],490,20),PALE if notes[k][1] else DIM)
+			var line = shortened(notes[k][0],490)
+			write(line,610,y+26,fit(line,490,20),PALE if notes[k][1] else DIM)
 	var w = minf(62,558.0/mine.size())
 	for i in mine.size():
 		var late = smoothstep(.3+i*.04,.5+i*.04,age)
 		if late<=0:
 			continue
 		var box = Rect2(560+i*w,482+(1-late)*14,w-5,w-5)
-		face(mine[i],box,GOLD if mine[i]==ace and ace.kills else (BLUE if mine[i].hp>0 else RED))
+		face(mine[i],box,GOLD if mine[i]==ace and ace.kills else (BLUE if mine[i].hp>0 or mine[i].safe else RED))
 		if mine[i].hp<=0:
-			draw_rect(box.grow(-3),Color(.3,.03,.02,.62))
+			if mine[i].safe:
+				draw_rect(box.grow(-3),Color(BLUE,.17))
+				glyph("plus",box.position+Vector2(2,2),BLUE,1)
+			else:
+				draw_rect(box.grow(-3),Color(.3,.03,.02,.62))
 		if mine[i].kills:
 			outlined(mine[i].kills,box.position.x,box.end.y-3,20,GOLD,box.size.x-4,HORIZONTAL_ALIGNMENT_RIGHT)
 	var next = "진영 선택" if g.run.faction>=0 else "다른 전장"

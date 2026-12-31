@@ -432,10 +432,10 @@ func panel():
 	m.text("+%d"%r.pay(),x+58,601,20,GOLD)
 	m.text("전리품  유물 확정" if (here.kind in ["elite","boss"] and j.relic()!="") else "전리품  3택 1",x+140,600,19,TEXT,222,HORIZONTAL_ALIGNMENT_RIGHT)
 	var wants = r.recruits.needs()
-	m.button(Rect2(x+22,612,112,72),"정비","camp")
+	m.button(Rect2(x+22,612,132,72),"작전 회의","council")
 	if wants:
 		h.stud(Vector2(x+126,618),3)
-	m.button(Rect2(x+142,612,222,72),"출전 배치","start",null,true)
+	m.button(Rect2(x+164,612,200,72),"출전 배치","start",null,true)
 
 # ---- cards shared by spoils and stops
 func offer(box,item,action,arg,state=""):

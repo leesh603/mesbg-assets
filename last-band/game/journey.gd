@@ -210,11 +210,20 @@ func raise(out,stage):
 	var goal = target(stage)*(1.25 if out.get("elite",false) else 1.0)*(1+.3*mini(2,int(s.get("tour",0))))
 	if lords:
 		goal *= .5 if stage<5 else (.6 if stage<20 else .68) # a lord is a fight of his own, and what the chapter has gained takes some of it away again
+	# Five named opponents already cost 700 points at the Black Gate.
+	# Preserve their identities and budget the supporting line separately.
+	if out.boss=="mouth_of_sauron" and s.difficulty in ["easy","normal"]:
+		goal *= .58
 	var ids = out.ids.filter(func(id):return id not in lords)
 	var most = mini(22,11+stage/2)+int(out.get("elite",false))*2
 	most += {"easy":-2,"normal":0,"hard":2,"despair":3}[s.difficulty]
 	# Ease the late ordinary road without changing named encounters or elites.
 	if s.difficulty=="normal" and not lords and not out.get("elite",false):
+		# Reinforcement slots grow faster than cash for a depleted band.
+		# Ease the middle chapters without scaling enemies to the selected roster.
+		var middle = smoothstep(4,15,stage)*(1-smoothstep(29,45,stage))
+		goal *= 1.0-.15*middle
+		most -= roundi(2*middle)
 		var relief = smoothstep(30.0,60.0,float(stage))
 		goal *= 1.0-.14*relief
 		most -= roundi(2*relief+3*smoothstep(49.0,66.0,float(stage)))
@@ -330,11 +339,18 @@ func lose_flag():
 		var aid = 90+30*chapter()
 		s.gold += aid
 		r.notes.append(["재정비 지원  금화 +%d"%aid,true])
-		for i in 2+chapter()/2 if s.army else 0: # a band wiped out is raised anew or not at all
-			var id = recruit()
-			if id and s.army.size()<24:
+		var muster = s.difficulty in ["easy","normal"] and not s.spent
+		var amount = 2+chapter()/2 if s.army else 0
+		# Re-form a depleted line on chapter retreat, never on an ordinary retry.
+		if muster:amount = maxi(amount,mini(9,5+chapter())-s.army.size())
+		var joined = 0
+		for i in amount:
+			if s.army.size()>=24:break
+			var id = relief(i) if muster else recruit()
+			if id:
 				r.enlist(id)
-				r.notes.append(["%s 합류"%r.g.roster[id].name,true])
+				joined += 1
+		if joined:r.notes.append(["지원군 %d명 합류"%joined,true])
 		if not s.spent:
 			r.notes.append(["남은 재도전 %d회"%r.front.tries(),false])
 		generate()
@@ -455,6 +471,17 @@ func offer(kind,find=""):
 
 func relic(blind=false):
 	return r.hoard.seek(r.data.relics.keys().filter(func(id):return id not in s.relics and r.data.relics[id].unlock<=s.cleared and not (blind and id in r.hoard.CURSED)))
+
+func relief(index):
+	var pool = r.g.SHOWCASE.filter(func(id):
+		var u = r.g.roster[id]
+		return u.side=="good" and not u.hero and not u.unique and u.recruitable and u.role!="civil" and not u.elder and not r.depot.gate(id) and u.mm<=40 and u.points<=18+mini(20,chapter()*4))
+	var role = ["foot","bow","pole","horse"][index%4]
+	var fit = pool.filter(func(id):return r.recruits.role(r.g.roster[id])==role)
+	if not fit:fit = pool
+	if not fit:return recruit()
+	fit.sort_custom(func(a,b):return cost(a)>cost(b))
+	return fit.slice(0,4).pick_random()
 
 func recruit():
 	var pool = r.g.SHOWCASE.filter(func(id):

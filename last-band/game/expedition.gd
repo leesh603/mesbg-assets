@@ -31,6 +31,7 @@ const TRIALS = preload("res://trials.gd")
 const COURT = preload("res://court.png")
 var trial = -1
 var sagas = preload("res://sagas.gd").new()
+var formations = preload("res://formations.gd").new()
 var aims = preload("res://aims.gd").new()
 var front = preload("res://front.gd").new()
 var siege = preload("res://siege.gd").new()
@@ -573,7 +574,24 @@ func remount(i,id):
 func change(i,id):
 	depot.promote(state.army[i],id)
 
+func enemy_line():
+	var line = job.ids.duplicate()
+	var leaders = job.bossAll if job.boss else []
+	if job.mission=="commander" and not leaders:
+		# Every captain of the host has to fall.
+		leaders = job.ids.filter(func(id):return g.roster[id].hero)
+		if not leaders:
+			leaders = ["uruk_captain" if job.n>8 else "orc_captain"]
+	for id in leaders:
+		line.erase(id)
+	line = leaders+line
+	return {ids=line,leaders=leaders}
+
+func stagger_wings():
+	return job.boss=="mouth_of_sauron" and state.difficulty in ["easy","normal"] and job.bossAll.size()>3
+
 func start():
+	formations.clear()
 	trial = -1
 	if state.cleared>=front.last() or not field_count():
 		return
@@ -649,16 +667,9 @@ func start():
 					cells[i]=c
 					occupied.append(c)
 					break
-	pending = job.ids.duplicate()
-	var leaders = job.bossAll if job.boss else []
-	if job.mission=="commander" and not leaders:
-		# Every captain of the host has to fall.
-		leaders = job.ids.filter(func(id):return g.roster[id].hero)
-		if not leaders:
-			leaders = ["uruk_captain" if job.n>8 else "orc_captain"]
-	for id in leaders:
-		pending.erase(id)
-	pending = leaders+pending
+	var roster = enemy_line()
+	var leaders = roster.leaders
+	pending = roster.ids
 	var rival = job.get("rival")
 	if rival:
 		pending.insert(mini(1+leaders.size(),pending.size()),"rival")
@@ -667,10 +678,17 @@ func start():
 		siege.waves = siege.split(pending)
 		pending = []
 	g.units.clear()
-	for i in maxi(allies.size(),mini(front.line(),pending.size())):
+	var opening = front.line()
+	# The Mouth, the troll and a single wing lead. Other riders arrive
+	# separately on the next two rounds. Preserve the full enemy queue.
+	var wings = stagger_wings()
+	if wings:opening = mini(opening,3)
+	job.wings = wings
+	job.waiting_chiefs = maxi(0,leaders.size()-opening)
+	for i in maxi(allies.size(),mini(opening,pending.size())):
 		if i<allies.size():
 			field_member(allies[i],cells[i])
-		if i<front.line() and pending:
+		if i<opening and pending:
 			var enemy = muster(FRONT[i])
 			enemy.leader = i<leaders.size()
 			if i==0 and job.boss:
@@ -848,6 +866,7 @@ const DOORS = [5,1,9,3,7,0,10,2,8,4,6]
 func arrivals():
 	var out = []
 	var room = front.line()-alive(true).size()
+	if job.get("wings",false) and job.get("waiting_chiefs",0)>0:room = mini(room,1)
 	for y in DOORS:
 		if out.size()>=mini(room,pending.size()):
 			break
@@ -929,6 +948,7 @@ func swap(u,c):
 		if other.evil:
 			return
 		other.cell = u.cell
+	formations.selected = -1
 	u.cell = c
 	g.sound(preload("res://base_contact.wav"),-6)
 
@@ -940,6 +960,7 @@ func place(c):
 		g.current = unit
 	elif not siege.on or c not in siege.walls or siege.toll(c,g.current)<9:
 		g.current.cell = c
+		formations.selected = -1
 
 func starts_auto():
 	var mode = int(state.get("auto_start",0))
@@ -976,7 +997,7 @@ func fight():
 	curtain = g.clock
 	save()
 
-func finish(win):
+func finish(win,withdrew=false):
 	if g.outcome:
 		return
 	g.suspend.clear()
@@ -992,7 +1013,7 @@ func finish(win):
 	g.sound(preload("res://victory.wav") if win else preload("res://defeat.wav"),-4)
 	dead_now = []
 	if active:
-		toll()
+		toll(not win and not withdrew)
 		fellows.settle()
 	if win:
 		var xp = data.experience
@@ -1040,6 +1061,7 @@ func finish(win):
 		depot.evolve(m)
 		if u.hp<=0 and not u.fled and m.id in depot.db.mounts and not g.roster[m.id].hero:
 			m.entry_points=depot.points(m)
+			u.safe = true
 			m.lost_mount=m.id
 			m.id=depot.db.mounts[m.id].foot
 			m.x=-1
@@ -1051,10 +1073,21 @@ const LAST = 7 # rounds to hold out
 const PATIENT = ["hold","rescue","survive","escort"]
 
 # Whoever lies on the field is dead. A rider loses his horse instead, a bandage or a relic may keep a man.
-func toll():
+# Only a defeated force has a rear guard. One rescue per stage and tour,
+# including when the road is replayed after losing the chapter.
+func rescue_key():
+	return "%d/%d"%[int(state.get("tour",0)),int(state.cleared)]
+
+func rescue_limit():
+	if rescue_key() in state.get("evacuated",[]):return 0
+	return {"easy":4,"normal":3}.get(state.difficulty,0)
+
+func toll(defeated=false):
 	var fallen = g.units.filter(func(u):return not u.evil and u.hp<=0 and not u.fled and not u.get("guest",false) and u.has("member") and among(u.member,state.army))
 	fallen.sort_custom(func(a,b):return worth(a.member)>worth(b.member))
 	var dead = []
+	var evacuated = []
+	var capacity = rescue_limit() if defeated and fallen.size()>=4 and not alive(false) else 0
 	for u in fallen:
 		var m = u.member
 		if u.safe or m.id in depot.db.mounts and not g.roster[m.id].hero:
@@ -1068,11 +1101,23 @@ func toll():
 			u.safe = true
 			notes.append(["%s  생환  ·  미루보르"%u.name,true])
 			continue
+		if evacuated.size()<capacity:
+			u.safe = true
+			m.hurt = true
+			evacuated.append(u.name.split("(")[0])
+			continue
 		m.full = int(u.w)
 		m.by = str(u.get("slayer",""))
 		dead.append(u.name)
 		dead_now.append([company.called(m).split("(")[0],(g.roster[m.id].name+".  " if m.get("call","") else "")+("%s에게 쓰러지다."%m.by if m.by else "돌아오지 못하다.")+("  처치 %d"%int(m.get("kills",0)) if int(m.get("kills",0)) else ""),m.id])
 		journey.bury(m)
+	if evacuated:
+		if not state.has("evacuated"):state.evacuated = []
+		state.evacuated.append(rescue_key())
+		# Let a shattered band replace its losses even if this stop sold out.
+		state.erase("market_units")
+		notes.push_front(["야전 구조  %d명  ·  야영지에서 치료"%evacuated.size(),true])
+		annals.add("야전 구조",", ".join(evacuated)+" 생환","loss",[])
 	if dead:
 		var count = {}
 		for n in dead:
@@ -1082,7 +1127,7 @@ func toll():
 # Leaving the field: the living come home, the fallen do not.
 func withdraw():
 	if active and not g.outcome:
-		finish(false)
+		finish(false,true)
 
 # Nobody left. With coin enough a new band is raised, otherwise the road ends here.
 const LEVY = 120
@@ -1144,7 +1189,7 @@ func check():
 		finish(false)
 	elif not pending and not bad:
 		finish(true)
-	elif job.mission=="commander" and not bad.any(func(u):return u.leader):
+	elif job.mission=="commander" and not job.get("waiting_chiefs",0) and not bad.any(func(u):return u.leader):
 		finish(true)
 	elif job.mission in ["scouting","purge"]:
 		for u in good:
@@ -1231,17 +1276,23 @@ func round_end():
 		if g.outcome:
 			return
 	# Reinforcements replace losses. Append only at round boundaries.
-	for y in DOORS:
-		if not pending or alive(true).size()>=front.line():
-			break
-		var c = Vector2i(16,y)
-		if not g.occupant(c):
-			muster(c)
+	for c in arrivals():
+		var foe = muster(c)
+		if job.get("waiting_chiefs",0)>0:
+			foe.leader = true
+			job.waiting_chiefs -= 1
+			if job.get("wings",false):
+				g.say(foe,"나즈굴 증원",g.RED)
+				g.foley.play("screech",-13)
+				g.glow.at_cell(g.glow.SMOKE,c,1.2)
 
 var blast = {} # the last attack of a lord
 
 func goal():
 	match job.mission:
+		"commander":
+			var left = alive(true).filter(func(u):return u.leader).size()+int(job.get("waiting_chiefs",0))
+			return "적장 %d명  ·  증원 %d"%[left-job.waiting_chiefs,job.waiting_chiefs] if job.get("waiting_chiefs",0) else "적장 %d명 남음"%left
 		"hold","rescue": return "%s  %d/3"%[TASKS[job.mission],progress]
 		"scouting": return "정찰  %d/4"%(4-marked.size())
 		"purge": return "소굴 파괴  %d/2"%(2-marked.size())

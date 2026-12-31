@@ -158,8 +158,9 @@ func go():
 	assert(A.size()==1 and r.state.morale==2 and not g.suspend.waiting())
 	r.faction = -1
 	r.camp()
-	# nobody left, with coin and without
+	# An ordinary defeat, separate from the chapter retreat and its relief column.
 	for rich in [true,false]:
+		r.state.morale = 2
 		fight.call(true)
 		for u in g.units:
 			if not u.evil:u.hp = 0

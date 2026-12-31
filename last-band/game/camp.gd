@@ -24,6 +24,8 @@ var art_cache = {}
 var rule_page = 0
 var rule_part = 0
 var shelf = 0
+const COUNCIL = preload("res://council.gd")
+var council_from = "camp"
 var road = preload("res://road.gd").new()
 
 func texture(file):
@@ -123,10 +125,10 @@ func background():
 	road.h = h
 	road.j = r.journey
 	road.s = s
-	var name = {"camp":"부대 편성","oaths":"기치와 맹세","plays":"전법","factions":"진영 전투","trial_menu":"시련의 장","saga_menu":"역사 전투","fort_menu":"요새 방어","honours":"업적","graves":"전사자","annals":"원정 연대기","rules":"규칙","relics":"전투단 유물","hire":"원정대 결성" if s.get("draft",false) else "병력 영입","member":"병력 정보","gear":"프랜싱 포니","settings":"설정","auto":"자동 전투","new":"새 원정"}.get(r.screen,"LAST WAR BAND")
+	var name = {"council":"작전 회의","camp":"부대 편성","oaths":"기치와 맹세","plays":"전법","factions":"진영 전투","trial_menu":"시련의 장","saga_menu":"역사 전투","fort_menu":"요새 방어","honours":"업적","graves":"전사자","annals":"원정 연대기","rules":"규칙","relics":"전투단 유물","hire":"원정대 결성" if s.get("draft",false) else "병력 영입","member":"병력 정보","gear":"프랜싱 포니","settings":"설정","auto":"자동 전투","new":"새 원정"}.get(r.screen,"LAST WAR BAND")
 	# The band's purse belongs to the expedition, not to single battles or settings.
 	var single = r.screen in ["settings","auto","new","factions","trial_menu","saga_menu","fort_menu","honours","rules","graves","annals","oaths","plays"]
-	topbar(name,"relics" if r.screen=="plays" else auto_from if r.screen=="auto" else "honours" if r.screen=="graves" else annals_from if r.screen=="annals" else oaths_from if r.screen=="oaths" else "title" if single or r.screen=="camp" or s.get("draft",false) else "camp",not single)
+	topbar(name,council_from if r.screen=="council" else "relics" if r.screen=="plays" else auto_from if r.screen=="auto" else "honours" if r.screen=="graves" else annals_from if r.screen=="annals" else oaths_from if r.screen=="oaths" else "title" if single or r.screen=="camp" or s.get("draft",false) else "camp",not single)
 
 const RUNIC = {"camp":"MUSTER","oaths":"OATH","plays":"WAR","factions":"WAR","trial_menu":"DOOM","saga_menu":"SAGA","fort_menu":"WALL","honours":"FAME","graves":"SIMBELMYNE","annals":"SAGA","rules":"LORE","relics":"HOARD","hire":"OAÞ","member":"KIN","gear":"INN","settings":"RUNES","auto":"WILL","deploy":"BATTLE","reward":"SPOIL","perk":"GIFT"}
 
@@ -197,11 +199,14 @@ func draw(hud):
 		h.band(Rect2(h.L,h.B-h.DEEP,h.R-h.L,h.DEEP),"over")
 		h.draw_card()
 		h.groove(356,h.B-104,96)
-		var list = h.states(g.current)+h.traits(g.current).map(func(t):return [t,TEAL])
-		for k in mini(list.size(),6):
-			var at = Vector2(382+(k%2)*250,h.B-100+int(k/2)*31)
-			h.draw_rect(Rect2(at+Vector2(0,8),Vector2(4,16)),list[k][1])
-			text(list[k][0],at.x+13,at.y+23,h.fit(list[k][0],226,20))
+		if r.active:
+			r.formations.draw(self)
+		else:
+			var list = h.states(g.current)+h.traits(g.current).map(func(t):return [t,TEAL])
+			for k in mini(list.size(),6):
+				var at = Vector2(382+(k%2)*250,h.B-100+int(k/2)*31)
+				h.draw_rect(Rect2(at+Vector2(0,8),Vector2(4,16)),list[k][1])
+				text(list[k][0],at.x+13,at.y+23,h.fit(list[k][0],226,20))
 		var got = g.gathered()
 		button(Rect2(h.R-346,h.B-104,332,92),"전투 시작" if got>=1 else "불러오는 중  %d%%"%int(got*100),"fight",null,true,got>=1)
 	elif drawn=="pause":
@@ -232,6 +237,7 @@ func draw(hud):
 		background()
 		match drawn:
 			"camp": camp()
+			"council": COUNCIL.draw(self)
 			"factions": factions()
 			"trial_menu": r.TRIALS.menu(self)
 			"saga_menu": r.sagas.menu(self)
@@ -302,6 +308,8 @@ func once(key,make):
 	return e[1]
 
 func camp():
+	if not s.loot and not s.stop and not r.front.waiting() and not r.journey.at_stop() and s.cleared<r.front.last():
+		button(Rect2(487,13,212,60),"작전 회의","council")
 	text("출전",34,140,20,GRAY)
 	text("%d / %d"%[r.field_count(),r.MAX_ARMY],84,141,24,TEAL)
 	if s.graves and not r.journey.injured():
@@ -597,7 +605,9 @@ func shop():
 		buttons.append([Rect2(x,y,398,114),"adjust",[id,-1 if n else 1]])
 	if not shop.ids:text("후보 없음",0,360,24,GRAY,1280)
 	text("선택  %d금   ·   잔액  %d금   ·   추가  %d pt"%[bill,s.gold-bill,pts],40,609,22,GOLD)
-	text("출전 한도 초과 시 예비대 합류",40,655,20,GRAY)
+	var preview = r.recruits.preview()
+	var line = "출전 %d명  ·  예비 %d명  ·  출전 한도 %d / %d pt"%[preview.field,preview.reserve,preview.points,r.limit_points()]
+	text(line if q else "선택하면 출전과 예비 인원이 표시됩니다",40,655,20,GOLD if preview.reserve else TEAL)
 	button(Rect2(865,577,385,96),"원정대 결성" if opening else "영입 확정","confirm_hire",null,true,not q.is_empty())
 
 const TONES = [TEXT,Color("8fd0f0"),GOLD,Color("ff9d5c")]
@@ -1136,6 +1146,9 @@ func press(p):
 func handle(action,arg):
 	known.clear()
 	match action:
+		"council":
+			council_from = r.screen
+			r.screen = "council"
 		"online":g.online.open()
 		"vs":g.online.press(arg)
 		"camp":
@@ -1314,6 +1327,7 @@ func handle(action,arg):
 			page = 0
 		"start": r.start()
 		"fight": r.fight()
+		"form": r.formations.arrange(r,arg)
 		"hire": r.recruits.open()
 		"adjust": r.recruits.adjust(arg[0],arg[1])
 		"reroll_units": r.recruits.reroll()

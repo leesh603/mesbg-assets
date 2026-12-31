@@ -68,8 +68,7 @@ func read(name):
 
 func tell(name,what):
 	bad += 1
-	if listing:
-		print("%-12s %s"%[name,what])
+	print("%-12s %s"%[name,what])
 
 func act(a,arg=null): g.hud.menu.handle(a,arg)
 
@@ -125,6 +124,7 @@ func go():
 	army[4].merge({fellow=99,lost="에오윈드",grief=2,avenge="dol_guldur"}); army[6].merge({fellow=98,lost="에오윈드",grief=0,avenge="dol_guldur",blood=2})
 	r.state.graves.append({id="mt_spear",no=99,call="에오윈드",battles=3}); r.state.graves.append({id="mt_spear",no=98,call="에오윈드",battles=3})
 	r.journey.generate(); r.refresh(); r.camp(); await read("camp")
+	act("council"); await read("council"); act("camp")
 	act("page",1); await read("camp2"); act("page",-1)
 	for i in [0,3,4,5,6]:
 		r.camp(); act("member",i); await read("member%d"%i)
@@ -185,6 +185,6 @@ func go():
 	await read("result")
 	if g.outcome=="승리":
 		r.state.stop = {}; r.screen = "reward"; await read("reward")
-	print("PASS letters: %d pages, %d faults"%[pages,bad])
+	print(("FAIL" if bad else "PASS")+" letters: %d pages, %d faults"%[pages,bad])
 	assert(listing or bad==0)
 	quit()
