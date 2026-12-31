@@ -91,5 +91,26 @@ func run():
 	g.valor.pair_up()
 	g.valor.close_ties()
 	assert(not e.tie and not v.tie)
+	# The camp list and the field must agree at both sides of the 3-hex limit.
+	for row in BONDS.matches(m,[]):
+		g.units.clear()
+		var left=g.make_unit(row.pair[0][0],Vector2i(1,4))
+		var right=g.make_unit(row.pair[1][0],Vector2i(5,4))
+		# A player leading the evil faction also commands allied units.
+		for unit in g.units:
+			unit.evil=false
+			unit.muster=1
+		g.valor.pair_up()
+		g.valor.close_ties()
+		assert(not left.tie and BONDS.bonus(g,left)==0,str(row))
+		var base_nerve=g.profile.nerve(left)
+		right.cell.x-=1
+		g.valor.close_ties()
+		assert(left.tie and right.tie and BONDS.title(left)==row.data[2],str(row))
+		assert(g.profile.nerve(left)==base_nerve+2*int(row.data[3]=="courage"),str(row))
+		assert(BONDS.bonus(g,left)==int(row.data[3]=="f") and BONDS.bonus(g,left)==0,str(row))
+		right.hp=0
+		g.valor.close_ties()
+		assert(not left.tie and g.profile.nerve(left)==base_nerve,str(row))
 	print("PASS 44 bonds, 2/4/6 thresholds, near/far, fallen, mounted, factions, intro pause, skip and 14 timers")
 	quit()
