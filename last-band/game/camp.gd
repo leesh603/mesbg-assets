@@ -1199,7 +1199,7 @@ func new_run():
 	h.glyph("right",box.position+Vector2(246,25+give))
 	button(Rect2(714,580,326,78),"원정 시작","reset",null,true)
 
-const CHANNELS = ["mix_battle","mix_world","mix_ui"]
+const CHANNELS = ["mix_battle","mix_world","mix_ui","mix_horn"]
 const VOLUME = ["꺼짐","작게","보통"]
 
 func settings():
@@ -1211,7 +1211,8 @@ func settings():
 		button(Rect2(212+i*216,177,207,74),r.TITLES[i],"level",i,r.LEVELS[i]==s.difficulty)
 	h.royal("소리와 연출",212,295,25,GOLD)
 	var listening = g.foley.demo>=0
-	if listening:text("비  ·  발걸음  ·  방패  ·  갑옷  ·  활",422,292,20,TEAL)
+	if listening:text("미리듣기 중",442,292,20,TEAL)
+	button(Rect2(644,254,207,54),"나팔   "+VOLUME[g.mix_level("mix_horn")],"mix","mix_horn",false,g.mix_level("mix_battle")>0)
 	button(Rect2(860,254,207,54),"듣기 중지" if listening else "소리 미리듣기","audition",null,listening,g.mix_level("mix_world")>0 or g.mix_level("mix_battle")>0)
 	for i in 3:
 		var key = CHANNELS[i]

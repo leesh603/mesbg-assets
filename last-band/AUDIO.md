@@ -39,3 +39,9 @@ With a local export served on loopback, a display, Chromium and Playwright, run
 timeout 90 node last-band/check-web-audio.cjs http://127.0.0.1:8931/warband/
 ```
 The test taps the settings preview with music off and samples the game's output on the audio thread. Four 190 ms stalls occur in four seconds. The test rejects blank audio, clipping and sustained digital silence. It cannot check physical speaker quality or device-specific routing.
+
+## Horns
+
+In 설정 → 소리와 연출, tap 나팔 to cycle 보통 → 꺼짐 → 작게 → 보통. The soft setting subtracts 9 dB. Master effects and battle mute also silence calls. The preview uses the western muster call at field volume.
+
+[Six isolated calls](../docs/review/warband-horns.mp3) plays west, elf, deep, black, sun and command at source level before the game mixer. Regenerate the one-shots with `python3 last-band/horns.py` (NumPy and SciPy). Keep the eight action layers in skill-sounds.cjs free of baked horns. Test with check-horns.gd alongside check-sounds.gd.

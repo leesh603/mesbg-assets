@@ -36,7 +36,11 @@ for j,root in enumerate([38,34,41,36,38,43,34,36,41,36,43,34,38,34,36,38]):
 for lag,level in [(.093,.21),(.217,.15),(.35,.13),(.49,.075),(.67,.05)]:
     y+=level*np.roll(y,int(lag*R))
 subprocess.run(['ffmpeg','-loglevel','error','-y','-f','f32le','-ar',str(R),'-ac','1','-i','-','-b:a','112k','score/07-muster.mp3'],input=(y/max(abs(y))*.8).astype('f').tobytes(),check=True)
-render('game/war_horn.wav',horn(47,1.85)+.4*horn(54,1.85))
+# The standalone signal has its own renderer. Preserve the old noise
+# sequence for the independent impact files below.
+from horns import render as field_signal
+rng.normal(size=2*round(R*1.85))
+field_signal("war")
 for i,name in enumerate('sword_parry sword_armor sword_shield axe_hit arrow_impact sword_flesh critical_hit'.split()):
     t=time(.85)
     f=[957,624,339,182,475,142,733][i]

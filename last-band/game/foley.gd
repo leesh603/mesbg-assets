@@ -43,7 +43,7 @@ const TAKES = {
 	"west":[preload("res://fx/horn_west.wav")],"elven":[preload("res://fx/horn_elf.wav")],"deep":[preload("res://fx/horn_deep.wav")],"black":[preload("res://fx/horn_black.wav")],"south":[preload("res://fx/horn_sun.wav")],
 	"drums":[preload("res://fx/drums.wav")],"screech":[preload("res://fx/screech.wav")],"eagle":[preload("res://fx/eagle.wav")],"howl":[preload("res://fx/howl.wav")],"rockfall":[preload("res://fx/rockfall.wav")],"seal":[preload("res://fx/seal.wav")]
 }
-const HORNS = {"men":["west",1.0],"stone":["west",.89],"elf":["elven",1.0],"dwarf":["deep",1.0],"shire":["west",1.33],"iron":["black",1.0],"sun":["south",1.0]}
+const HORNS = {"men":["west",1.0],"stone":["west",.89],"elf":["elven",1.0],"dwarf":["deep",1.0],"shire":["west",1.08],"iron":["black",1.0],"sun":["south",1.0]}
 const BEDS = {"wind":preload("res://fx/wind.ogg"),"cave":preload("res://fx/cave.ogg"),"leaves":preload("res://fx/leaves.ogg"),"fray":preload("res://fx/fray.ogg")}
 const HALLS = ["erebor_hall","moria","khazad_dum","goblin_town"]
 const WOODS = ["mirkwood","lothlorien","fangorn","amon_hen","shire","rivendell"]
@@ -57,6 +57,10 @@ const SKILL_LIMIT = 24
 const BOSS_SOUND = {"낙뢰":"bolt","화염":"fire","파동":"wave","급습":"dive","독무":"mist","강타":"maul","돌진":"maul","강하":"dive","꼬리":"wave","채찍":"fire","그론드":"maul","거미줄":"mist","소집":"wave","비명":"dive","눈길":"mist","목소리":"mist","조롱":"mist","처형":"maul"}
 var skills = {}
 
+# These clips retain only the underlying action. Play their horn through
+# the same bus and spacing rule as a muster, including in a duel.
+const SIGNALS = ["spell_command","spell_fury","deed_challenge","deed_resolve",
+	"hero_haleth","hero_aragorn","hero_boromir","hero_saruman"]
 func skill(key,db=-3.0):
 	if not g.run.state.get("sound",true):
 		return
@@ -76,6 +80,7 @@ func skill(key,db=-3.0):
 			skills.erase(oldest)
 	skills[key] = stream
 	g.sound(stream,db,1.0,2)
+	if key in SIGNALS:g.sound(preload("res://war_horn.wav"),db-7,.92 if key=="hero_boromir" else 1.0)
 
 func boss_key(kind,warning):
 	var key = BOSS_SOUND.get(kind,"maul")
@@ -86,7 +91,7 @@ const DETAIL = ["soil","canter","rattle","sweep","flex","flyby"]
 const CALLS = ["west","elven","deep","black","south","drums","howl","giant","horse","beast","screech","eagle","rockfall"]
 var duck = 0.0
 var demo = -1.0
-const AUDITION = [[.10,"west",-13],[1.35,"soil",-14],[1.65,"soil",-14],[2.01,"sweep",-9],[2.16,"wood",-4],
+const AUDITION = [[.10,"west",-9],[1.35,"soil",-14],[1.65,"soil",-14],[2.01,"sweep",-9],[2.16,"wood",-4],
 	[2.94,"sweep",-9],[3.09,"iron",-3],[3.92,"flex",-12],[4.21,"loose",-6],[4.55,"pierce",-3]]
 
 func sample(delta):

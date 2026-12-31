@@ -30,7 +30,7 @@ func setup(run):
 
 # A new expedition keeps the honours, the records and the player's settings.
 func carry(old):
-	for key in ["legacy","records","sound","music","mix_ui","mix_world","mix_battle","flash","might","shield","heroic","thrift","auto_start","lessons","camera","shake","speed","difficulty","goal"]:
+	for key in ["legacy","records","sound","music","mix_ui","mix_world","mix_battle","mix_horn","flash","might","shield","heroic","thrift","auto_start","lessons","camera","shake","speed","difficulty","goal"]:
 		if old.has(key):
 			s[key] = old[key]
 	s.gold += PURSE*s.legacy.won.size()
