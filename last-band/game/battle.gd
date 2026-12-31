@@ -143,7 +143,8 @@ var hud = preload("res://hud.gd").new()
 
 var ambience = preload("res://ambience.gd").new()
 var signals = preload("res://signals.gd").new()
-var rider_shields = preload("res://rider_shields.gd").new()
+const SHIELDS = preload("res://rider_shields.gd")
+var rider_shields = SHIELDS.new()
 var sheets = preload("res://sheets.gd").new()
 var ground = preload("res://floor.gd").new()
 
@@ -2680,23 +2681,28 @@ var bend = LIMBS.REST # how the figure drawn next is bent, see limbs.gd
 
 func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, shooting=false,spear_pose=-1,idle_index=-1):
 	tint *= COSTUME_TONES.get(SHOWCASE[art],Color.WHITE)
+	# The block cel is a moving parry, often mid-gallop. Both sustained
+	# stances need the same grounded hoof contacts, including thrown spears.
+	var braced = idle_index>=0 and frame==4 and mounted(art)
+	if braced and (spear_pose>=0 or not saddle.painted_guard(SHOWCASE[art],companies.kit(art))):
+		frame = 0
+		if spear_pose==JAVELIN.BLOCK:spear_pose = JAVELIN.READY
 	zoom *= GIANT.even(SHOWCASE[art],frame)
 	var ride = Vector3.ZERO
 	var origin = center.round()
 	if idle_index>=0 and frame in [0,4] and mounted(art):
-		ride = saddle.motion(clock,idle_index,art,companies.kit(art),frame==4)
-		origin.y -= ride.x*zoom
+		ride = saddle.motion(clock,idle_index,art,companies.kit(art),braced)
+	var form = Transform2D(0.0,Vector2(face,1)*zoom,0.0,Vector2.ZERO)
 	if breath or bend!=LIMBS.REST:
 		# Pivot at the feet, never split the weapon at waist level.
 		var weight = (.48 if mounted(art) or heavy(art) else 1.0)*float(breath!=0)
 		var lean = sin(breath)*.027*weight+bend[0]
 		var rise = (1.0+sin(breath+.93)*.019*weight)*bend[1]
-		var form = Transform2D(Vector2(face*bend[3],0)*zoom,Vector2(face*lean,rise)*zoom,Vector2.ZERO)
-		on.draw_set_transform_matrix(Transform2D(turn+bend[2],origin)*form)
-	else:
-		on.draw_set_transform(origin,turn,Vector2(face,1)*zoom)
+		form = Transform2D(Vector2(face*bend[3],0)*zoom,Vector2(face*lean,rise)*zoom,Vector2.ZERO)
+	form = Transform2D(turn+bend[2],origin)*form
+	on.draw_set_transform_matrix(form)
 	if spear_pose>=0:
-		JAVELIN.draw(on,SHOWCASE[art],HEIGHTS[art],spear_pose,tint,saddle,ride)
+		JAVELIN.draw(on,SHOWCASE[art],HEIGHTS[art],spear_pose,tint,saddle,ride,braced)
 		on.draw_set_transform(Vector2.ZERO)
 		return
 	if SHOWCASE[art]=="uruk_sapper" and (showcase_index<0 or pose_idx<0):
@@ -2723,7 +2729,9 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 	if detail != null:
 		var cell_size = FRAME * 2
 		var source = Rect2(Vector2(frame * cell_size.x, 0), cell_size)
-		saddle.draw(on,detail,Rect2(-FOOT,FRAME),source,tint,ride,SHOWCASE[art],companies.kit(art),frame==4,false)
+		saddle.draw(on,detail,Rect2(-FOOT,FRAME),source,tint,ride,SHOWCASE[art],companies.kit(art),braced,false)
+		if ride!=Vector3.ZERO and SHOWCASE[art] in SHIELDS.IDS:
+			on.draw_set_transform_matrix(form*saddle.seat(SHOWCASE[art],companies.kit(art),braced,ride.x))
 		rider_shields.draw(self,on,art,frame,tint,detail)
 		on.draw_set_transform(Vector2.ZERO)
 		return
@@ -2749,7 +2757,9 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 		return
 	var cell = region(art,frame).position
 	var atlas = sheet(art)
-	saddle.draw(on,atlas,Rect2(-FOOT,FRAME),Rect2(cell,FRAME),tint,ride,SHOWCASE[art],companies.kit(art),frame==4,false)
+	saddle.draw(on,atlas,Rect2(-FOOT,FRAME),Rect2(cell,FRAME),tint,ride,SHOWCASE[art],companies.kit(art),braced,false)
+	if ride!=Vector3.ZERO and SHOWCASE[art] in SHIELDS.IDS:
+		on.draw_set_transform_matrix(form*saddle.seat(SHOWCASE[art],companies.kit(art),braced,ride.x))
 	rider_shields.draw(self,on,art,frame,tint)
 	on.draw_set_transform(Vector2.ZERO)
 

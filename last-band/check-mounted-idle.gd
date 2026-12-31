@@ -29,35 +29,46 @@ func check():
 	for id in g.JAVELIN.MEN:
 		var art = g.SHOWCASE.find(id)
 		if g.mounted(art):riders.append([art,true])
+	for id in g.saddle.PLANTED:
+		assert(g.SHOWCASE.find(id)>=0 and g.mounted(g.SHOWCASE.find(id)),id)
+	var contact = {}
 	var count = 0
 	for begin in range(0,riders.size(),PAGE):
 		first = begin
-		for pose in [0,4]:
-			frame = pose
-			face = 1 if pose==0 else -1
-			var still = []
-			var moved = {}
-			for sample in 17:
-				g.clock = sample*.47
-				g.speed = 1 if sample<8 else 3
-				panel.queue_redraw()
-				await RenderingServer.frame_post_draw
-				var picture = root.get_texture().get_image()
-				for i in mini(PAGE,riders.size()-first):
+		for direction in [1,-1]:
+			face = direction
+			for pose in [0,4]:
+				frame = pose
+				var still = []
+				var moved = {}
+				for sample in 17:
+					g.clock = sample*.47
+					g.speed = 1 if sample<8 else 3
+					panel.queue_redraw()
+					await RenderingServer.frame_post_draw
+					var picture = root.get_texture().get_image()
+					for i in mini(PAGE,riders.size()-first):
+						var art = riders[first+i][0]
+						var tile = Vector2i(i%8*160,floori(i/8.0)*120)
+						var feet = picture.get_region(Rect2i(tile+Vector2i(0,104),Vector2i(160,14))).get_data()
+						var body = picture.get_region(Rect2i(tile+Vector2i(0,18),Vector2i(160,70))).get_data()
+						if sample==0:
+							still.append([feet,body])
+							# Compare each facing separately to avoid mirrored sampling ties.
+							var key = first+i
+							var id = g.SHOWCASE[art]
+							if pose==0:
+								contact[key] = feet
+							elif riders[key][1] or not g.saddle.painted_guard(id,g.companies.kit(art)):
+								assert(feet==contact[key],"guard shifts feet "+id)
+						else:
+							assert(feet==still[i][0],"foot slip "+g.SHOWCASE[art])
+							if body!=still[i][1]:moved[i]=true
+				for i in still.size():
 					var art = riders[first+i][0]
-					var tile = Vector2i(i%8*160,floori(i/8.0)*120)
-					var feet = picture.get_region(Rect2i(tile+Vector2i(0,104),Vector2i(160,14))).get_data()
-					var body = picture.get_region(Rect2i(tile+Vector2i(0,18),Vector2i(160,70))).get_data()
-					if sample==0:
-						still.append([feet,body])
-					else:
-						assert(feet==still[i][0],"foot slip "+g.SHOWCASE[art])
-						if body!=still[i][1]:moved[i]=true
-			for i in still.size():
-				var art = riders[first+i][0]
-				if g.companies.kit(art) not in ["cart","hare"]:
-					assert(moved.has(i),"still "+g.SHOWCASE[art])
-				count += 1
+					if g.companies.kit(art) not in ["cart","hare"]:
+						assert(moved.has(i),"still "+g.SHOWCASE[art])
+					count += 1
 	print("PASS mounted idle ",count," ready/guard renders, planted feet and independent motion")
 	g.free()
 	panel.free()

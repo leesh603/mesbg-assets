@@ -994,3 +994,11 @@ The camp's faction and bond tabs show 44 pairs including the original 22 and all
 All 14 major fights open with a skippable intro and two in-battle phase notices. Restored [the ring](review/warband-ring.png), [the Witch-king's flight](review/warband-wraith.png) and four cues from the original game. Smaug's entry is visual only. The countdown pauses simulation, respects speed and allows tap or keyboard skip.
 
 Passed check-bonds, all 172 text layouts, recruitment, fellows, hosts, suspension, field, lords and two-client play. Rendered 5 intro times per encounter with the real scene, checked paused battle time, tap skip and both phase notices. Tested the exported Web build from draft through formation and combat via 844 by 390 Chromium touch. Next correct the stationary riding posture and include that change in the same warband deployment.
+
+## Standing cavalry
+
+The campaign and duel use a separate sustained guard for mounts whose blocking frame shows a gallop. Retain the painted crouch or set lance for grounded guards, and the moving block during impact. The idle upper body pivots around the saddle with the shield, lance or equipped javelin. Movement below the knees is independent of head and tail movement. This is a rendering change using the existing sprite sheets.
+
+[Pose comparison](review/warband-riders.png) shows the original ready and block drawings followed by the updated ready and sustained guard from Godot. [Campaign field](review/warband-mounted.png) shows eight riders facing Sauron, including the guard with throwing spears. Use check-mounted-idle.gd with a graphics device to validate both directions at both speeds. Compare hoof contact in the same direction to avoid nearest-neighbour tie differences across mirrored triangles.
+
+Passed 416 ready/guard render cases with 17 time samples each, 25 shield strips, 27 steed strips, 510 motion profiles, javelins, field, bonds and two-client tests. Godot still reports leaked resources at test shutdown. The rebuilt Web pack passed all six manifest checks and the 844 by 390 Chromium touch route from draft to combat. Next publish both batches together and verify Pages.
