@@ -285,7 +285,7 @@
       ]
     },
     {
-      "label": "후온",
+      "label": "휘오른",
       "cost": 100,
       "ids": [
         "huorn"
@@ -308,7 +308,7 @@
       ]
     },
     {
-      "label": "철언덕 방벽병",
+      "label": "철산 방벽병",
       "cost": 55,
       "ids": [
         "vault_warden"
@@ -329,7 +329,7 @@
       ]
     },
     {
-      "label": "곤도르 기사",
+      "label": "곤도르 기병",
       "cost": 65,
       "ids": [
         "gondor_knight"

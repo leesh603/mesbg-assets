@@ -156,7 +156,9 @@ Camera of a fight: `game/director.gd` lays `field.lens` over the player's own zo
 
 Saves go through `game/vault.gd`. In a browser never rename or remove a file under `user://`: the background copy to the page's database breaks off with "Failed to save IDB file system" and progress is lost. Check for both: `check-camera.gd`.
 
-Words on a phone: nothing below size 18 (about 10 px on a phone held sideways), nothing cut, dropped, colliding or spilling out of its board. `check-letters.gd` reads 61 pages through `hud.ledger` and holds that; `-- list` prints the faults. Long lists of effects go through `camp.lines`/`fold`/`folded` (two lines) or `hud.close` (narrow dots) instead of shrinking.
+Words on a phone: nothing below size 18 (about 10 px on a phone held sideways), nothing cut, dropped, colliding or spilling out of its board. `check-letters.gd` reads 61 pages through `hud.ledger` and holds that; `-- list` prints the faults. Long lists of effects go through `camp.lines`/`fold`/`folded` (two lines) or `hud.close` (narrow dots) instead of shrinking. In battle `hud.snug` shortens the name in "name  effect" and keeps the effect; `foot()` in the check tries every bond, everything at work on a fighter and the longest names at 1280×720 and on a phone.
+
+Spelling: one name for one person on foot and mounted, and one spelling for a place in every text. `NAMES` and `SPELLING` in import.cjs and import-legacy.cjs correct the original tables, the root game keeps its own. A fighter knocked prone is 넘어짐. `check-names.gd` lists the spellings that were replaced.
 
 Random taps: `check-monkey.gd -- <seed> <taps> [deep]` presses whatever can be pressed in every mode; `deep` begins along the road with a full band. Compare fighters with `is_same`, never `==` or `!=` across two battles.
 

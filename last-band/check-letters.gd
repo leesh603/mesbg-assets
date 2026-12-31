@@ -24,9 +24,11 @@ func read(name):
 	assert(all.size()>1,name+" is empty")
 	var seen = {}
 	var boxes = []
+	var keys = []
 	for e in all:
 		if e.has("box"):
 			boxes.append(e.box)
+			if e.has("button"): keys.append(e.box)
 			continue
 		if e.has("lost"):
 			if not seen.has(e.lost): tell(name,"lost  "+e.lost)
@@ -44,6 +46,12 @@ func read(name):
 			var o = e.rect.intersection(box)
 			if o.size.x>3 and o.size.y>4 and not b[0].grow(5).encloses(e.rect):
 				tell(name,"button %s  %s"%[b[1],e.text])
+	# In a battle nothing is a menu button; words that begin beside a button must not run onto it.
+	for box in keys if r.screen=="" else []:
+		for e in list:
+			var o = e.rect.intersection(box)
+			if o.size.x>3 and o.size.y>4 and not box.has_point(e.rect.position+Vector2(2,e.rect.size.y/2)) and not box.grow(5).encloses(e.rect):
+				tell(name,"onto %dx%d of a button  %s"%[o.size.x,o.size.y,e.text])
 	for e in list:
 		if e.size<LEAST:
 			tell(name,"small %d  %s"%[e.size,e.text])
@@ -71,6 +79,50 @@ func tell(name,what):
 	print("%-12s %s"%[name,what])
 
 func act(a,arg=null): g.hud.menu.handle(a,arg)
+
+# The foot of the battle at one shape of the screen: every bond, everything that can be at work on a fighter, the longest names.
+func foot(size,shape):
+	root.size = size
+	await process_frame
+	var u = g.units.filter(func(v):return not v.evil and v.hero)[0]
+	var v = g.units.filter(func(w):return not w.evil and w.serial!=u.serial)[0]
+	var was = [u.cell,u.name,u.pals,g.current,g.inspect]
+	u.cell = v.cell+Vector2i(1,0)
+	g.current = u
+	g.rebuild()
+	var tale = g.valor.lore.bonds.map(func(b):return b[2])+g.hud.menu.BONDS.EXTRA.map(func(b):return b[2])
+	var known = {}
+	for title in tale:
+		if known.has(title): continue
+		known[title] = true
+		u.pals = [[v,title,"f"]]
+		u.tie = 1
+		g.inspect = null if known.size()%2 else u # with and without the button that walks on
+		await read(shape+" bond")
+	g.inspect = u
+	var marks = {down=true,bound=1,foe=v.serial,bulwark=1,van=1,rush=1,focus=1,shielded=1,guard=true,watch=true,stun=true,shaken=true,reroll=1,hold=1,calm=1,veil=1,aimed=1,chain=1,tie=1,cover=true,edge=1,tough=1,safe=true,stout=2,open=true,soft=3,foul=1}
+	var calm = {}
+	for key in marks: calm[key] = u.get(key)
+	for key in marks: u[key] = type_convert(0,typeof(marks[key]))
+	u.foe = -1
+	for key in marks:
+		var old = u[key]
+		u[key] = marks[key]
+		await read(shape+" "+key)
+		u[key] = old
+	for key in marks: u[key] = marks[key]
+	await read(shape+" all at once")
+	r.screen = "sheet"; g.hud.sheet = u; await read(shape+" sheet"); r.screen = ""
+	for key in marks:
+		if calm[key]==null: u.erase(key)
+		else: u[key] = calm[key]
+	var names = g.roster.values().map(func(e):return e.name)
+	names.sort_custom(func(a,b):return g.hud.span(a,20)>g.hud.span(b,20))
+	for i in 12:
+		u.name = names[i]
+		await read(shape+" name")
+	u.cell = was[0]; u.name = was[1]; u.pals = was[2]; g.current = was[3]; g.inspect = was[4]
+	g.rebuild()
 
 func go():
 	root.size = Vector2i(915,412)
@@ -185,6 +237,9 @@ func go():
 	g.phase = "ready"; g.auto = false; g.current = g.units.filter(func(u):return not u.evil)[0]; g.rebuild(); await read("turn")
 	for u in [g.units.filter(func(v):return not v.evil and v.hero)[0],g.units.filter(func(v):return v.evil)[0]]:
 		g.hud.sheet = u; r.screen = "sheet"; await read("sheet")
+	r.screen = ""
+	await foot(Vector2i(1280,720),"desk"); await foot(Vector2i(844,390),"phone")
+	root.size = Vector2i(915,412); await process_frame
 	r.screen = "pause"; await read("pause"); r.screen = "log"; await read("log"); r.screen = ""
 	g.auto = true
 	for i in 9000:

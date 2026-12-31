@@ -11,6 +11,18 @@ const literal = text => JSON.parse(text.replaceAll(':.',':0.').replace(/([{,])(\
 const profiles = literal(src.split(',zt=')[1].split(',Mt=')[0].replaceAll('...Ft,',''))
 const defaults = literal(src.split(',Ft=')[1].split(',zt=')[0])
 const roster = {}
+// One spelling for one person, on foot and mounted, and for one place. The original tables disagree among themselves;
+// its page keeps its own names. check-names.gd holds this. Ids stay as they are, saves and online matches use only those.
+const NAMES = {
+  thranduil:'스란두일',erkenbrand:'에르켄브란드',dark_marshal_mounted:'어둠의 장군(기마)',shadow_lord_mounted:'그림자 군주(기마)',
+  tainted_mounted:'타락한 자(기마)',undying_mounted:'죽지 않는 자(기마)',forsaken_mounted:'버려진 자(기마)',gandalf_white_mounted:'간달프(백색·기마)',
+  thrydan_mounted:'트리단 울프스베인(기마)',dain_boar:'데인(멧돼지)',angbor:'두려움 없는 앙보르',elven_lancer:'엘프 창기병',
+  rohan_yeoman:'로한 향사',uruk_captain:'우르크하이 대장',isengard_troll:'아이센가드 트롤',corsair_captain:'움바르 선장',
+  vault_warden:'철산 방벽병',iron_hills_captain:'철산 대장',dead_spearman:'망자 창병',
+  thorondor:'소론도르',ithilien_ranger:'이실리엔 레인저',shelob:'쉴로브',balrog:'발로그',
+  gothmog_balrog:'고스모그(발로그 군주)',carcharoth:'카르카로스',variag_horseman:'바리아그 기수',variag_warrior:'바리아그 전사',
+  watcher_in_the_water:'물속의 감시자',black_guard:'바랏두르 흑근위',rohan_helmingas:'헬밍가스 전사'
+}
 const elders = new Set(src.split('const SILMARIL_HEROES=new Set("')[1].split('"')[0].split(' '))
 const local = vm.runInNewContext('('+src.split('const FACTION_BY_MAP=')[1].split(';')[0]+')',{}, {timeout:500})
 const metadata = new Map(JSON.parse(read('units.json')).units.map(u=>[u.id,u]))
@@ -29,7 +41,7 @@ function add(meta, profile) {
   if (prices[id] && prices[id].points!==points)throw Error(id)
   const unique = hero ? id.replace(/(_(foot_mace|mounted_sheet|mounted|foot|fellbeast|dismounted|sheet))+$/,'') :
     ['butterbur','fredegar','lobelia','will_whitfoot'].includes(id) ? id : ''
-  roster[id] = {name:meta.name_ko,side:meta.side,faction:meta.faction,f,s,d,a,w,m,t,
+  roster[id] = {name:NAMES[id]||meta.name_ko,side:meta.side,faction:meta.faction,f,s,d,a,w,m,t,
     rarity,recruitable,elder:gate?.relic==="silmaril"||elders.has(unique||id),mm,role,weapon,move,shootRange,shootValue,traits,courage,will,hero,unique,points,
     price:Math.max(hero?30:20, Math.round(points*.8/5)*5),slot:Object.keys(roster).length}
 }
@@ -68,6 +80,7 @@ for(const id in roster){
   if(targets.length)promotions[id]={tier:edge.tier,targets,xp:thresholds[edge.tier-1],battles:minimumBattles[edge.tier-1]}
 }
 const [,limit,step] = pointSource.match(/startLimit: (\d+), expansion: (\d+)/)
+for(const id in NAMES) if(!roster[id]) throw Error(id)
 write('roster.json',roster)
 const relics = {}
 const relicTable = vm.runInNewContext('['+src.split('    relics: [')[1].split('].map(')[0]+']',{}, {timeout:500})
@@ -98,7 +111,9 @@ for(const [id,u] of Object.entries(roster)){
     Object.keys(roster).find(k=>roster[k].unique===u.unique&&roster[k].traits.includes('mounted'))
   if(target)rides[id]=target
 }
-write('progression.json',{rides,evolution,mounts,gates,thresholds,minimumBattles,allies,devices,steeds})
-write('campaign.json',{stages,experience,promotions,relics,caps:growth.personalCaps,veterancy:growth.veterancy,reinforcements:growth.reinforcements,
-  local,limit:Number(limit),step:Number(step),gold:Number(src.match(/this.gold = mode === 'ai' \? (\d+) : 35/)[1])})
+const SPELLING = [['철언덕','철산'],['후온','휘오른'],['곤도르 기사','곤도르 기병'],['에오르의 경적','에오를의 경적'],['니르에나스','니르나에스']]
+const spelled = data => JSON.parse(SPELLING.reduce((text,[from,to])=>text.replaceAll(from,to),JSON.stringify(data)))
+write('progression.json',spelled({rides,evolution,mounts,gates,thresholds,minimumBattles,allies,devices,steeds}))
+write('campaign.json',spelled({stages,experience,promotions,relics,caps:growth.personalCaps,veterancy:growth.veterancy,reinforcements:growth.reinforcements,
+  local,limit:Number(limit),step:Number(step),gold:Number(src.match(/this.gold = mode === 'ai' \? (\d+) : 35/)[1])}))
 console.log(Object.keys(roster).length,'units,',Object.keys(promotions).length,'promotion paths,',Object.keys(stages).length,'campaigns')

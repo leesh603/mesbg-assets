@@ -147,7 +147,7 @@ func sunk(r):
 
 func knob(r,edge=EDGE,fill=FILL,on=true):
 	if ledger!=null:
-		ledger.append({box=r})
+		ledger.append({box=r,button=true})
 	var press = sunk(r) and on
 	touchy(r,on,false)
 	if edge==EDGE or edge==menu.LINE:
@@ -170,7 +170,7 @@ func knob(r,edge=EDGE,fill=FILL,on=true):
 # Coloured metal for the one thing to press next: 6 gold, 7 violet, 8 red.
 func metal(r,kind=6,studs=true):
 	if ledger!=null:
-		ledger.append({box=r})
+		ledger.append({box=r,button=true})
 	var press = sunk(r)
 	touchy(r,true,true)
 	if press:
@@ -439,7 +439,15 @@ func shortened(text,width):
 	var line = str(text)
 	if span(line,18)<=width:return line
 	while line and span(line+"…",18)>width:line = line.left(-1)
-	return line+"…"
+	return line.rstrip(" ·")+"…"
+
+# A name and what it brings, "name  effect". Too long for its place, the name gives way and the effect stays.
+func snug(text,width):
+	var line = str(text)
+	var at = line.rfind("  ")
+	if span(line,18)<=width or at<0:return shortened(line,width)
+	var room = width-span(line.substr(at),18)
+	return shortened(line,width) if room<54 else shortened(line.left(at),room)+line.substr(at)
 
 func fit(text,width,size):
 	while size>18 and FONT.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>width:
@@ -1192,7 +1200,8 @@ func draw_card():
 		var on = u.get("auto",false)
 		var chip = knob(auto_chip(),GOLD if on else EDGE,Color("4a3417") if on else Color("1a2133"))
 		royal("자동",chip.position.x,chip.position.y+24,19,GOLD if on else PALE,chip.size.x)
-	write(u.name,x+glide,r.position.y+29,fit(u.name,room,21),PALE)
+	var called = shortened(u.name,room-4)
+	write(called,x+glide,r.position.y+29,fit(called,room-4,21),PALE)
 	bar(Rect2(x,r.position.y+37,w-50,12),u.hp,u.w,tint,g.loss if u==g.target and g.phase=="ready" else 0)
 	write("%d/%d"%[u.hp,u.w],x,r.position.y+49,20,PALE,w,HORIZONTAL_ALIGNMENT_RIGHT)
 	for j in 4:
@@ -1251,7 +1260,7 @@ func states(u):
 			out.append(["표적  "+victim.name.split("(")[0],RED])
 	elif g.aimed_at(u):
 		out.append(["적 %d명의 표적"%g.aimed_at(u),RED])
-	for e in [[u.down,"프론  반격 불가 · 피격 2배",RED],[u.bound>0,"마비",RED],[u.foe>=0,"일대일",GOLD],[u.bulwark>0,"피격 부상 6+",GREEN],[u.van>0,"다음 라운드 선행동",GREEN],[u.rush>0,"돌격  결투 주사위 +1",GREEN],[u.focus>0,"집중  다음 시전 6",GREEN],[g.deeds.silenced(u),"도전 거절  영웅적 행동 봉쇄",RED],[u.shielded>0,"마법 저항 +1",GREEN],[u.guard,"방패 태세  결투 주사위 2배" if RULES.bears(u) else "방어 태세",GREEN],[u.brace,"창벽",GREEN],[u.watch,"경계  사거리 진입 적 사격",GREEN],[u.sly,"은밀",GREEN],[u.stun,"다음 행동점 -3",RED],[u.cell in g.land.hills,"고지",GREEN],[g.run.siege.high(u.cell),"성벽  방어 +1 · 엄폐",GREEN],[u.shaken,"공포  행동점 -3",RED],[u.reroll>0,"결투 주사위 +1",GREEN],[u.hold>0,"밀림 면역",GREEN],[u.calm>0,"공포 면역",GREEN],
+	for e in [[u.down,"넘어짐  반격 불가 · 피격 2배",RED],[u.bound>0,"마비",RED],[u.foe>=0,"일대일",GOLD],[u.bulwark>0,"피격 부상 6+",GREEN],[u.van>0,"다음 라운드 선행동",GREEN],[u.rush>0,"돌격  결투 주사위 +1",GREEN],[u.focus>0,"집중  다음 시전 6",GREEN],[g.deeds.silenced(u),"도전 거절  영웅적 행동 봉쇄",RED],[u.shielded>0,"마법 저항 +1",GREEN],[u.guard,"방패 태세  결투 주사위 2배" if RULES.bears(u) else "방어 태세",GREEN],[u.brace,"창벽",GREEN],[u.watch,"경계  사거리 진입 적 사격",GREEN],[u.sly,"은밀",GREEN],[u.stun,"다음 행동점 -3",RED],[u.cell in g.land.hills,"고지",GREEN],[g.run.siege.high(u.cell),"성벽  방어 +1 · 엄폐",GREEN],[u.shaken,"공포  행동점 -3",RED],[u.reroll>0,"결투 주사위 +1",GREEN],[u.hold>0,"밀림 면역",GREEN],[u.calm>0,"공포 면역",GREEN],
 		[u.veil>0,"피사격 명중 -1",GREEN],[u.aimed>0,"명중 재굴림",GREEN],[u.chain>0,"처치 시 추가 공격",GREEN],[u.tie>0,preload("res://bonds.gd").title(u)+"  결투 +1",GREEN],[g.run.fellows.ward(u)!=null,"엄호  치명상 1회 무효",GREEN],[u.cover,"수풀 엄폐",GREEN],
 		[u.edge>0,"부상 1회 재굴림",GREEN],[u.tough>0,"피격 부상 -1",GREEN],[u.safe,"전사 방지",GREEN],[u.get("stout",0)>0,"완강  1회 피해 최대 %d"%u.get("stout",0),GREEN],[g.run.lords.sealed(u),"굳건  이번 라운드 피해 차단",BLUE],[u.get("open",false),"빈틈  방어 -%d"%int(u.get("gap",2)),RED],[u.get("soft",0)>0,"사격에 방어 -%d"%int(u.get("soft",0)),RED],[u.foul>0,"명중 -%d"%u.foul,RED],[u.rank>0,"숙련 %d"%u.rank,GOLD],[u.get("build","")!="","%s  %s"%[g.run.company.BUILDS[u.get("build","")][0],g.run.company.BUILDS[u.get("build","")][1]],PALE]]:
 		if e[0]:
@@ -1344,7 +1353,8 @@ func draw_sheet():
 		write(u.act.name,x,y,fit(u.act.name,w-70,20),GOLD)
 		write("무료" if u.act.cost==0 else ("권능" if u.act.resource=="might" else "의지")+" %d"%u.act.cost,x,y,20,DIM,w,HORIZONTAL_ALIGNMENT_RIGHT)
 		y += 24
-		write(g.valor.describe(u.act),x,y,fit(g.valor.describe(u.act),w,20),PALE)
+		var told = close(g.valor.describe(u.act),w,18)
+		write(told,x,y,fit(told,w,20),PALE)
 		y += 32
 		royal("영웅적 행동",x,y,17,DIM)
 		y += 8
@@ -1356,10 +1366,13 @@ func draw_sheet():
 			write(g.deeds.LIST[id][0].trim_prefix("영웅적 "),box.position.x,box.position.y+22,20,DIM if known else PALE,box.size.x)
 		y += ceili(u.menu.size()/5.0)*35+20
 	if u.spells:
-		var names = "  ·  ".join(u.spells.map(func(id):return g.magic.LIST[id][0]))
+		var books = u.spells.map(func(id):return g.magic.LIST[id][0])
 		royal("마법",x,y,17,DIM)
-		write(names,x+48,y,fit(names,w-48,19),WILL)
-		y += 27
+		var half = books.size() if span("  ·  ".join(books),18)<=w-48 else ceili(books.size()/2.0)
+		for k in range(0,books.size(),half):
+			var names = "  ·  ".join(books.slice(k,k+half))
+			write(names,x+48,y,fit(names,w-48,19),WILL)
+			y += 27
 	if u.perks:
 		var names = "  ·  ".join(u.perks.map(func(id):return g.run.perks.LIST[id][0]))
 		write("특기",x,y,19,DIM)
@@ -1377,8 +1390,11 @@ func draw_sheet():
 		write("처치 시 노획  "+g.run.company.label(id),x,y,19,GOLD)
 		y += 25
 	var list = states(u)
-	for i in mini(list.size(),maxi(0,int((596-y)/25)*2)):
-		write(list[i][0],x+(i%2)*204,y+int(i/2)*25,fit(list[i][0],196,19),list[i][1])
+	var rows = maxi(0,int((596-y)/25))
+	var cols = 1 if list.size()<=rows else 2
+	for i in mini(list.size(),rows*cols):
+		var line = snug(list[i][0],408/cols-8)
+		write(line,x+(i%cols)*204,y+int(i/cols)*25,fit(line,408/cols-8,19),list[i][1])
 	# special rules
 	var left = 786.0
 	left += 2
@@ -1391,7 +1407,8 @@ func draw_sheet():
 	for i in rules.size():
 		var at = 114+i*step
 		write(rules[i][0],left,at,21 if step>50 else 18,GOLD if i<u.rules.size() else TEAL)
-		write(rules[i][1],left,at+(25 if step>50 else step*.46),fit(rules[i][1],wide,19 if step>50 else 17),PALE)
+		var told = close(rules[i][1],wide,18)
+		write(told,left,at+(25 if step>50 else step*.46),fit(told,wide,19 if step>50 else 17),PALE)
 	ink = false
 	for b in [[close_box(),"닫기"],[book_box(),"도감"]]:
 		var q = knob(b[0],GOLD if b[1]=="닫기" else EDGE)
@@ -1767,17 +1784,19 @@ func draw_forecast():
 		# What is at work on the shown fighter right now.
 		var u = g.inspect if g.inspect else g.current
 		var list = states(u)
-		var cols = 2 if r.size.x>=340 else 1
-		var w = r.size.x/cols
 		var go = not g.inspect and g.can_march()
+		var rows = 1 if go else 3
+		var cols = 2 if r.size.x>=340 and list.size()>rows else 1
+		var w = r.size.x/cols
 		if go: # nobody in reach: the band can walk on by itself
 			var b = metal(march_box())
 			glyph("fast",Vector2(b.position.x+14,b.get_center().y-21),INKED,3)
 			royal("전진",b.position.x+40,b.get_center().y+9,24,INKED,b.size.x-44)
-		for k in least(list.size(),cols*(1 if go else 3)):
+		for k in least(list.size(),cols*rows):
 			var at = r.position+Vector2(8+(k%cols)*w,8+int(k/cols)*31)
 			draw_rect(Rect2(at+Vector2(0,8),Vector2(4,16)),list[k][1])
-			write(list[k][0],at.x+13,at.y+23,fit(list[k][0],w-26,20),PALE)
+			var line = snug(list[k][0],w-26)
+			write(line,at.x+13,at.y+23,fit(line,w-26,20),PALE)
 
 func least(a,b): return a if a<b else b
 func march_box():
@@ -1802,7 +1821,7 @@ func factors(o):
 	if b.bound: out.append("마비")
 	if not o.shoot:
 		if o.charge: out.append("카발리 차지")
-		if b.down: out.append("프론")
+		if b.down: out.append("넘어짐")
 		if a.standard: out.append("군기")
 		if b.standard: out.append("적 군기")
 		if RULES.elven(a) and not RULES.elven(b) and RULES.skill(a,b)==RULES.skill(b,a): out.append("요정 무기")

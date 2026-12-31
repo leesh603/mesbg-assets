@@ -1880,7 +1880,7 @@
         ],
         "map": "gorgoroth",
         "modifier": "eclipse",
-        "title": "니르에나스 아르노이디아드",
+        "title": "니르나에스 아르노이디아드",
         "reward": 600,
         "name": "고르고로스"
       },
@@ -4428,7 +4428,7 @@
         ],
         "map": "gorgoroth",
         "modifier": "eclipse",
-        "title": "니르에나스 아르노이디아드",
+        "title": "니르나에스 아르노이디아드",
         "reward": 500,
         "name": "고르고로스"
       },
@@ -7287,7 +7287,7 @@
         ],
         "map": "gorgoroth",
         "modifier": "eclipse",
-        "title": "니르에나스 아르노이디아드",
+        "title": "니르나에스 아르노이디아드",
         "reward": 750,
         "name": "고르고로스"
       },
@@ -10550,7 +10550,7 @@
         ],
         "map": "gorgoroth",
         "modifier": "eclipse",
-        "title": "니르에나스 아르노이디아드",
+        "title": "니르나에스 아르노이디아드",
         "reward": 875,
         "name": "고르고로스"
       },
@@ -12092,7 +12092,7 @@
       "unlock": 0
     },
     "eohere_horn": {
-      "name": "에오르의 경적",
+      "name": "에오를의 경적",
       "rarity": 2,
       "unlock": 4
     },

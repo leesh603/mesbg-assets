@@ -170,7 +170,7 @@
    "cost": 1
   },
   "forlong": {
-   "name": "로사르나크의 도끼",
+   "name": "로사르나흐의 도끼",
    "select": "contact:armoured",
    "actions": [
     "self.mark.woundBonus.1",
@@ -903,7 +903,7 @@
    "cost": 1
   },
   "gil_galad": {
-   "name": "아에글로스의 꿰뚫기",
+   "name": "아이글로스의 꿰뚫기",
    "select": "contact:elite",
    "actions": [
     "self.mark.woundBonus.1",
@@ -1553,7 +1553,7 @@
    "cost": 1
   },
   "shagrat": {
-   "name": "시리스 웅골의 방패",
+   "name": "키리스 웅골의 방패",
    "select": "contact:foot",
    "actions": [
     "self.mark.push.90",
@@ -1696,7 +1696,7 @@
    "cost": 1
   },
   "uruk_captain": {
-   "name": "흔들리지 않는 우루크",
+   "name": "흔들리지 않는 우르크",
    "select": "ally:f=isengard&spear",
    "actions": [
     "target.reroll",
@@ -2374,7 +2374,7 @@
    "cost": 1
   },
   "turin": {
-   "name": "구르탕의 갈증",
+   "name": "구르상의 갈증",
    "select": "contact:armoured",
    "actions": [
     "self.mark.cap.3",
@@ -3210,7 +3210,7 @@
   [
    "fili",
    "kili",
-   "소린의 조카들",
+   "토린의 조카들",
    "f"
   ],
   [
@@ -3445,7 +3445,7 @@
    0
   ],
   "dark_berry": [
-   "검은숲 열매",
+   "머크우드 열매",
    40,
    0
   ],
@@ -3480,7 +3480,7 @@
    2
   ],
   "elfstone": [
-   "엘레사르의 녹보석",
+   "엘렛사르의 녹보석",
    80,
    0
   ],
@@ -3545,7 +3545,7 @@
    2
   ],
   "herugrim": [
-   "헤르구림",
+   "헤루그림",
    350,
    2
   ],
@@ -3621,7 +3621,7 @@
    "금의 산 아래에서 눈이 뜬다 — 스마우그가 깨어났다."
   ],
   "gothmog": [
-   "모굴의 집행자",
+   "모르굴의 집행자",
    "모르도르의 부관이 전선을 밟고 선다."
   ],
   "mouth_of_sauron": [
@@ -3637,7 +3637,7 @@
    "앙그반드의 문지기 늑대 — 실마릴을 삼킨 자."
   ],
   "gothmog_balrog": [
-   "발록의 왕",
+   "발로그의 왕",
    "곤돌린의 화염 속에서 고스모그가 걸어 나온다."
   ],
   "ancalagon": [
@@ -3645,7 +3645,7 @@
    "분노의 전쟁 — 하늘을 뒤덮는 가장 거대한 용."
   ],
   "witchking_fellbeast": [
-   "앙마르의 마술사왕",
+   "앙그마르의 마술사왕",
    "펠비스트의 울음이 하늘을 가른다 — 무덤의 왕이 내려온다."
   ],
   "balrog": [

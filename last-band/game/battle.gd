@@ -503,7 +503,7 @@ func topple(v,sure=false):
 	v.brace = false
 	v.watch = false
 	v.facing = -1 if v.push.x>0 else 1
-	say(v,"프론",RED)
+	say(v,"넘어짐",RED)
 	if phase=="art":
 		foley.expect_landing(v)
 	else:
