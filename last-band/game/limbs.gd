@@ -24,6 +24,45 @@ static func stride(step,cells):
 	var x = step/cells
 	return (x-give*sin(TAU*x)/TAU)*cells
 
+# Breathing follows wall time, including at 3x. Keep soles and hooves
+# planted. Positive shear moves the head BACK on Godot's downward Y axis.
+static func stance(g,art,index,face,guard,wounded):
+	if g.GIANT.flies(g,art) or g.SHOWCASE[art]==g.GIANT.WATCHER:return REST
+	var horse = g.mounted(art)
+	var large = g.heavy(art)
+	var cycle = (1.72 if horse else (1.38 if large else 2.12))+.066*(index%7)
+	var t = g.clock*cycle+index*2.39996
+	var inhale = sin(t)+.19*sin(2*t-.56)
+	var ready = smoothstep(.52,.98,sin(t*.37+index))
+	var reach = .023+.014*ready+.006*sin(.76*t)
+	var rise = .008*inhale-.007*ready
+	if wounded:reach += .013
+	if guard:reach += .013
+	if horse:return [-.004-.005*inhale,1+.005*inhale,face*.004*ready,1.0]
+	if large:return [-.013-.006*ready,1+.006*inhale,face*.005*sin(t-.7),1.0]
+	return [-reach,1+rise,face*(.009*sin(t-.55)+.007*ready),1.0]
+
+static func hover(now,index):
+	return 7+roundi(2.5*sin(now*2.55+index*2.4))
+
+# Track the side actually on screen separately from a new request. If the
+# request is cancelled before the plant, do not play a second reversal.
+static func pivot(memory,now,face,speed,massive,moving,lock):
+	if not memory.has("shown"):memory.shown = face
+	var span = (.225 if massive else .175)/clampf(speed,1.0,3.0)
+	if face!=memory.get("desired",memory.shown):
+		memory.desired = face
+		memory.pivot_at = now if face!=memory.shown else -9.0
+	var t = (now-memory.get("pivot_at",-9.0))/span
+	if lock or moving or t>=.33 or t<0:memory.shown = face
+	if lock or t>=1 or t<0:return REST
+	var plant = bell(t,0,.3,.33,1)
+	var sign_ = 1 if face==memory.shown else -1
+	return [.022*plant,1-.026*plant,0.0,sign_*(1-.052*plant)]
+
+static func settled(base,shift):
+	return [base[0]+shift[0],base[1]*shift[1],base[2],shift[3]]
+
 static func flex(g,u,face,way):
 	var soft = ease_of(g,u)
 	if soft==0:
@@ -34,18 +73,14 @@ static func flex(g,u,face,way):
 	var now = g.clock
 	var acting = u==g.current
 	if way.kind=="walk":
-		var gait = fposmod(g.GIANT.footfall(g,u.art,way.step),1.0)
+		var gait = g.GIANT.footfall(g,u.art,way.step)
 		var on = smoothstep(0,.16,way.part)*(1-smoothstep(.84,1.0,way.part))
-		lean += (.12 if u.charge else .085)*on
-		if g.mounted(u.art):
-			turn += face*.05*sin(TAU*gait)*on # the horse rocks from quarters to forehand
-		elif not g.GIANT.flies(g,u.art):
-			tall += (.035 if g.heavy(u.art) else .03)*sin(TAU*gait)*on
-			turn += face*.02*sin(PI*floorf(g.GIANT.footfall(g,u.art,way.step)))*on
-		u.went = now
+		if not g.GIANT.flies(g,u.art):
+			lean -= (.061 if u.charge else .034)*on
+			turn += face*(.019 if g.mounted(u.art) else .009)*sin(TAU*gait)*on
+		u.went_at = now
 	else:
-		# He leans past his feet as he stops, and comes back.
-		lean += .10*ring(now-u.get("went",-9.0),7.5,15.0)
+		lean -= .029*ring(now-u.get("went_at",-9.0),14,20)
 	if way.kind=="blow":
 		var t = way.t
 		if way.far:
@@ -54,52 +89,33 @@ static func flex(g,u,face,way):
 		else:
 			var up = bell(t,.03,g.CONTACT*.72,g.CONTACT*.82,g.CONTACT)
 			var through = smoothstep(g.CONTACT*.82,g.CONTACT,t)*(1.0 if t<g.CONTACT else ring(t-g.CONTACT,5.5,8.5))
-			lean += .20*through-.15*up
-			tall += .045*through-.055*up
+			lean += .045*up-.067*through
+			tall -= .018*through+.016*up
 			turn -= face*.04*up
 	if way.kind=="struck":
 		var t = way.t
 		var side = signf(u.push.x)*signf(face)
 		if way.hard:
-			lean += side*.30*ring(t,5.2,13.0)
-			tall -= .11*exp(-11.0*t)
+			lean -= side*.088*ring(t,5.2,13.0)
+			tall -= .04*exp(-11.0*t)
 			turn += signf(u.push.x)*.10*ring(t,7.0,11.0)
 		else:
-			lean += side*.10*ring(t,8.0,17.0)
-			tall -= .05*exp(-13.0*t)
+			lean -= side*.045*ring(t,8.0,17.0)
+			tall -= .018*exp(-13.0*t)
 	elif not acting and g.phase=="hit" and g.elapsed<.42 and not g.result.missed:
 		# Those beside a hard blow start back from it.
 		var hurt = g.current if g.result.counter else g.target
 		if hurt and g.result.damage and g.RULES.distance(hurt.cell,u.cell)==1:
-			lean -= .055*sin(PI*clampf((g.elapsed-.05)/.36,0,1))
+			lean += .021*sin(PI*clampf((g.elapsed-.05)/.36,0,1))
+	var lock = way.kind=="struck" or (way.kind=="blow" and way.t>=.12)
+	var shift = pivot(u,now,face,g.speed,soft<1.0,way.kind=="walk",lock)
+	var form = [lean*soft,1+tall*soft,turn*soft,1.0]
 	if way.kind=="rest":
-		# Shifts his weight now and then. The wounded stand bent and breathe hard.
-		var s = sin(now*.62+u.serial*2.17)
-		lean += .034*s*s*s
-		if u.w>1 and u.hp*2<=u.w and u.hp>0:
-			lean += .055
-			tall -= .02
-	var round_ = about(g,u,face)
-	return [lean*soft+round_[2],1+tall*soft+round_[1],turn*soft,round_[0]]
-
-# An about-turn: he dips, shifts his weight and comes up looking the other way. Until the middle of it the old side
-# is still shown (width below zero), so nothing flips from one picture to the next. The figure is never squeezed thin.
-# Answers [width, stretch, lean].
-const TURN = .2
-static func about(g,u,face):
-	if u.get("looked",0)!=face:
-		if u.get("looked",0)!=0:
-			u.turned = g.clock
-		u.looked = face
-	var long = TURN*(1.4 if g.heavy(u.art) or g.mounted(u.art) or u.mm>=50 else 1.0)
-	var k = (g.clock-u.get("turned",-9.0))/long
-	if k<0 or k>=1:
-		return [1.0,0.0,0.0]
-	if k<.4:
-		var q = smoothstep(0,.4,k)
-		return [-(1-.24*q),-.05*q,-.05*q]
-	var q = smoothstep(.4,1.0,k)
-	return [.76+.24*q,-.05*(1-q)+.018*sin(PI*q),.075*(1-q)]
+		var rest = stance(g,u.art,u.serial,face,u.guard,u.w>1 and u.hp*2<=u.w)
+		form[0] += rest[0]
+		form[1] *= rest[1]
+		form[2] += rest[2]
+	return settled(form,shift)
 
 # Which way he looks on every step of a walk. Rows of hexes are half a tile apart, so a walk straight up or down
 # sways from side to side: only a real change of direction turns him.
@@ -108,8 +124,10 @@ static func looks(xs,face,wide):
 	for i in maxi(1,xs.size()-1):
 		var far = xs[mini(i+2,xs.size()-1)]-xs[i]
 		var step = xs[mini(i+1,xs.size()-1)]-xs[i]
-		if absf(far)>=wide*.75 and signf(far)==signf(step):
-			face = 1 if far>0 else -1
+		# A full tile to the side is deliberate even when followed by a
+		# half-tile correction. Alternating half-steps are a vertical walk.
+		if absf(step)>=wide*.75 or (absf(far)>=wide*.75 and signf(far)==signf(step)):
+			face = 1 if step>0 else -1
 		out.append(face)
 	return out
 

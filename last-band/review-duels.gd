@@ -1,7 +1,9 @@
 extends SceneTree
 # Capture real movement, dice, blocks, strikes and recovery at a fixed rate.
 # From game/: godot --write-movie /path/duels.avi --fixed-fps 24 --resolution 448x288 -s ../review-duels.gd -- /path/trace.jsonl
-const FPS = 24
+# For a held ready pose and initial turn, use --fixed-fps 30 and put
+# --tempo=1 or --tempo=3 after the trace filename, before the fighter IDs.
+var fps = 24
 var g
 var tick = 0
 var trace
@@ -20,7 +22,7 @@ func _initialize():
 	call_deferred("review")
 
 func shot():
-	g._process(1.0/FPS)
+	g._process(1.0/fps)
 	# Keep the whole path in view and suppress only the surrounding menu.
 	var scale = minf(1.0,222.0/(g.height(g.units[0])+95 if g.GIANT.flies(g,g.units[0].art) else g.height(g.units[0])+15))
 	if distant:scale = minf(scale,.86)
@@ -41,6 +43,12 @@ func shot():
 
 func review():
 	var args=OS.get_cmdline_user_args()
+	var tempo = args.size()>1 and args[1] in ["--tempo=1","--tempo=2","--tempo=3"]
+	var rate = 1
+	if tempo:
+		fps = 30
+		rate = int(args[1].get_slice("=",1))
+		args.remove_at(1)
 	trace=FileAccess.open(args[0],FileAccess.WRITE)
 	root.content_scale_mode=Window.CONTENT_SCALE_MODE_DISABLED
 	g=Battle.new()
@@ -51,7 +59,7 @@ func review():
 	g.run.state.sound=true
 	g.ambience.unlocked=true
 	g.reset()
-	g.speed=1
+	g.speed=rate
 	g.clock=2.0
 	var ids=g.SHOWCASE.duplicate()
 	if args.size()>1: ids=Array(args).slice(1)
@@ -80,7 +88,11 @@ func review():
 		g.face_foes()
 		frames=[]
 		snd=[]
-		for i in 4:await shot()
+		if tempo:u.facing=-1
+		for i in (41 if tempo else 4):
+			if tempo:g.elapsed=-1
+			await shot()
+		if tempo:g.elapsed=0
 		g.target=v
 		var steps=[Vector2i(7,6),Vector2i(8,6),Vector2i(9,6)]
 		if throws:
@@ -92,7 +104,7 @@ func review():
 				return
 			g.move_to(steps)
 		var hit=false
-		for i in 105:
+		for i in (145 if tempo else 105):
 			await shot()
 			if g.phase=="hit":
 				if g.current!=u or g.result.ranged!=distant:
@@ -102,7 +114,9 @@ func review():
 				hit=true
 			if hit and g.phase!="hit":break
 		if not hit or g.phase=="hit":push_error("unresolved "+id+" "+g.phase);quit(1);return
-		for i in 4:await shot()
+		for i in (13 if tempo else 4):
+			if tempo:g.elapsed=-1
+			await shot()
 		trace.store_line(JSON.stringify({"id":id,"frames":frames,"sounds":snd,"ranged":g.result.ranged,"counter":g.result.counter,"damage":g.result.damage}))
 		trace.flush()
 		if art%25==0:print("duel ",art," ",id," ",tick)

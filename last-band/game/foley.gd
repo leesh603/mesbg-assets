@@ -99,9 +99,32 @@ func sample(delta):
 	demo += delta
 	if demo>=5.4:demo = -1
 
+func fast():
+	if g.run.screen=="online":return g.online.phase=="battle" and g.online.speed>=3
+	return g.run.screen=="" and g.showcase_index<0 and (g.speed>=3 or g.rushing)
+
+# Real-time envelopes, independent of playback pace. Keep attack transients
+# at native pitch and let tails recede before another action arrives.
+func decay():
+	for v in g.voices:
+		if not v.playing:continue
+		var life = v.get_meta("tail",0.0)
+		if life<=0:continue
+		var age = g.clock-v.get_meta("onset",0.0)
+		if age>=life:
+			v.stop()
+		elif age>life*.4:
+			var level = v.get_meta("level",-12.0)+g.mix_gain("mix_battle")
+			v.volume_db = level-38*smoothstep(life*.4,life,age)
+
 func play(kind,loud=0.0,pitch=1.0):
 	# Suppress crowded movement layers, never the primary strike or release.
-	var rapid = (g.online.speed if g.run.screen=="online" else g.speed)>=3
+	var rapid = fast()
+	if rapid:
+		if kind in ["rattle","flex","horse","howl"]:return
+		if kind=="loose":loud -= 3
+		if kind=="land":loud -= 4
+		if kind in CALLS:loud -= 3
 	if kind in DETAIL:
 		var group = "stride" if kind in ["soil","canter"] else kind
 		if g.clock<next_call.get(group,-1.0):return
@@ -111,7 +134,7 @@ func play(kind,loud=0.0,pitch=1.0):
 	if kind in CALLS:loud -= 5.5
 	if kind in CONTACT:
 		if g.clock<next_call.get("contact",-1.0):return
-		next_call.contact = g.clock+.037
+		next_call.contact = g.clock+(.067 if rapid else .037)
 	var takes = TAKES[kind]
 	var i = (int(last.get(kind,-1))+1)%takes.size()
 	last[kind] = i
@@ -178,6 +201,9 @@ func release(u):
 
 func swing(u):
 	if u.id==g.GIANT.WATCHER:return
+	# At 3x the wind-up can land one video frame before the impact.
+	# Leave air for a miss, which would otherwise have no cue.
+	if fast():return
 	var style = Strike.style(u)
 	if style==Strike.CHECK:
 		play("sweep",-15,1.17)
@@ -195,6 +221,7 @@ func blow(striker,victim,res,big,dead):
 	var stone = res.ranged and striker.get("toss",false)
 	var fire = res.ranged and Strike.breath(striker)
 	if res.missed:
+		if fast() and not res.ranged:play("sweep",-9,.91)
 		if res.ranged and not fire and not stone:play("flyby",-11)
 		if stone:later(.09,"soil",-9,.8)
 		return
@@ -211,18 +238,22 @@ func blow(striker,victim,res,big,dead):
 	elif Strike.close_weapon(striker):
 		play("wood",-5,.87-.13*weight)
 	else:
-		play("iron" if victim.d>=6 else "wound",-3,1.0-.2*weight)
-		match Strike.style(striker):
-			Strike.CLEAVE: play("axe",-13)
-			Strike.SMASH: play("maul",-14)
-			Strike.LANCE,Strike.SPEAR: play("lance",-14)
-			Strike.CLAW,Strike.BITE: play("claw",-14)
-	if not res.ranged and (big or striker.mm>=50 or res.damage>1):
+		var surface = "iron" if victim.d>=6 else "wound"
+		play(surface,-3,(1.0-.2*weight)*(.88 if big and fast() else 1.0))
+		if not fast():accent(Strike.style(striker))
+	if not fast() and not res.ranged and (big or striker.mm>=50 or res.damage>1):
 		play("stomp",-13 if res.damage else -17,.88)
 	if dead and victim.kit in ["wyvern","dragon"]:
 		call_once("beast",-11,2.5)
 	elif dead and victim.mm>=50 and ("monster" in victim.traits or victim.kit in ["giant","troll"]):
 		call_once("giant",-12,2.5)
+
+func accent(style):
+	match style:
+		Strike.CLEAVE: play("axe",-13)
+		Strike.SMASH: play("maul",-14)
+		Strike.LANCE,Strike.SPEAR: play("lance",-14)
+		Strike.CLAW,Strike.BITE: play("claw",-14)
 
 # Contact freeze, fling distance and flight change when the body settles.
 # Consume the cue exactly once on the first grounded drawing, even if muted.
@@ -252,6 +283,7 @@ func bed():
 	return "cave" if g.land.arena_id in HALLS else ("leaves" if g.land.arena_id in WOODS else "wind")
 
 func update(delta):
+	decay()
 	sample(delta)
 	duck = maxf(0,duck-delta)
 	for w in waiting:

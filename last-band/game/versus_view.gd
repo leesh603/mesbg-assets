@@ -606,25 +606,30 @@ func fighter(m,v,i):
 	var art = g.SHOWCASE.find(a.id)
 	var shade = TEAM[int(a.side)]
 	var frame = 9 if a.get("down",false) else (4 if a.guard else 0)
-	var face = 1 if a.side==0 else -1
+	if v.fx.looks.size()!=s.units.size():v.fx.remember(v)
+	var memory = v.fx.looks[i]
+	var face = memory.direction
 	var lift = 0.0
 	var fx = v.fx
 	var tint = Color("c5c4c0") if a.used else Color.WHITE
 	var offset = Vector2.ZERO
 	var shooting = false
-	var breath = g.clock*2+i
+	var resting = not a.get("down",false)
+	var walking = false
+	var lock = false
 	if v.age<fx.duration:
 		if fx.kind=="move" and i==fx.actor:
 			var motion = fx.moving(v)
 			var cells = fx.path.size()-1
-			var step = g.GIANT.route_step(g,art,motion[1],cells)
+			var step = g.GIANT.route_step(g,art,motion[1],cells,fx.cycles)
 			face = motion[2]
+			walking = true
 			pos = motion[0]+Vector2(0,4)
 			frame = g.GIANT.walk_frame(g,art,step)
 			offset = g.GIANT.step_offset(g,art,frame,face)*scale_for(g,art)
 			var clearance = maxf(0,pos.y-76-g.HEIGHTS[art]*scale_for(g,art)+offset.y)
 			lift = minf(g.GIANT.route_lift(g,art,motion[1],cells,step),clearance)
-			breath = 0
+			resting = false
 			if not g.GIANT.flies(g,art) and a.id!=g.GIANT.WATCHER:
 				for j in 6:
 					var t = fposmod(g.GIANT.footfall(g,art,step)+j*.167,1)
@@ -637,25 +642,26 @@ func fighter(m,v,i):
 		if (fx.kind=="power" or fx.spell) and i==fx.actor:
 			face = 1 if point(s.units[fx.target].cell).x>p.x else (-1 if point(s.units[fx.target].cell).x<p.x else face)
 			frame = g.signals.frame(g,art,v.age)
-			breath = 0
+			resting = false
 			tint = Color.WHITE
 		elif fx.kind=="hit":
 			var life = fx.elapsed(v)
 			var t = g.CONTACT+life
 			if i==fx.attacker:
 				var dir = point(s.units[fx.victim].cell)-p
-				face = 1 if dir.x>=0 else -1
+				lock = t>=.12
 				shooting = fx.result.ranged
 				tint = Color.WHITE
 				frame = g.attack_frame(art,t,shooting)
 				if not shooting:offset += dir.normalized()*100*g.attack_step(fx.source,t)
-				breath = 0
+				resting = false
 			elif i==fx.victim:
-				face = 1 if fx.receiver.push.x<=0 else -1
+				resting = false
+				lock = life>=0
 				if fx.result.counter and t<.3:frame = g.attack_frame(art,t,false)
 				if not fx.result.missed and life>=0:
 					offset = fx.receiver.push*g.CUES.recoil(life,fx.receiver.mm,fx.heavy,fx.result.damage)
-					if life<.3:frame = 3 if fx.result.damage else 4
+					if life<.3:frame = 3 if fx.result.damage else (4 if a.guard else 0)
 					if fx.result.damage and g.run.state.get("flash",true):tint = Color(1.8,1.45,1.18).lerp(Color.WHITE,smoothstep(.0,.16,life))
 					if not a.hp:
 						frame = 3 if life<.1 else 9
@@ -667,7 +673,13 @@ func fighter(m,v,i):
 		h.draw_arc(Vector2.ZERO,39,0,TAU,32,m.GOLD if i==v.selected else shade,4)
 	h.draw_set_transform(Vector2.ZERO)
 	var k = scale_for(g,art)
-	g.pose(art,frame,pos+offset-Vector2(0,lift),face,tint,k,0,breath,h,shooting)
+	if g.GIANT.flies(g,art) and frame!=9:
+		lift += minf(g.LIMBS.hover(g.clock,i),maxf(0,pos.y-lift-76-g.HEIGHTS[art]*k))
+	var shift = g.LIMBS.pivot(memory,g.clock,face,v.speed,g.heavy(art) or g.mounted(art),walking,lock)
+	var base = g.LIMBS.stance(g,art,i,face,a.guard,a.hp*2<=g.roster[a.id].w) if resting else g.LIMBS.REST
+	g.bend = g.LIMBS.settled(base,shift)
+	g.pose(art,frame,pos+offset-Vector2(0,lift),face,tint,k,0,0,h,shooting)
+	g.bend = g.LIMBS.REST
 	return pos
 
 func health(m,v,i,pos):

@@ -1129,6 +1129,7 @@ func use_art(c):
 		return
 	arts.use(current,c)
 
+var walk_cycles = 0
 var gaze = [] # which way the walker looks on each step
 
 func move_to(steps):
@@ -1150,6 +1151,8 @@ func move_to(steps):
 	if gallop(current,steps):
 		current.charge = true
 	path = [current.cell]+steps
+	walk_cycles = GIANT.stride_count(self,current.art,steps.size(),pace()*steps.size(),speed)
+	ambience.last_step = -1
 	gaze = LIMBS.looks(path.map(func(c):return ground_at(c).x),current.facing,PITCH.x)
 	phase = "walk"
 	elapsed = 0
@@ -1377,6 +1380,16 @@ func sound(stream,loud=0.0,pitch=1.0,priority=1):
 		# A mass attack should read as one heavy contact, not a burst of clicks.
 		level -= minf(8,4*voices.filter(func(v):return v.playing and v.get_meta("rank",1)==3).size())
 		foley.duck = .18
+	var tail = 0.0
+	if channel=="mix_battle" and foley.fast():
+		if priority==3:tail = .24
+		elif priority==0 or file.begins_with("loose_"):tail = .15
+		elif file.begins_with("land_") or file.begins_with("stomp_"):tail = .21
+		elif "skill_audio/" in stream.resource_path:
+			tail = .49
+			level -= 2
+	voice.set_meta("onset",clock)
+	voice.set_meta("tail",tail)
 	voice.set_meta("level",level)
 	voice.set_meta("channel",channel)
 	voice.set_meta("rank",priority)
@@ -2775,7 +2788,7 @@ func actor(u):
 		return
 	if u==current and phase=="walk":
 		var step = minf(LIMBS.stride(elapsed/pace(),path.size()-1.0),path.size()-1.001)
-		var stride_at = GIANT.route_step(self,u.art,step,path.size()-1)
+		var stride_at = GIANT.route_step(self,u.art,step,path.size()-1,walk_cycles)
 		way = {kind="walk",step=stride_at,part=step/(path.size()-1.0)}
 		var a = pos(path[int(step)])
 		var b = pos(path[int(step)+1])
@@ -2794,7 +2807,7 @@ func actor(u):
 		frame = GIANT.walk_frame(self,u.art,stride_at)
 		center += GIANT.step_offset(self,u.art,frame,face)*size_of(u)
 	elif u==arts.sentry and phase=="art":
-		face = 1 if u.shot_to.x>pos(u.cell).x else -1
+		face = int(signf(u.shot_to.x-center.x)) if u.shot_to.x!=center.x else face
 		frame = attack_frame(u.art,elapsed,true)
 	elif phase=="art" and (u==current and arts.info(u)[3]=="foe" and not arts.sentry or u==current and u.skill in ["sweep","barge"] or clock-u.get("lunge_at",-9.0)<.6):
 		var t = (elapsed if u==current else clock-u.lunge_at)+.22
@@ -2814,8 +2827,6 @@ func actor(u):
 	else:
 		idle = true
 		way = {kind="rest"}
-		if not GIANT.flies(self,u.art) and u.id!=GIANT.WATCHER:
-			breath = clock*(2.5+.11*(u.serial%7))*(1.7 if u.w>1 and u.hp*2<=u.w else 1.0)+u.serial*2.4
 	var order_age = clock-u.order_at
 	var giving_order = order_age>=0 and order_age<.86 and (phase in ["ready","art"] or u!=current and u!=target)
 	if giving_order:
@@ -2823,7 +2834,7 @@ func actor(u):
 		idle = false
 		breath = 0
 	if phase=="hit" and result.counter and u==target and not u.guard and not result.rose and elapsed<.38:
-		face = 1 if pos(current.cell).x>center.x else -1
+		if pos(current.cell).x!=center.x:face = 1 if pos(current.cell).x>center.x else -1
 		frame = attack_frame(u.art,CONTACT+elapsed*.76,false) if STRIKES.close_weapon(u) else (2 if elapsed<.22 else 6)
 		breath = 0
 		var reach = clampf(attack_step(u,.38),.045,.19)
@@ -2833,7 +2844,7 @@ func actor(u):
 		# Steps into the blow behind the shield, then is driven back half a pace by it.
 		var from = result.get("launch",pos(current.cell))
 		var t = elapsed if phase=="strike" else elapsed+CONTACT
-		face = 1 if from.x>pos(u.cell).x else -1
+		if from.x!=center.x:face = 1 if from.x>center.x else -1
 		frame = 4
 		idle = false
 		breath = 0
@@ -2844,7 +2855,7 @@ func actor(u):
 	if phase in ["strike","hit"] and u.serial in result.get("assist",[]):
 		var t = elapsed if phase=="strike" else elapsed+CONTACT
 		var aim = result.impact if u.evil==current.evil else result.launch
-		face = 1 if aim.x>center.x else -1
+		if aim.x!=center.x:face = 1 if aim.x>center.x else -1
 		frame = attack_frame(u.art,t,false) if STRIKES.close_weapon(u) else (5 if t<.25 else (2 if t<.48 else (6 if t<.61 else frame)))
 		center += center.direction_to(aim)*12*sin(PI*clampf((t-.16)/.45,0,1))
 		idle = false
@@ -2920,7 +2931,7 @@ func actor(u):
 	var flying = GIANT.flies(self,u.art)
 	if flying and not u.down:
 		# Keep the same hover baseline through takeoff, landing and recovery.
-		var hover = 8+roundi(sin(clock*3.5+u.serial)*3)
+		var hover = LIMBS.hover(clock,u.serial)
 		if u==current and phase in ["strike","hit"] and not result.ranged:
 			var t = elapsed if phase=="strike" else elapsed+CONTACT
 			hover *= 1-smoothstep(.15,CONTACT,t)*(1-smoothstep(.48,.76,t))
@@ -2931,6 +2942,7 @@ func actor(u):
 		GIANT.eddy(self,shadow,114+sin(clock*4)*6,clock*7,.7)
 	if u==current and (u.chain>0 or u.van>0 or u.foe>=0) and phase in ["ready","walk","strike"]:
 		glow.aura(u,shadow)
+	if way.kind=="rest" and (not idle or u.down or frame not in [0,4]):way = {kind="still"}
 	var form = LIMBS.flex(self,u,face,way)
 	u.seen = {frame=frame,at=center,shadow=shadow,face=face,turn=turn,bend=form}
 	if u!=current and u!=target and u!=inspect and (mounted(u.art) or heavy(u.art) or size_of(u)>1.24):
@@ -2941,14 +2953,6 @@ func actor(u):
 		or (phase=="art" and u==arts.sentry)
 		or (frame==5 and taking_aim(u)))
 	bend = form
-	# The last pose lingers for a blink, so that a blow runs from one into the next.
-	if u.get("posed",frame)!=frame:
-		u.trace = {frame=u.posed,at=u.posed_at,when=clock}
-	u.posed = frame
-	u.posed_at = center
-	var trace = u.get("trace",{})
-	if trace and way.kind in ["blow","struck"] and frame in [2,3,6] and clock>=trace.when and clock-trace.when<.085:
-		body(self,u,trace.frame,trace.at.lerp(center,.45),face,Color(tint,.42*(1-(clock-trace.when)/.085)),turn,0,shooting)
 	body(self,u,frame,center,face,tint,turn,breath,shooting)
 	bend = LIMBS.REST
 	if fallen and clock-u.down_at<.8:

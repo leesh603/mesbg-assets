@@ -221,9 +221,17 @@ static func attack(art,t,g):
 
 # Map actual ground distance to whole painted strides. A mount always comes
 # down on collected feet. Wings finish on the glide, never mid-downstroke.
-static func route_step(g,art,travel,cells):
+# Pick the number of complete painted strides once at departure. Changing
+# speed in flight must not rewind a foot or skip to another wing pose.
+static func stride_count(g,art,cells,duration,speed):
+	var natural = maxi(1,roundi(cells/stride(g,art)))
+	var minimum = .20 if flies(g,art) else (.16 if g.mounted(art) or g.heavy(art) else .135)
+	var visible = maxi(1,roundi(duration/(minimum*maxf(speed,1))))
+	return mini(natural,visible)
+
+static func route_step(g,art,travel,cells,count=0):
 	var length = stride(g,art)
-	var cycles = maxi(1,roundi(cells/length))
+	var cycles = count if count>0 else maxi(1,roundi(cells/length))
 	var phase = clampf(travel/maxf(cells,.001),0,1)*cycles
 	if g.SHOWCASE[art] in FELL or g.SHOWCASE[art] in EAGLE_LIFT:
 		phase += .375
@@ -239,8 +247,8 @@ static func route_lift(g,art,travel,cells,step):
 	var height = float_height(g,art,step,cells)
 	return height*smoothstep(0,.12,t)*(1-smoothstep(.88,1,t))
 
-static func route_beat(g,art,travel,cells):
-	var step = route_step(g,art,travel,cells)
+static func route_beat(g,art,travel,cells,count=0):
+	var step = route_step(g,art,travel,cells,count)
 	var cycle = footfall(g,art,step)
 	# Hooves touch down just before the next step.
 	return floori(cycle+(.16 if g.mounted(art) else 0.0))

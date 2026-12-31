@@ -18,6 +18,33 @@ var receiver = {}
 var result = {}
 var path = []
 var facing = []
+var cycles = 0
+# Presentation belongs to this client, never to the units on the wire.
+var looks = []
+
+func remember(v):
+	looks.clear()
+	for u in v.state.units:
+		var side = 1 if u.side==0 else -1
+		looks.append({direction=side,shown=side})
+
+func toward(v,i,j):
+	var dx = v.view.point(v.state.units[j].cell).x-v.view.point(v.state.units[i].cell).x
+	if dx:looks[i].direction = int(signf(dx))
+
+# After a move, only turn for close contact. Ties favour the held side.
+func engage(v):
+	var units = v.state.units
+	for i in units.size():
+		var a = units[i]
+		if a.hp<=0:continue
+		var side = looks[i].direction
+		for b in units:
+			if b.hp<=0 or b.side==a.side or Rules.R.distance(Rules.xy(a.cell),Rules.xy(b.cell))!=1:continue
+			side = int(signf(v.view.point(b.cell).x-v.view.point(a.cell).x))
+			if side==looks[i].direction:break
+		looks[i].direction = side
+
 var foot = -1
 var freeze = 0.0
 var heavy = false
@@ -48,6 +75,9 @@ func begin(v,animate):
 	last = -1.0
 	freeze = 0.0
 	var e = v.state.event
+	if not animate or looks.size()!=v.state.units.size():
+		remember(v)
+		engage(v)
 	if not animate or not e:return
 	kind = e.kind
 	actor = int(e.actor)
@@ -57,16 +87,19 @@ func begin(v,animate):
 		spell = e.power!="act"
 	if kind=="power":
 		target = int(e.target)
+		if target>=0:toward(v,actor,target)
 		contact = .54
 		duration = 1.17
 	elif kind=="move":
 		path = e.get("path",[e.from,e.to])
 		if path.size()<2:path = [e.from,e.to]
-		var side = 1 if v.state.units[actor].side==0 else -1
+		var side = looks[actor].direction
 		facing = v.g.LIMBS.looks(path.map(func(c):return v.view.point(c).x),side,v.view.PITCH_X)
 		foot = -1
 		duration = .25+.115*(path.size()-1)
 		if v.g.GIANT.flies(v.g,source.art):duration = maxf(.62,duration)
+		cycles = v.g.GIANT.stride_count(v.g,source.art,path.size()-1,duration,v.speed)
+		looks[actor].direction = facing.back()
 	elif kind=="hit":
 		target = int(e.get("target",Rules.at(v.state,e.to) if e.actor==e.victim else e.victim))
 		if target<0:target = int(e.victim)
@@ -77,6 +110,8 @@ func begin(v,animate):
 		receiver = fighter(v,victim)
 		var src = v.view.point(v.state.units[attacker].cell)
 		var dst = v.view.point(v.state.units[victim].cell)
+		toward(v,attacker,victim)
+		toward(v,victim,attacker)
 		receiver.push = src.direction_to(dst)
 		result = {"damage":int(e.loss),"missed":e.get("missed",false),"counter":actor==victim,"ranged":e.shot}
 		heavy = Strike.heavy(source) or source.charge
@@ -102,11 +137,12 @@ func advance(v):
 			if last<0:f.play("sweep",-12,.72)
 			if last<duration*.9 and v.age>=duration*.9:f.play("soil",-12,.8)
 		else:
-			var beat = v.g.GIANT.route_beat(v.g,source.art,moving(v)[1],steps)
-			if beat!=foot and (v.speed==1 or beat%3==0) and v.age<duration:
+			var beat = v.g.GIANT.route_beat(v.g,source.art,moving(v)[1],steps,cycles)
+			if beat!=foot and beat<cycles and v.age<duration:
 				if source.id==v.g.GIANT.WATCHER:v.g.sound(v.g.ambience.SPLASH,-14)
 				else:f.footstep(source.art)
 			foot = beat
+		if v.age>=duration:engage(v)
 	elif kind=="guard" and last<0:
 		f.play("rattle",-14)
 	elif kind=="hit":

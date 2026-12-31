@@ -51,7 +51,7 @@ func update(g,delta):
 		var u = g.current
 		var cells = g.path.size()-1.0
 		var distance = g.LIMBS.stride(minf(g.elapsed/g.pace(),cells),cells)
-		var step = g.GIANT.route_beat(g,u.art,distance,cells)
+		var step = g.GIANT.route_beat(g,u.art,distance,cells,g.walk_cycles)
 		if step!=last_step:
 			last_step = step
 			if g.GIANT.flies(g,u.art):
@@ -60,7 +60,7 @@ func update(g,delta):
 			elif u.id==g.GIANT.WATCHER:
 				if not step:
 					g.sound(SPLASH,-14)
-			elif g.speed==1 or step%3==0:
+			elif step<g.walk_cycles:
 				g.foley.footstep(u.art,u.charge)
 	else:
 		last_step = -1
