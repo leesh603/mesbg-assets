@@ -3069,7 +3069,7 @@ func collapse(u,ground):
 	var giant=heavy(u.art) or u.mm>=60
 	if u.fell:
 		var k = clampf((age-.16)/.5,0,1)
-		var drop = u.slide.from.lerp(ground,smoothstep(0,.18,age))+Vector2(0,30*k*k)
+		var drop = u.slide.get("from",ground).lerp(ground,smoothstep(0,.18,age))+Vector2(0,30*k*k)
 		if k<1:
 			coat = u.get("coat","")
 			pose(u.art,3,drop,face,Color(1-k*.8,1-k*.8,1-k*.75,1-smoothstep(.55,1,k)),size_of(u)*(1-.45*k),face*k*1.1,0,self)

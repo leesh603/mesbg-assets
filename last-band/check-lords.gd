@@ -91,8 +91,13 @@ func go():
 	L.men()[0].cell = c[0]
 	L.release(); assert(r.alive(true).size()==before+c.size()-1)
 	field("witchking_fellbeast","pelennor",14)
-	r.boss.w = 9; r.boss.hp = 6; r.check()
+	assert(r.boss.w>=7)
+	var might = [r.boss.s,r.boss.a]
+	r.boss.w = 9; r.boss.hp = 6; r.check() # first he grows fiercer in the saddle
+	assert(r.boss.id=="witchking_fellbeast" and r.boss.a==might[1]+1 and L.next() in ["강하","비명"])
+	r.boss.hp = 3; r.check() # then he falls, and is no weaker for it
 	assert(r.boss.id=="witchking_foot_mace" and not "flying" in r.boss.traits and L.next() in ["강타","비명"] and r.boss.leader)
+	assert(r.boss.s>=might[0] and r.boss.a==might[1]+2,str([r.boss.s,r.boss.a]))
 	field("smaug","erebor",9)
 	var bow = L.men().filter(func(u):return u.bow)[0]
 	assert(g.RULES.threshold_for(bow,r.boss,true,false)<=g.RULES.threshold_for(bow,r.boss.duplicate().merged({soft=0},true),true,false))

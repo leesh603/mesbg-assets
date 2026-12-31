@@ -71,6 +71,10 @@ func go():
 	g.auto = false; g.marching = false; me.auto = false; r.sites.visit(me); assert(r.job.sites[0].gone)
 	# kept in a battle that is put down
 	var text = JSON.stringify(r.job.sites); assert(JSON.parse_string(text)[0].k=="rocks")
+	# who falls with the bridge is drawn falling
+	field("river"); apart(); foe = g.units.filter(func(u):return u.evil and not u.hero and u.mm<60 and "flying" not in u.traits)[0]
+	foe.cell = g.land.spans.keys()[1]; foe.stout = 0; E.use({k="winch",x=6,y=3,gone=false},g.units.filter(func(u):return not u.evil)[0])
+	assert(foe.fell and foe.slide.has("from"))
 	print("PASS engines")
 	# the machine plays with them, on both sides
 	var used = {ours=0,theirs=0}; var ended = 0

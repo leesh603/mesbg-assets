@@ -121,6 +121,7 @@ func use(e,u):
 				g.say(v,"추락",g.RED)
 				if g.arts.dies(v):
 					v.fell = true
+					v.slide = {from=g.pos(s),at=g.clock}
 					g.hurt(v,u,v.hp)
 				else:
 					g.hurt(v,u,mini(2,v.hp))

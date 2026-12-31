@@ -697,7 +697,7 @@ func start():
 				boss = enemy
 				# Eighteen wounds outlast any squad of twelve on this small board.
 				# Lesser lords hold out longer, and no single blow ends the fight.
-				boss.w = clampi(int(boss.w),5+journey.chapter()/3,11 if state.cleared>=69 else 9)+4*mini(2,int(state.tour))+EDGE[state.difficulty].lord+oaths.lord()
+				boss.w = clampi(int(boss.w),5+journey.chapter()/3,11 if state.cleared>=69 else 9)+4*mini(2,int(state.tour))+EDGE[state.difficulty].lord+oaths.lord()+int(lords.table(job.boss).get("wounds",0))
 				boss.stout = 3
 				if boss.d>=8:
 					boss.d -= 1

@@ -894,3 +894,8 @@ Passed check-art, motion, gallery, field, lords, quartermaster, horns and the tw
 - At the user's wish: a die for each people in duels, priority and over fighters' heads; Miruvor and the chances of events thrown large before the outcome is told. See README "Dice that are seen". Event chances were percentages and are now the nearest d6 (45% became 4+, 35% became 5+), so some moved by a few points.
 - Rules throw the same dice in the same order as before, the online duel included. The online duel shows no thrown dice of its own yet.
 - Suite passed except check-online (needs a local lwb-worker, not run); random taps 181 and 182 clean; the Miruvor scene watched and touched in Chromium at 915x412. Not tried on a real phone. Not deployed.
+
+### Witch-king of the Pelennor, and a fall from a bridge (Claude, Dec 31)
+- The user found him far too weak. By measure he slew 3.0 men before his first mood, 1.4 after it and 0.3 at the end, because the fall from the fell beast took his strength from 6 to 4 at the first third. Now two more wounds, first mood in the saddle (attack +1, dread), last mood on foot (strength 7, attack +1, cleave).
+- A man on a cut bridge raised a script error while he fell (engines.gd set `fell` without `slide.from`); public until this is released. Fixed, checked in check-engines.
+- Suite passed except check-online (needs a local lwb-worker, not run); random taps 191 and 192 clean. Not deployed.

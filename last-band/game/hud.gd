@@ -932,7 +932,7 @@ func draw_cutin():
 		var x = fmod(age*520+i*71,250)
 		draw_rect(Rect2(r.position+Vector2(94+x*.9,18+i*14),Vector2(34,2)),Color(1,.9,.6,.13))
 	write(u.name,r.position.x+104,r.position.y+35,fit(u.name,226,20),PALE)
-	royal(g.cutin.text,r.position.x+104,r.position.y+74,fit(g.cutin.text,228,31),RED if u.evil else GOLD)
+	royal(g.cutin.text,r.position.x+104,r.position.y+74,29,RED if u.evil else GOLD,228,HORIZONTAL_ALIGNMENT_LEFT)
 
 # What an old thing on the field is good for: while the band is placed, and when its tile is chosen.
 # What the lord is about to do, and the answer to it, beside his face.
