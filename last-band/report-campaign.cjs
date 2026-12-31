@@ -23,7 +23,13 @@ function read(path) {
     const prev = matches.get(key(row))
     if (road) {
       assert.equal(+row.attempt, +(prev?.attempt || 0) + 1)
-      assert.ok(+row.after >= 0 && +row.stage === +(prev?.cleared || 0) + 1)
+      // A penniless wipe can spend a retry at the rally *between* rows.
+      let last = +(prev?.cleared || 0)
+      if (row.purchases.split(',').includes('rally.line')) {
+        assert.ok(prev && +prev.army === 0 && +prev.after < 120 && prev.result === '패배')
+        last -= last % 5
+      }
+      assert.ok(+row.after >= 0 && +row.stage === last + 1)
     } else assert.ok(!prev, 'duplicate seed ' + key(row))
     matches.set(key(row), row)
   }
@@ -56,9 +62,18 @@ group('All', () => true)
 if (first.road) {
   for (let n = 1; n <= Math.max(...files.flatMap(f => f.rows.map(r => +r.stage))); n += 5)
     group('Stages '+n+'–'+(n+4), r => +r.stage >= n && +r.stage < n+5)
-  const goal = Math.max(...files.flatMap(f => f.rows.map(r => +r.cleared)))
+  const goal = Math.max(...files.flatMap(f => f.rows.map(r => +r.stage)))
+  group('Rematch after a loss', (r, i, arr) => i && arr[i-1].seed===r.seed && !won(arr[i-1]) && arr[i-1].stage===r.stage)
+  group('Fielding under half enemy points', r => +r.points*2 < +r.enemy)
   for (const [i, f] of files.entries()) {
     const ends = [...f.matches.values()]
+    const peaks = new Map()
+    for (const r of f.rows) peaks.set(r.seed, Math.max(peaks.get(r.seed) || 0, +r.cleared))
+    console.log('\n'+header[i]+' cleared '+[20,40,70].filter(n=>n<=goal).map(n=>n+' in '+ratio(count([...peaks.values()],v=>v>=n), ends.length)).join(', ')+'.')
+    if ('carried' in f.rows[0]) {
+      const carried = f.rows.filter(r=>r.carried!=='-')
+      console.log('\n'+carried.length+' field rescues in '+f.rows.length+' battles. '+count(f.rows,r=>won(r)&&+r.standing*2<+r.field)+' victories left fewer than half standing.')
+    }
     console.log('\n'+header[i]+' reached stage '+goal+' completion in '+ratio(count(ends,r=>+r.cleared===goal), ends.length)+' of runs. '+count(f.rows,r=>r.purchases.includes('beacon.'))+' calls for aid. '+count(f.rows,r=>r.purchases.includes('rally.'))+' emergency musters.')
   }
 } else {

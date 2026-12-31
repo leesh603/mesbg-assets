@@ -399,7 +399,7 @@ func settle_injuries():
 		var m = u.member
 		m.full = int(u.w)
 		if u.hp<=0 and not u.fled:
-			m.hurt = m.get("hurt",false) or not u.safe
+			m.hurt = m.get("hurt",false) or not u.safe or u.get("borne",false)
 			m.scar = maxi(0,int(u.w)-1)
 		else:
 			m.scar = maxi(0,int(u.w)-int(u.hp)-mend)
@@ -504,8 +504,18 @@ func offer(kind,find=""):
 			return {kind=kind,id=id} if id else null
 	return {kind=kind,n=1}
 
+func treasures(at,blind=false):
+	return r.data.relics.keys().filter(func(id):return id not in s.relics and r.data.relics[id].unlock<=at and not (blind and id in r.hoard.CURSED))
+
 func relic(blind=false):
-	return r.hoard.seek(r.data.relics.keys().filter(func(id):return id not in s.relics and r.data.relics[id].unlock<=s.cleared and not (blind and id in r.hoard.CURSED)))
+	return r.hoard.seek(treasures(s.cleared,blind))
+
+# Spoils are rolled after the stage counter advances. Drawing the map
+# must never advance those dice, even on a 120 Hz display.
+func prize_label(kind):
+	if s.cleared+1>=r.front.last():return "원정 결산"
+	if kind in ["elite","boss"] and treasures(s.cleared+1):return "전리품  유물 확정"
+	return "전리품  3택 1"
 
 func relief(index):
 	var pool = r.g.SHOWCASE.filter(func(id):

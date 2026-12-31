@@ -91,11 +91,15 @@ func choose(i):
 func deploy():
 	var id = r.state.watch.escort
 	if not r.active or not id or id not in g.roster:return
+	for u in guests(id,2):u.beacon = true
+
+func guests(id,count):
+	var arrived = []
 	var spots = g.cells.filter(func(c):return c.x<=4 and c!=r.cart and c not in r.marked and not g.occupant(c) and c not in g.land.blocks and c not in g.land.pits and c not in g.land.fires)
 	spots.sort_custom(func(a,b):return absi(a.y-5)-a.x<absi(b.y-5)-b.x)
-	for c in spots.slice(0,2):
-		var u = r.hoard.guest(id,c,false)
-		u.beacon = true
+	for c in spots.slice(0,count):
+		arrived.append(r.hoard.guest(id,c,false))
+	return arrived
 
 # A bound stack of pitchwood, drawn at integral pixel steps at board zoom.
 func stack(canvas,p,k,e):

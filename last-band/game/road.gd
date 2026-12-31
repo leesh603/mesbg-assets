@@ -337,10 +337,10 @@ func routes():
 	var F = r.front
 	var last = r.data.stages[s.difficulty][j.chapter()*5+4]
 	vistas.draw("peak",.45)
-	header("%s%d막   행로 선택"%[r.chronicle.label(),j.chapter()+1])
-	var old = s.get("recap",{})
+	header("%s%d막   %s"%[r.chronicle.label(),j.chapter()+1,"후퇴 후 재집결" if s.grit else "행로 선택"])
+	var old = s.get("act",{}) if s.grit else s.get("recap",{})
 	h.plate(Rect2(40,108,330,578),LINE,INK)
-	m.text("%d막 결산"%int(old.get("chapter",j.chapter())),40,150,26,GOLD,330)
+	m.text("이번 막 전황" if s.grit else "%d막 결산"%int(old.get("chapter",j.chapter())),40,150,26,GOLD,330)
 	var fell = old.get("fell",[])
 	var rows = [["전투","%d승 %d패"%[int(old.get("won",0)),int(old.get("fights",0))-int(old.get("won",0))]],["처치",int(old.get("kills",0))],["획득 금화",int(old.get("gold",0))],["전사","%d명"%fell.size()]]
 	for i in 4:
@@ -370,7 +370,13 @@ func routes():
 		h.plate(box,LINE,INK)
 		h.draw_rect(Rect2(box.position+Vector2(8,8),Vector2(10,168)),Color(GOLD,.55))
 		h.royal(e[0],box.position.x+40,box.position.y+54,30,GOLD,0,HORIZONTAL_ALIGNMENT_LEFT)
-		m.text(e[1],box.position.x+40,box.position.y+90,22,TEAL)
+		m.text(e[1],box.position.x+40,box.position.y+90,h.fit(e[1],272,22),TEAL)
+		var troop = F.guides(list[i])
+		if troop:
+			m.portrait(troop.id,box.position+Vector2(553,61),88,112)
+			var title = troop.label
+			m.text(title,box.position.x+250,box.position.y+53,h.fit(title,236,21),TEXT,236,HORIZONTAL_ALIGNMENT_RIGHT)
+			m.text("첫 승리까지 동행",box.position.x+250,box.position.y+85,19,GOLD,236,HORIZONTAL_ALIGNMENT_RIGHT)
 		var x = box.position.x+58
 		for kind in e[2]:
 			mark(kind,Vector2(x,box.position.y+136),1.8)
@@ -448,7 +454,7 @@ func panel():
 		m.text("+%d금"%side[1],x+110,578,20,GOLD,252,HORIZONTAL_ALIGNMENT_RIGHT)
 	mark("gold",Vector2(x+38,594),1.2)
 	m.text("+%d"%(r.pay()+15*int("coin" in s.signets.held)),x+58,601,20,GOLD)
-	m.text("전리품  유물 확정" if (here.kind in ["elite","boss"] and j.relic()!="") else "전리품  3택 1",x+140,600,19,TEXT,222,HORIZONTAL_ALIGNMENT_RIGHT)
+	m.text(j.prize_label(here.kind),x+140,600,19,TEXT,222,HORIZONTAL_ALIGNMENT_RIGHT)
 	var wants = r.recruits.needs()
 	m.button(Rect2(x+22,612,132,72),"작전 회의","council")
 	if wants:

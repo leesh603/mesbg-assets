@@ -49,6 +49,37 @@ func take(id):
 	if waiting() and id in choose_from():
 		r.journey.generate(id)
 		r.refresh()
+		var troop = guides()
+		if troop:
+			r.annals.add(ROUTES[id][0]+"의 길잡이",troop.label+"  ·  첫 승리까지 동행","road",[troop.id])
+
+# During a chapter retreat, the chosen road determines who guides the
+# battered company back to its first victory. No free persistent recruits.
+const GUIDES = {
+	"road":["rohan_rider","goat_rider","numenorean_knight","elven_lancer"],
+	"pass":["mt_spearshield","ironhills_spearshield","numenorean_spearman","gondolin_guard"],
+	"wood":["galadhrim_bow","mirkwood_ranger","elf_bow","nargothrond_ranger"],
+	"river":["ithilien_ranger","dale_guard","numenorean_archer","falathrim_archer"],
+	"ruin":["ranger_north","ironhills_crossbow","numenorean_warrior","doriath_warrior"]
+}
+
+func guides(way=""):
+	var s = r.state
+	if not way:way = route()
+	if way not in GUIDES or not s.get("grit",0) or int(road().col)!=0 or s.get("spent",false):return {}
+	var act = r.journey.chapter()
+	var era = 0 if act<4 else 1 if act<7 else 2 if act==7 else 3
+	var id = GUIDES[way][era]
+	var unit = r.g.roster[id]
+	var purse = 36+act*3+12*mini(int(s.grit),3)
+	var count = clampi(roundi(purse*{"easy":1.2,"normal":1.0,"hard":.72,"despair":.5}[s.difficulty]/unit.points),1,6)
+	return {id=id,n=count,label="%s %d명"%[unit.name,count]}
+
+func escort():
+	var troop = guides()
+	if not troop or not r.active:return
+	var arrivals = r.beacons.guests(troop.id,troop.n)
+	for u in arrivals:u.guide = true
 
 # ---- gains
 func gains():
@@ -143,6 +174,7 @@ func strike_first():
 
 # Whoever was set free or saw the breach. Called once everybody stands in his place.
 func open():
+	escort()
 	var g = r.g
 	if not r.job.boss:
 		return

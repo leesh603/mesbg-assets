@@ -32,6 +32,9 @@ func desert():
 			m.full = int(u.w)
 			if u.hp>0:
 				m.scar = maxi(0,int(u.w)-int(u.hp))
+			elif u.get("borne",false) or u.safe:
+				m.hurt = m.get("hurt",false) or u.get("borne",false)
+				m.scar = maxi(0,int(u.w)-1)
 			elif not u.fled and not (m.id in r.depot.db.mounts and not g.roster[m.id].hero):
 				r.journey.bury(m)
 			else:

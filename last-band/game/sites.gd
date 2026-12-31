@@ -60,6 +60,7 @@ func lay():
 
 # Somebody has come to a stop.
 func visit(u):
+	r.RESCUE.carry(r,u)
 	var e = at(u.cell)
 	if not e or u.hp<=0:
 		return

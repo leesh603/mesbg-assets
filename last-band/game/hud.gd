@@ -984,6 +984,19 @@ func draw_lord(m):
 		outlined("대응 경로",ward_key.position.x,y+39,21,Color("adfff1"),116)
 
 func draw_sites():
+	var aid = g.run.RESCUE.mark(g.run)
+	if aid and g.focus==aid.at and g.run.screen=="" and g.route and g.route.back()==aid.at:
+		var who = g.run.RESCUE.patient(g.run,aid)
+		if who:
+			var title = "전우 구조  ·  "+who.name.split("(")[0]
+			var help = "이 칸에 도착하면 후송  ·  전투당 1명"
+			var box = Rect2(L+10,B-190,76+maxf(span(title,21),span(help,19)),64)
+			draw_rect(box,Color(.02,.08,.07,.94))
+			draw_rect(Rect2(box.position,Vector2(3,box.size.y)),g.run.RESCUE.GREEN)
+			g.run.RESCUE.leaf(self,box.position+Vector2(32,29),4,1+aid.until-g.cycle)
+			outlined(title,box.position.x+64,box.position.y+27,21,g.run.RESCUE.GREEN)
+			outlined(help,box.position.x+64,box.position.y+53,19,PALE)
+			return
 	var S = g.run.sites
 	for e in S.list():
 		if e.gone or g.run.screen!="" or g.focus!=S.cell(e):

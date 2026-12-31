@@ -970,6 +970,7 @@ func hurt(v,by,n):
 		v.recoil = Vector2.ZERO
 		foley.expect_landing(v)
 		profile.fell(v)
+		run.RESCUE.fallen(run,v)
 		valor.undo(v)
 		legion.fall(v)
 		if by.evil!=v.evil:
@@ -1527,6 +1528,9 @@ func single_out(order,nerve,foes):
 	var stands = []
 	var siege = run.siege.on
 	var ours = not current.evil
+	# Break a tie between attack positions. Don't abandon a guard assignment,
+	# step into a telegraphed hit, or waste an attack to get to the litter.
+	var aid = run.RESCUE.mark(run) if ours and order=="free" and not run.aims.task else null
 	for c in paths:
 		var score = spent[c]*.7+run.aims.lure(c,current)+7*int(omens.hot(c))
 		if siege and ours:
@@ -1539,6 +1543,8 @@ func single_out(order,nerve,foes):
 			if run.boss:
 				score += run.lords.lure(c,current)
 		var free = spent[c]+3<=ap
+		if aid and c==aid.at and free and c not in run.warning and c not in land.fires and not omens.hot(c):
+			score -= 3 if aid.rank>=1000 else 1
 		stands.append([c,c.x-(c.y-(c.y&1))/2,c.y,reach_at(c),score+(0 if free else 10),free,siege and run.siege.high(c),2*int(c in land.woods),c in land.hills])
 	for u in units:
 		if u.hp<=0 or u.evil==current.evil or deeds.barred(current,u):
@@ -2112,6 +2118,7 @@ func contact():
 		striker.kills += 1
 		arts.stir(striker.evil,1+int("reap" in striker.perks))
 		victim.died = clock
+		run.RESCUE.fallen(run,victim)
 		foley.expect_landing(victim)
 		valor.undo(victim)
 		deeds.ended(striker,victim)
@@ -2323,6 +2330,7 @@ func paint_tiles():
 		run.realms.ground()
 		run.hosts.ground()
 		run.lords.ground()
+		run.RESCUE.ground(run)
 		var priority = run.aims.priority()
 		if priority:hex(priority.cell,Color("ffad40"),.28+.08*sin(clock*5),1,3)
 	if run.sagas.now() and run.screen=="":

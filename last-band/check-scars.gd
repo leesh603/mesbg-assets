@@ -176,8 +176,11 @@ func go():
 			A[0].field = true
 			r.camp()
 		else:
-			assert(r.screen=="over")
+			assert(r.front.tries()>0 and r.screen=="rally")
 			r.camp()
-			assert(r.screen=="over")
+			assert(r.screen=="rally" and r.can_rally())
+			r.state.beaten = int(r.state.get("beaten",0))+r.front.tries()
+			r.camp()
+			assert(r.screen=="over" and not r.can_rally())
 	print("PASS wounds stay, the fallen are dead, relics, road and spoils bring them back, retreat and the last man")
 	quit()
