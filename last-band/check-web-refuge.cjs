@@ -49,6 +49,21 @@ async function check(browser) {
   assert.deepEqual(songs,[['08-refuge.mp3',200]])
   assert.deepEqual(errors,[])
   console.log('PASS title playback, settings, mute, restart, volume change without a second download')
+  await tap(-76,41) // settings back, relative to the wide viewport edge
+  await tap(270,328) // new expedition
+  await page.waitForFunction(()=>starts.some(s=>s.tune==='09-bag-end'),null,{timeout:10000})
+  await tap(880,616) // draft
+  await tap(672,308)
+  await tap(791,126)
+  await tap(1064,621) // camp
+  await tap(408,43) // bonds
+  const result=await read()
+  const bag=result[2]
+  assert.deepEqual(result.map(s=>[s[0],s[4]]),[['08-refuge',true],['08-refuge',true],['09-bag-end',false]])
+  assert(bag[1]>275&&bag[1]<276&&bag[2]&&bag[3]==='running')
+  assert.deepEqual(songs,[['08-refuge.mp3',200],['09-bag-end.mp3',200]])
+  assert.deepEqual(errors,[])
+  console.log('PASS Bag End continuous through expedition setup',bag)
 }
 ;(async () => {
   const browser = await chromium.launch({headless:false, executablePath:process.env.CHROMIUM || '/usr/bin/chromium',

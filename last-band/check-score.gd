@@ -8,9 +8,19 @@ func check():
 	root.add_child(g)
 	g.set_process(false)
 	var r = g.run
-	for key in ["title","settings","new","camp","map","gear","trial_menu","reward","finale"]:
-		r.screen = key
-		assert(g.warband_score() == {"title":"08-refuge","new":"08-refuge","settings":"08-refuge","camp":"01-embers","map":"05-silver","gear":"06-basalt","trial_menu":"03-iron","reward":"04-ashes","finale":"04-ashes"}[key])
+	var cues = {
+		"08-refuge": ["title","settings"],
+		"09-bag-end": ["new","hire","camp","member","bonds"],
+		"05-silver": ["map","route"],
+		"06-basalt": ["gear"],
+		"03-iron": ["trial_menu","saga_menu"],
+		"04-ashes": ["reward","finale"],
+		"01-embers": ["annals"]
+	}
+	for cue in cues:
+		for key in cues[cue]:
+			r.screen = key
+			assert(g.warband_score()==cue,key)
 	r.screen = "deploy"
 	r.faction = 0
 	assert(g.warband_score()=="07-muster")

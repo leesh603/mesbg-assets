@@ -1472,7 +1472,8 @@ func warband_score():
 		if run.faction>=0:
 			return "02-riders" if run.faction<=1 else "03-iron"
 	match run.screen:
-		"title","settings","new": return "08-refuge"
+		"title","settings": return "08-refuge"
+		"new","hire","camp","member","bonds": return "09-bag-end"
 		"online":
 			if online.phase=="battle":return "07-muster"
 		"gear": return "06-basalt"

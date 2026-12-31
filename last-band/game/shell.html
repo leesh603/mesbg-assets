@@ -58,7 +58,7 @@ async function play(){
   // Keep the current track audible while a long cue downloads. Multiple
   // pointer events may await the same decode, so only swap once.
   let data=await load(name);
-  if(!data&&name==='08-refuge'&&want===name)data=await load('01-embers');
+  if(!data&&['08-refuge','09-bag-end'].includes(name)&&want===name)data=await load('01-embers');
   if(!data||want!==name||node?.tune===name||ctx.state!=='running')return;
   fadeOut();
   gain=ctx.createGain();gain.gain.value=0;gain.connect(ctx.destination);

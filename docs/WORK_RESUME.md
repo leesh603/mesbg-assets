@@ -1119,3 +1119,8 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 ### Mordor guard and Refuge / published
 - Verified source 05ade4ccc298dc701fb0a4bb8a7bc951d2594c46 and [warband](https://leesh603.github.io/mesbg-assets/warband/?v=32d9ecb5) main 32d9ecb51409484fcecf890edd45b3350b42f778. All 84 changed blobs matched the remote tree. Archive 927,825,920 bytes. Actions 53047456596 and 53047454307 succeeded. GitHub Pages deployment 8994636934 succeeded. Direct public HEAD returned proxy 403 twice.
 - With the local export, forcing a 503 on Refuge correctly played 01-embers. Delaying the next download 1.8 s kept Refuge playing until the swap. Next add the supplied Bag End track to the expedition, verify and ship, then check physical iOS Safari.
+
+### Bag End / release candidate
+- Added user-supplied Bag End (275.56 seconds of decoded stereo at 32 kHz, -19.3 LUFS, true peak -1.6 dBFS). Both uploads have a final packet warning in the originals. Web tracks pass strict decoding. Title, settings and Helm's Deep keep Refuge. New expedition, hire, camp, member and bonds use Bag End with the existing music volume control.
+- Godot score routing and 510 gallery choices passed. Tested the release candidate in Chromium at 844×390 with real touch events. Each track fetched once. A single Bag End source kept playing through setup, picking a company, camp and bonds. Confirmed the bonds screenshot. Separate 4,003 ms audio stall test recorded no silence.
+- Next publish only index.html, index.pck and score/09-bag-end.mp3, and verify remote files and Pages.
