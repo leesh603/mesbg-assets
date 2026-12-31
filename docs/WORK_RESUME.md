@@ -1133,3 +1133,6 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 - Explicit cues on the Bridge, Chamber of Mazarbul and Fire and Shadow keep the shared Erebor hall from changing unrelated music. Balrog-led expedition battles also use this cue. The results cue keeps priority.
 - check-score passed for the configurable scenarios, four difficulties at stage 60, 510 gallery choices and existing routing. Local Chromium 844×390 touched through the Bridge and Fire and Shadow from title to deployment and combat. Both fetched the new song once and kept the same source running. Rechecked title, volume controls and Bag End with check-web-refuge.
 - Next publish the three changed web files under warband/ and verify the remote tree and Pages deployment.
+
+### The Bridge of Khazad-dûm / published
+- Source 9e76cc0ca680a195ea53ae622f80c47799d32ee6, [warband](https://leesh603.github.io/mesbg-assets/warband/?v=bdfea39d) main bdfea39d040f5e1bf1e1d539bdc0a15f039626f9. Matched all three changed blobs against the remote tree. Site archive 936,693,760 bytes. Actions 53049567879 and 53049567030 and Pages deployment 8994884122 succeeded. Proxy returned 403 on both public HEAD checks. Next verify playback on physical iOS Safari via 역사 전투 → 크하잣둠의 다리.
