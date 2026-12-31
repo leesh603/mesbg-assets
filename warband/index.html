@@ -1,6 +1,15 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><title>MESBG · Last War Band</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=contain">
+<!-- Adapted field recordings, cut, filtered and looped.
+Rain by alex36917, edited by Porrumentzio, CC BY
+https://freesound.org/people/alex36917/sounds/524605/
+https://creativecommons.org/licenses/by/4.0/
+Wind by Félix Blume, edited by Porrumentzio, CC0
+https://freesound.org/people/felix.blume/sounds/217506/
+https://github.com/rafaelmardojai/blanket/blob/master/SOUNDS_LICENSING.md
+Impact Sounds and RPG Audio by Kenney, CC0, edited and layered
+https://kenney.nl/assets/impact-sounds  https://kenney.nl/assets/rpg-audio -->
 <meta name="theme-color" content="#120e0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -26,7 +35,7 @@ html,body{margin:0;height:100%;background:#120e0b;overflow:hidden;touch-action:n
 <script>
 // Music through Web Audio only, so the phone's own player keeps going. Decoded at 24 kHz to stay small.
 (()=>{
-const base='score/',kept=new Map();let ctx,gain,node,want='',level=.32;
+const base='score/',kept=new Map();let ctx,gain,node,want='',level=.24;
 async function load(name){
   if(!kept.has(name)){
     kept.set(name,fetch(base+name+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new OfflineAudioContext(1,1,24000).decodeAudioData(b)).catch(()=>{kept.delete(name);return null;}));
@@ -45,7 +54,7 @@ async function play(){
   node=ctx.createBufferSource();node.buffer=data;node.loop=name!=='04-ashes';node.tune=name;node.connect(gain);node.start();
   gain.gain.setTargetAtTime(level,ctx.currentTime,.6);
 }
-window.bandMusic=(name,volume)=>{want=name;level=volume===1?.14:.32;if(node&&node.tune===name)gain.gain.setTargetAtTime(level,ctx.currentTime,.25);play();};
+window.bandMusic=(name,volume)=>{want=name;level=volume===1?.105:.24;if(node&&node.tune===name)gain.gain.setTargetAtTime(level,ctx.currentTime,.25);play();};
 const wake=()=>{ctx=ctx||new (window.AudioContext||webkitAudioContext)();if(ctx.state==='running')play();else ctx.resume().then(play);};
 addEventListener('pointerup',wake);addEventListener('keydown',wake);
 document.addEventListener('visibilitychange',()=>{if(ctx)document.hidden?ctx.suspend():ctx.resume().then(play);});
@@ -53,7 +62,7 @@ document.addEventListener('visibilitychange',()=>{if(ctx)document.hidden?ctx.sus
 </script>
 <script src="index.js"></script>
 <script>
-const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":20428272,"index.wasm":37695054},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4},L=document.getElementById('load'),B=document.querySelector('#bar i'),M=document.getElementById('msg');
+const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":20829952,"index.wasm":37695054},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4},L=document.getElementById('load'),B=document.querySelector('#bar i'),M=document.getElementById('msg');
 const total=Object.values(cfg.fileSizes||{}).reduce((a,b)=>a+b,0)||1;
 new Engine(cfg).startGame({onProgress:(c,t)=>{B.style.width=Math.min(100,100*c/(t||total))+'%';if(c>=(t||total))M.textContent='불러오는 중'}}).then(()=>L.remove(),e=>{M.textContent='실행 불가: '+(e&&e.message||e)});
 </script>
