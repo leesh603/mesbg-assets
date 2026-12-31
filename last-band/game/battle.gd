@@ -270,6 +270,8 @@ func deploy(art):
 	reset()
 	showcase_index = -1
 
+const RANKS = preload("res://ranks.gd")
+
 func make_unit(id,cell):
 	var u = roster[id].duplicate()
 	u.id = id
@@ -281,6 +283,9 @@ func make_unit(id,cell):
 	u.build = ""
 	u.size = 1.0
 	u.evil = u.side=="evil"
+	if RANKS.eligible(id,u):
+		var start = int(run.state.get("cleared",0)) if run.active else 0
+		u.livery = RANKS.assign(units,id,start)
 	u.charge = false
 	u.bow = u.shootRange>0
 	u.reach = clampi(roundi(u.shootRange/160.0),3,8) if u.bow else 1
@@ -2723,7 +2728,13 @@ const LIMBS = preload("res://limbs.gd")
 var saddle = preload("res://mounted_idle.gd").new()
 var bend = LIMBS.REST # how the figure drawn next is bent, see limbs.gd
 
-func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, shooting=false,spear_pose=-1,idle_index=-1,duel_view=false):
+func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, shooting=false,spear_pose=-1,idle_index=-1,duel_view=false,livery=0):
+	var id = SHOWCASE[art]
+	var alternate = RANKS.painted(id,livery) and spear_pose<0
+	var waiting = idle_index>=0 and frame==0 and not shooting and spear_pose<0
+	if livery:
+		tint *= RANKS.CUTS[livery][3]
+		if waiting:frame = RANKS.waiting(id,livery)
 	tint *= COSTUME_TONES.get(SHOWCASE[art],Color.WHITE)
 	# The block cel is a moving parry, often mid-gallop. Both sustained
 	# stances need the same grounded hoof contacts, including thrown spears.
@@ -2743,6 +2754,8 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 		var lean = sin(breath)*.027*weight+bend[0]
 		var rise = (1.0+sin(breath+.93)*.019*weight)*bend[1]
 		form = Transform2D(Vector2(face*bend[3],0)*zoom,Vector2(face*lean,rise)*zoom,Vector2.ZERO)
+	if livery:
+		form = form*RANKS.stance(livery,waiting,mounted(art))
 	form = Transform2D(turn+bend[2],origin)*form
 	on.draw_set_transform_matrix(form)
 	if spear_pose>=0:
@@ -2769,7 +2782,11 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 	# Choose the same water beat before selecting either resolution.
 	if SHOWCASE[art]==GIANT.WATCHER and (showcase_index<0 or pose_idx<0):
 		frame = GIANT.wave(clock,frame)
-	var detail = sheets.strip(coat) if coat else null
+	var detail = sheets.strip("rank_"+id) if alternate else (sheets.strip(coat) if coat else null)
+	if alternate and ride!=Vector3.ZERO:
+		# The new riders carry level lances across the neck. Let the chest
+		# rise with the seat without bending the shaft on a separate nod.
+		ride = Vector3(ride.x,0,0)
 	if detail == null:
 		detail = DETAILED_POSES.get(SHOWCASE[art])
 	if detail == null and (zoom>1.0 if showcase_index>=0 else field.magnification>1.05):
@@ -2778,7 +2795,7 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 	if detail != null:
 		var cell_size = FRAME * 2
 		var source = Rect2(Vector2(frame * cell_size.x, 0), cell_size)
-		saddle.draw(on,detail,Rect2(-FOOT,FRAME),source,tint,ride,SHOWCASE[art],companies.kit(art),braced,false)
+		saddle.draw(on,detail,Rect2(-FOOT,FRAME),source,tint,ride,SHOWCASE[art],companies.kit(art),braced,false,alternate)
 		if ride!=Vector3.ZERO and SHOWCASE[art] in SHIELDS.IDS:
 			on.draw_set_transform_matrix(form*saddle.seat(SHOWCASE[art],companies.kit(art),braced,ride.x))
 		rider_shields.draw(self,on,art,frame,tint,detail)
@@ -2822,7 +2839,7 @@ func body(on,u,frame,at,face,tint,turn=0.0,breath=0,shooting=false,idle_index=-1
 			if phase=="ready":cast_time = .13 # hold the spear until a shot is committed
 			else:cast_time = elapsed+(CONTACT if phase=="hit" else 0.0)
 		spear_pose = JAVELIN.pose_index(frame,cast_time)
-	pose(u.art,frame,at,face,tint,size_of(u),turn,breath,on,shooting,spear_pose,idle_index)
+	pose(u.art,frame,at,face,tint,size_of(u),turn,breath,on,shooting,spear_pose,idle_index,false,int(u.get("livery",0)))
 	coat = ""
 
 # Hold the anticipation on a heavy weapon. Contact still lands on the
@@ -3181,7 +3198,7 @@ func collapse(u,ground):
 		var drop = u.slide.get("from",ground).lerp(ground,smoothstep(0,.18,age))+Vector2(0,30*k*k)
 		if k<1:
 			coat = u.get("coat","")
-			pose(u.art,3,drop,face,Color(1-k*.8,1-k*.8,1-k*.75,1-smoothstep(.55,1,k)),size_of(u)*(1-.45*k),face*k*1.1,0,self,false,JAVELIN.HIT if u.get("javelin",false) else -1)
+			pose(u.art,3,drop,face,Color(1-k*.8,1-k*.8,1-k*.75,1-smoothstep(.55,1,k)),size_of(u)*(1-.45*k),face*k*1.1,0,self,false,JAVELIN.HIT if u.get("javelin",false) else -1,-1,false,int(u.get("livery",0)))
 			coat = ""
 		u.seen={frame=3,at=drop,shadow=drop,face=face,turn=0.0}
 		return

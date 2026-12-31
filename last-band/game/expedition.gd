@@ -833,6 +833,8 @@ func field_member(m,c):
 	var u = g.make_unit(m.id,c)
 	u.member = m
 	company.dress(m)
+	if m.has("livery") and g.RANKS.eligible(m.id,u):
+		u.livery = posmod(int(m.livery),g.RANKS.CUTS.size())
 	u.name = company.called(m)
 	m.erase("auto") # older saves kept a lasting switch
 	u.evil = false
@@ -844,7 +846,7 @@ func field_member(m,c):
 	company.outfit(u,u.member)
 	perks.apply(u,u.member)
 	company.bind(u,allies)
-	u.coat = depot.coat(u.member,u.id)
+	u.coat = depot.appearance(u.member,u.id)
 	if u.coat:
 		g.sheets.ask([u.coat])
 	company.add(u,{f=int(state.grit),courage=int(state.grit),d=int(state.grit>1)})

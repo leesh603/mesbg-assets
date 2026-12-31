@@ -411,7 +411,7 @@ func camp():
 				sub+="  ·  지휘관"
 			else:
 				sub+="  ·  %d XP"%u.xp
-			card(box,u.id,sub,"%d pt"%r.depot.points(u),"member",i,u.field,u.get("call",""),r.depot.coat(u),JAVELIN.active(u))
+			card(box,u.id,sub,"%d pt"%r.depot.points(u),"member",i,u.field,u.get("call",""),r.depot.appearance(u),JAVELIN.active(u))
 			if lost:
 				var most = int(u.get("full",lost+1))
 				h.bar(Rect2(box.position.x+111,box.end.y-17+(3 if h.sunk(box) else 0),minf(150,most*34),7),maxi(1,most-lost),most,h.RED if most-lost<=most/2.0 else TEAL)
@@ -457,7 +457,7 @@ func camp():
 			h.draw_set_transform(c+Vector2(0,69 if i else 84),0,Vector2(1,.23))
 			h.draw_circle(Vector2.ZERO,54,Color("00000094"))
 			h.draw_set_transform(Vector2.ZERO)
-			stand(field[i].id,c+Vector2(0,69 if i else 84),1.72 if i else 2.05,Rect2(c-Vector2(74,96),Vector2(148,200)),false,r.depot.coat(field[i]),Color.WHITE,JAVELIN.active(field[i]))
+			stand(field[i].id,c+Vector2(0,69 if i else 84),1.72 if i else 2.05,Rect2(c-Vector2(74,96),Vector2(148,200)),false,r.depot.appearance(field[i]),Color.WHITE,JAVELIN.active(field[i]))
 	if not complete:
 		var last = r.data.stages[s.difficulty][r.journey.chapter()*5+4]
 		for col in 7:
@@ -742,7 +742,7 @@ func member():
 	var rank = r.rank_of(u)
 	h.plate(Rect2(24,100,300,590),LINE,INK)
 	h.draw_texture_rect_region(r.map,Rect2(31,107,286,576),Rect2(345,0,357,720),Color(.44,.44,.46))
-	portrait(u.id,Vector2(174,336),int(205*r.company.BUILDS[u.get("build","")][3]),276,r.depot.coat(u),JAVELIN.active(u))
+	portrait(u.id,Vector2(174,336),int(205*r.company.BUILDS[u.get("build","")][3]),276,r.depot.appearance(u),JAVELIN.active(u))
 	button(Rect2(196,110,118,48),"프로필","profile",[u.id,u])
 	if u.id in JAVELIN.MEN:
 		throw_option(u,Rect2(44,172,260,49))
@@ -972,7 +972,7 @@ func gear():
 		var i = heroes[first+k]
 		var box = Rect2(30+k*94,163,88,70) if shelf==0 else Rect2(30+k*88,163,82,70)
 		h.plate(box,GOLD if i==index else LINE,Color("33260f") if i==index else INK)
-		stand(s.army[i].id,Vector2(box.get_center().x,box.end.y-6),.76,box.grow(-4),true,r.depot.coat(s.army[i]),Color.WHITE,JAVELIN.active(s.army[i]))
+		stand(s.army[i].id,Vector2(box.get_center().x,box.end.y-6),.76,box.grow(-4),true,r.depot.appearance(s.army[i]),Color.WHITE,JAVELIN.active(s.army[i]))
 		buttons.append([box,"wearer",i])
 	var u = s.army[index]
 	if shelf==2:
@@ -1021,7 +1021,7 @@ func outfit(u):
 	h.trim(Rect2(30,243,392,449))
 	var frame = Rect2(40,253,140,150)
 	h.draw_rect(frame,Color("0c1013"))
-	stand(u.id,Vector2(110,396),1.55,frame,true,r.depot.coat(u),Color.WHITE,JAVELIN.active(u))
+	stand(u.id,Vector2(110,396),1.55,frame,true,r.depot.appearance(u),Color.WHITE,JAVELIN.active(u))
 	var name = u.get("call","") if u.get("call","") else base.name
 	text(name,194,284,h.fit(name,216,23),GOLD)
 	if u.get("call",""):

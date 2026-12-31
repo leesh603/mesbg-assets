@@ -69,7 +69,7 @@ func title(h,m,g,s):
 		h.draw_set_transform(at,0,Vector2(1,.18))
 		h.draw_circle(Vector2.ZERO,52*scale*.58,Color("05060ad9"))
 		h.draw_set_transform(Vector2.ZERO)
-		g.coat = m.r.depot.coat(field[i]) if m.r.depot.g else ""
+		g.coat = m.r.depot.appearance(field[i]) if m.r.depot.g else ""
 		g.pose(a,0,at,1,Color.WHITE,scale,0,0,h)
 		g.coat = ""
 	h.draw_texture_rect(LOGO,Rect2(30,26,472,224),false)

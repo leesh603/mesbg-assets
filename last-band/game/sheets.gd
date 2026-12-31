@@ -16,7 +16,10 @@ func _ready():
 		versions = JSON.parse_string(FileAccess.get_file_as_string("res://field/versions.json"))
 		root = str(JavaScriptBridge.eval("new URL('field/',location.href).href"))
 
+# Alternate strips are small in the pack. Stream their textures through
+# the existing LRU instead of pinning every 3200 x 240 row on mobile.
 func packed(name):
+	if name.begins_with("rank_"):return name.trim_prefix("rank_") in preload("res://ranks.gd").PAINTED
 	return ResourceLoader.exists("res://field/%s.png"%name)
 
 func ready_for(name):
@@ -25,6 +28,7 @@ func ready_for(name):
 # The sheet itself, or null while it travels.
 func open(name):
 	if packed(name):
+		if name.begins_with("rank_"):return load("res://ranks/%s.png"%name.trim_prefix("rank_"))
 		return load("res://field/%s.png"%name)
 	if bytes.has(name):
 		var img = Image.new()

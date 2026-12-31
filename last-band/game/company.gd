@@ -112,6 +112,8 @@ func christen(m):
 
 func dress(m):
 	christen(m)
+	if not m.has("livery") and r.g.RANKS.eligible(m.id,r.g.roster[m.id]):
+		m.livery = r.g.RANKS.assign(r.state.army,m.id)
 	for key in [["gear",[]],["mark",""],["left",0],["tactic","free"]]:
 		if not m.has(key[0]):
 			m[key[0]] = key[1]

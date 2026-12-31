@@ -24,9 +24,15 @@ var looks = []
 
 func remember(v):
 	looks.clear()
+	var copies = [{},{}]
 	for u in v.state.units:
 		var side = 1 if u.side==0 else -1
-		looks.append({direction=side,shown=side})
+		var ranks = copies[int(u.side)]
+		var slot = 0
+		if v.g.RANKS.eligible(u.id,v.g.roster[u.id]):
+			slot = ranks.get(u.id,0)
+			ranks[u.id] = (slot+1)%v.g.RANKS.CUTS.size()
+		looks.append({direction=side,shown=side,livery=slot})
 
 func toward(v,i,j):
 	var dx = v.view.point(v.state.units[j].cell).x-v.view.point(v.state.units[i].cell).x

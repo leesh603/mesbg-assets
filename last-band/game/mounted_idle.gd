@@ -74,7 +74,7 @@ static func seat(id,kit,guard,rise,spear=false):
 	var drop = (1.7 if short_mount else 2.7) if guard else 0.0
 	return Transform2D(angle,hip-hip.rotated(angle)+Vector2(0,drop-rise))
 
-func draw(on,texture,dest,src,tint,motion,id,kit,guard,spear):
+func draw(on,texture,dest,src,tint,motion,id,kit,guard,spear,level=false):
 	if motion==Vector3.ZERO:
 		on.draw_texture_rect_region(texture,dest,src,tint)
 		return
@@ -82,9 +82,9 @@ func draw(on,texture,dest,src,tint,motion,id,kit,guard,spear):
 	var shoulder = Vector2(12,-35 if short_mount else -50)
 	var lowered = .025 if short_mount or kit=="camel" else (.16 if guard else .047)
 	var painted = guard and painted_guard(id,kit) and not spear
-	if painted:lowered = 0
+	if painted or level:lowered = 0
 	var head = Transform2D(motion.y+lowered,shoulder-Vector2(0,motion.x))
-	var rider = seat(id,kit,guard,motion.x,spear)
+	var rider = Transform2D(0,Vector2(0,-motion.x)) if level else seat(id,kit,guard,motion.x,spear)
 	var tail_root = Vector2(-29,-41)
 	var tail = Transform2D(motion.z,tail_root)
 	var points = PackedVector2Array()
