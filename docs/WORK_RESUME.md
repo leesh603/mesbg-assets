@@ -1144,3 +1144,12 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 
 ### More frequent music / published
 - Verified source 5cfc32341c9b3baf69fbbe7ebe868a7f7a873434, [warband](https://leesh603.github.io/mesbg-assets/warband/?v=801cce76) main 801cce766f9ce65542a4f48080f8e512ccbb8301. Both files matched the remote tree, site archive stayed at 936,693,760 bytes. Actions 53050629985 and 53050630005 plus Pages deployment 8995003591 succeeded. Public HEAD returned proxy 403 twice. Next verify on physical iOS Safari by returning to camp after the first battle and listening for Bag End to resume.
+
+### 2027-01-01 — 희망과 그림자 (Claude)
+
+- New expedition-long scale `last-band/game/shade.gd`, its page, badge on the map, rule cards, and `check-shade.gd`; described in `last-band/README.md`.
+- The map's signet button moved left of the scheme panel, whose labels it covered.
+- `auto_pick()` returns when the army is empty (errors seen in a simulated expedition).
+- Six simulated expeditions on normal: 5 of 6 finished, before 5 of 6 (restarts used); too few to show a difference.
+- Full suite passed; `check-lifetime` found that the new part kept the expedition in memory, fixed in `battle._exit_tree()`. `check-online` and `check-mounted-idle` not run here. Emulated browser only, no real phone.
+- Not deployed; waits for the user's word.
