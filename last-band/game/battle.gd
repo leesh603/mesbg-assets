@@ -1454,6 +1454,13 @@ func warband_score():
 	if run.screen in ["","deploy","pause","log","sheet"]:
 		if outcome:
 			return "04-ashes"
+		# Moria shares its hall with Erebor. Keep the same cue before the Balrog arrives.
+		if run.trial>=0:
+			var scenario = run.TRIALS.LIST[run.trial] if run.trial<run.TRIALS.LIST.size() else run.sagas.now()
+			if scenario and scenario.has("score"):
+				return scenario.score
+		if run.active and run.job and run.job.get("boss") in ["balrog","gothmog_balrog"]:
+			return "10-khazad-dum"
 		# Use the active map, including story, skirmish, siege and boss versions.
 		var arena = run.job.get("map","") if run.active and run.job else land.arena_id
 		if arena in ["helms_deep","hornburg"]:return "08-refuge"

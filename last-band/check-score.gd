@@ -34,17 +34,36 @@ func check():
 		assert(g.warband_score()=="08-refuge")
 	g.land.arena_id = "pelennor"
 	assert(g.warband_score()=="07-muster")
+	var hall_cues = {"크하잣둠의 다리":"10-khazad-dum","마자르불의 방":"10-khazad-dum","불과 그림자":"10-khazad-dum","고블린 마을 탈출":"03-iron"}
+	for index in [2,r.sagas.FIRST+2,r.sagas.FIRST+5,r.sagas.FIRST+6]:
+		r.trial = index
+		var scenario = r.TRIALS.entry(r,index)
+		g.land.arena_id = scenario.map
+		for screen in ["deploy","","log","pause","sheet"]:
+			r.screen = screen
+			assert(g.warband_score()==hall_cues[scenario.name],scenario.name)
+		g.outcome = "승리"
+		assert(g.warband_score()=="04-ashes")
+		g.outcome = ""
 	r.trial = -1
 	g.land.arena_id = ""
 	r.faction = 2
 	assert(g.warband_score()=="03-iron")
 	r.active = true
+	r.job = null
+	assert(g.warband_score()=="03-iron")
 	r.job = {"map":"erebor"}
 	assert(g.warband_score()=="06-basalt")
 	r.job.map = "lothlorien"
 	assert(g.warband_score()=="05-silver")
 	r.boss = {"hp":1}
 	assert(g.warband_score()=="03-iron")
+	for level in r.data.stages:
+		r.job = r.data.stages[level][59]
+		assert(g.warband_score()=="10-khazad-dum")
+	r.job = {"map":"erebor_hall","boss":null}
+	r.boss = {}
+	assert(g.warband_score()=="06-basalt")
 	r.job.map = "hornburg"
 	assert(g.warband_score()=="08-refuge")
 	g.outcome = "승리"

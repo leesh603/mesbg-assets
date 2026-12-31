@@ -1127,3 +1127,9 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 
 ### Bag End / published
 - Verified source 04d653cfe551dd9ba652f9226440977e355c1a28 and [latest warband](https://leesh603.github.io/mesbg-assets/warband/?v=76b4c690) main 76b4c6908730293fbdf8d5540a40eefd98f7ae9a. All three files matched the remote tree and both game score directories have identical Bag End bytes. Site archive 931,686,400 bytes. Workflows 53048040403 and 53048038946 and Pages deployment 8994713438 succeeded. Proxy rejected direct public HEAD twice with 403. Next check physical iOS Safari playback from title to new expedition to camp on this latest build.
+
+### The Bridge of Khazad-dûm / release candidate
+- Converted the supplied M4A to 357.47 s stereo at 32 kHz, 112 kbps. Strict decode passed. Integrated loudness is -19.2 LUFS with -4.7 dBTP and 17.1 LU range. Applied only gain and short endpoint fades.
+- Explicit cues on the Bridge, Chamber of Mazarbul and Fire and Shadow keep the shared Erebor hall from changing unrelated music. Balrog-led expedition battles also use this cue. The results cue keeps priority.
+- check-score passed for the configurable scenarios, four difficulties at stage 60, 510 gallery choices and existing routing. Local Chromium 844×390 touched through the Bridge and Fire and Shadow from title to deployment and combat. Both fetched the new song once and kept the same source running. Rechecked title, volume controls and Bag End with check-web-refuge.
+- Next publish the three changed web files under warband/ and verify the remote tree and Pages deployment.

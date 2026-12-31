@@ -26,7 +26,7 @@ const LIST = [
 		enemy=["witchking_fellbeast","morgul_knight","morannon_orc","orc_tracker","haradrim_raider","black_guard","orc_spearman"]
 	},
 	{
-		name="불과 그림자",map="erebor_hall",weather="clear",goal="발로그  ·  지하 전당",
+		name="불과 그림자",score="10-khazad-dum",map="erebor_hall",weather="clear",goal="발로그  ·  지하 전당",
 		army=["gandalf_white","glorfindel_foot","dwalin","gimli","thorin","dwarf_ranger","dwarf_guardian","dain","ironhills_crossbow"],
 		enemy=["balrog","goblin_spear","goblin_bow"]
 	},
