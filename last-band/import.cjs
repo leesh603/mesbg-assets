@@ -3,7 +3,9 @@
 const fs = require('node:fs')
 const vm = require('node:vm')
 const read = file => fs.readFileSync(__dirname+'/../'+file,'utf8')
-const write = (file, data) => fs.writeFileSync(__dirname+'/game/'+file, JSON.stringify(data,null,2)+'\n')
+// check-import.cjs has the tables written elsewhere to compare them.
+const out = process.argv[2] || __dirname+'/game'
+const write = (file, data) => fs.writeFileSync(out+'/'+file, JSON.stringify(data,null,2)+'\n')
 const src = read('src/game.js')
 const pointSource = read('src/warband-points.js')
 const prices = JSON.parse(pointSource.split('profiles: ')[1].split('\n')[0])
@@ -41,6 +43,8 @@ for(const suffix of ['', '2','3']){
 for(const {meta,profile} of JSON.parse(read('data/troop-new-units.json'))) add(meta,profile)
 const missing = [...catalog].filter(([id,u])=>u.enabled&&!roster[id])
 if(missing.length) throw Error(missing.map(([id])=>id))
+// A rider can change horses here, so the name does not tell which one.
+roster.gandalf_mounted.name = '간달프(기마)'
 const array = name => JSON.parse(src.split(name+': [')[1].split(']')[0].replaceAll("'",'"').replace(/^/,'[')+']')
 const maps = array('maps'), names = array('mapNames')
 const start = src.indexOf('const STAGE_BOSSES =')
@@ -58,6 +62,13 @@ for(const difficulty of ['easy','normal','hard','despair']){
     return {...stage,reward:P.reward(),name:names[stage.map],map:maps[stage.map]}
   })
 }
+// On 절망 the original sends its lords every fourth battle. Chapters end every fifth here, and the lord of 어려움 stands there.
+stages.despair = stages.despair.map((stage,i)=>{
+  const {boss} = stages.hard[i]
+  if((i+1)%5 || stage.boss) return stage
+  return {...stage,boss,bossAll:[boss],mission:'commander',modifier:'eclipse',ids:[boss,...stage.ids]}
+})
+for(const level in stages) for(const {n,boss} of stages[level]) if(n%5===0 && !roster[boss]) throw Error('No lord at '+level+' '+n)
 const growth = JSON.parse(read('data/warband-growth.json'))
 const {experience,thresholds,minimumBattles,aliases,edges,mounts,gates} = JSON.parse(read('data/troop-promotions.json'))
 const promotions = {}
@@ -76,6 +87,9 @@ for(const [id,name,rarity] of relicTable){
   relics[id]={name,rarity,unlock:growth.relicMinimumWave[id]??growth.relicMinimumWaveByRarity[rarity]??0}
 }
 if(Object.keys(relics).length!==25)throw Error('Relics unavailable')
+// Two from the original's second list, with the rarity they have here.
+relics.elessar={name:'엘렛사르',rarity:2,unlock:0}
+relics.miruvor={name:'미루보르',rarity:1,unlock:0}
 // Keep recruitment, promotion and market data tied to the original tables.
 function original(name) {
   const raw=src.match(new RegExp('const '+name+' *= *([^;]+);'))[1]
@@ -84,6 +98,7 @@ function original(name) {
 const allies=original('ALLY_PACKS')
 const named=original('NAMED_MOUNT_HEROES')
 const evolution=original('HERO_EVOLUTIONS')
+for(const e of Object.values(evolution)) delete e.kills // destiny.gd asks for other deeds
 const devices=[...src.split('const TRAP_PACKS = [')[1].split('];')[0].matchAll(/label: '([^']+)', cost: (\d+), type: '(\w+)', desc: '([^']+)'/g)].map(([,label,cost,type,desc])=>({label,cost:+cost,type,desc}))
 const steeds={}
 for(const [id,owners] of Object.entries(named)){
