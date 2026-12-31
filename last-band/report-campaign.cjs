@@ -45,6 +45,38 @@ if (files.length === 2) {
 const count = (arr, pred) => arr.filter(pred).length
 const won = r => r.result === '승리'
 const ratio = (n, total) => total ? n + '/' + total + ' (' + Math.round(100*n/total) + '%)' : '—'
+// Count each expedition once on arrival, even if it has to replay an
+// entire chapter afterward. Injured and rescued fighters are not standing.
+function arrivals(rows) {
+  const last = new Map()
+  const seen = new Set()
+  const chapters = new Map()
+  for (const row of rows) {
+    const prev = last.get(row.seed)
+    last.set(row.seed, row)
+    const stage = Number(row.stage)
+    if (stage % 5) continue
+    if (!chapters.has(stage)) chapters.set(stage, {all: [], first: [], few: [], many: []})
+    const c = chapters.get(stage)
+    c.all.push(row)
+    const visit = row.seed + '/' + stage
+    if (seen.has(visit)) continue
+    seen.add(visit)
+    c.first.push(row)
+    assert.ok(prev && +prev.stage === stage-1 && won(prev), 'unexpected arrival ' + visit)
+    if (prev.standing !== undefined) {
+      assert.ok(+prev.field > 0 && +prev.standing >= 0)
+      c[+prev.standing * 2 < +prev.field ? 'few' : 'many'].push(row)
+    }
+  }
+  if (!chapters.size) return
+  console.log('\n| 결전 | 첫 도전 | 직전 전투 잔존 절반 미만 | 절반 이상 | 재도전 포함 |')
+  console.log('|---:|---:|---:|---:|---:|')
+  for (const [stage,c] of [...chapters].sort(([a],[b]) => a-b)) {
+    const summaries = [c.first, c.few, c.many, c.all].map(list => ratio(count(list, won), list.length))
+    console.log('| ' + [stage, ...summaries].join(' | ') + ' |')
+  }
+}
 function group(name, filter) {
   const cells = files.map(f => {
     const a = f.rows.filter(filter)
@@ -75,6 +107,7 @@ if (first.road) {
       console.log('\n'+carried.length+' field rescues in '+f.rows.length+' battles. '+count(f.rows,r=>won(r)&&+r.standing*2<+r.field)+' victories left fewer than half standing.')
     }
     console.log('\n'+header[i]+' reached stage '+goal+' completion in '+ratio(count(ends,r=>+r.cleared===goal), ends.length)+' of runs. '+count(f.rows,r=>r.purchases.includes('beacon.'))+' calls for aid. '+count(f.rows,r=>r.purchases.includes('rally.'))+' emergency musters.')
+    arrivals(f.rows)
   }
 } else {
   for (const level of new Set(first.rows.map(r => r.level))) group(level, r => r.level === level)
