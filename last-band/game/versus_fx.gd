@@ -212,10 +212,13 @@ func draw(v,h):
 			var hand = Rules.JAVELIN.hand(source.id,src+Vector2(0,4),looks[attacker].direction,height*k)
 			Rules.JAVELIN.flight(g,h,source.id,hand,hit,t,result.missed,height*k)
 		else:
-			g.shot(from+dir*24,hit,t,false,result.missed,h)
+			var start = from+dir*24
+			if source.id in g.CUES.ARROW_TIP:
+				start = g.CUES.arrow_origin(source.id,src+Vector2(0,4),looks[attacker].direction,v.view.scale_for(g,source.art))
+			g.shot(start,hit,t,false,result.missed,h)
 			if power and power.effect in ["volley","triple"]:
-				g.shot(from+dir*24,hit+dir.orthogonal()*10,t-.03,false,result.missed,h)
-				if power.effect=="triple":g.shot(from+dir*24,hit-dir.orthogonal()*10,t-.05,false,result.missed,h)
+				g.shot(start,hit+dir.orthogonal()*10,t-.03,false,result.missed,h)
+				if power.effect=="triple":g.shot(start,hit-dir.orthogonal()*10,t-.05,false,result.missed,h)
 	else:
 		var style = Strike.FIRE if source.id==g.GIANT.TYRANT else Strike.style(source)
 		Strike.swing(h,from,hit,t,style,heavy,source.mm)

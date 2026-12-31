@@ -25,7 +25,7 @@ static func style(u):
 	if u.get("javelin",false):return SPEAR
 	if close_weapon(u):return CHECK
 	match u.id:
-		"warg_rider": return CLAW
+		"warg_rider": return RUST
 		"rohan_rider","imrahil": return SPEAR if u.id=="rohan_rider" else STEEL
 		"witchking_foot_mace","witchking_foot": return FIRE
 		"uruk_sapper": return IGNITE

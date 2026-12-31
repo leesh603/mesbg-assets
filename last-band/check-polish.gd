@@ -12,7 +12,7 @@ func go():
 	r.fresh()
 	r.refresh()
 	var cues = g.CUES
-	assert(cues.BEATS.size()==24)
+	assert(cues.BEATS.size()==26)
 	for id in cues.BEATS:
 		var art = g.SHOWCASE.find(id)
 		assert(art>=0 and cues.lead(id)>0 and cues.lead(id)<g.CONTACT)
@@ -79,5 +79,5 @@ func go():
 	for voice in g.voices:voice.stop()
 	g.free()
 	await create_timer(.45).timeout
-	print("PASS 24 attack rhythms, recoil, contact, 17 spell profiles, auto deployment, sound and flash settings")
+	print("PASS 26 attack rhythms, recoil, contact, 17 spell profiles, auto deployment, sound and flash settings")
 	quit()

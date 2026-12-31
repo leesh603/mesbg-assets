@@ -992,10 +992,10 @@
  {
   "id": "orc_spearman",
   "kit": "orcSpear",
-  "width": 72,
-  "height": 73,
-  "reach": 112,
-  "extent": 78,
+  "width": 64,
+  "height": 72,
+  "reach": 122,
+  "extent": 76,
   "scale": 1,
   "trail": "863531"
  },
@@ -1082,10 +1082,10 @@
  {
   "id": "orc_bow",
   "kit": "orcBow",
-  "width": 42,
-  "height": 65,
-  "reach": 72,
-  "extent": 66,
+  "width": 64,
+  "height": 70,
+  "reach": 82,
+  "extent": 71,
   "scale": 1.06,
   "trail": "863531"
  },
