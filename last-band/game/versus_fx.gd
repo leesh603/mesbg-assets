@@ -206,6 +206,11 @@ func draw(v,h):
 	elif result.ranged:
 		if Strike.breath(source):
 			Strike.fire(h,from+dir*32,hit,t)
+		elif source.get("javelin",false):
+			var k = v.view.scale_for(g,source.art)
+			var height = g.HEIGHTS[source.art]
+			var hand = src+Vector2(0,4)+Vector2(41*looks[attacker].direction,-height*.78)*k
+			Rules.JAVELIN.flight(g,h,hand,hit,t,result.missed,height*k/102.0)
 		else:
 			g.shot(from+dir*24,hit,t,false,result.missed,h)
 			if power and power.effect in ["volley","triple"]:

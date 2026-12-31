@@ -86,7 +86,7 @@ const DETAIL = ["soil","canter","rattle","sweep","flex","flyby"]
 const CALLS = ["west","elven","deep","black","south","drums","howl","giant","horse","beast","screech","eagle","rockfall"]
 var duck = 0.0
 var demo = -1.0
-const AUDITION = [[1.35,"soil",-14],[1.65,"soil",-14],[2.01,"sweep",-9],[2.16,"wood",-4],
+const AUDITION = [[.10,"west",-13],[1.35,"soil",-14],[1.65,"soil",-14],[2.01,"sweep",-9],[2.16,"wood",-4],
 	[2.94,"sweep",-9],[3.09,"iron",-3],[3.92,"flex",-12],[4.21,"loose",-6],[4.55,"pierce",-3]]
 
 func sample(delta):
@@ -102,20 +102,6 @@ func sample(delta):
 func fast():
 	if g.run.screen=="online":return g.online.phase=="battle" and g.online.speed>=3
 	return g.run.screen=="" and g.showcase_index<0 and (g.speed>=3 or g.rushing)
-
-# Real-time envelopes, independent of playback pace. Keep attack transients
-# at native pitch and let tails recede before another action arrives.
-func decay():
-	for v in g.voices:
-		if not v.playing:continue
-		var life = v.get_meta("tail",0.0)
-		if life<=0:continue
-		var age = g.clock-v.get_meta("onset",0.0)
-		if age>=life:
-			v.stop()
-		elif age>life*.4:
-			var level = v.get_meta("level",-12.0)+g.mix_gain("mix_battle")
-			v.volume_db = level-38*smoothstep(life*.4,life,age)
 
 func play(kind,loud=0.0,pitch=1.0):
 	# Suppress crowded movement layers, never the primary strike or release.
@@ -186,12 +172,14 @@ func footstep(art,charge=false):
 		play("soil",-18 if g.HEIGHTS[art]>=70 else -21,1.04)
 
 func wind_up(u):
-	if not Strike.breath(u) and not u.get("toss",false) and u.weapon!="blowpipe":
+	if not u.get("javelin",false) and not Strike.breath(u) and not u.get("toss",false) and u.weapon!="blowpipe":
 		play("flex",-12,1.24 if u.weapon=="crossbow" else 1.0)
 
 func release(u):
 	if Strike.breath(u):
 		play("flame",-8)
+	elif u.get("javelin",false):
+		play("sweep",-7,1.08)
 	elif u.get("toss",false):
 		play("sweep",-9,.79 if u.pull>1 else 1.3)
 	elif u.weapon=="blowpipe":
@@ -283,7 +271,6 @@ func bed():
 	return "cave" if g.land.arena_id in HALLS else ("leaves" if g.land.arena_id in WOODS else "wind")
 
 func update(delta):
-	decay()
 	sample(delta)
 	duck = maxf(0,duck-delta)
 	for w in waiting:
@@ -299,7 +286,7 @@ func update(delta):
 		BEDS[now].loop = true
 		v.stream = BEDS[now]
 		v.volume_db = -60.0
-		v.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+		v.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE if OS.has_feature("web") else AudioServer.PLAYBACK_TYPE_STREAM
 		g.add_child(v)
 		beds[now] = v
 	for name in beds:

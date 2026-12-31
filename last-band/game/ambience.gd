@@ -16,7 +16,7 @@ func setup(g):
 		var player = AudioStreamPlayer.new()
 		player.stream = track
 		player.volume_db = -60.0
-		player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+		player.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE if OS.has_feature("web") else AudioServer.PLAYBACK_TYPE_STREAM
 		g.add_child(player)
 		tracks.append(player)
 

@@ -855,7 +855,7 @@ func field_member(m,c):
 	if u.rank>=3:
 		u.w+=1
 		u.hp+=1
-		u.a+=int(not u.bow)
+		u.a+=int(not u.bow or u.get("javelin",false))
 	u.hp = maxi(1,int(u.w)-int(m.get("scar",0))) # he comes as he left the last field
 	g.valor.caps(u)
 	return u

@@ -32,6 +32,9 @@ static func pierces(n,first=0):
 static func share(n): return (7.0-n)/6 if n<=6 else (10.0-n)/36
 static func label(n): return "%d+"%n if n<=6 else "6/%d+"%(n-3)
 
+# Throw a single spear. The rider keeps all attacks in a melee.
+static func shots(a):return 1 if a.get("javelin",false) else int(a.a)
+
 # Cover and foul weather each make a shot one harder.
 static func aim(a,b):
 	var open_ = a.sure>0 or book.has(a,"sure")
@@ -154,9 +157,9 @@ static func open(a,b,extra=0,ally_f=0):
 	var r = {ranged=a.bow and distance(a.cell,b.cell)>1,need=0,right=0,lean=true,damage=0,hits=0,short=99,spent=0}
 	if r.ranged:
 		r.need = aim(a,b)
-		r.left = best_roll(int(a.a)+extra)
+		r.left = best_roll(shots(a)+extra)
 		if r.left<r.need and a.aimed>0:
-			r.left = maxi(r.left,best_roll(a.a))
+			r.left = maxi(r.left,best_roll(shots(a)))
 		r.right = r.need
 	else:
 		r.left = maxi(1,best_roll(pool(a,b,extra))-clumsy(a))
@@ -209,7 +212,7 @@ static func strike_out(a,b,r):
 	var six = maxi(blow,book.top("six",striker,victim,r.ranged))
 	var spare = int(striker.edge)
 	if not striker.bound and (r.wins or (not r.ranged and not b.guard and not b.down)):
-		for i in (int(striker.a) if r.ranged else blows(striker,victim,r.charge)):
+		for i in (shots(striker) if r.ranged else blows(striker,victim,r.charge)):
 			var roll = randi_range(1,6)
 			var through = pierces(need,roll)
 			if not through and (again==2 or again==1 and roll==1):
@@ -308,7 +311,7 @@ static func odds_of(n,k): return pow(k/6.0,n)-pow((k-1)/6.0,n)
 # Every pair of highest dice, weighed. boost is Might the attacker is ready to add.
 static func chance(a,b,boost,extra,ally_f,ranged,charge=false):
 	if ranged:
-		var miss = pow(clampf((aim(a,b)-1.0-int(boost))/6,0,1),a.a+extra)
+		var miss = pow(clampf((aim(a,b)-1.0-int(boost))/6,0,1),shots(a)+extra)
 		return 1.0-miss*(miss if a.aimed>0 else 1.0)
 	var n = 1 if a.bound else maxi(1,int(a.a)+extra+int(a.rank>=1)+int(charge)+int(a.reroll>0)+a.backed+int(a.high)+int(a.flank)+a.standard+craft(a,b)+int(a.rush>0))
 	var m = parry(b,a)

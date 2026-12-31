@@ -25,10 +25,16 @@ func check():
 	f.blow(a,b,{missed=false,ranged=false,damage=0,block=true},true,false)
 	assert(f.last.has("wood"))
 	var voice = g.voices.back()
-	assert(voice.get_meta("tail")==.24)
+	assert(voice.get_meta("rank")==3)
 	g.clock += .32
 	f.update(.32)
-	assert(not voice.playing)
+	assert(voice.playing)
+	f.play("west")
+	var horn = g.voices.back()
+	for i in 3:
+		for kind in ["iron","wood","pierce","edge"]:
+			g.sound(f.TAKES[kind][i],-6,1,3)
+	assert(horn.playing and horn.stream==f.TAKES.west[0])
 	f.blow(a,b,{missed=true,ranged=false},false,false)
 	assert(f.last.has("sweep"))
 	assert(g.GIANT.stride_count(g,a.art,3,.57,3)==1)
@@ -67,5 +73,5 @@ func check():
 	assert(not f.fast())
 	v.leave()
 	g.free()
-	print("PASS tempo: cue priority, fade, stride, pivot, duel facing and state isolation")
+	print("PASS tempo: cue priority, natural releases, stride, pivot, duel facing and state isolation")
 	quit()

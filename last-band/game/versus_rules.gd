@@ -8,6 +8,7 @@ const MAX_GOLD = 2000
 const STEP = 100
 const LIMIT = 8
 const COMPANY = preload("res://company.gd")
+const JAVELIN = preload("res://javelins.gd")
 const ITEMS = {
 	"whetstone":"결투 +1", "pike":"근접 힘 +1", "plate":"방어 +1",
 	"ranger_boots":"이동 +1", "guardian_feather":"운명 +1", "arrowhead":"사격 힘 +1"
@@ -42,6 +43,7 @@ static func campaign_mode(s):
 	return s.has("ap")
 
 func _init():
+	costs.javelin = ["로한 투창",JAVELIN.PRICE]
 	campaign.attach(campaign)
 
 func _notification(what):
@@ -107,7 +109,8 @@ func profile(a,expiring=null,index=-1):
 	var item = a.get("gear","")
 	if not item and not a.get("status","") and not a.has("mods"):return u
 	var equipped = u.duplicate()
-	var mods = COMPANY.BASE[item][0] if item else {}
+	var mods = COMPANY.BASE[item][0] if item and item!="javelin" else {}
+	if item=="javelin":JAVELIN.arm(equipped,a.id)
 	for key in mods:equipped[key] = u.get(key,0)+mods[key]
 	if a.has("mods"):
 		Campaign.apply(a,equipped)
@@ -119,7 +122,9 @@ func profile(a,expiring=null,index=-1):
 	return equipped
 
 func fits(id,item):
-	return item is String and (item=="" or (ITEMS.has(item) and (item!="arrowhead" or reach(roster[id])>1)))
+	if not item is String:return false
+	if item=="javelin":return id in JAVELIN.MEN
+	return item=="" or (ITEMS.has(item) and (item!="arrowhead" or reach(roster[id])>1))
 
 func valid(ids,side,gear=[]):
 	if not ids is Array or ids.is_empty() or ids.size()>LIMIT:

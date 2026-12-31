@@ -32,6 +32,7 @@ const TIES = {
 const TIE = ["군심 결속","용기 +2",{courage=2}]
 # Mods add to a fighter's numbers. Second entry limits who may carry it. Prices come from lore.json.
 const HOARD = preload("res://hoard.gd")
+const JAVELIN = preload("res://javelins.gd")
 const BASE = {
 	"whetstone":[{f=1}],"plate":[{d=1}],"tower_shield":[{d=2,budget=-1}],"mithril_helm":[{d=1,t=1}],"pike":[{s=1}],
 	"ranger_boots":[{budget=1}],"war_horn":[{courage=2}],"gondor_shield":[{d=1,courage=1}],"war_gauntlets":[{s=1,f=1}],
@@ -210,6 +211,8 @@ func bar(id,m):
 	var u = r.g.roster[m.id]
 	if u.role=="civil":
 		return "비전투원 착용 불가"
+	if id=="hunting_bow" and JAVELIN.active(m):
+		return "투창 착용 중"
 	if wild(m):
 		var sort = "짐승" if u.role=="beast" else "괴수"
 		return sort+("은" if sort=="짐승" else "는")+" 장신구만" if u.hero else sort+" 착용 불가"
@@ -219,6 +222,7 @@ func bar(id,m):
 	return WHO[who]+"만" if who in WHO else bearer(id)
 
 func fits(id,m):
+	if id=="hunting_bow" and JAVELIN.active(m):return false
 	var u = r.g.roster[m.id]
 	if not u.hero and id not in HOARD.COMMON or u.role=="civil":
 		return false
@@ -368,6 +372,7 @@ func outfit(u,m):
 		add(u,MARKS[m.mark][2])
 	for id in m.gear:
 		add(u,GEAR[id][0])
+	if JAVELIN.active(m):JAVELIN.arm(u,m.id)
 
 func ties(list):
 	var count = {}

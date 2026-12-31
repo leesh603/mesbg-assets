@@ -57,7 +57,8 @@ func button(box,label,action,arg=null,highlight=false,enabled=true):
 	h.rest()
 	h.ink = paper
 
-func portrait(id,c,size,limit=999,coat=""):
+const JAVELIN = preload("res://javelins.gd")
+func portrait(id,c,size,limit=999,coat="",armed=false):
 	var art = g.SHOWCASE.find(id)
 	var unit = g.roster[id]
 	if art>=0:
@@ -65,7 +66,9 @@ func portrait(id,c,size,limit=999,coat=""):
 		var factor = minf(float(size)/g.HEIGHTS[art],float(limit)/g.companies.width(art))
 		h.draw_set_transform(c+Vector2(0,factor*g.HEIGHTS[art]*.48),0,Vector2.ONE*factor)
 		var worn = g.sheets.strip(coat) if coat else null
-		if worn:
+		if armed:
+			JAVELIN.draw(h,id,g.HEIGHTS[art],0,Color.WHITE)
+		elif worn:
 			h.draw_texture_rect_region(worn,Rect2(-g.FOOT,g.FRAME),Rect2(Vector2.ZERO,g.FRAME*2))
 		else:
 			h.draw_texture_rect_region(g.sheet(art),Rect2(-g.FOOT,g.FRAME),g.region(art,0))
@@ -667,7 +670,7 @@ func sheet(u,gear=null):
 	stats.f += int(rank>=2)-int(u.hurt)
 	stats.d += int(rank>=2)
 	stats.w += int(rank>=3)
-	stats.a += int(rank>=3 and not stats.bow)
+	stats.a += int(rank>=3 and (not stats.bow or stats.get("javelin",false)))
 	return stats
 
 func member():
@@ -678,8 +681,10 @@ func member():
 	var rank = r.rank_of(u)
 	h.plate(Rect2(24,100,300,590),LINE,INK)
 	h.draw_texture_rect_region(r.map,Rect2(31,107,286,576),Rect2(345,0,357,720),Color(.44,.44,.46))
-	portrait(u.id,Vector2(174,336),int(205*r.company.BUILDS[u.get("build","")][3]),276,r.depot.coat(u))
+	portrait(u.id,Vector2(174,336),int(205*r.company.BUILDS[u.get("build","")][3]),276,r.depot.coat(u),JAVELIN.active(u))
 	button(Rect2(196,110,118,48),"프로필","profile",[u.id,u])
+	if u.id in JAVELIN.MEN:
+		throw_option(u,Rect2(44,172,260,49))
 	var evo=r.depot.evolution(u)
 	if evo:
 		var title=g.roster[evo.target].name+" 진화"
@@ -873,6 +878,11 @@ func kin(id,name):
 	return id==name or id.begins_with(name+"_") or g.roster[id].unique==name
 
 # ---- gear: who carries it, what is in store, what is for sale
+func throw_option(u,box):
+	var owned = u.get("owns_javelin",false)
+	var label = ("투창 해제" if JAVELIN.active(u) else "투창 장착") if owned else "투창 구입  %d금"%JAVELIN.PRICE
+	button(box,label,"javelin",null,JAVELIN.active(u),owned or s.gold>=JAVELIN.PRICE)
+
 func gear():
 	var c = r.company
 	var heroes = range(s.army.size())
@@ -956,7 +966,7 @@ func outfit(u):
 	var rule = "비전투원 불가" if base.role=="civil" else (("장신구만  ·  %d칸"%places if base.hero else "착용 불가") if c.wild(u) else ("모든 장비  ·  %d칸"%places if base.hero else "일반 장비  ·  1칸"))
 	text(rule,194,342,h.fit(rule,216,19),TEAL)
 	var sorts = [["mounted","기병"]] if "mounted" in base.traits else []
-	sorts.append(["","궁수" if base.shootRange>0 else "근접"])
+	sorts.append(["","궁수" if base.shootRange>0 else ("근접  ·  투창" if JAVELIN.active(u) else "근접")])
 	text("  ·  ".join(sorts.map(func(e):return e[1])),194,371,19,GRAY)
 	if u.has("tack"):
 		button(Rect2(190,378,222,34),"안장 해제","strip",u.tack)
@@ -993,6 +1003,8 @@ func outfit(u):
 	# ---- what there is
 	button(Rect2(434,243,196,54),"보관함  %d"%stored.size(),"bin",0,bin==0)
 	button(Rect2(638,243,196,54),"상점  %d"%s.market.ids.size(),"bin",1,bin==1)
+	if u.id in JAVELIN.MEN:
+		throw_option(u,Rect2(842,243,160,54))
 	var pages = maxi(1,ceili(list.size()/6.0))
 	page = clampi(page,0,pages-1)
 	if bin==1:
@@ -1430,6 +1442,7 @@ func handle(action,arg):
 			var his = s.army[index].gear
 			if arg<his.size(): # his own piece in hand, or, asked again, the place meant for the one in hand
 				pick = his[arg] if pick!=his[arg] else ""
+		"javelin": JAVELIN.toggle(r,s.army[index])
 		"shelf":
 			shelf = arg
 			page = 0

@@ -662,8 +662,8 @@ func odds():
 	if shoot and a.rank>=3 and not a.moved and not g.route:
 		hit = maxf(hit,1.0-pow(1.0-RULES.share(need),2))
 	var blow = maxi(1,g.profile.top("blow",a,b,shoot))
-	var swings = int(a.a) if shoot else RULES.blows(a,b,charge)
-	return {win=win,blow=win*swings*hit*blow+.25,kill=win*wound_odds(ceili(b.hp/float(blow)),int(a.a) if shoot else RULES.blows(a,b,charge),hit,b.t,RULES.ward(b)),hurt=hurt,shoot=shoot,charge=charge}
+	var swings = RULES.shots(a) if shoot else RULES.blows(a,b,charge)
+	return {win=win,blow=win*swings*hit*blow+.25,kill=win*wound_odds(ceili(b.hp/float(blow)),RULES.shots(a) if shoot else RULES.blows(a,b,charge),hit,b.t,RULES.ward(b)),hurt=hurt,shoot=shoot,charge=charge}
 
 func percent(v): return "%d%%"%roundi(100*v)
 
@@ -1974,6 +1974,22 @@ func draw_support():
 
 func result_button(i): return Rect2(560+i*290,566,276,84)
 
+# Set only the short Roman award lettering in the unemboldened title face.
+# A thin lit edge keeps the thinnest strokes visible at phone scale.
+const TITLE_FACE = preload("res://ringbearer.ttf")
+
+func award(word,center,baseline,size,width,tone):
+	var n = int(size)
+	while n>16 and TITLE_FACE.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,n).x>width-8:
+		n -= 1
+	var at = Vector2(roundf(center-width*.5),roundf(baseline))
+	if ledger!=null:note_down(TITLE_FACE,word,at.x,at.y,n,width,HORIZONTAL_ALIGNMENT_CENTER)
+	var depth = maxf(1,roundf(n*.035))
+	draw_string_outline(TITLE_FACE,at+Vector2(0,depth),word,HORIZONTAL_ALIGNMENT_CENTER,width,n,4,Color("170e0a"))
+	draw_string(TITLE_FACE,at+Vector2(0,depth),word,HORIZONTAL_ALIGNMENT_CENTER,width,n,tone.darkened(.58))
+	draw_string(TITLE_FACE,at-Vector2(0,1),word,HORIZONTAL_ALIGNMENT_CENTER,width,n,tone.lightened(.62))
+	draw_string(TITLE_FACE,at,word,HORIZONTAL_ALIGNMENT_CENTER,width,n,tone)
+
 # A lump of wax with the grade pressed into it.
 const WAX = {"S":Color("c98d2b"),"A":Color("9c2a22"),"B":Color("2f5c86"),"C":Color("5d5a55")}
 var sealed = -9.0
@@ -1996,7 +2012,7 @@ func seal_of(at,letter,age):
 	for i in 9:
 		var a = PI*1.05+i*.13
 		draw_rect(Rect2(((at+Vector2(cos(a),sin(a))*45*k)/2).round()*2-Vector2(3,3),Vector2(6,6)),c.lightened(.45))
-	royal(letter,at.x-50,at.y+21*k,int(58*k),c.lightened(.62),100)
+	award(letter,at.x,at.y+20*k,67*k,72*k,Color("ffe4a5"))
 
 func draw_outcome():
 	var age = g.clock-g.run.ended if g.run.ended>=0 else 9.0
@@ -2014,8 +2030,8 @@ func draw_outcome():
 			var fall = fmod(age*(120+i%6*34)+i*71,B-T+60)
 			var p = Vector2(L+fposmod(i*149.0+sin(age*2+i)*34,R-L),T-30+fall)
 			draw_rect(Rect2(p.round(),Vector2(7,4) if sin(age*7+i)>0 else Vector2(4,7)),Color([GOLD,Color("fff0c0"),Color("d98a2b"),BLUE][i%4],.8*open))
-	royal(g.outcome,340,141,int(lerpf(104,72,smoothstep(0,.22,age))),tone,600)
-	runes("HAIL" if win else "FALL",Vector2(640,149),2,Color(tone,.9),g.run.ended+.3 if g.run.ended>=0 else -9.0,true)
+	award("VICTORY" if win else "DEFEAT",640,131,lerpf(99,79,smoothstep(0,.22,age)),380,tone)
+	runes("HAIL" if win else "FALL",Vector2(640,154),2,Color(tone,.9),g.run.ended+.3 if g.run.ended>=0 else -9.0,true)
 	for side in [-1,1]:
 		gem(Vector2(640+side*214,116),14,tone)
 		draw_rect(Rect2(640+side*(234 if side>0 else 364),114,130,4),Color(tone,.7*open))
@@ -2039,7 +2055,7 @@ func draw_outcome():
 		draw_set_transform(Vector2(frame.get_center().x,542),0,Vector2(1,.2))
 		draw_circle(Vector2.ZERO,clampf(scale*g.companies.width(form)*.42,60,120),Color(0,0,0,.5))
 		draw_set_transform(Vector2.ZERO)
-		menu.portrait(ace.id,Vector2(frame.get_center().x,544-scale*g.HEIGHTS[form]*.48),270,280,ace.get("coat",""))
+		menu.portrait(ace.id,Vector2(frame.get_center().x,544-scale*g.HEIGHTS[form]*.48),270,280,ace.get("coat",""),ace.get("javelin",false))
 	write(ace.name,frame.position.x,592,fit(ace.name,300,26),PALE,frame.size.x)
 	write("최다 처치  %d"%ace.kills if ace.kills else "생존" if ace.hp>0 else ("생환" if ace.safe else "전사"),frame.position.x,626,21,tone,frame.size.x)
 	if win and g.run.mark and age>.62:
@@ -2084,12 +2100,12 @@ func draw_outcome():
 			draw_rect(Rect2(560,y,558,36),Color(1,.95,.8,.045))
 			gem(Vector2(584,y+18),int(lerpf(22,13,late)),GOLD,notes[k][1])
 			var line = shortened(notes[k][0],490)
-			if g.run.mark and line.begins_with("전투 등급 %s"%g.run.mark): # the grade in the letters of its seal
-				write("전투 등급",610,y+26,20,PALE)
-				royal(g.run.mark,702,y+29,27,WAX[g.run.mark].lightened(.35),40)
-				write("+%d"%g.run.prize,752,y+26,20,PALE)
-				continue
-			write(line,610,y+26,fit(line,490,20),PALE if notes[k][1] else DIM)
+			if k==0 and win and g.run.active and g.run.prize and g.run.mark:
+				award("RANK",663,y+27,28,112,GOLD)
+				award(g.run.mark,744,y+27,30,38,Color("ffebae"))
+				write("+%d 금화"%g.run.prize,786,y+26,20,PALE)
+			else:
+				write(line,610,y+26,fit(line,490,20),PALE if notes[k][1] else DIM)
 	var w = minf(62,558.0/mine.size())
 	for i in mine.size():
 		var late = smoothstep(.3+i*.04,.5+i*.04,age)
