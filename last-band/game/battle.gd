@@ -1437,6 +1437,23 @@ func single_out(order,nerve,foes):
 	var best = INF
 	var best_path = []
 	target = null
+	# What a tile is worth whoever is struck from it: worked out once, not again for every enemy.
+	var stands = []
+	var siege = run.siege.on
+	var ours = not current.evil
+	for c in paths:
+		var score = spent[c]*.7+run.aims.lure(c,current)+7*int(omens.hot(c))
+		if siege and ours:
+			score += run.siege.risk(c,current,nerve)
+		if c in land.fires:
+			score += 12
+		if run.active and ours:
+			if c in run.warning:
+				score += 70 if current.hp<2 else 14
+			if run.boss:
+				score += run.lords.lure(c,current)
+		var free = spent[c]+3<=ap
+		stands.append([c,c.x-(c.y-(c.y&1))/2,c.y,reach_at(c),score+(0 if free else 10),free,siege and run.siege.high(c),2*int(c in land.woods),c in land.hills])
 	for u in units:
 		if u.hp<=0 or u.evil==current.evil or deeds.barred(current,u):
 			continue
@@ -1452,17 +1469,20 @@ func single_out(order,nerve,foes):
 			"hold": prize += 60*int(RULES.distance(current.cell,u.cell)>current.reach+3)
 		var near = RULES.distance(current.cell,u.cell)<=reach_at(ZERO)+ap-3 or RULES.distance(current.cell,u.cell)<=current.reach
 		var worth = appraise(u) if near else null
-		for c in paths:
-			var d = RULES.distance(c,u.cell)
-			var far = reach_at(c)
-			var score = maxi(0,d-far)*20+spent[c]*.7+prize+run.aims.lure(c,current)
-			if run.siege.on:
-				if not current.evil:
-					score += run.siege.risk(c,current,nerve)
-				score -= 4*int(run.siege.high(c) and not run.siege.high(u.cell))
-			if spent[c]+3>ap:
-				score += 10
-			elif worth and d<=far:
+		var q = u.cell.x-(u.cell.y-(u.cell.y&1))/2
+		var y = u.cell.y
+		var low = siege and not run.siege.high(u.cell)
+		var flat = u.cell not in land.hills
+		for e in stands:
+			var a = e[1]-q
+			var b = e[2]-y
+			var d = maxi(absi(a),maxi(absi(b),absi(a+b)))
+			var far = e[3]
+			var score = e[4]+prize+maxi(0,d-far)*20
+			if low and e[6]:
+				score -= 4
+			if e[5] and worth and d<=far:
+				var c = e[0]
 				score -= worth.value
 				if d==1:
 					# A stand that closes the ring doubles every blow.
@@ -1474,20 +1494,13 @@ func single_out(order,nerve,foes):
 					for v in foes:
 						if RULES.distance(c,v.cell)<=2:
 							score += 5
-				score -= 2*int(c in land.woods)+2.5*int(c in land.hills and u.cell not in land.hills)
-			if c in land.fires:
-				score += 12
-			score += 7*int(omens.hot(c))
-			if run.active and c in run.warning and not current.evil:
-				score += 70 if current.hp<2 else 14
-			if run.active and run.boss and not current.evil:
-				score += run.lords.lure(c,current)
-			if score<best and d>1 and d<=far and not sees(c,u):
+				score -= e[7]+2.5*int(e[8] and flat)
+			if score<best and d>1 and d<=far and not sees(e[0],u):
 				score += 40
 			if score<best:
 				best = score
 				target = u
-				best_path = paths[c]
+				best_path = paths[e[0]]
 	return best_path
 
 # In reach once he stands there, with points left for the blow.
@@ -1761,6 +1774,38 @@ func stride_time():
 	if current.kit in ["wolf","spider"]:return .166
 	return PACE
 
+# ---- how often each layer is painted
+# Painting is what costs time on a phone. A layer that stands still is painted less often; the camera moves the layers
+# whole, so scrolling and shaking stay smooth whatever is decided here.
+var painted = {hud=-9.0,ground=-9.0,units=-9.0} # when each was painted last
+var scene_was = []
+var beat = 0
+var touched = 0 # how many events have come in
+var stirred = 0.0 # the last time a finger did something, or the picture changed altogether
+
+func repaint():
+	var scene = [run.screen,phase,current.serial if current else -1,outcome,side,showcase_index,focus,run.siege.wave]
+	var fresh = scene!=scene_was
+	scene_was = scene
+	if fresh and run.screen: stirred = clock
+	var menu = run.screen!="" and run.screen!="deploy" or showcase_index>=0 or side>=0
+	var lively = hud.touch!=null or clock-stirred<.8 or clock-hud.wiped<2.6 or outcome!="" or run.screen=="online"
+	if menu and clock-hud.menu.road.began<4.2:
+		lively = true # an act is opening
+	var calm = phase=="ready" and not lively and floats.is_empty() and freeze<=0 and glow.live.is_empty() and glow.blink<=0
+	# Counted in frames, so that a slow phone gains as much as a fast one; after a long gap everything is due.
+	beat += 1
+	var due = func(layer,every,turn):return fresh or clock-painted[layer]>.13 or beat%every==turn
+	if lively or due.call("hud",3 if menu else 2,0):
+		painted.hud = clock
+		hud.queue_redraw()
+	if due.call("ground",2,1): # never in the same frame as the HUD
+		painted.ground = clock
+		ground.queue_redraw()
+	if not calm or due.call("units",2,1):
+		painted.units = clock
+		queue_redraw()
+
 func _process(delta):
 	if run.screen=="online":online.tick(delta)
 	ambience.update(self,delta)
@@ -1772,14 +1817,12 @@ func _process(delta):
 	director.step(delta)
 	tick_bars(delta)
 	update_view()
-	queue_redraw()
+	repaint()
 	if threat_line and phase=="ready":
 		count_threat()
 	if phase=="ready" and not outcome and not run.screen and not current.evil and not hands_off():
 		guess()
-	ground.queue_redraw()
 	flash.queue_redraw()
-	hud.queue_redraw()
 	music(pick_tune())
 	if auto and run.siege.on and run.screen=="deploy" and run.siege.wave>1 and clock-run.siege.since>.8:
 		run.siege.steward()
@@ -2098,10 +2141,18 @@ func paint_ground(on):
 	on.draw_texture_rect(picture,box,false,shade)
 	on.draw_texture_rect(glow.DARK,box.intersection(field.camera.affine_inverse()*Rect2(hud.L,hud.T,hud.R-hud.L,hud.B-hud.T)),false)
 
+var grid = []
+var grid_key = []
+
 func paint_tiles():
-	for c in cells:
-		if c not in land.blocks:
-			hex(c,PALE,0,.075)
+	var key = [land.blocks.size(),land.hills.size(),run.siege.on,run.siege.wave,int(clock),cells.size()]
+	if key!=grid_key: # where the bare tiles lie, worked out once a second
+		grid_key = key
+		grid.clear()
+		for c in cells:
+			if c not in land.blocks:
+				grid.append(Rect2(pos(c)-ground.SIZE/2,ground.SIZE))
+	ground.lattice(grid,Color(PALE,.075))
 	if run.active:
 		if run.job.mission in ["hold","rescue","escort"]:
 			for c in RULES.neighbours(run.marked[0]):
@@ -2985,6 +3036,8 @@ func _input(event):
 		return
 	if event is InputEventScreenTouch or event is InputEventMouseButton or event is InputEventKey:
 		ambience.unlocked = true
+	stirred = clock
+	touched += 1
 	field.input(event,self,can_zoom())
 
 func tap(p):

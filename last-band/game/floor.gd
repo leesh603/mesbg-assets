@@ -16,6 +16,12 @@ func _ready():
 func hex(at,tint,alpha,border,width):
 	tiles.append([at-SIZE/2,Color(tint,alpha),Color(tint,border),WIDTHS[float(width)]])
 
+# The bare board under everything that is marked on it.
+func lattice(rects,tint):
+	var part = Rect2(CELL.x,0,CELL.x,CELL.y)
+	for r in rects:
+		draw_texture_rect_region(STAMPS,r,part,tint)
+
 const TILES = preload("res://tiles.png")
 const CHASMS = preload("res://chasm.png")
 const TILE = Vector2(80,88)

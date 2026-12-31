@@ -812,3 +812,8 @@ Released source 296984cd (including comrades) as main 896bbb8a. GitHub Pages dep
 ### Act openings, endings and the battle log (Claude, Dec 30)
 - Each act opens on a painted land with the band walking in and its lord first as a shadow; victory and defeat have their own pictures; the battle log is cards with faces. See README "Opening of an act".
 - Suite passed except check-online (needs a local lwb-worker, not run); random taps 151 and 152 clean; in Chromium at 915x412 a new expedition went title, draft, camp, opening, map, and the opening did not come back. Not tried on a real phone. Released as main d78ac75a, Pages succeeded.
+
+### Speed on slow phones (Claude, Dec 31)
+- Layers are painted only as often as they need, target choice of the machine is worked out once per tile (922 choices compared with the old code: all the same), camp answers are kept between touches. See README "Pace of painting".
+- Chromium with the processor slowed four times and a quarter resolution (no GPU here), before and after, frames per second: camp 16 to 35, waiting for the player in battle 22 to 35, automatic battle 26 to 29. Not measured on a real phone.
+- All checks passed except check-online (needs a local lwb-worker, not run); random taps 161 and 162 clean. Not deployed.

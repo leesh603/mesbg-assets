@@ -10,8 +10,9 @@ static func axial(c):
 	return Vector2i(c.x-(c.y>>1),c.y)
 
 static func distance(a,b):
-	var v = axial(a)-axial(b)
-	return maxi(absi(v.x),maxi(absi(v.y),absi(v.x+v.y)))
+	var y = a.y-b.y # asked thousands of times in a turn, so written out
+	var x = a.x-(a.y>>1)-b.x+(b.y>>1)
+	return maxi(absi(x),maxi(absi(y),absi(x+y)))
 
 static func best_roll(n):
 	var high = 0

@@ -292,6 +292,15 @@ func tile(box,name,note,action,arg=null):
 	if note:
 		text(note,box.position.x+70,box.position.y+57,20,GOLD)
 
+# What the camp has to work out about the band: asked again after every touch, otherwise twice a second.
+var known = {}
+func once(key,make):
+	var e = known.get(key)
+	if not e or absf(g.clock-e[0])>.5 or g.touched!=e[2] or not is_same(e[3],s.army):
+		e = [g.clock,make.call(),g.touched,s.army]
+		known[key] = e
+	return e[1]
+
 func camp():
 	text("출전",34,140,20,GRAY)
 	text("%d / %d"%[r.field_count(),r.MAX_ARMY],84,141,24,TEAL)
@@ -301,10 +310,10 @@ func camp():
 		button(Rect2(196,102,168,54),"치료  %d금"%r.heal_cost(),"heal")
 	var undo = r.can_undo_pick()
 	button(Rect2(376,102,180,54),"무르기" if undo else "자동 편성","auto_pick",null,false,s.army.size()>1)
-	var bound = r.company.ties(s.army.filter(func(u):return u.field)).map(func(f):
+	var bound = once("ties",func():return r.company.ties(s.army.filter(func(u):return u.field)).map(func(f):
 		var t = r.company.TIES.get(f,r.company.TIE)
-		return "%s 결속   %s   %s"%[g.companies.FACTIONS.get(f,""),t[0],t[1]])
-	var ways = r.plays.standing()
+		return "%s 결속   %s   %s"%[g.companies.FACTIONS.get(f,""),t[0],t[1]]))
+	var ways = once("ways",r.plays.standing)
 	if ways: # what the band as it stands knows how to do
 		var said = "전법  "+r.plays.names(ways)
 		bound = [said]+(bound if h.span("     ".join([said]+bound),20)<724 else [])
@@ -345,7 +354,7 @@ func camp():
 			h.glyph("plus",box.get_center()-Vector2(21,21),Color(1,1,1,.6),3)
 		else:
 			h.slot(box.grow(-2),Color(LINE,.45),Color("080d1190"))
-	var wants = r.recruits.needs()
+	var wants = once("wants",r.recruits.needs)
 	for e in [[0,"morale","병력 영입","","hire",null],[1,"trade","상점","","gear",0],[2,"","유물","%d"%s.relics.size(),"relics",null],[3,"gold","한도 +50","%d금"%(45+25*s.bought),"expand",null]]:
 		var box = Rect2(30+e[0]*184,614,178,72)
 		tile(box,e[2],e[3],e[4],e[5])
@@ -1111,6 +1120,7 @@ func press(p):
 			r.place(g.cell_at(g.field.board_point(p)))
 
 func handle(action,arg):
+	known.clear()
 	match action:
 		"online":g.online.open()
 		"vs":g.online.press(arg)
