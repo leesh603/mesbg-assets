@@ -112,10 +112,15 @@ func gallery(g):
 		if previous<2.14 and t>=2.14:
 			if water:
 				g.sound(SPLASH,-6)
-			elif g.heavy(art) and not fire:
-				g.sound(preload("res://monster_hit.wav"),-9)
+			elif not magic and not g.STRIKES.breath(unit):
+				if unit.shootRange>0:
+					g.foley.play("pierce",-6)
+				else:
+					var actor = unit.duplicate()
+					actor.merge({id=id,kit=g.companies.kit(art),evil=unit.side=="evil"},true)
+					g.foley.play("iron" if not g.heavy(art) else "wound",-6,1.0,g.foley.weapon_tail(actor))
 		if previous<3.25 and t>=3.25:
-			g.sound(preload("res://base_contact.wav"),-13)
+			g.foley.play("soil",-15,.89)
 	var moment=(.37 if water else .20)+(0.0 if g.special_only else 4.52)
 	if previous<moment and t>=moment:
 		if water:

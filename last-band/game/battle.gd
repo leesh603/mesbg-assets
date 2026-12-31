@@ -2852,8 +2852,8 @@ func actor(u):
 				var y = -14-j*13
 				var x = -face*(44+(j*29)%23+fmod(clock*240+j*37,26))
 				pixel_streak(center+Vector2(x,y),center+Vector2(x-face*(18+j%3*7),y),Color(PALE,.34),1)
-		frame = GIANT.walk_frame(self,u.art,stride_at)
-		center += GIANT.step_offset(self,u.art,frame,face)*size_of(u)
+		frame = GIANT.travel_frame(self,u.art,stride_at,way.part)
+		center += GIANT.travel_offset(self,u.art,frame,face,size_of(u),shadow.y-center.y)
 	elif u==arts.sentry and phase=="art":
 		face = int(signf(u.shot_to.x-center.x)) if u.shot_to.x!=center.x else face
 		frame = attack_frame(u.art,elapsed,true)
@@ -2977,7 +2977,7 @@ func actor(u):
 	elif heavy(u.art):
 		radius=maxf(radius,height(u)*.33)
 	var flying = GIANT.flies(self,u.art)
-	if flying and not u.down:
+	if GIANT.hovers(self,u.art) and not u.down:
 		# Keep the same hover baseline through takeoff, landing and recovery.
 		var hover = LIMBS.hover(clock,u.serial)
 		if u==current and phase in ["strike","hit"] and not result.ranged:
@@ -3478,10 +3478,12 @@ func draw_stage():
 	if loop>=.64 and loop<1.75:
 		state = "이동"
 		var progress = (loop-.64)/1.11
-		frame = GIANT.walk_frame(self,art,progress*distance)
+		var step = GIANT.route_step(self,art,progress*distance,distance) if GIANT.grounded_flyer(self,art) else progress*distance
+		frame = GIANT.travel_frame(self,art,step,progress)
 		var rise = GIANT.float_height(self,art,progress*distance,distance)
-		v.y -= minf(rise*.64,53) if flies else rise*zoom
-		v += GIANT.step_offset(self,art,frame,1)*zoom
+		var lift = minf(rise*.64,53) if flies else rise*zoom
+		v.y -= lift
+		v += GIANT.travel_offset(self,art,frame,1,zoom,lift)
 		v.x += travel*progress
 	elif t>=0 and t<.80:
 		state = "마법" if art==14 else ("화염 숨결" if STRIKES.breath(unit) else ("사격" if bow else "공격"))

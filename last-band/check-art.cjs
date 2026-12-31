@@ -106,24 +106,24 @@ if(!proof)assert.deepEqual(stats,Array(slots.length+2).fill(order.length))
 console.log('PASS',comparisons.length,'characters, counts by pose',stats.join(' / '),'independent of colour and margin')
 console.log('PASS',palettes.size,'indexed strips share colours with the field at all ten poses')
 
-// The burning-sword rider is the master. In every resting portrait the
-// centre ridge ends at the brow, leaving a dark gap between two steel rails.
-for(const [form,x,y] of [
-  ['foot',187,80],['foot_mace',176,78],['mounted',175,54],
-  ['mounted_sheet',176,61],['fellbeast',194,82],['flight',289,129]
-]){
-  const img=read(form==='flight'?'flight/witchking_fellbeast':'details/witchking_'+form)
-  const light=(dx,dy)=>{
-    const i=((y+dy)*img.width+x+dx)*4
-    assert.equal(img.data[i+3],255,'Missing helmet in '+form)
-    return img.data[i+1]
+// Each portrait is cut from the corresponding full drawing. Keep the crest,
+// open mask and the shoulders in frame even as the rider changes posture.
+const heads=read('heads'), faces=require('./game/faces.json')
+for(const form of ['foot','foot_mace','mounted','mounted_sheet','fellbeast']){
+  const id='witchking_'+form, n=order.indexOf(id), src=read('details/'+id)
+  const [sx,sy,size]=faces[id]
+  assert.equal(size,30)
+  let silver=0, shadow=0, shoulder=0
+  for(let y=0;y<60;y++)for(let x=0;x<60;x++){
+    const i=((2*sy+y)*src.width+2*sx+x)*4
+    const j=((Math.floor(n/26)*60+y)*heads.width+n%26*60+x)*4
+    assert.equal(src.data.readUInt32BE(i),heads.data.readUInt32BE(j),id+' stale portrait')
+    if(!src.data[i+3])continue
+    if(x>18 && x<46 && y<32 && src.data[i+1]>155)silver++
+    if(x>18 && x<46 && y>=30 && y<53 && src.data[i+1]<45)shadow++
+    if(y>=53)shoulder++
   }
-  assert(light(0,-6)>180,'Missing centre ridge on '+form)
-  for(const dy of [8,10]){
-    assert(light(-1,dy)<35,'Closed visor on '+form)
-    assert(Math.max(light(-4,dy),light(-3,dy))>120,'Missing left rail on '+form)
-    assert(Math.max(light(1,dy),light(2,dy))>85,'Missing right rail on '+form)
-  }
+  assert(silver>10 && shadow>65 && shoulder>120,id+' portrait framing '+[silver,shadow,shoulder])
 }
 
 // Flight sheets include the ten gallery poses plus one glide. Check the

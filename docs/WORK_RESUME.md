@@ -933,3 +933,15 @@ Published 6d163690 as main ac502202. Publish game site 52965756989 and Pages 529
 - The user wanted unique gear with character (sweeps and the like), true to MESBG and the books. 30-odd pieces reworked: Anduril (free heroic combat, wounds on 4+ at worst), Orcrist (1-3 wounds on orcs, orcs fear it), Guthwine (sixes strike again), Herugrim (wins ties), Aiglos (+1 to wound, mighty blow), Durin's axe, Sting, Glamdring, horn of Gondor, Phial, palantir and others. Nine new arts, icons in icons.py. Sounds of the new arts reuse existing ones (`arts.VOICE`).
 - Dead heroes cannot be hired again in the same expedition, in any form. Raising them by relic or event still works.
 - Suite passed except check-online (needs a local lwb-worker, not run). Balance of the reworked gear was not measured. Not deployed.
+
+### Complete Witch-king drawings, grounded eagles and weapon sound, Dec 31
+
+Integrated the incoming gear and recruitment changes at 31c7658d before the final Web export. The previous helmet patch is superseded. Keep the selected flaming-sword horse artwork as the reference. Each pose in the two foot sets and the ordinary mounted set is a new full drawing. The armoured mount and its rider were drawn together in eleven poses including the glide. Derive field sizes, portraits and previews from those drawings. Do not paste a helmet on the body. Check the portrait crops, moving saddle and actual burning edge after changes. See [five forms](review/warband-crowns.png), [previous and current](review/warband-iron-crown.png) and [native battle with audio](review/warband-witchking.mp4).
+
+The five eagles and armoured mount plant their feet between flights in solo, online and gallery travel. Their flight registration applies only to wing beats. At rest, the five eagle actors all had zero offset from the shadow in the [rendered field check](review/warband-eagle-landing.png). Motion tests cover 101 positions for each bird, including high zoom.
+
+Rebuilt 36 effect takes from the credited foley sources. Preserve weapon and surface layers together in fast combat. The same contact gate covers both. The mixer demonstration in review-contacts.gd uses an armoured target and six attacks at each speed. See last-band/AUDIO.md for render instructions and credits.
+
+Passed check-art on 510 units, check-motion, check-limbs, check-gallery, check-field, check-lords, check-wares, check-gear, check-recruitment, check-skills, check-sounds, check-tempo, rendered check-impact at three speeds and two local clients in check-online. Some headless test processes reported resource cleanup warnings at exit. No physical phone was tested.
+
+check-web-art matched 5,100 registered cells. The 844×390 Chromium test opened the five Godot gallery entries, corresponding roster previews and versioned duel clips without browser errors. The Web Audio check stalled rendering four times for 190 ms each and measured 0 ms of silence in 4,003 ms at peak 0.383. Next publish the 21 tested files over ac502202, then verify the remote file hashes, deployment status and review links.
