@@ -4,6 +4,7 @@ extends RefCounted
 const WEIGHT = {"normal":1.0,"elite":.7,"rare":.5,"epic":.35,"legendary":.3}
 const EVOLVED = ["aragorn_blackgate","aragorn_blackgate_mounted","gandalf_white","gandalf_white_mounted","pippin_citadel"]
 const FAMILY = {"gwaihir":"eagle","thorondor":"eagle","landroval":"eagle","meneldor":"eagle","beorn":"bear","beorn_bear":"bear","beorning":"bear","grimbeorn":"bear"}
+const MASTERS = ["sauron","sauron_wolf","annatar","necromancer","morgoth","melkor"] # they want the Ring, not its bearer
 var r
 var s
 var roster
@@ -15,12 +16,18 @@ func setup(run):
 
 func eligible(id):
 	var u = roster[id]
-	if id in EVOLVED or r.owns(id) or r.slain(id) or (not u.hero and not u.recruitable):return false
-	if u.side!="good" and "darkpact" not in s.relics:return false
+	if id in EVOLVED or r.owns(id) or r.slain(id) or (not u.hero and not u.recruitable and not thrall(id)):return false
+	if u.side!="good" and not r.dark():return false
+	if "darkpact" not in s.relics and family(id) in MASTERS:return false
 	if r.depot.gate(id):return false
 	if u.elder and "silmaril" not in s.relics:return false
 	if great(u) and (s.cleared<10 or s.army.filter(func(m):return great(roster[m.id])).size()>s.cleared/25):return false
 	return not s.get("draft",false) or (u.price<=s.gold and u.points<=r.limit_points())
+
+# Common servants of the dark, never the terrors of the deep. They march only for whoever bears a ring.
+func thrall(id):
+	var u = roster[id]
+	return u.side!="good" and not u.hero and not u.unique and u.role!="civil" and u.points<=100 and u.price>0 and id not in r.journey.ODD
 
 # Ents and their like come late, and never as a whole wood.
 func great(u): return not u.hero and u.points>=85 and u.a>1
@@ -76,6 +83,9 @@ func roll():
 	for i in 6:
 		var choices = pool.filter(func(id):return roster[id].hero==(i<2) and id not in offers and family(id) not in families)
 		if not choices:continue
+		if r.dark(): # half of the market is theirs, half stays with us
+			var half = choices.filter(func(id):return (roster[id].side=="good")==(i in [0,2,3]))
+			if half:choices=half
 		if i==1 and not s.get("draft",false) and s.get("dry",0)>=2 and roster[offers[0]].rarity!="legendary":
 			var rare = choices.filter(func(id):return roster[id].rarity=="legendary")
 			if rare:choices=rare
@@ -147,7 +157,7 @@ func advise():
 	var opening = s.get("draft",false)
 	var purse = int(s.gold*(.8 if opening else .75))
 	var room = r.limit_points()-r.points()
-	var seats = r.MAX_ARMY-r.field_count()
+	var seats = mini(r.MAX_ARMY-r.field_count(),maxi(3,12-r.field_count())) # a sound dozen first, more is for the player to say
 	var q = {}
 	var offers = shop.ids.filter(eligible)
 	var lords = offers.filter(func(id):return roster[id].hero and roster[id].points<=room*(.5 if opening else 1.0) and roster[id].price<=purse*.6)

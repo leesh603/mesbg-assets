@@ -191,9 +191,14 @@ func draw(hud):
 		var y = 114
 		for evil in [false,true]:
 			var rule = g.legion.words(evil)
-			if rule:
+			if rule and not (evil and r.hosts.on()):
 				h.outlined(rule,h.L+18,y,20,h.RED if evil else TEAL)
 				y += 28
+		if r.hosts.on():
+			var tie = g.legion.words(true)
+			h.outlined(r.hosts.title()+("  ·  "+tie.split("   ")[1] if tie else ""),h.L+18,y+6,20,h.RED)
+			h.outlined(r.hosts.text(),h.L+18,y+30,19,TEXT)
+			y += 60
 		if r.realms.on():
 			h.outlined(r.realms.title(),h.L+18,y+6,20,Color("ff9a3c"))
 			h.outlined(r.realms.text(),h.L+18,y+30,19,TEXT)
@@ -326,7 +331,7 @@ func camp():
 	if not s.loot and not s.stop and not r.front.waiting() and not r.journey.at_stop() and s.cleared<r.front.last():
 		button(Rect2(487,13,212,60),"작전 회의","council")
 	text("출전",34,140,20,GRAY)
-	text("%d / %d"%[r.field_count(),r.MAX_ARMY],84,141,24,TEAL)
+	text("%d명"%r.field_count() if r.MAX_ARMY==r.oaths.MANY else "%d / %d"%[r.field_count(),r.MAX_ARMY],84,141,24,TEAL)
 	if s.graves and not r.journey.injured():
 		text("전사 %d"%s.graves.size(),196,140,20,h.RED)
 	if r.journey.injured():
@@ -622,7 +627,7 @@ func shop():
 	text("선택  %d금   ·   잔액  %d금   ·   추가  %d pt"%[bill,s.gold-bill,pts],40,609,22,GOLD)
 	var preview = r.recruits.preview()
 	var line = "출전 %d명  ·  예비 %d명  ·  출전 한도 %d / %d pt"%[preview.field,preview.reserve,preview.points,r.limit_points()]
-	text(line if q else "선택하면 출전과 예비 인원이 표시됩니다",40,655,20,GOLD if preview.reserve else TEAL)
+	text(line if q else "선택 시 출전 · 예비 인원 표시",40,655,20,GOLD if preview.reserve else TEAL)
 	button(Rect2(865,577,385,96),"원정대 결성" if opening else "영입 확정","confirm_hire",null,true,not q.is_empty())
 
 const TONES = [TEXT,Color("8fd0f0"),GOLD,Color("ff9d5c")]

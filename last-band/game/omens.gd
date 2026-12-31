@@ -68,7 +68,7 @@ func lots(first=false):
 		g.omen.crew = range(n).map(func(i):return kind)
 		g.sheets.ask(g.companies.names(g.omen.crew,g,false),true)
 
-func hot(c): return on() and g.omen.id=="rockfall" and c in g.omen.cells or g.run.realms.hot(c)
+func hot(c): return on() and g.omen.id=="rockfall" and c in g.omen.cells or g.run.realms.hot(c) or g.run.hosts.hot(c)
 
 # Tiles near those who fight, as many of ours as of theirs.
 func mark():

@@ -608,6 +608,8 @@ func next_turn():
 			hud.round_at = clock
 			omens.turn()
 			run.realms.turn()
+			if run.active:
+				run.hosts.turn()
 			run.hoard.turn()
 			run.plays.turn()
 			check_end()
@@ -2296,6 +2298,7 @@ func paint_tiles():
 	if run.active:
 		run.sites.ground()
 		run.realms.ground()
+		run.hosts.ground()
 		run.lords.ground()
 	if run.sagas.now() and run.screen=="":
 		for w in run.sagas.coming():

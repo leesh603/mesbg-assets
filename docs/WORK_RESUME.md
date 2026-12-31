@@ -933,3 +933,8 @@ Published 6d163690 as main ac502202. Publish game site 52965756989 and Pages 529
 - The user wanted unique gear with character (sweeps and the like), true to MESBG and the books. 30-odd pieces reworked: Anduril (free heroic combat, wounds on 4+ at worst), Orcrist (1-3 wounds on orcs, orcs fear it), Guthwine (sixes strike again), Herugrim (wins ties), Aiglos (+1 to wound, mighty blow), Durin's axe, Sting, Glamdring, horn of Gondor, Phial, palantir and others. Nine new arts, icons in icons.py. Sounds of the new arts reuse existing ones (`arts.VOICE`).
 - Dead heroes cannot be hired again in the same expedition, in any form. Raising them by relic or event still works.
 - Suite passed except check-online (needs a local lwb-worker, not run). Balance of the reworked gear was not measured. Not deployed.
+
+### One people to a host, dark recruits, no cap of twelve, Smaug (Claude, Dec 31)
+- The user: the Goblin King came without goblins; give every people its own way; with the One Ring the dark should be for hire; lift the cap of twelve; Smaug is too weak. See README, Hosts.
+- Measured by machine play. Real expedition bands (7 saved, 3 seeds each), before and after: Goblin King 19/21 to 15/21, Smaug 1/21 to 6/21. A band with four pieces of renown and ten relics against Smaug: 20/20 to 13/20. Whole roads on normal, two bands: 67% before, 63% after.
+- Suite passed except check-online (needs a local lwb-worker) and check-mounted-idle (needs a display); neither run. check-tales once counted a rescued man who had died; the check, not the game, was wrong. Not deployed.

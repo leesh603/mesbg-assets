@@ -7,9 +7,9 @@ const LORDS = {
 	"saruman":{moves=["낙뢰","목소리"],weak="영웅이 붙으면 목소리 중단",rage=[["팔란티르의 시선",[["foul"]]],["오르상크의 불",[["fire",3],["adds",1]]]]},
 	"witchking_fellbeast":{moves=["강하","비명"],later=["강타","비명"],from=2,wounds=2,weak="비명은 영웅 3칸 이내 안전",rage=[["앙그마르의 왕관",[["a",1],["dread"]]],["펠비스트 격추",[["become","witchking_foot_mace"],["s",3],["a",1],["rule","cleave"]]]]},
 	"mouth_of_sauron":{moves=["낙뢰","조롱"],weak="기세 3 이상이면 조롱 무효",rage=[["검은 문이 열리다",[["call",["war_troll"]]]],["사자의 분노",[["a",1],["adds",1]]]]},
-	"goblin_king":{moves=["강타","소집"],weak="붉은 칸 점유 시 소집 차단",rage=[["다리가 무너지다",[["quake",4],["adds",1]]],["왕의 노래",[["adds",3],["a",1]]]]},
+	"goblin_king":{moves=["강타","소집"],weak="붉은 칸 점유 시 소집 차단",wounds=3,rage=[["다리가 무너지다",[["quake",4],["adds",2],["s",1]]],["왕의 노래",[["song"],["adds",4],["a",1]]]]},
 	"azog":{moves=["돌진","처형"],weak="처형 대상 곁에 아군 2명",rage=[["흰 와르그",[["become","azog_warg_rider"],["adds",1]]],["더럽히는 자",[["a",1],["s",1]]]]},
-	"smaug":{moves=["화염","꼬리","강하"],weak="사격에 방어 -2",soft=2,rage=[["비늘 사이의 틈",[["soft",1],["fire",4]]],["산이 무너지다",[["quake",3],["a",1]]]]},
+	"smaug":{moves=["화염","꼬리","강하"],later=["화염","강하","화염","꼬리"],weak="격노하면 사격에 방어 -3",wounds=2,sear=2,rage=[["비늘 사이의 틈",[["soft",3],["fire",5],["budget",1]]],["산이 불타다",[["quake",3],["fire",5],["a",1],["s",1]]]]},
 	"sauron":{moves=["파동","눈길","소집"],weak="눈길은 바위 뒤에서 무효",rage=[["아홉의 부름",[["call",["nazgul_sword","nazgul_mace"]]]],["반지의 형상",[["a",1],["dread"]]]]},
 	"glaurung":{moves=["화염","눈길"],weak="눈길은 바위 뒤에서 무효",rage=[["검은 피",[["acid"],["a",1]]],["황금 벌레의 광기",[["fire",5],["adds",1]]]]},
 	"carcharoth":{moves=["강하","비명"],weak="불타는 동안 스스로 상처",rage=[["뱃속의 실마릴",[["burn"],["a",1]]],["붉은 아귀",[["budget",2],["adds",1]]]]},
@@ -318,7 +318,7 @@ func release():
 					u.bound = 1
 					g.say(u,"마비",g.RED)
 					continue
-				strike_at(u)
+				strike_at(u,int(book().get("sear",1)) if k=="화염" and r.rage>0 else 1)
 				if u.hp<=0:
 					continue
 				match k:
@@ -331,6 +331,11 @@ func release():
 					"화염","채찍": pass
 					"꼬리": g.shove(u,b,2)
 					_: g.shove(u,b)
+			if k=="화염" and book().has("sear"): # the ground goes on burning
+				var bare = tiles.filter(func(c):return not g.occupant(c) and c not in g.land.woods and c not in g.land.hills and c not in r.marked and c!=r.cart)
+				bare.shuffle()
+				for c in bare.slice(0,4):
+					g.land.fires[c] = true
 			match k:
 				"돌진":
 					for i in range(tiles.size()-1,-1,-1):
@@ -431,6 +436,13 @@ func change(b,act):
 					r.strength[1] += 1
 					g.glow.at_cell(g.glow.SMOKE,doors[i],1.3)
 		"rule": g.profile.grant(b,act[1])
+		"song": # down, down to his town: every goblin fights the better for it
+			for u in g.units:
+				if u.hp>0 and u.evil and u.faction=="moria" and u!=b:
+					u.f += 1
+					u.rally += 2
+					u.shaken = false
+					g.glow.at_unit(g.glow.BLESS,u)
 		"foul":
 			for u in men():
 				u.foul += 1

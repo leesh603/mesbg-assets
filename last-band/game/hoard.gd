@@ -51,7 +51,7 @@ const RELICS = {
 	"smaug_scale":["스마우그의 비늘",3,8,"전원 사격 피해 5+ 무시"],
 	"dead_crown":["망자왕의 왕관",3,8,"적 영웅 처치 시 망자 병사 1기 소환"],
 	"iron_crown":["모르고스의 강철 왕관",3,8,"영웅 공격 +1  ·  전원 운명 -1"],
-	"one_ring":["절대반지",3,10,"라운드마다 영웅 권능 1 회복  ·  3라운드 나즈굴 습격"]
+	"one_ring":["절대반지",3,10,"악의 세력 영입  ·  라운드마다 영웅 권능 1 회복  ·  3라운드 나즈굴 습격"]
 }
 # relic: [the rule of profile.gd it teaches, whom]
 const LENT = {"bullroarer_club":["bullroar","all"],"ent_bark":["treebark","all"],"leaf_crown":["woodcraft","elf"],"mumak_bell":["bigame","all"],

@@ -87,7 +87,7 @@ func go():
 	r.skirmish(0,2)
 	assert(g.units.size()>0)
 	# an older expedition has no standard and plays on
-	r.fresh(); r.refresh(); assert(O.title()=="" and r.MAX_ARMY==12 and r.oaths.pay()==1.0)
+	r.fresh(); r.refresh(); assert(O.title()=="" and r.MAX_ARMY==r.oaths.MANY and r.oaths.pay()==1.0)
 	# the pages: choose, come back, set out
 	var M = g.hud.menu
 	r.state.legacy.count = {}

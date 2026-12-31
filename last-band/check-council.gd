@@ -110,9 +110,9 @@ func go():
 	var troop = r.state.market_units.ids.filter(func(id):return not g.roster[id].hero and not g.roster[id].unique)[0]
 	r.recruits.adjust(troop,3)
 	var forecast = r.recruits.preview()
-	assert(forecast.field==1 and forecast.reserve==2)
+	assert(forecast.field+forecast.reserve==3 and forecast.field>1)
 	r.recruits.confirm()
-	assert(r.points()==forecast.points and r.field_count()==12 and r.state.army.size()==14)
+	assert(r.points()==forecast.points and r.field_count()==11+forecast.field and r.state.army.size()==14)
 	print("PASS ",layouts," deployments, undo, siege, four difficulties, commander waves, rescues, reserve preview")
 	g.free()
 	quit()

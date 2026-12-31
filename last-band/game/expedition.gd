@@ -42,7 +42,7 @@ var depot = preload("res://quartermaster.gd").new()
 var recruits = preload("res://recruitment.gd").new()
 
 var MAX_ARMY: int: # how many may take the field
-	get: return oaths.seats() if oaths.r else 12
+	get: return oaths.seats() if oaths.r else oaths.MANY
 const EFFECTS = {
 	"arrow":"괴수 첫 사격 부상 +2", "horseshoe":"기병 이동 +1",
 	"eohere_horn":"돌진 부상 +1","narsil":"영웅 첫 근접 부상 +1",
@@ -54,7 +54,7 @@ const EFFECTS = {
 	"second_breakfast":"출전 운명 +1","crown_west":"전원 용기 +1","warbanner":"영웅 부상 1회 재굴림","durin_axe":"포위 부상 +1",
 	"vilya":"라운드마다 의지 1 회복","silmaril":"영웅 권능 · 의지 · 운명 +1","palantir":"승전 금화 +10  ·  적 명중 -1",
 	"elessar":"막마다 첫 전사자 생환","miruvor":"영웅 전사 시 4+ 생환",
-	"cart":"3전마다 큰 독수리 지원","darkpact":"악의 영웅 영입"
+	"cart":"3전마다 큰 독수리 지원","darkpact":"악의 세력 영입"
 }
 const ALLY = [Vector2i(5,5),Vector2i(4,2),Vector2i(3,7),Vector2i(5,8),Vector2i(3,4),Vector2i(1,6),
 	Vector2i(2,1),Vector2i(1,9),Vector2i(4,10),Vector2i(1,3),Vector2i(5,0),Vector2i(0,5)]
@@ -75,6 +75,7 @@ var feuds = preload("res://feuds.gd").new()
 var sites = preload("res://sites.gd").new()
 var lords = preload("res://lords.gd").new()
 var realms = preload("res://realms.gd").new()
+var hosts = preload("res://hosts.gd").new()
 var fates = [] # great throws of the reckoning, shown one by one before it
 var dead_now = [] # [name, how, id] of those a battle has cost
 var chronicle = preload("res://chronicle.gd").new()
@@ -154,6 +155,7 @@ func refresh():
 	sites.setup(self)
 	lords.setup(self)
 	realms.setup(self)
+	hosts.setup(self)
 	chronicle.setup(self)
 	oaths.setup(self)
 	fellows.setup(self)
@@ -342,6 +344,9 @@ func owns(id,except=-1):
 		if i!=except and key and key==family(state.army[i].id):
 			return true
 	return false
+
+# Whoever bears one of these rings may lead the servants of the dark.
+func dark(): return "darkpact" in state.relics or "one_ring" in state.relics
 
 # A hero who fell on this expedition is not for hire again, in any of his forms.
 func slain(id):
@@ -662,6 +667,9 @@ func start():
 	allies = state.army.filter(func(u):return u.field)
 	var occupied = []
 	var cells = []
+	var more = g.cells.filter(func(c):return c.x<=5 and c not in ALLY and c not in g.land.blocks and c not in g.land.pits and c not in g.land.fires and c not in marked and c!=cart) # beyond the first twelve
+	var shy = func(c):return absi(c.x-3)*2+absi(c.y-6)+30*int(g.pos(c).y<340 and g.pos(c).x<460) # not where the words stand
+	more.sort_custom(func(a,b):return shy.call(a)<shy.call(b))
 	for m in allies:
 		var c = Vector2i(m.x,m.y)
 		if c not in g.cells or c.x>5 or c in occupied or c==cart or c in g.land.blocks:
@@ -671,8 +679,8 @@ func start():
 		cells.append(c)
 	for i in allies.size():
 		if cells[i]==g.ZERO:
-			for c in ALLY:
-				if c not in occupied:
+			for c in ALLY+more:
+				if c not in occupied and c not in g.land.blocks and c not in g.land.pits:
 					cells[i]=c
 					occupied.append(c)
 					break
@@ -688,6 +696,9 @@ func start():
 		pending = []
 	g.units.clear()
 	var opening = front.line()
+	var extra = g.cells.filter(func(c):return c.x>=11 and c.x<=15 and c not in FRONT and c not in g.land.blocks and c not in g.land.pits and c not in g.land.fires and c not in marked)
+	extra.sort_custom(func(a,b):return hash([a.x,a.y,job.n])<hash([b.x,b.y,job.n])) # spread, and the same each time
+	var rows = FRONT+extra
 	# The Mouth, the troll and a single wing lead. Other riders arrive
 	# separately on the next two rounds. Preserve the full enemy queue.
 	var wings = stagger_wings()
@@ -698,7 +709,7 @@ func start():
 		if i<allies.size():
 			field_member(allies[i],cells[i])
 		if i<opening and pending:
-			var enemy = muster(FRONT[i])
+			var enemy = muster(rows[i])
 			enemy.leader = i<leaders.size()
 			if i==0 and job.boss:
 				boss = enemy
@@ -746,6 +757,7 @@ func start():
 	lords.ready()
 	sites.lay()
 	realms.lay()
+	hosts.lay()
 	depot.deploy()
 	if walled:
 		siege.arrange(g.units.duplicate())
@@ -904,6 +916,14 @@ func muster(c):
 		u.w += int(tier>=2)+int(tier>=5)+tour
 		u.a += int(tier>=3)+int(tier>=6)+tour
 		u.hp = int(u.w)
+		var grit = int(job.get("mettle",0)) if u.points<=40 else 0
+		if grit:
+			u.f += int(grit>=1)
+			u.d += int(grit>=2)
+			u.w += int(grit>=3)
+			u.a += int(grit>=4)
+			u.s += int(grit>=5)
+			u.hp = int(u.w)
 	elif u.hero:
 		u.m = maxi(int(u.m),1)+int(tier>=2) # no captain comes without a point of Might
 		u.f += int(tier>=4)+tour
@@ -925,6 +945,8 @@ func muster(c):
 			company.add(u,{b.stat:int(b.n)})
 	hoard.enemy(u)
 	front.enemy(u)
+	if job.has("host"):
+		hosts.dress([u])
 	oaths.enemy(u)
 	return u
 

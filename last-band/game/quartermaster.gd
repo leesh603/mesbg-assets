@@ -37,7 +37,7 @@ func points(m):
 
 func gate(id):
 	var rule=db.gates.get(id,{})
-	if g.roster[id].side=="evil" and "darkpact" not in s.relics:return "위력의 반지 필요"
+	if g.roster[id].side=="evil" and not g.run.dark():return "위력의 반지 · 절대반지 필요"
 	if rule.has("relic") and rule.relic not in s.relics:return rule.label
 	if rule.has("wave") and s.cleared+1<rule.wave:return rule.label
 	if rule.has("hero") and not s.army.any(func(m):return g.roster[m.id].unique.begins_with(rule.hero)):return rule.label
@@ -84,7 +84,7 @@ func promote(m,id):
 
 func buy(kind):
 	if kind not in STOCK or s.gold<STOCK[kind][1]:return
-	if kind=="warg" and "darkpact" not in s.relics:
+	if kind=="warg" and not g.run.dark():
 		g.run.alert="위력의 반지 필요"
 		return
 	s.gold-=STOCK[kind][1]

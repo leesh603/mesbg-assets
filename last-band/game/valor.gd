@@ -90,6 +90,7 @@ func test(u,v,key):
 		"mounted": return "mounted" in v.traits
 		"foot": return not "mounted" in v.traits and not "flying" in v.traits
 		"terror": return "terror" in v.traits
+		"prey": return g.run.active and g.run.hosts.hunted(v)
 		"wraith": return ["evilwill","blades","eternal"].any(func(id):return id in v.rules) # shades and the dead
 		"shoot": return v.bow
 		"spear": return "spear" in v.traits or "pike" in v.traits

@@ -945,7 +945,7 @@ func draw_lord(m):
 	var k = r.lords.kind()
 	if not k or g.cutin or g.clock-r.curtain<2.6:
 		return
-	if g.omens.due() or r.realms.due():
+	if g.omens.due() or r.realms.due() or r.hosts.due():
 		return
 	var y = m.end.y+(42 if g.land.sky!="clear" else 16)
 	var hint = r.lords.hint()
@@ -1058,7 +1058,7 @@ func last_alive():
 func draw_objective(m):
 	var r = g.run
 	if not r.active or r.siege.on or r.screen or g.outcome or g.cutin or g.clock-r.curtain<2.6:return
-	if r.boss and r.boss.hp>0 or g.omens.due() or r.realms.due():return
+	if r.boss and r.boss.hp>0 or g.omens.due() or r.realms.due() or r.hosts.due():return
 	var task = r.job.mission
 	if task not in ["hold","rescue","escort","survive"]:return
 	var n = r.progress
@@ -1131,6 +1131,10 @@ func draw_corner():
 		var y = m.end.y+(54 if g.land.sky!="clear" else 30)
 		outlined("다음 라운드   "+g.run.realms.title(),m.position.x+4,y,20,Color("ff9a3c"))
 		outlined(g.run.realms.text(),m.position.x+4,y+23,19,PALE)
+	elif g.run.hosts.due():
+		var y = m.end.y+(54 if g.land.sky!="clear" else 30)
+		outlined("다음 라운드   "+g.run.hosts.title(),m.position.x+4,y,20,Color("ff9a3c"))
+		outlined(g.run.hosts.text(),m.position.x+4,y+23,19,PALE)
 	draw_lord(m)
 	draw_objective(m)
 	for i in range(-1 if not g.can_deploy() else 0,3):

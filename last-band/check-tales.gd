@@ -131,7 +131,7 @@ func go():
 	var saved = g.units.filter(func(u):return u.get("saved",false))
 	var before = r.state.army.size()
 	S.won()
-	assert(r.state.army.size()==before+saved.size())
+	assert(r.state.army.size()==before+saved.filter(func(u):return u.hp>0).size(),str(saved.map(func(u):return [u.id,u.hp]))+str([before,r.state.army.size()]))
 	for i in 40:
 		S.lay()
 		for e in r.job.sites:

@@ -55,6 +55,11 @@ const RULES = {
 	"voice12":["우렁찬 목소리","통솔 범위 6칸",[["voice",6]]],
 	"banner":["군기","주변 3칸 아군 결투 주사위 +1",[["die",1,"","","m",3]]],
 	# ---- lent by gear and relics
+	"skitter":["벽 타는 무리","고지 · 성벽 감속 없음  ·  포위된 적 결투 +1",[["hill",1],["climb",1],["fight",1,"","trapped","m"]]],
+	"goldwall":["황금 방진","동료 2명 인접 시 방어 +1 · 밀림 4+ 무시",[["armour",1,"","ranked"],["stand",4,"","ranked"]]],
+	"pack":["외톨이 사냥","2칸 내 동료 없는 적 상대 결투 +1 · 부상 +1",[["fight",1,"alone","","m"],["wound",1,"alone","","m"]]],
+	"lashed":["채찍 아래","주변 3칸 병사 용기 판정 자동 통과",[["calm",1,"","","",3,"troop"]]],
+	"hounded":["사냥감 지목","사냥감 상대 부상 재굴림",[["again",2,"prey","","m"]]],
 	"flame":["서쪽의 불꽃","영웅적 전투 무료  ·  부상 판정 최대 4+",[["combat",1],["cap",4,"","","m"]]],
 	"foehammer":["적을 치는 망치","힘 +1  ·  오크에게 공포",[["force",1,"","","m"],["awe",1,"r=orc"]]],
 	"goblincleaver":["고블린을 베는 칼","오크 상대 피해 1~3  ·  오크에게 공포",[["cleft",1,"r=orc","","m"],["awe",1,"r=orc"]]],
@@ -472,6 +477,7 @@ func when(a,b,text):
 		"mounted": return "mounted" in a.traits
 		"bleeding": return a.hp<a.w
 		"still": return not a.moved
+		"ranked": return g.units.filter(func(v):return v!=a and v.hp>0 and v.evil==a.evil and RULES_.distance(a.cell,v.cell)==1).size()>=2
 		"inwood": return a.cell in g.land.woods
 		"trapped": return b!=null and b.caught
 		"crowded": return g.valor.foes(a,1).size()>1

@@ -71,7 +71,8 @@ func begin():
 	r.annals.add("%s의 기치"%BANNERS[s.banner].name,"맹세  "+"  ·  ".join(s.vows.map(func(v):return VOWS[v][0])) if s.vows else "","road",[],"b:%d"%BANNERS.keys().find(s.banner))
 
 # ---- what it does
-func seats(): return 8 if under("few") else 12
+const MANY = 40 # no rule of war, only what the ground on our side can hold
+func seats(): return 8 if under("few") else MANY
 func room(): return -50 if under("seek") else 0
 func pay(): return (1.15 if under("hired") else 1.0)*(.8 if bound("purse") else 1.0)
 func host(): return 1.15 if bound("host") else 1.0

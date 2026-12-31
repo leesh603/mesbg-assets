@@ -156,6 +156,7 @@ func job():
 # What a band is usually allowed at a stage, and what the host is worth against it.
 const ROOM = [[0,300],[5,450],[10,550],[20,650],[40,800],[70,1000]]
 const WEIGHT = [[0,.5],[4,.62],[8,.85],[20,1.35],[40,1.8],[70,2.1]]
+const PLENTY = [[0,1.0],[20,.98],[30,.82],[45,.68],[70,.6]]
 const ODD = ["gollum","morgul_rat","crebain_swarm","bat_swarm","goblin_scribe","bill_ferny","great_beast_gorgoroth","watcher_in_the_water","mumakil","balrog"]
 
 # Who may lead a host, and when. Great lords have battles of their own and never turn up as somebody's captain.
@@ -214,9 +215,14 @@ func raise(out,stage):
 	# Preserve their identities and budget the supporting line separately.
 	if out.boss=="mouth_of_sauron" and s.difficulty in ["easy","normal"]:
 		goal *= .58
-	var ids = out.ids.filter(func(id):return id not in lords)
-	var most = mini(22,11+stage/2)+int(out.get("elite",false))*2
+	var who = r.hosts.theme(out,stage,dice)
+	out.folk = who[0][0]
+	var goblins = out.folk=="goblins"
+	var finest = 15 if stage<4 else (46 if stage<8 else 100)
+	var ids = r.hosts.sort(out.ids.filter(func(id):return id not in lords),who,dice,finest)
+	var most = r.hosts.swarm(who)+mini(22,11+stage/2)+int(out.get("elite",false))*2
 	most += {"easy":-2,"normal":0,"hard":2,"despair":3}[s.difficulty]
+	most = mini(most,30)
 	# Ease the late ordinary road without changing named encounters or elites.
 	if s.difficulty=="normal" and not lords and not out.get("elite",false):
 		# Reinforcement slots grow faster than cash for a depleted band.
@@ -232,30 +238,27 @@ func raise(out,stage):
 		ids.erase(ids.reduce(func(a,b):return a if cost(a)<=cost(b) else b))
 	while worth(ids)>goal*1.1 and ids.size()>4:
 		ids.erase(ids.reduce(func(a,b):return a if cost(a)>=cost(b) else b))
-	var count = {}
-	for id in ids:
-		var f = r.g.roster[id].faction
-		count[f] = count.get(f,0)+1
-	var kin = count.keys()
-	kin.sort_custom(func(a,b):return count[a]>count[b])
-	kin = kin.slice(0,2)
-	var all = r.g.roster.keys().filter(func(id):return r.g.roster[id].side=="evil" and r.g.roster[id].faction in kin and id not in ODD and cost(id)>0)
+	var all = r.hosts.folk(who[0]).filter(func(id):return id not in ODD and cost(id)>0)
+	var others = r.hosts.folk(who[1]).filter(func(id):return id not in ODD and cost(id)>0 and id not in all)
 	# Captains first: they bring Might and heroic actions.
-	var leaders = all.duplicate()
+	var leaders = all+others
 	for f in ([] if stage<20 else (["gundabad","dol_guldur"] if stage<40 else ["angband"])): # the masters of that age lend their own
-		if f not in kin:
+		if true:
 			leaders += r.g.roster.keys().filter(func(id):return r.g.roster[id].side=="evil" and r.g.roster[id].faction==f and id not in ODD and cost(id)>0)
-	var captains = leaders.filter(func(id):return r.g.roster[id].hero and int(r.g.roster[id].mm)<60 and id not in lords and in_tale(id,stage))
+	var captains = leaders.filter(func(id):return r.g.roster[id].hero and int(r.g.roster[id].mm)<60 and id not in lords and (in_tale(id,stage) or goblins and stage>=10 and id in r.hosts.PACKS.goblins))
 	var led = ids.filter(func(id):return r.g.roster[id].hero).size()
 	for n in range(led,(1 if goal>=110 else 0)+int(goal>=360)+int(goal>=850)):
 		var fit = captains.filter(func(id):return id not in ids and cost(id)<=maxf(48,goal*.22) and not ids.any(func(o):return r.g.roster[id].unique and r.g.roster[o].unique==r.g.roster[id].unique))
+		var kin = fit.filter(func(id):return id in all) # a people is led by its own while it has captains left
+		if kin:
+			fit = kin
 		if not fit:
 			break
 		fit.sort_custom(func(a,b):return cost(a)>cost(b))
 		ids.append(fit[dice.randi()%mini(4,fit.size())])
 	# Then soldiers, and better ones in place of the poorest once the ranks are full.
-	var finest = 15 if stage<4 else (46 if stage<8 else 100)
 	var men = all.filter(func(id):return not r.g.roster[id].hero and cost(id)<=finest)
+	var guests = others.filter(func(id):return not r.g.roster[id].hero and cost(id)<=finest)
 	for turn in 160:
 		var gap = goal-worth(ids)
 		if gap<4 or not men:
@@ -263,17 +266,28 @@ func raise(out,stage):
 		var out_ = ""
 		if ids.size()>=most:
 			var plain = ids.filter(func(id):return not r.g.roster[id].hero)
+			if goblins and gap<40: # they fill the field with bodies, not with better men
+				break
 			if not plain:
 				break
 			out_ = plain.reduce(func(a,b):return a if cost(a)<=cost(b) else b)
 		var floor_ = cost(out_) if out_ else 0
 		var big = ids.filter(func(id):return int(r.g.roster[id].mm)>=50).size()
-		var fit = men.filter(func(id):return cost(id)>floor_ and cost(id)-floor_<=gap+4 and (cost(id)<=22 or big<1+stage/14+{"hard":1,"despair":2}.get(s.difficulty,0)))
+		var spare = int(ids.size()*.4)-ids.filter(func(id):return id in others).size() # guests stay the smaller part
+		var fit = (men+(guests if spare>0 else [])).filter(func(id):return (cost(id)<=22 or ids.count(id)<2) and cost(id)>floor_ and cost(id)-floor_<=gap+4 and (cost(id)<=22 or big<1+stage/14+{"hard":1,"despair":2}.get(s.difficulty,0)))
+		if goblins and out_:
+			fit = fit.filter(func(id):return cost(id)>40)
+		var rare = fit.filter(func(id):return ids.count(id)<2+ids.size()/6)
+		if rare or out_:
+			fit = rare
 		if not fit:
 			break
 		if out_:
 			ids.erase(out_)
 		ids.append(fit[dice.randi()%fit.size()])
+	# One people cannot always fill the measure. What it lacks in worth it makes up in mettle.
+	var due = goal*along(PLENTY,stage)*(1.0+.35*int(out.boss=="goblin_king") if goblins else 1.0)
+	out.mettle = clampi(roundi((due/maxf(1,worth(ids))-1)/.17),0,5) if s.difficulty!="easy" or stage>=10 else 0
 	r.front.host(ids,lords,dice)
 	# Whoever leads stands among the first.
 	ids.sort_custom(func(a,b):return int(r.g.roster[a].hero)*100+dice_of(a)>int(r.g.roster[b].hero)*100+dice_of(b))

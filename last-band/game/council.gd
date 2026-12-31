@@ -2,16 +2,16 @@ extends RefCounted
 # Preview the selected road without rolling offers, advancing a stop, or
 # applying a purchase. Keep this page out of the battle and its dice.
 const ADVICE = {
-	"defense":"성벽 위에는 궁수, 성문 안쪽에는 창병을 배치하세요.",
-	"hold":"거점 한 칸 안에서 적보다 높은 점유력을 유지하세요.",
+	"defense":"성벽 위에는 궁수, 성문 안쪽에는 창병",
+	"hold":"거점 한 칸 안에서 적보다 높은 점유력 유지",
 	"rescue":"포로 곁의 적을 먼저 몰아내고 구출 후에도 버티세요.",
 	"scouting":"서로 다른 길로 나눠 정찰 지점 네 곳을 밟으세요.",
 	"purge":"양쪽 소굴로 기동대를 보내고 중앙에서 적을 막으세요.",
-	"escort":"두 명은 수레 곁에 남기고 앞길을 먼저 확보하세요.",
+	"escort":"두 명은 수레 곁에 남기고 앞길 먼저 확보",
 	"breakthrough":"빠른 병력부터 동쪽 끝으로 보내세요.",
-	"commander":"적장의 퇴로를 막고 여러 방향에서 협공하세요.",
+	"commander":"적장의 퇴로를 막고 여러 방향에서 협공",
 	"survive":"마지막 한 명이라도 7라운드 종료까지 지키세요.",
-	"annihilation":"앞줄에 방패병을 세우고 한 명씩 집중 공격하세요."
+	"annihilation":"앞줄에 방패병을 세우고 한 명씩 집중 공격"
 }
 
 static func scout(r):
@@ -95,11 +95,11 @@ static func draw(m):
 	var formation = "성벽 배치" if job.mission=="defense" else "추천 진형   "+r.formations.NAMES[r.formations.suggest(r)]
 	if r.stagger_wings():
 		formation = "나즈굴 증원  ·  2, 3라운드에 한 기씩"
-		hint = "선발대를 포위하고 동쪽 증원로에 궁수를 배치하세요."
+		hint = "선발대를 포위하고 동쪽 증원로에 궁수 배치"
 	m.text(formation,56,610,23,m.GOLD)
 	m.text(hint,56,650,h.fit(hint,566,21),m.TEXT)
 	row(m,105,"plus","부상자 %d명"%d.hurt,"전원 치료  %d금"%r.heal_cost() if d.hurt else "모두 건강합니다","치료","heal",null,d.hurt>0 and s.gold>=r.heal_cost())
-	row(m,218,"shield","출전 %d / %d명"%[r.field_count(),r.MAX_ARMY],"남은 한도  %d pt   ·   예비대 %d명"%[r.limit_points()-r.points(),s.army.size()-r.field_count()],"부대 편성","camp")
+	row(m,218,"shield","출전 %d명"%r.field_count() if r.MAX_ARMY==r.oaths.MANY else "출전 %d / %d명"%[r.field_count(),r.MAX_ARMY],"남은 한도  %d pt   ·   예비대 %d명"%[r.limit_points()-r.points(),s.army.size()-r.field_count()],"부대 편성","camp")
 	if d.choices:
 		var pick = d.choices[0]
 		var who = s.army[pick[0]]
