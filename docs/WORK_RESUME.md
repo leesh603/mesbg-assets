@@ -879,4 +879,4 @@ godot --rendering-method gl_compatibility --write-movie /tmp/tempo.avi --fixed-f
 ### Gear page, gear for Beorn the bear and Huan, letters of the grades (Claude, Dec 31)
 - The user asked why Beorn could not carry anything: the bear counted as a monster and all gear was barred without a word. Heroes among beasts and monsters may now carry 장신구. The gear page was laid out anew and says why a piece cannot be carried and what it changes. See README "Fitting out".
 - Hero ranks in the carved Hangul, at the user's wish; the RANK line of the results is the other worker's. The throwing spear button sits beside the shop tab.
-- Suite passed except check-online (needs a local lwb-worker, not run); random taps 171 and 172 clean; gear page used by touch in Chromium at 915x412. Not tried on a real phone. Not deployed.
+- Suite passed except check-online (needs a local lwb-worker, not run); random taps 171 and 172 clean; gear page used by touch in Chromium at 915x412. Not tried on a real phone. Released as main e4ef2387, Pages succeeded.
