@@ -106,6 +106,26 @@ if(!proof)assert.deepEqual(stats,Array(slots.length+2).fill(order.length))
 console.log('PASS',comparisons.length,'characters, counts by pose',stats.join(' / '),'independent of colour and margin')
 console.log('PASS',palettes.size,'indexed strips share colours with the field at all ten poses')
 
+// The burning-sword rider is the master. In every resting portrait the
+// centre ridge ends at the brow, leaving a dark gap between two steel rails.
+for(const [form,x,y] of [
+  ['foot',187,80],['foot_mace',176,78],['mounted',175,54],
+  ['mounted_sheet',176,61],['fellbeast',194,82],['flight',289,129]
+]){
+  const img=read(form==='flight'?'flight/witchking_fellbeast':'details/witchking_'+form)
+  const light=(dx,dy)=>{
+    const i=((y+dy)*img.width+x+dx)*4
+    assert.equal(img.data[i+3],255,'Missing helmet in '+form)
+    return img.data[i+1]
+  }
+  assert(light(0,-6)>180,'Missing centre ridge on '+form)
+  for(const dy of [8,10]){
+    assert(light(-1,dy)<35,'Closed visor on '+form)
+    assert(Math.max(light(-4,dy),light(-3,dy))>120,'Missing left rail on '+form)
+    assert(Math.max(light(1,dy),light(2,dy))>85,'Missing right rail on '+form)
+  }
+}
+
 // Flight sheets include the ten gallery poses plus one glide. Check the
 // registration at the native texture size, including the interstitial beat.
 for(const id of ['witchking_fellbeast','nazgul_fellbeast','fellbeast']){

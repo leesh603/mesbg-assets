@@ -4,6 +4,7 @@ Usage: python3 duel-clips.py /tmp/final /tmp/web/duels
 Use --follow to encode completed clips while the recorder is running.
 """
 import argparse
+from hashlib import sha256
 import json
 from pathlib import Path
 import struct
@@ -92,9 +93,10 @@ with args.run.with_suffix('.avi').open('rb') as movie, tempfile.TemporaryDirecto
                      for phase in ['walk', 'strike', 'hit']]
             assert 0 < beats[0] < beats[1] < beats[2] < len(frames)-1
             encode(movie, row, Path(temp) / 'clip.wav')
+            version = sha256((out / 'clips' / (key + '.mp4')).read_bytes()).hexdigest()[:12]
             index.append(dict(id=key, name=roster[key]['name'], frames=len(frames),
                               beats=beats, ranged=row['ranged'], counter=row['counter'],
-                              damage=row['damage']))
+                              damage=row['damage'], version=version))
             if len(index) % 25 == 0:
                 print('Encoded', len(index), key, flush=True)
         if args.replace:
