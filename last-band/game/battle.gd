@@ -1917,6 +1917,8 @@ func _process(delta):
 	# Holding the screen hurries the enemy along.
 	rushing = field.held>.28 and field.down() and not playable()
 	var step = delta*speed*(.32 if drag>0 else (4.0 if rushing else 1.0))
+	if elapsed<CONTACT and ((phase=="strike" and result.ranged and current.get("javelin",false)) or (phase=="art" and arts.sentry and arts.sentry.get("javelin",false))):
+		step = JAVELIN.advance(delta,step,elapsed,LOOSE,CONTACT)
 	drag -= delta
 	var held = minf(freeze,delta*speed*(4.0 if rushing else 1.0))
 	freeze -= held
@@ -2101,7 +2103,7 @@ func contact():
 			striker.will += 1
 	if current.charge and not result.ranged and not result.counter:
 		glow.at_unit(glow.RUSH,current,1.15)
-	if result.missed and result.ranged and not current.toss and not STRIKES.breath(current):
+	if result.missed and result.ranged and not current.get("javelin",false) and not current.toss and not STRIKES.breath(current):
 		glow.scar(target.cell,"arrow")
 	if dead and striker.hero and not result.ranged:
 		glow.at_cell(glow.FINISH,victim.cell,1.3 if big else 1.0)
@@ -2567,8 +2569,9 @@ func projectile(u,src,dst,t,missed):
 		var mouth = u.seen.at+jaw*Vector2(u.seen.face,1)*size_of(u)
 		STRIKES.fire(self,mouth,dst,t)
 	elif u.get("javelin",false):
-		var hand = u.seen.at+Vector2(41*u.seen.face,-HEIGHTS[u.art]*.78)*size_of(u)
-		JAVELIN.flight(self,self,hand,dst,t,missed,height(u)/102.0)
+		var tall = HEIGHTS[u.art]*size_of(u)
+		var hand = JAVELIN.hand(u.id,u.seen.at,u.seen.face,tall)
+		JAVELIN.flight(self,self,u.id,hand,dst,t,missed,tall)
 	elif u.toss:
 		var large = u.pull>1
 		var k = (t-LOOSE)/(CONTACT-LOOSE)
@@ -2656,7 +2659,7 @@ const COSTUME_TONES = {
 const LIMBS = preload("res://limbs.gd")
 var bend = LIMBS.REST # how the figure drawn next is bent, see limbs.gd
 
-func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, shooting=false,throw_time=-1.0):
+func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, shooting=false,spear_pose=-1):
 	tint *= COSTUME_TONES.get(SHOWCASE[art],Color.WHITE)
 	zoom *= GIANT.even(SHOWCASE[art],frame)
 	if breath or bend!=LIMBS.REST:
@@ -2668,9 +2671,8 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 		on.draw_set_transform_matrix(Transform2D(turn+bend[2],center.round())*form)
 	else:
 		on.draw_set_transform(center.round(),turn,Vector2(face,1)*zoom)
-	if throw_time>=0:
-		if frame in [1,7]:JAVELIN.run(on,SHOWCASE[art],HEIGHTS[art],frame,tint)
-		else:JAVELIN.draw(on,SHOWCASE[art],HEIGHTS[art],throw_time,tint)
+	if spear_pose>=0:
+		JAVELIN.draw(on,SHOWCASE[art],HEIGHTS[art],spear_pose,tint)
 		on.draw_set_transform(Vector2.ZERO)
 		return
 	if SHOWCASE[art]=="uruk_sapper" and (showcase_index<0 or pose_idx<0):
@@ -2730,11 +2732,14 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 var coat = "" # the strip of the horse under the fighter now drawn, if it is not the painted one
 func body(on,u,frame,at,face,tint,turn=0.0,breath=0,shooting=false):
 	coat = u.get("coat","")
-	var throwing = -1.0
+	var spear_pose = -1
 	if u.get("javelin",false):
-		if shooting:throwing = elapsed+(CONTACT if phase=="hit" else 0.0)
-		elif frame in [0,1,7]:throwing = 0.0
-	pose(u.art,frame,at,face,tint,size_of(u),turn,breath,on,shooting,throwing)
+		var cast_time = -1.0
+		if shooting:
+			if phase=="ready":cast_time = .13 # hold the spear until a shot is committed
+			else:cast_time = elapsed+(CONTACT if phase=="hit" else 0.0)
+		spear_pose = JAVELIN.pose_index(frame,cast_time)
+	pose(u.art,frame,at,face,tint,size_of(u),turn,breath,on,shooting,spear_pose)
 	coat = ""
 
 # Hold the anticipation on a heavy weapon. Contact still lands on the
@@ -2794,7 +2799,7 @@ func taking_aim(u):
 	return u==current and phase=="ready" and target and u.bow and RULES.distance(u.cell,target.cell)>1
 
 func waiting_pose(u):
-	if taking_aim(u) and (not mounted(u.art) or u.id in BOW_POSES):return 5
+	if taking_aim(u) and (u.get("javelin",false) or not mounted(u.art) or u.id in BOW_POSES):return 5
 	return 0
 
 func actor(u):
@@ -2853,7 +2858,7 @@ func actor(u):
 			center = center.lerp(result.get("impact",pos(target.cell)),attack_step(u,t))
 			shadow.x = center.x
 		else:
-			center.x -= face*4*smoothstep(.17,.22,t)*(1-smoothstep(.22,.45,t))
+			if not u.get("javelin",false):center.x -= face*4*smoothstep(.17,.22,t)*(1-smoothstep(.22,.45,t))
 	else:
 		idle = true
 		way = {kind="rest"}
@@ -3072,7 +3077,7 @@ func collapse(u,ground):
 		var drop = u.slide.get("from",ground).lerp(ground,smoothstep(0,.18,age))+Vector2(0,30*k*k)
 		if k<1:
 			coat = u.get("coat","")
-			pose(u.art,3,drop,face,Color(1-k*.8,1-k*.8,1-k*.75,1-smoothstep(.55,1,k)),size_of(u)*(1-.45*k),face*k*1.1,0,self)
+			pose(u.art,3,drop,face,Color(1-k*.8,1-k*.8,1-k*.75,1-smoothstep(.55,1,k)),size_of(u)*(1-.45*k),face*k*1.1,0,self,false,JAVELIN.HIT if u.get("javelin",false) else -1)
 			coat = ""
 		u.seen={frame=3,at=drop,shadow=drop,face=face,turn=0.0}
 		return

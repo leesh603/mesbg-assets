@@ -3,7 +3,7 @@ extends SceneTree
 # From game/: godot --write-movie /path/duels.avi --fixed-fps 24 --resolution 448x288 -s ../review-duels.gd -- /path/trace.jsonl
 # For a held ready pose and initial turn, use --fixed-fps 30 and put
 # --tempo=1 or --tempo=3 after the trace filename, before the fighter IDs.
-# Use --javelins instead of the ID list for the four Rohan throwing sets.
+# Use --javelins instead of the ID list for the four Rohan throwing sets, or --javelin-contact for melee.
 var fps = 24
 var g
 var tick = 0
@@ -65,7 +65,8 @@ func review():
 	var ids=g.SHOWCASE.duplicate()
 	if args.size()>1: ids=Array(args).slice(1)
 	var throws = ids==["--throws"]
-	var javelins = ids==["--javelins"]
+	var close = ids==["--javelin-contact"]
+	var javelins = ids==["--javelins"] or close
 	if javelins:ids=g.JAVELIN.MEN.duplicate()
 	if throws:
 		ids = []
@@ -83,7 +84,7 @@ func review():
 		g.arts.arrow=[]
 		var u=g.make_unit(id,Vector2i(9 if throws else 6,6))
 		if javelins:g.JAVELIN.arm(u,id)
-		distant = u.bow and not u.toss or throws
+		distant = not close and (u.bow and not u.toss or throws)
 		var v=g.make_unit("warrior_minas_tirith" if u.evil else "orc_swordshield",Vector2i(12 if distant else 10,6))
 		g.make_unit("warrior_minas_tirith",Vector2i(1,1))
 		g.make_unit("orc_swordshield",Vector2i(16,10))

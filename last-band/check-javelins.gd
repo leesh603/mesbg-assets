@@ -53,7 +53,49 @@ func test():
 		assert(d.shot and d.attacks==1 and d.aim==a.shootValue)
 		assert(rules.order(s,0,{kind="hit",rev=1,actor=0,to=38}))
 		assert(s.event.shot)
+		verify_cast(g,a,s)
 		g.units.clear()
-	print("PASS Rohan javelins: four forms, payment, re-equip, melee, range, duel snapshot and shot")
+	print("PASS Rohan javelins: four forms, payment, re-equip, melee, range, duel snapshots, all poses, both facings, launch and 1×/3× flight")
 	g.free()
 	quit()
+
+func verify_cast(g,a,s):
+	assert(g.STRIKES.style(a)==g.STRIKES.SPEAR)
+	assert(J.SHEET.get_size()==J.CELL*Vector2(10,4))
+	for i in 10:
+		assert(J.pose_index(i,-1)==[J.READY,J.STRIDE,J.THRUST,J.HIT,J.BLOCK,J.LIFT,J.READY,J.GATHER,J.AIM,J.DOWN][i])
+	assert(J.pose_index(5,.13)==J.AIM)
+	assert(J.pose_index(2,g.LOOSE)==J.RELEASE)
+	assert(J.pose_index(6,g.CONTACT)==J.RELEASE)
+	assert(J.pose_index(0,.57)==J.READY)
+	var feet = Vector2(430,251)
+	var length = J.LENGTH[J.MEN.find(a.id)]*g.height(a)/J.TALL
+	for face in [-1,1]:
+		var start = J.hand(a.id,feet,face,g.height(a))
+		assert(signf(start.x-feet.x)==face and start.y<feet.y)
+		for offset in [Vector2(175*face,0),Vector2(0,-145),Vector2(226*face,125)]:
+			var end = feet+offset
+			var at = J.path(start,end,0,false,length)
+			assert((at[0]-at[1]*length*.68).distance_to(start)<.01)
+			assert(J.path(start,end,1,false,length)[0].distance_to(end)<.01)
+			assert(J.path(start,end,1,true,length)[0].distance_to(end)>20)
+	var v = g.online
+	v.phase = "battle"
+	v.pending = true
+	v.state = s
+	for rate in [1,3]:
+		v.speed = rate
+		v.age = 0
+		v.fx.remember(v)
+		v.fx.begin(v,true)
+		assert(v.fx.source.javelin and v.fx.result.ranged)
+		var flight = 0
+		var transfers = 0
+		for i in 40:
+			v.tick(1.0/30)
+			if v.age>=v.fx.contact:break
+			if v.age>=g.LOOSE:flight+=1
+			elif v.age>=J.EXTEND:transfers+=1
+		assert(v.age>=v.fx.contact and transfers>0 and flight>=4)
+	v.pending = false
+	v.phase = "lobby"

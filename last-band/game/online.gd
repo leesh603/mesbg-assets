@@ -223,6 +223,8 @@ func tick(dt):
 	# Even a slow mobile frame at 3x must show contact before the recoil.
 	if phase=="battle" and fx.kind in ["hit","power"] and age<fx.contact:
 		elapsed = minf(elapsed,fx.contact-age)
+		if fx.kind=="hit" and fx.result.ranged and not fx.spell and fx.source.get("javelin",false):
+			elapsed = rules.JAVELIN.advance(dt,elapsed,age,g.LOOSE,fx.contact)
 	age += elapsed
 	if phase=="battle":
 		fx.advance(self)

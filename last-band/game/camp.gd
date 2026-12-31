@@ -89,7 +89,7 @@ func portrait(id,c,size,limit=999,coat="",armed=false):
 # Short folk are lifted a little on a card, or a hobbit would be lost in it.
 const SHORT = {"shire":1.2,"dwarf":1.08,"iron_hills":1.08,"erebor":1.08,"moria":1.08}
 
-func stand(id,base,k,box,cut=true,coat="",tint=Color.WHITE):
+func stand(id,base,k,box,cut=true,coat="",tint=Color.WHITE,armed=false):
 	var art = g.SHOWCASE.find(id)
 	if art<0:
 		return
@@ -104,6 +104,9 @@ func stand(id,base,k,box,cut=true,coat="",tint=Color.WHITE):
 		f *= SHORT.get(u.faction,1.0)
 	if g.run.screen=="hire" and u.hero:
 		f = minf(f,minf((box.size.x-4)/g.companies.width(art),(base.y-box.position.y-3)/g.HEIGHTS[art]))
+	if armed:
+		JAVELIN.card(h,id,g.HEIGHTS[art]*f,base,box if cut else Rect2(),tint)
+		return
 	var all = Rect2((base-g.FOOT*f).round(),g.FRAME*f)
 	var part = all.intersection(box) if cut else all
 	if part.has_area():
@@ -280,7 +283,7 @@ var annals_from = "camp"
 var oaths_from = "new"
 var recalled = "" # the end that has been told already
 
-func card(box,id,sub,price,action,arg,lit=false,called="",coat=""):
+func card(box,id,sub,price,action,arg,lit=false,called="",coat="",armed=false):
 	var u = g.roster[id]
 	var x = box.position.x
 	var y = box.position.y
@@ -290,7 +293,7 @@ func card(box,id,sub,price,action,arg,lit=false,called="",coat=""):
 		y += 3
 	h.plate(box,GOLD if h.sunk(box) or (not g.field.touch and box.has_point(h.hover)) else (TEAL if lit else LINE),Color("152427ed") if lit else INK)
 	h.draw_rect(Rect2(x+6,y+6,91,box.size.y-12),Color("193033") if lit else Color("242523"))
-	stand(id,Vector2(x+51,box.end.y-9),.98*(box.size.y-12)/85.0,Rect2(x+6,y+6,91,box.size.y-12),true,coat)
+	stand(id,Vector2(x+51,box.end.y-9),.98*(box.size.y-12)/85.0,Rect2(x+6,y+6,91,box.size.y-12),true,coat,Color.WHITE,armed)
 	if called: # his own name first, his calling after it
 		var q = 21 if h.span(called,21)+h.span(u.name,18)<box.size.x-140 else 18
 		text(called,x+111,y+37,q)
@@ -364,7 +367,7 @@ func camp():
 				sub+="  ·  지휘관"
 			else:
 				sub+="  ·  %d XP"%u.xp
-			card(box,u.id,sub,"%d pt"%r.depot.points(u),"member",i,u.field,u.get("call",""),r.depot.coat(u))
+			card(box,u.id,sub,"%d pt"%r.depot.points(u),"member",i,u.field,u.get("call",""),r.depot.coat(u),JAVELIN.active(u))
 			if lost:
 				var most = int(u.get("full",lost+1))
 				h.bar(Rect2(box.position.x+111,box.end.y-17+(3 if h.sunk(box) else 0),minf(150,most*34),7),maxi(1,most-lost),most,h.RED if most-lost<=most/2.0 else TEAL)
@@ -410,7 +413,7 @@ func camp():
 			h.draw_set_transform(c+Vector2(0,69 if i else 84),0,Vector2(1,.23))
 			h.draw_circle(Vector2.ZERO,54,Color("00000094"))
 			h.draw_set_transform(Vector2.ZERO)
-			stand(field[i].id,c+Vector2(0,69 if i else 84),1.72 if i else 2.05,Rect2(c-Vector2(74,96),Vector2(148,200)),false,r.depot.coat(field[i]))
+			stand(field[i].id,c+Vector2(0,69 if i else 84),1.72 if i else 2.05,Rect2(c-Vector2(74,96),Vector2(148,200)),false,r.depot.coat(field[i]),Color.WHITE,JAVELIN.active(field[i]))
 	if not complete:
 		var last = r.data.stages[s.difficulty][r.journey.chapter()*5+4]
 		for col in 7:
@@ -916,7 +919,7 @@ func gear():
 		var i = heroes[first+k]
 		var box = Rect2(30+k*94,163,88,70) if shelf==0 else Rect2(30+k*88,163,82,70)
 		h.plate(box,GOLD if i==index else LINE,Color("33260f") if i==index else INK)
-		stand(s.army[i].id,Vector2(box.get_center().x,box.end.y-6),.76,box.grow(-4),true,r.depot.coat(s.army[i]))
+		stand(s.army[i].id,Vector2(box.get_center().x,box.end.y-6),.76,box.grow(-4),true,r.depot.coat(s.army[i]),Color.WHITE,JAVELIN.active(s.army[i]))
 		buttons.append([box,"wearer",i])
 	var u = s.army[index]
 	if shelf==2:
@@ -965,7 +968,7 @@ func outfit(u):
 	h.trim(Rect2(30,243,392,449))
 	var frame = Rect2(40,253,140,150)
 	h.draw_rect(frame,Color("0c1013"))
-	stand(u.id,Vector2(110,396),1.55,frame,true,r.depot.coat(u))
+	stand(u.id,Vector2(110,396),1.55,frame,true,r.depot.coat(u),Color.WHITE,JAVELIN.active(u))
 	var name = u.get("call","") if u.get("call","") else base.name
 	text(name,194,284,h.fit(name,216,23),GOLD)
 	if u.get("call",""):

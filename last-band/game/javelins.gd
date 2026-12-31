@@ -29,39 +29,71 @@ static func arm(u,id):
 	u.reach = REACH
 	u.shootRange = REACH*120
 
-# Coordinate the planted hooves in the three atlas cells. Feet are the
-# pivot even when a rider twists to launch above the shield.
-const RIDERS = preload("res://throwing_riders.png")
-const FOOT = preload("res://throwing_foot.png")
-const ANCHORS = [
-	[Vector2(246,434),Vector2(240,434),Vector2(234,434)],
-	[Vector2(256,440),Vector2(249,440),Vector2(241,440)],
-	[Vector2(261,435),Vector2(260,435),Vector2(194,435)],
-	[Vector2(261,434),Vector2(260,434),Vector2(194,434)]
-]
-const HEIGHT = [362,375,330,328]
+# The entire equipped action set is separate from the sword sheets.
+const SHEET = preload("res://rohan_javelins.png")
+const CELL = Vector2(288,224)
+const PIVOT = Vector2(144,208)
+const TALL = 184.0
+enum { READY, LIFT, AIM, RELEASE, THRUST, HIT, BLOCK, DOWN, STRIDE, GATHER }
+# Indexed by the battle renderer's ten pose numbers.
+const ACTION = [READY,STRIDE,THRUST,HIT,BLOCK,LIFT,READY,GATHER,AIM,DOWN]
+# Actual fingertips in the release painting, relative to planted feet.
+const HAND = [Vector2(76,-145),Vector2(72,-149),Vector2(104,-139),Vector2(104,-135)]
+const EXTEND = .155
+const LENGTH = [122,118,155,153]
 
-static func draw(on,id,height,t,tint):
-	var i = MEN.find(id)
-	var frame = 0 if t<.045 or t>=.53 else (1 if t<.20 else 2)
-	var factor = float(height)/HEIGHT[i]
-	var cell = Vector2(512,512)
-	var source = cell * (float(RIDERS.get_width())/1536.0)
-	var region = Rect2(Vector2(frame,i%2)*source,source)
-	var rect = Rect2(-ANCHORS[i][frame]*factor,cell*factor)
-	on.draw_texture_rect_region(RIDERS if i<2 else FOOT,rect,region,tint)
+static func pose_index(frame,cast_time):
+	if cast_time<0 or frame in [3,4,9]:return ACTION[frame]
+	if cast_time<.073:return LIFT
+	if cast_time<EXTEND:return AIM
+	if cast_time<.52:return RELEASE
+	return READY
 
-# Leaf-shaped iron point, bound grip and a brass ferrule. The tip follows
-# the tangent to the arc and reaches the target precisely on contact.
-static func flight(g,on,start,end,t,missed,k):
-	if t<g.LOOSE or t>=g.CONTACT:return
-	var f = (t-g.LOOSE)/(g.CONTACT-g.LOOSE)
+static func draw(on,id,height,column,tint):
+	var scale = float(height)/TALL
+	var source = Rect2(Vector2(column,MEN.find(id))*CELL,CELL)
+	on.draw_texture_rect_region(SHEET,Rect2(-PIVOT*scale,CELL*scale),source,tint)
+
+# Clipped squad and shop cards use the same ready drawing as the field.
+static func card(on,id,height,base,box,tint):
+	var k = height/TALL
+	var all = Rect2(base-PIVOT*k,CELL*k)
+	var dest = all.intersection(box) if box.has_area() else all
+	if not dest.has_area():return
+	var offset = Vector2(0,MEN.find(id))*CELL+(dest.position-all.position)/k
+	on.draw_texture_rect_region(SHEET,dest,Rect2(offset,dest.size/k),tint)
+
+# At fast-forward never skip the handoff to the projectile or the flight.
+# Only the thrower's anticipation and flight are paced. Damage stays at CONTACT.
+static func advance(dt,step,t,loose,contact):
+	var limited = minf(step,dt*(.78 if step<=dt else 1.36))
+	var edge = EXTEND if t<EXTEND else (loose if t<loose else contact)
+	return minf(minf(limited,.047),edge-t)
+
+static func hand(id,feet,face,height):
+	return feet+HAND[MEN.find(id)]*Vector2(face,1)*height/TALL
+
+# Move the grip, then pivot the weapon around it so that its point meets
+# the chest on contact, even when the target is above or behind the rider.
+static func path(start,end,f,missed,length):
 	var delta = end-start
 	if missed:delta += delta.normalized()*54+Vector2(0,27)
-	var arc = minf(34,delta.length()*.105)
-	var dir = (delta-Vector2(0,4*arc*(1-2*f))).normalized()
-	var tip = start+delta*f-Vector2(0,4*arc*f*(1-f))+dir*27*k*(1-f)
-	on.draw_set_transform(tip.round(),dir.angle(),Vector2.ONE*k)
+	var arc = minf(42,delta.length()*.18)
+	var direction = (delta-Vector2(0,4*arc*(1-2*f))).normalized()
+	var tip = start+delta*f-Vector2(0,4*arc*f*(1-f))+direction*length*.68*(1-f)
+	return [tip,direction]
+
+static func flight(g,on,id,start,end,t,missed,height):
+	if t<EXTEND or t>=g.CONTACT:return
+	# The shaft stays in the outstretched hand until the release cue.
+	var f = maxf(0.0,(t-g.LOOSE)/(g.CONTACT-g.LOOSE))
+	var length = LENGTH[MEN.find(id)]*height/TALL
+	var p = path(start,end,f,missed,length)
+	var k = length/68.0
+	on.draw_set_transform(p[0].round(),p[1].angle(),Vector2(k,maxf(.90,k)))
+	# A short wind trace behind the ferrule, never a second weapon.
+	for j in 3:
+		on.draw_rect(Rect2(-76-j*7,0,6,1),Color(1,.87,.62,(.77-.19*j)*sin(PI*f)))
 	on.draw_rect(Rect2(-68,-2,58,4),Color("201311"))
 	on.draw_rect(Rect2(-67,-1,57,2),Color("995427"))
 	on.draw_rect(Rect2(-66,-1,54,1),Color("e9af62"))
@@ -70,19 +102,3 @@ static func flight(g,on,start,end,t,missed,k):
 	on.draw_colored_polygon(PackedVector2Array([Vector2(-13,0),Vector2(-10,-3),Vector2.ZERO,Vector2(-10,3)]),Color("979599"))
 	on.draw_colored_polygon(PackedVector2Array([Vector2(-13,0),Vector2(-10,-3),Vector2.ZERO]),Color("fff4d2"))
 	on.draw_set_transform(Vector2.ZERO)
-
-const RUN = preload("res://throwing_run.png")
-# The flying hooves cross the nominal 384-pixel rows. Use the actual
-# gutters and register each pair at the saddle or the runner's hips.
-const TOP = [32,396,788,1148]
-const SOLE = [387,770,1132,1510]
-const HIP = [[283,779],[285,792],[280,769],[280,767]]
-static func run(on,id,height,frame,tint):
-	var i = MEN.find(id)
-	var col = int(frame==7)
-	var pad = Vector2(238 if i!=1 else 248,SOLE[i]-TOP[i])
-	var rect = Rect2(Vector2(HIP[i][col],SOLE[i])-pad,Vector2(2*pad.x,pad.y+3))
-	var scale = float(height)/HEIGHT[i]
-	var dest = Rect2(-pad*scale,rect.size*scale)
-	var ratio = float(RUN.get_height())/1536
-	on.draw_texture_rect_region(RUN,dest,Rect2(rect.position*ratio,rect.size*ratio),tint)
