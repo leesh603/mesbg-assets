@@ -204,6 +204,7 @@ func needs():
 # Resolve in the same offer order as confirm, including a smaller recruit
 # who can fit after an expensive one has gone to the reserve.
 func preview():
+	var joiners = []
 	var used = r.points()
 	var seats = r.MAX_ARMY-r.field_count()
 	var active = 0
@@ -213,8 +214,9 @@ func preview():
 			if active<seats and used+roster[id].points<=r.limit_points():
 				used += roster[id].points
 				active += 1
+				joiners.append({id=id})
 			else:reserve += 1
-	return {field=active,reserve=reserve,points=used}
+	return {field=active,reserve=reserve,points=used,joiners=joiners}
 
 func confirm():
 	var shop=s.market_units

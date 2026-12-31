@@ -18,6 +18,12 @@ const MARKS = {
 const TACTICS = [["free","자유"],["hold","사수"],["guard","호위"],["weak","약한 적"],["strong","강한 적"]]
 # Four or more of one people on the field
 const TIES = {
+	"angmar":["망령의 행진","이동 +1",{budget=1}],"erebor":["외로운 산","방어 +1",{d=1}],
+	"dol_amroth":["백조의 돌격","기병 결투 +1",{f=1},"mounted"],"beorning":["곰의 분노","힘 +1",{s=1}],
+	"maiar":["서녘의 빛","결투 +1",{f=1}],"rhun":["동방의 창벽","방어 +1",{d=1}],
+	"men":["호수마을 민병대","궁수 명중 +1",{shootValue=-1},"bow"],"bree":["길잡이","이동 +1",{budget=1}],
+	"valinor":["불멸의 땅","힘 +1",{s=1}],"dragon":["용의 비늘","방어 +1",{d=1}],
+	"eagle":["바람의 왕","이동 +1",{budget=1}],"other":["자유민의 약속","용기 +2",{courage=2}],
 	"gondor":["방벽","방어 +1",{d=1}],"dwarf":["강철 전열","방어 +1",{d=1}],"iron_hills":["강철 전열","방어 +1",{d=1}],
 	"rohan":["기마대","기병 결투 +1",{f=1},"mounted"],"elf":["매의 눈","궁수 명중 +1",{shootValue=-1},"bow"],
 	"lothlorien":["매의 눈","궁수 명중 +1",{shootValue=-1},"bow"],"rivendell":["엘베레스의 축복","용기 +1  ·  힘 +1",{courage=1,s=1}],
@@ -388,7 +394,9 @@ func ties(list):
 	return count.keys().filter(func(f):return count[f]>=4)
 
 func bind(u,list):
-	if u.faction in ties(list):
+	u.muster = preload("res://bonds.gd").group_size(list,r.g.roster,u.faction)
+	if u.muster>=2:add(u,{courage=1})
+	if u.muster>=4:
 		var tie = TIES.get(u.faction,TIE)
 		if tie.size()<4 or tie[3]=="bow" and u.bow or tie[3] in u.traits:
 			add(u,tie[2])

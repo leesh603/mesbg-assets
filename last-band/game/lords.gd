@@ -413,6 +413,8 @@ func rage():
 	for act in e[1]:
 		change(b,act)
 	g.show_cutin(b,e[0])
+	g.cutin.stage = r.rage
+	g.cutin.detail = g.arrival.change_text(e[1])
 	g.director.cue(g.pos(b.cell)-Vector2(0,g.height(b)*.45),1.5,1.1)
 	g.glow.burn(b,1.6)
 	g.glow.at_unit(g.glow.QUAKE,b,1.4)

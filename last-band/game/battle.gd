@@ -73,6 +73,7 @@ var spent = {} # action points needed for each reachable tile
 var quotes = {}
 var danger = {} # tiles the inspected enemy can strike next turn
 var cutin = {}
+var arrival = preload("res://arrival.gd").new()
 var valor = preload("res://valor.gd").new()
 var floats = []
 var glow = preload("res://glow.gd").new()
@@ -344,6 +345,7 @@ func reset():
 	prepare()
 
 func prepare():
+	if arrival.id:arrival.finish(self)
 	# A replacement army can have the same serial and focus as the previous one.
 	scene_was = []
 	arts.arrow = []
@@ -401,7 +403,7 @@ func begin():
 	current.casts = 0
 	current.moved = false
 	current.again = 0
-	ap = current.budget+current.rally
+	ap = current.budget+current.rally+preload("res://bonds.gd").bonus(self,current)
 	if current.shaken:
 		current.shaken = false
 		ap = maxi(2,ap-3)
@@ -1885,6 +1887,10 @@ func repaint():
 		queue_redraw()
 
 func _process(delta):
+	if arrival.id:
+		music(pick_tune())
+		arrival.step(self,delta)
+		return
 	if run.screen=="online":online.tick(delta)
 	ambience.update(self,delta)
 	foley.update(delta)
@@ -2259,6 +2265,8 @@ func paint_tiles():
 			for u in [lord]+legion.band(lord):
 				if u!=current:
 					hex(u.cell,GOLD if not u.evil else RED,.05,.62 if u==lord else .4,2 if u==lord else 1.5)
+	if run.active and run.screen in ["deploy",""] and not outcome:
+		preload("res://bonds.gd").links(self,inspect if inspect else current)
 	if run.screen=="deploy" and not run.siege.placing:
 		for c in cells:
 			if c.x<=run.edge() and c!=run.cart and c not in land.blocks:
@@ -3176,6 +3184,10 @@ func select_unit(u):
 		cost_to(u)
 
 func _input(event):
+	if arrival.id:
+		if (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed) or (event is InputEventKey and event.pressed and event.keycode in [KEY_SPACE,KEY_ESCAPE,KEY_ENTER]):
+			arrival.finish(self)
+		return
 	if run.screen=="online" and event is InputEventKey:
 		online.key(event)
 		return

@@ -9,6 +9,9 @@ const FLAGS = {reroll="reroll",hold="hold",aim="aimed",protect="calm",combat="ch
 var lore = JSON.parse_string(FileAccess.get_file_as_string("res://lore.json"))
 var g
 
+func _init():
+	lore.bonds.append_array(preload("res://bonds.gd").EXTRA)
+
 func ready(u):
 	u.calm = 0 # immune to fear
 	u.reroll = 0 # extra duel die
@@ -43,9 +46,9 @@ func pair_up():
 		for u in g.units:
 			if u.hero and kin(u,b[0]):
 				for v in g.units:
-					if v.hero and v.evil==u.evil and kin(v,b[1]):
-						u.pals.append([v,b[2]])
-						v.pals.append([u,b[2]])
+					if not is_same(u,v) and v.hero and v.evil==u.evil and kin(v,b[1]):
+						u.pals.append([v,b[2],b[3]])
+						v.pals.append([u,b[2],b[3]])
 	_fellows()
 
 func _fellows():

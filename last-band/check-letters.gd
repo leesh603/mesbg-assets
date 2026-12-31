@@ -127,6 +127,13 @@ func go():
 	r.state.graves.append({id="mt_spear",no=99,call="에오윈드",battles=3}); r.state.graves.append({id="mt_spear",no=98,call="에오윈드",battles=3})
 	r.journey.generate(); r.refresh(); r.camp(); await read("camp")
 	act("council"); await read("council"); act("camp")
+	for tab in [false,true]:
+		act("bonds",tab)
+		var count = g.valor.lore.bonds.size() if tab else g.hud.menu.BONDS.groups(g.hud.menu,[]).size()
+		for i in ceili(count/6.0):
+			if i:act("page",1)
+			await read("bonds%s%d"%[tab,i])
+		act("camp")
 	act("page",1); await read("camp2"); act("page",-1)
 	for i in [0,3,4,5,6]:
 		r.camp(); act("member",i); await read("member%d"%i)

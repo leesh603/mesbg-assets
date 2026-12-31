@@ -1027,6 +1027,8 @@ func fight():
 	g.begin()
 	g.foley.muster()
 	curtain = g.clock
+	if active and boss and g.is_processing():
+		g.arrival.start(g)
 	save()
 
 func finish(win,withdrew=false):

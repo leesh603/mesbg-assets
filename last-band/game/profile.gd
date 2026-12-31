@@ -530,6 +530,8 @@ func has(u,key): return u.hooks.has(key)
 # ---- courage
 func nerve(u):
 	var n = int(u.courage)+top("nerve",u)
+	if not u.evil and u.get("muster",0)>0 and u.get("pals",[]).any(func(p):return p.size()>=3 and p[2]=="courage" and preload("res://bonds.gd").close(u,p)):
+		n+=2
 	for v in g.units:
 		if v.hp>0 and v.evil!=u.evil and v.hooks.has("dread") and RULES_.distance(u.cell,v.cell)<=int(v.hooks.dread[0][1]):
 			return n-1
