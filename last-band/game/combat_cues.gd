@@ -3,6 +3,8 @@ extends RefCounted
 # held intact. Only the position on the ground moves between those poses.
 # windup end, strike end, settle, reach, weight shift, sound lead
 const BEATS = {
+	"orc_spearman":        [.285,.505,.685,.149,.062,.091],
+	"warg_rider":          [.26,.49,.69,.128,.02,.104],
 	"aragorn":             [.26,.48,.69,.178,.078,.126],
 	"boromir":             [.28,.51,.72,.128,.046,.117],
 	"legolas":             [.24,.46,.62,.066,.032,.081],
@@ -59,3 +61,61 @@ static func close_travel(t,rider,charge):
 	var advance = smoothstep(.05 if charge else .205,.386,t)
 	var shift = 0.0 if rider else .046*smoothstep(.03,.18,t)*(1-advance)
 	return reach*advance*(1-smoothstep(.47,.68,t))-shift
+
+# Arrow or bolt tips relative to the planted foot. On mounts the nose can
+# reach past the arrow. The scout releases from his fifth indexed cel.
+const ARROW_TIP = {
+	"gondor_archer": Vector2(41,-55),
+	"orc_archer": Vector2(37,-46),
+	"ithilien_ranger": Vector2(37,-47),
+	"legolas": Vector2(48,-42),
+	"mt_bowman": Vector2(37,-53),
+	"orc_bow": Vector2(40,-43),
+	"dwarf_ranger": Vector2(39,-42),
+	"elf_bow": Vector2(42,-55),
+	"uruk_crossbow": Vector2(39,-54),
+	"haradrim_bow": Vector2(50,-51),
+	"rohan_archer": Vector2(44,-52),
+	"rohan_outrider": Vector2(38,-76),
+	"goblin_bow": Vector2(43,-33),
+	"uruk_scout_archer": Vector2(43,-51),
+	"hobbit_bounder": Vector2(34,-30),
+	"faramir": Vector2(40,-60),
+	"lurtz": Vector2(40,-52),
+	"beleg": Vector2(49,-46),
+	"bard": Vector2(52,-48),
+	"kili": Vector2(39,-44),
+	"hunter_orc": Vector2(53,-51),
+	"ghan_buri_ghan": Vector2(43,-41),
+	"silvan_archer": Vector2(41,-44),
+	"blackroot_archer": Vector2(40,-39),
+	"damrod": Vector2(44,-64),
+	"duinhir": Vector2(40,-52),
+	"vrasku": Vector2(41,-56),
+	"warg_rider_bow": Vector2(31,-64),
+	"anborn": Vector2(43,-54),
+	"harding": Vector2(41,-54),
+	"easterling_archer": Vector2(51,-47),
+	"dunlending_archer": Vector2(50,-49),
+	"numenorean_archer": Vector2(52,-50),
+	"narzug": Vector2(52,-45),
+	"falathrim_archer": Vector2(39,-59),
+	"nargothrond_ranger": Vector2(43,-52),
+	"corsair_crossbowman": Vector2(52,-46),
+	"easterling_mounted_archer": Vector2(55,-77),
+	"arnor_archer": Vector2(49,-47),
+	"duilin": Vector2(45,-57),
+	"esgaroth_archer": Vector2(51,-44),
+	"harding_mounted": Vector2(40,-77),
+	"citadel_guard_bow": Vector2(40,-59),
+	"osgiliath_bow": Vector2(43,-55),
+	"ironhills_crossbow": Vector2(36,-40),
+	"galadhrim_bow": Vector2(48,-58),
+	"galadhrim_elite_bow": Vector2(46,-60),
+	"mirkwood_ranger": Vector2(54,-51),
+	"arnor_ranger": Vector2(54,-51),
+	"orc_elite_tracker": Vector2(42,-37),
+}
+
+static func arrow_origin(id,feet,face,scale):
+	return feet+ARROW_TIP[id]*Vector2(face,1)*scale

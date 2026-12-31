@@ -104,18 +104,32 @@ const STEP_ORIGINS = {
 	"glorfindel_mounted": {7:Vector2(0,-4)},
 	"warrior_minas_tirith": {7:Vector2(0,-3)},
 	"saruman": {7:Vector2(0,-3)},
-	"elrohir": {1:Vector2(-1,-5),7:Vector2(1,0)},
+	"elrohir": {1:Vector2(-1,-8),7:Vector2(1,0)},
 	"haldir": {1:Vector2(0,-3)},
 	"galadriel": {1:Vector2(0,-3)},
-	"elf_spear": {1:Vector2(0,-3)},
-	"gil_galad": {1:Vector2(0,-3)},
+	"elf_spear": {1:Vector2(1,-5)},
+	"gil_galad": {1:Vector2(0,-5)},
 	"fingolfin": {1:Vector2(4,0),7:Vector2(-2,0)},
 	"finrod_felagund": {1:Vector2(4,0)},
 	"guthlaf": {1:Vector2(3,0),7:Vector2(-2,0)},
 	"numenorean_marshal": {1:Vector2(3,0),7:Vector2(-2,0)},
 	"beren": {1:Vector2(3,0),7:Vector2(-2,0)},
 	"dalamyr": {1:Vector2(3,0),7:Vector2(-2,0)},
-	"aragorn": {1:Vector2(2,0),7:Vector2(-1,0)}
+	"aragorn": {1:Vector2(2,0),7:Vector2(-1,0)},
+	# Register shoulder or saddle heights, never the spear tip or flag.
+	"uruk_sapper": {1:Vector2(0,-4)},
+	"troll_shaman": {1:Vector2(-3,-5),7:Vector2(2,0)},
+	"suladan": {1:Vector2(-2,-4),7:Vector2(3,0)},
+	"warg_alpha": {1:Vector2(-2,-4),7:Vector2(1,0)},
+	"halbarad": {1:Vector2(4,-3),7:Vector2(-1,0)},
+	"stone_troll": {1:Vector2(-3,-2),7:Vector2(2,0)},
+	"dead_soldier": {1:Vector2(-1,-2),7:Vector2(2,0)},
+	"dwimmerlaik": {1:Vector2(3,-1),7:Vector2(-2,0)},
+	"turgon": {1:Vector2(3,0),7:Vector2(-1,0)},
+	"black_guard": {1:Vector2(0,-2)},
+	"orc_sword": {7:Vector2(0,-3)},
+	"orc_spearman": {1:Vector2(0,-2)},
+	"warg_rider": {7:Vector2(0,-2)}
 }
 
 static func step_offset(g,art,frame,face):

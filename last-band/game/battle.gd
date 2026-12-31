@@ -21,7 +21,7 @@ const ORIGIN = Vector2(95,163)
 const JAVELIN = preload("res://javelins.gd")
 const FRAME = Vector2(160,120)
 const FOOT = Vector2(80,114)
-var HEIGHTS = [75,85,70,70,65,67,87,75,96,60,75,83,95,90,80,96,84,70,75]
+var HEIGHTS = [75,85,70,70,65,67,87,75,96,60,75,86,95,90,80,96,84,70,75]
 # Brace (4) is a deep kneel. Never flash it between a standing attack and idle.
 const SWING = [0,0,5,5,5,5,2,2,2,6,6,6,6,0,0,0]
 const GOLD = Color("e8bf75")
@@ -1454,7 +1454,10 @@ func warband_score():
 	if run.screen in ["","deploy","pause","log","sheet"]:
 		if outcome:
 			return "04-ashes"
-		if run.trial>=0 and land.arena_id in ["barad_dur","helms_deep","hornburg","pelennor"]:
+		# Use the active map, including story, skirmish, siege and boss versions.
+		var arena = run.job.get("map","") if run.active and run.job else land.arena_id
+		if arena in ["helms_deep","hornburg"]:return "08-refuge"
+		if run.trial>=0 and land.arena_id in ["barad_dur","pelennor"]:
 			return "07-muster"
 		if run.trial>=0 or (run.active and run.boss):
 			return "03-iron"
@@ -1462,13 +1465,14 @@ func warband_score():
 			match run.job.map:
 				"erebor","erebor_hall","dale": return "06-basalt"
 				"lothlorien","mirkwood","gondolin": return "05-silver"
-				"helms_deep","hornburg","pelennor": return "07-muster"
+				"pelennor": return "07-muster"
 				_: return "03-iron"
 		if run.faction==0:
 			return "07-muster"
 		if run.faction>=0:
 			return "02-riders" if run.faction<=1 else "03-iron"
 	match run.screen:
+		"title","settings","new": return "08-refuge"
 		"online":
 			if online.phase=="battle":return "07-muster"
 		"gear": return "06-basalt"
@@ -2625,13 +2629,11 @@ func projectile(u,src,dst,t,missed):
 		var r = 8 if large else 3
 		pixel_streak(p-dir*22,p-dir*r,Color(PALE,.36),2)
 		STRIKES.stone(self,p,large,k)
-	elif u.id=="uruk_scout_archer":
-		shot(u.seen.at+SCOUT_NOCK*Vector2(u.seen.face,1)*size_of(u),dst,t,false,missed)
+	elif u.id in CUES.ARROW_TIP:
+		# Recoil moves the archer, never an arrow already in flight.
+		shot(CUES.arrow_origin(u.id,pos(u.cell),u.seen.face,size_of(u)),dst,t,false,missed)
 	else:
 		shot(src+dir*minf(28,src.distance_to(dst)*.25),dst,t,false,missed)
-
-# Arrowhead on the last full draw, measured from FOOT.
-const SCOUT_NOCK = Vector2(43,-51)
 
 func shot(src,dst,t,magic,missed=false,on=self):
 	if magic:
@@ -2666,8 +2668,8 @@ func swing_fx(src,dst,t,art,ranged):
 	if ranged:
 		if STRIKES.breath(roster[id]):
 			STRIKES.fire(self,src+Vector2(0,HEIGHTS[art]*.5)+MOUTH.get(id,Vector2(45,-42)),dst,t)
-		elif id=="uruk_scout_archer":
-			shot(src+Vector2(0,HEIGHTS[art]*.5)+SCOUT_NOCK,dst,t,false)
+		elif id in CUES.ARROW_TIP:
+			shot(CUES.arrow_origin(id,src+Vector2(0,HEIGHTS[art]*.5),1,1.0),dst,t,false)
 		else:
 			shot(src,dst,t,art==14)
 		return
@@ -2812,6 +2814,9 @@ func attack_frame(art,t,ranged):
 	if ranged and art!=14:
 		if id=="uruk_scout_archer":
 			return 5 if t<LOOSE else (2 if t<LOOSE+.15 else (6 if t<.58 else 0))
+		if id in CUES.ARROW_TIP:
+			# Show the nocked arrow until release. The next cel has an empty string.
+			return 5 if t<.095 else (2 if t<=LOOSE else (6 if t<.49 else 0))
 		if STRIKES.breath(roster[SHOWCASE[art]]):
 			return 5 if t<.16 else (2 if t<.52 else (6 if t<.72 else 0))
 		return 5 if t<.13 else (2 if t<LOOSE+.04 else (6 if t<.46 else 0))
