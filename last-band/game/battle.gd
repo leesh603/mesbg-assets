@@ -3482,6 +3482,8 @@ func draw_stage():
 		extent = maxf(extent,signals.top(art))
 	var zoom = minf(4.0,floorf(headroom/extent))
 	zoom = maxf(2.0,zoom)
+	# A tall lance must not cost an entire zoom step in the gallery.
+	if mounted(art):zoom = minf(3.0*actual,headroom/extent)
 	var loop = fmod(clock-showcase_start,5.65)
 	var order_time = fmod(clock-showcase_start,1.72) if special_only else loop-4.52
 	var screen = Rect2(hud.L,hud.T,hud.R-hud.L,hud.B-hud.T)

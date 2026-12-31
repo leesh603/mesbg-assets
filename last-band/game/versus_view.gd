@@ -598,6 +598,8 @@ func battle(m,v):
 func scale_for(g,art):
 	# The flight sheets have a 3x source and show both rider and mount.
 	if g.SHOWCASE[art] in g.GIANT.FELL:return 1.68
+	# Measure horses with the same yardstick as their foot form.
+	if g.mounted(art):return g.GIANT.scale_for(g,art)
 	return minf(g.GIANT.scale_for(g,art),minf(117.0/g.companies.width(art),93.0/g.HEIGHTS[art]))
 
 func fighter(m,v,i):

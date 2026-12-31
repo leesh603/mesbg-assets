@@ -10,6 +10,9 @@ func verify():
 	g.run.state.sound=false
 	check_blade(g)
 	check_saddle(g.GIANT.SEAT)
+	var versus=preload("res://versus_view.gd").new()
+	for art in g.SHOWCASE.size():
+		if g.mounted(art):assert(is_equal_approx(versus.scale_for(g,art),g.GIANT.scale_for(g,art)),g.SHOWCASE[art])
 	var start=JSON.stringify(g.run.state)
 	var scout = g.SHOWCASE.find("uruk_scout")
 	var scout_bow = g.SHOWCASE.find("uruk_scout_archer")

@@ -89,3 +89,19 @@ const raisedWeapons={
 }
 module.exports.height=(id,unit,k)=>raisedWeapons[id]||tall[id]||module.exports(id,unit,k,defaults[k]||73)
 module.exports.scale=id=>scale[id]||1
+
+// Match the helmet, shoulders and hand of the dismounted miniature.
+// The spear, standard and horse do not measure the rider.
+Object.assign(scale,{
+  dol_amroth_knight:1.17,imrahil_mounted:1.12,gondor_knight:1.06,arnor_knight:1.12,
+  rohan_royal_guard_mounted:1.06,rohan_redshield:1.08,rohan_outrider:1.07,
+  elf_knight:1.11,elven_lancer:1.08,galadhrim_knight:1.08,black_numenorean_mounted:1.09,
+  morgul_knight:1.08,gundabad_warg_rider:1.09,easterling_kataphrakt:1.08,
+  numenorean_knight:1.07,dunlending_horseman:1.07,haradrim_raider:1.05,
+  thrydan_mounted:1.09,boromir_mounted:1.07,gandalf_mounted:1.1,elrond_mounted:1.1,
+  turgon_mounted:1.05,fingon_mounted:1.08,ecthelion_mounted:1.08,
+  hurin_thalion_mounted:1.13,witchking_mounted:1.07,dwimmerlaik_mounted:1.08,
+  elendil_mounted:1.12,turin_mounted:1.08,azog_warg_rider:1.1,dark_marshal_mounted:1.1,
+  isildur_mounted:1.08,theoden:1.06,eomer:1.04,deorwine_mounted:1.07,
+  arvedui_mounted:1.06,arathorn_mounted:1.08,anarion_mounted:1.09
+})

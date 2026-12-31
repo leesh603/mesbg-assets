@@ -1018,3 +1018,9 @@ Passed the motion suite including 22 mesh areas, field, 510 gallery entries, 44 
 [Ten new Cave Troll poses](review/warband-cave-troll.png) at field registration with a distinct roar and hammer lift, a 32-colour closeup, new face and updated board pages. The existing horse call used to require a successful mounted charge and was muted at triple speed. Use it on departure in the gallery, field and duel, with the same cooldown as contact. The call uses battle volume and stays at natural speed.
 
 Passed check-art (5100 poses), check-cutouts (10518), the native sheet render, and check-sounds including non-horse mounts, cooldown and fast movement. Next inspect axe sockets and compare battle scale before export.
+
+## Rider size and recruitment
+
+Inspected the 28 mount and 63 hero transitions in five Godot contact sheets. Adjusted 38 mounted scales, including the [Swan Knight and Imrahil](review/warband-swans.png). Duels no longer apply a second reduction based on lance height and the gallery no longer drops a zoom step on a rider. On narrow cards, frame the rider and the head of the horse instead of shrinking everything to show the whole lance. [Recruitment test lineup](review/warband-knights.png) uses controlled offers to compare the two forms.
+
+Passed check-motion, check-steeds, check-field, check-sounds, two-client duels and rendered the live hire menu. Next check axe fittings before final export.

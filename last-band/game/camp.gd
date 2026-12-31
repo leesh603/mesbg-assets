@@ -99,12 +99,17 @@ func stand(id,base,k,box,cut=true,coat="",tint=Color.WHITE,armed=false):
 	var u = g.roster[id]
 	var f = k*g.GIANT.scale_for(g,art)
 	if g.mounted(art):
-		f = k*minf(1.0,g.GIANT.scale_for(g,art))*.9
+		# Frame the rider from the top, allowing lance tips, tails and
+		# lower legs to leave compact portraits before shrinking the face.
+		if cut:
+			var crown = {"imrahil_mounted":101,"dol_amroth_knight":104}.get(id,g.HEIGHTS[art])
+			base.y=maxf(base.y,box.position.y+7+f*crown)
+			if box.size.x<145 and id in ["imrahil_mounted","dol_amroth_knight"]:base.x-=box.size.x*.13
 	elif u.mm>=50 or u.role in ["monster","beast"] or g.GIANT.scale_for(g,art)>1.35:
 		f = minf(f,minf(box.size.x*1.04/g.companies.width(art),(base.y-box.position.y)*.97/g.HEIGHTS[art]))
 	else:
 		f *= SHORT.get(u.faction,1.0)
-	if g.run.screen=="hire" and u.hero:
+	if g.run.screen=="hire" and u.hero and not g.mounted(art):
 		f = minf(f,minf((box.size.x-4)/g.companies.width(art),(base.y-box.position.y-3)/g.HEIGHTS[art]))
 	if armed:
 		JAVELIN.card(h,id,g.HEIGHTS[art]*f,base,box if cut else Rect2(),tint)
