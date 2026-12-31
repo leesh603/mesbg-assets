@@ -881,6 +881,10 @@ godot --rendering-method gl_compatibility --write-movie /tmp/tempo.avi --fixed-f
 - Hero ranks in the carved Hangul, at the user's wish; the RANK line of the results is the other worker's. The throwing spear button sits beside the shop tab.
 - Suite passed except check-online (needs a local lwb-worker, not run); random taps 171 and 172 clean; gear page used by touch in Chromium at 915x412. Not tried on a real phone. Released as main e4ef2387, Pages succeeded.
 
+### Softer horns, Dec 31
+
+Started from 8b2d41e5 and main e4ef2387. Replaced six calls with single-breath sounds. Moved the horn out of eight skill clips, shared the repeat limit across calls (2.6 s or 4 s at high speed) and added an independent saved horn setting. See last-band/AUDIO.md for review samples. Godot 4.6.2 passed check-horns, skills, sounds, tempo, gear and letters. Local Chromium at 844×390 played one western horn per preview at soft and normal and zero with horns off. Web Audio stayed continuous across four induced stalls. Real phone listening remains open. Next inspect the mounted Witch-king in source and in battle before publishing.
+
 ### Dice of every people, and dice that are seen (Claude, Dec 31)
 - At the user's wish: a die for each people in duels, priority and over fighters' heads; Miruvor and the chances of events thrown large before the outcome is told. See README "Dice that are seen". Event chances were percentages and are now the nearest d6 (45% became 4+, 35% became 5+), so some moved by a few points.
 - Rules throw the same dice in the same order as before, the online duel included. The online duel shows no thrown dice of its own yet.

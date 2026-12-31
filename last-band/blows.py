@@ -93,26 +93,16 @@ t = sec(.5); creak = signal.sawtooth(tau*np.cumsum(38+70*t/.5)/RATE)*np.minimum(
 out('draw', signal.sosfilt(signal.butter(2, [260, 1700], btype='band', fs=RATE, output='sos'), creak)*(1+.6*noise(t, 20, 60)), .4, 1)
 
 
-def horn(notes, bright, breath, rough=0.0, body=1.0):
-    """A blown horn: harmonics open with the breath, the pitch scoops into every note."""
-    total = sum(n[1] for n in notes)+.9; t = sec(total); x = np.zeros_like(t); at = 0.0
-    for hz, dur, gap in notes:
-        u = sec(dur+.35); env = np.minimum(1, u/.09)*np.where(u < dur, 1, np.exp(-(u-dur)*11))*(1+.05*np.sin(tau*5.1*u)*np.minimum(1, u))
-        f = hz*(1-.07*np.exp(-u*18))*(1+.0045*np.sin(tau*5.1*u)*np.minimum(1, u*1.4)); ph = tau*np.cumsum(f)/RATE; w = np.zeros_like(u)
-        for h in range(1, 15):
-            if hz*h < RATE*.45: w += np.sin(ph*h+h*.3)*h**-.35*np.exp(-h/(bright*(.35+.65*np.minimum(1, u/.22))*env+.2))
-        if rough: w *= 1+rough*signal.square(tau*np.cumsum(f*.5)/RATE)*.5+rough*.4*noise(u, 20, 70)
-        put(x, at, w*env*body+breath*noise(u, hz, hz*7)*env*.09); at += dur+gap
-    wet = np.zeros_like(x) # the valley answers
-    for d, g in ((.11, .26), (.19, .2), (.31, .16), (.47, .11), (.66, .07)): put(wet, d, x*g)
-    return x+signal.sosfilt(signal.butter(1, 2400, fs=RATE, output='sos'), wet)
+# Keep legacy draws in this deterministic bank so rebuilding the signals
+# cannot change any of the drums, creature calls or weather following them.
+from horns import render as field_signal
+for key, lengths in [('west', (.34, 1.15)), ('elf', (.30, .30, 1.05)),
+                     ('deep', (.55, 1.25)), ('black', (.50, 1.35)),
+                     ('sun', (.24, .24, .24, .90))]:
+    for length in lengths:
+        rng.normal(size=round((length+.35)*RATE)*(2 if key in ('black','sun') else 1))
+    field_signal(key)
 
-
-out('horn_west', horn([(196, .34, .02), (294, 1.15, 0)], 4.6, .5), .8, 1.3)
-out('horn_elf', horn([(392, .3, .0), (494, .3, .0), (587, 1.05, 0)], 2.4, .35), .6, 1.0)
-out('horn_deep', horn([(98, .55, .03), (110, 1.25, 0)], 5.5, .6), .86, 1.5)
-out('horn_black', horn([(87, .5, .02), (82, 1.35, 0)], 7.5, 1.1, .75), .86, 2.0)
-out('horn_sun', horn([(147, .24, .02), (156, .24, .02), (147, .24, .02), (220, .9, 0)], 5.2, .7, .2), .78, 1.4)
 # drums in the deep
 t = sec(2.5); x = np.zeros_like(t)
 for at, g in ((0, 1), (.34, .6), (.96, 1.1), (1.3, .7)):

@@ -53,19 +53,22 @@ function render(name,recipe){
  const voids=(t,f=380)=>{sweep(t,.68,f,50,.8,.055,false,1.8);wind(t,.77,1840,96,.94,.09);sweep(t,.64,f*1.041,78,.5,.08)}
  const blast=t=>{hit(t,98,1.3);wind(t,.72,1380,112,.91,.003);sweep(t,.45,174,38,.81)}
  const fire=t=>{wind(t,.86,230,1600,1,.03);wind(t+.06,.85,2100,164,.84);scatter(t,.68,660,37,.41);hit(t+.078,123)}
- const horn=(t,f,d=.54)=>{for(let h=1;h<8;h++)sweep(t,d,f*h*.89,f*h,.5/h**.81,.064,false,1.6);wind(t,d,450,700,.32,.065)}
+ // Foley plays one separately controllable signal over these actions.
+ // Retain only a soft breath, consuming the same noise samples as before.
+ let withCall=false
+ const breath=(t,d=.54)=>{withCall=true;wind(t,d,280,580,.16,.09)}
  const march=(t,n,gap)=>{for(let i=0;i<n;i++){hit(t+i*gap,120+rand()*55,.9);scatter(t+i*gap,.09,940,5,.26)}}
  const crack=t=>{wind(t,.11,5400,840,1.15,.001);hit(t,209);scatter(t,.21,1180,12,.62)}
  const suck=t=>{wind(t,.37,110,3700,1.6,.29);sweep(t,.33,105,685,1.2,.25,false,1.25);hit(t+.32,119)}
  const shapes={
   bind:()=>{wind(0,.24,700,3700);scatter(.045,.25,1170,19,.61);steel(.23);ring(.25,393,.5)},
-  command:()=>{horn(0,202,.42);sweep(.11,.42,412,152,.47);wind(.21,.29,1800,370)},
+  command:()=>{breath(0,.42);sweep(.11,.42,412,152,.47);wind(.21,.29,1800,370)},
   blast:()=>{suck(0);blast(.31)},dart:()=>{sweep(0,.28,1600,178,.51);slash(0);hit(.17,149);voids(.18,230)},
   chill:()=>{frost(0);crack(.24);voids(.27,540)},flame:()=>{fire(0);blast(.19)},
   flood:()=>{for(let i=0;i<4;i++)wind(i*.1,.94,260+i*180,3100-i*610,1,.105);hit(.28,92);scatter(.31,.66,770,24,.4)},
   wrath:()=>{blast(0);for(let i=0;i<7;i++)hit(.048+i*.058,88+rand()*139,.83-i*.064);wind(.16,.85,480,1340)},
   light:()=>{bloom(0,1050);sweep(.03,.9,650,1360,.33,.21);scatter(.17,.4,3200,17,.3)},
-  fury:()=>{march(0,3,.11);horn(.12,125);fire(.19)},
+  fury:()=>{march(0,3,.11);breath(.12);fire(.19)},
   heal:()=>{bloom(0,465);sweep(.09,.72,287,442,.45,.15);wind(.16,.65,320,1020,.5)},
   will:()=>{suck(0);bloom(.32,790)},dread:()=>{voids(0,195);wind(.13,1,600,92,.72,.12)},
   sap:()=>{suck(0);voids(.27,754);scatter(.39,.19,855,10,.49)},
@@ -78,7 +81,7 @@ function render(name,recipe){
   combat:()=>{steel(0);slash(.09);steel(.2,.76)},shoot:()=>{bow(0);bow(.15)},
   march:()=>march(0,4,.148),strike:()=>{slash(0);steel(.11);ring(.13,1700,.32)},
   defence:()=>{shield(0);shield(.145,.7);ring(.17,491,.54)},strength:()=>{hit(0,124);suck(.02);blast(.32)},
-  challenge:()=>{steel(0);horn(.12,235,.58)},resolve:()=>{horn(0,161);ring(.11,631,.71,.64)},
+  challenge:()=>{steel(0);breath(.12,.58)},resolve:()=>{breath(0);ring(.11,631,.71,.64)},
   accuracy:()=>{wind(0,.34,2350,480,.71,.04);ring(.155,1210,.43,.21);hit(.15,332,.54)},
   channel:()=>{wind(0,.6,186,2450,1,.21);sweep(0,.56,174,537,.6,.25,false,1.4);ring(.33,935,.51)},
   bash:()=>{shield(0);hit(.082,105)},brace:()=>{scatter(0,.25,1140,13,.5);hit(.12,260);hit(.18,183)},
@@ -103,7 +106,7 @@ function render(name,recipe){
   const delay=.045+rand()*.153
   if(id==='legolas')bow(.29)
   if(id==='gimli'||id==='sauron')hit(.26,99,1.32)
-  if(id==='boromir')horn(.065,145,.86)
+  if(id==='boromir')breath(.065,.86)
   if(profile.side==='evil')voids(delay,132+rand()*166)
   else if(/elf|rivendell|lothlorien|doriath|mirkwood/.test(profile.faction))bloom(delay,693+rand()*445)
   else if(/dwarf|erebor|iron_hills/.test(profile.faction))modesign()
@@ -125,7 +128,7 @@ function render(name,recipe){
  const peak=x.reduce((m,v)=>Math.max(m,Math.abs(v)),0)
  const n=Math.min(x.length,480+x.findLastIndex(v=>Math.abs(v)>peak*.001))
  const energy=Math.sqrt(x.reduce((m,v)=>m+v*v,0)/n)
- const gain=Math.min(.81/peak,.119/energy)
+ const gain=withCall?Math.min(.51/peak,.074/energy):Math.min(.81/peak,.119/energy)
  const b=Buffer.alloc(44+n*2)
  b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16)
  b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(rate,24);b.writeUInt32LE(rate*2,28)

@@ -1331,14 +1331,19 @@ func answer(yes):
 	settle_dice(not yes)
 
 var recent_sound = {}
+var next_horn = 0.0
 const UI_CLIPS = ["coin.wav","deny.wav","forge.wav","gate.wav","page.wav","reward_select.wav","tap.wav","ui_confirm.wav","ui_select.wav"]
 
 func mix_level(channel):
 	if not run.state.get("sound",true):return 0
+	if channel=="mix_horn" and not mix_level("mix_battle"):return 0
 	return clampi(int(run.state.get(channel,2)),0,2)
 
 func mix_gain(channel):
-	return [-60.0,-9.0,0.0][mix_level(channel)]-(7 if run.state.get("quiet",false) else 0)
+	var db = [-60.0,-9.0,0.0][mix_level(channel)]
+	if channel=="mix_horn":
+		db += [-60.0,-9.0,0.0][mix_level("mix_battle")]
+	return db-(7 if run.state.get("quiet",false) else 0)
 
 # Oldest within the lowest priority goes first. A boot cannot cut off
 # a hit or cue. Keep this pool separate from the weather and score.
@@ -1363,16 +1368,26 @@ func refresh_levels():
 
 func sound(stream,loud=0.0,pitch=1.0,priority=1):
 	var file = stream.resource_path.get_file()
-	var channel = "mix_ui" if file in UI_CLIPS else "mix_battle"
+	var horn = file=="war_horn.wav" or file.begins_with("horn_")
+	var channel = "mix_horn" if horn else ("mix_ui" if file in UI_CLIPS else "mix_battle")
 	if not mix_level(channel):return
+	# Suppress repeats without interrupting an audible tail. A new preview
+	# may start sooner than a field call, but never on top of one.
+	if horn:
+		if clock<next_horn and run.screen!="settings":return
+		for v in voices:
+			if v.playing and v.get_meta("channel","")=="mix_horn":return
 	var now = Time.get_ticks_msec()
-	if now-recent_sound.get(stream,-500)<(42 if priority==3 else 85):return
+	if not horn and now-recent_sound.get(stream,-500)<(42 if priority==3 else 85):return
 	if channel=="mix_ui":priority = 0
 	# Preserve a call or end-of-battle fanfare during a crowded charge.
-	elif file.begins_with("horn_") or file in ["war_horn.wav","victory.wav","defeat.wav"]:priority = 4
+	elif horn or file in ["victory.wav","defeat.wav"]:priority = 4
 	var voice = free_voice(priority)
 	if not voice:return
-	recent_sound[stream] = now
+	if horn:
+		next_horn = clock+(4.0 if foley.fast() else 2.6)
+		loud = minf(loud,-7.0)
+	else:recent_sound[stream] = now
 	voices.erase(voice)
 	voices.append(voice)
 	var level = loud - 4.0
@@ -1393,7 +1408,7 @@ func sound(stream,loud=0.0,pitch=1.0,priority=1):
 	voice.set_meta("rank",priority)
 	voice.stream = stream
 	voice.volume_db = level+mix_gain(channel)
-	voice.pitch_scale = pitch*(1.0+.018*sin(clock*37.0))
+	voice.pitch_scale = pitch if horn else pitch*(1.0+.018*sin(clock*37.0))
 	voice.play()
 
 var tune = ""
