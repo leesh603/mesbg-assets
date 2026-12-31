@@ -86,7 +86,7 @@ func keep():
 	var dice = randi()
 	seed(dice)
 	var army = r.state.army
-	var page = {form=FORM,dice=dice,at=int(r.state.cleared),battle=seal(pick(g,BATTLE),3),run=seal(pick(r,RUN)),land=pick(g.land,LAND),fort=seal(pick(r.siege,FORT)),
+	var page = {form=FORM,dice=dice,omen_state=g.omens.dice.state,at=int(r.state.cleared),battle=seal(pick(g,BATTLE),3),run=seal(pick(r,RUN)),land=pick(g.land,LAND),fort=seal(pick(r.siege,FORT)),
 		tally=seal(r.company.tally),fled=seal(r.company.fled),traps=seal(r.depot.traps),boss=place(r.boss),van=place(g.van),
 		members=g.units.map(func(u):return army.find_custom(func(m):return is_same(m,u.get("member")))),
 		allies=r.allies.map(func(a):return army.find_custom(func(m):return is_same(m,a))),
@@ -154,6 +154,7 @@ func resume():
 		page[key] = unseal(page[key],crew)
 	for n in RUN:
 		r.set(n,page.run[n])
+	r.cart_departed = -10.0
 	for n in LAND:
 		if page.land.has(n): # a battle kept by an older version knows nothing of rivers
 			g.land.set(n,page.land[n])
@@ -173,6 +174,9 @@ func resume():
 	g.units = []
 	g.make_unit("aragorn",Vector2i.ZERO)
 	g.prepare()
+	# prepare() counts only the placeholder in a skirmish. Preserve the
+	# original force sizes used for morale, including arriving reinforcements.
+	r.strength = page.run.strength
 	r.screen = ""
 	for n in BATTLE:
 		g.set(n,page.battle[n])
@@ -195,5 +199,8 @@ func resume():
 	g.clear_selection()
 	g.rebuild()
 	g.expect(g.units.map(func(u):return u.id)+r.pending.filter(func(id):return id in g.roster))
+	# Ambush entry points and rockfalls draw from a separate stream.
+	if page.has("omen_state"):g.omens.dice.state = page.omen_state
+	else:g.omens.dice.seed = page.dice
 	seed(page.dice)
 	last = g.clock

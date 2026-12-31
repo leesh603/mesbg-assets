@@ -1,12 +1,14 @@
 extends SceneTree
 # Run from game in an isolated user directory. One seeded fresh encounter per
 # stage and difficulty. A load test of tactics, not a model of player purchases.
-# --script ../measure-campaign.gd -- /tmp/battles.tsv [runs] [last] [level] [first]
+# --script ../measure-campaign.gd -- /tmp/battles.tsv [runs] [last] [level] [first] [missions,comma,separated]
 const BANDS = [
 	["aragorn","mt_swordshield","mt_spear","gondor_archer","gondor_archer","mt_swordshield","rohan_rider","boromir","mt_spear","legolas","dol_amroth_knight","rohan_rider"],
 	["theoden","rohan_rider","rohan_rider","gondor_archer","rohan_rider","mt_spear","gondor_archer","imrahil_mounted","rohan_rider","gimli","mt_swordshield","mt_spear"],
 	["glorfindel_mounted","mt_spear","gondor_archer","mt_swordshield","mt_spear","gondor_archer","legolas","rohan_rider","gimli","rohan_rider","mt_swordshield","mt_spear"]
 ]
+var missions = []
+var tried = 0
 var g
 var r
 func _initialize():call_deferred("go")
@@ -37,6 +39,8 @@ func trial(level,stage,run):
 	r.state.gold = 0
 	r.state.road.foiled = true
 	r.refresh()
+	if missions and r.job.mission not in missions:return []
+	tried += 1
 	r.camp()
 	r.start()
 	assert(r.screen=="deploy" and r.job.n==stage+1)
@@ -51,6 +55,7 @@ func trial(level,stage,run):
 
 func go():
 	var args = OS.get_cmdline_user_args()
+	if args.size()>5:missions = Array(args[5].split(",",false))
 	var file = FileAccess.open(args[0],FileAccess.WRITE)
 	file.store_line("level\tstage\tseed\tband\tmission\tboss\telite\tpoints\tfoe\tunits\tresult\trounds\tsurvivors\tgold")
 	g = load("res://main.tscn").instantiate()
@@ -69,10 +74,11 @@ func go():
 		for run in runs:
 			for stage in range(start,stages):
 				var row = trial(level,stage,run)
+				if not row:continue
 				file.store_line("\t".join(row.map(func(x):return str(x))))
 				if row[10]=="timeout":stuck += 1
 				file.flush()
 			print(level," complete ",run+1)
 	file.close()
-	print("Battles ",runs*(stages-start)*levels.size()," stalled ",stuck)
-	quit(int(stuck>0))
+	print("Battles ",tried," stalled ",stuck)
+	quit(int(stuck>0 or not tried))

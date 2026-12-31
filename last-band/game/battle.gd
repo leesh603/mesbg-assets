@@ -923,11 +923,12 @@ func draw_floats():
 		var age = clock-f.at
 		if age<0:
 			continue
-		var key = f.unit.serial
+		var key = f.unit.serial if f.unit else f.cell
 		var want = maxf(22*smoothstep(0,1.1,age),under.get(key,-99.0)+21)
 		f.lift = lerpf(f.get("lift",want),want,.35)
 		under[key] = maxf(f.lift,want)
-		var at = pos(f.unit.cell)-Vector2(0,height(f.unit)+8+f.lift)
+		var feet = pos(f.unit.cell) if f.unit else pos(f.cell)
+		var at = feet-Vector2(0,(height(f.unit) if f.unit else 86)+8+f.lift)
 		var fade = 1-smoothstep(.85,1.25,age)
 		draw_string_outline(FONT,at-Vector2(70,0),f.text,HORIZONTAL_ALIGNMENT_CENTER,140,18,7,Color(.05,.03,.02,fade))
 		draw_string(FONT,at-Vector2(70,0),f.text,HORIZONTAL_ALIGNMENT_CENTER,140,18,Color(f.color,fade))
@@ -2164,9 +2165,11 @@ func paint_tiles():
 	ground.lattice(grid,Color(PALE,.075))
 	if run.active:
 		if run.job.mission in ["hold","rescue","escort"]:
+			var state = run.control(true)
+			var rim = BLUE if state.change>0 else (RED if state.theirs else GOLD)
 			for c in RULES.neighbours(run.marked[0]):
-				if c in cells:
-					hex(c,GOLD,.12,.56,1.5)
+				if c in cells and c not in land.blocks:
+					hex(c,rim,.12,.64,1.5)
 		for c in run.marked:
 			hex(c,GOLD,.22,.84,2)
 		for c in run.warning:
@@ -2237,9 +2240,45 @@ func paint_tiles():
 	if run.screen=="deploy" and dragging and focus in cells:
 		hex(focus,GOLD if focus.x<=run.edge() and focus not in land.blocks else RED,.35,1,3)
 
+func cart_travel():
+	return clampf((clock-run.cart_departed)*clampf(speed,1,2)/.65,0,1)
+
+func cart_path():
+	if run.screen or outcome or cart_travel()<1:return
+	var f = run.control(true)
+	for i in range(1,f.change+1):
+		var tile = run.cart+Vector2i(i,0)
+		var p = pos(tile)+Vector2(-PITCH.x*.37 if occupant(tile) else 0,18)
+		var tint = BLUE if f.preview else GOLD
+		for j in 2 if i==f.change else 1:
+			var at = (p+Vector2(-6+j*10,0)).round()
+			for k in range(-3,4):
+				draw_rect(Rect2(at+Vector2(-abs(k)*2,k*2),Vector2(6,3)),Color("181715"))
+				draw_rect(Rect2(at+Vector2(1-abs(k)*2,k*2),Vector2(4,2)),tint)
+
+func draw_prop(c):
+	var p = pos(c)
+	var tint = Color.WHITE
+	if run.job.mission=="escort":
+		var t = cart_travel()
+		if t<1:
+			var along = smoothstep(0,1,t)
+			p = pos(run.cart_from).lerp(p,along)
+			p.y -= roundf(absf(sin(along*PI*6))*3)
+			for i in 4:
+				var age = fposmod(t*3+i*.25,1)
+				draw_rect(Rect2((p+Vector2(-22-age*24,14-age*age*12)).round(),Vector2(5,3)),Color(GOLD,.5*(1-age)*sin(PI*t)))
+		if occupant(c):
+			p += Vector2(-32,-10)*smoothstep(.72,1,t)
+			tint.a = 1-.23*smoothstep(.72,1,t)
+	elif occupant(c):return
+	ellipse(p+Vector2(0,12),34,.34)
+	draw_texture_rect_region(run.PROP_SHEET,Rect2((p-Vector2(48,86)).round(),Vector2(96,112)),Rect2(run.PROPS[run.job.mission]*96,0,96,112),tint)
+
 func paint_board():
 	glow.ground()
 	glow.draw(false)
+
 	var stands = run.marked if run.active and run.job.mission in run.PROPS else []
 	var ranks = []
 	for y in BOARD.y:
@@ -2253,9 +2292,7 @@ func paint_board():
 	for y in BOARD.y:
 		land.draw(self,y,false)
 		for c in stands:
-			if c.y==y and not occupant(c):
-				ellipse(pos(c)+Vector2(0,12),34,.34)
-				draw_texture_rect_region(run.PROP_SHEET,Rect2((pos(c)-Vector2(48,86)).round(),Vector2(96,112)),Rect2(run.PROPS[run.job.mission]*96,0,96,112))
+			if c.y==y:draw_prop(c)
 		if run.active:
 			run.sites.draw(y)
 			run.realms.draw(y)
@@ -2268,6 +2305,7 @@ func paint_board():
 		for u in row:
 			if u.hp>0:
 				actor_status(u)
+	if run.active and run.job.mission=="escort":cart_path()
 	if playable() and route and not run.screen:
 		draw_route()
 	if (arting or spell) and focus!=ZERO and phase=="ready":
@@ -2632,14 +2670,14 @@ func attack_frame(art,t,ranged):
 		if STRIKES.breath(roster[SHOWCASE[art]]):
 			return 5 if t<.16 else (2 if t<.52 else (6 if t<.72 else 0))
 		return 5 if t<.13 else (2 if t<LOOSE+.04 else (6 if t<.46 else 0))
+	if STRIKES.close_weapon(roster[id]):
+		return CUES.close_frame(id,t,7 if art<ORIGINAL.size() else 1,mounted(art))
 	if id in CUES.BEATS:return CUES.frame(id,t)
 	# A short cut, a two-handed chop and a low torch plant have distinct recoveries.
 	match id:
 		"uruk_scout": return 5 if t<.24 else (2 if t<.45 else (6 if t<.60 else 0))
 		"uruk_berserker2": return 5 if t<.33 else (2 if t<.46 else (6 if t<.77 else 0))
 		"uruk_sapper": return 5 if t<.30 else (2 if t<.56 else (6 if t<.72 else 0))
-		# Shove with the bow limb in close combat. Never nock without a shot.
-		"uruk_scout_archer": return 6 if t<.28 else (2 if t<.47 else 0)
 	if art>=ORIGINAL.size():
 		return GIANT.attack(art,t,self)
 	if heavy(art):
@@ -2656,6 +2694,7 @@ func lunge(t):
 # Limit the motion of the whole body. The painted attack already extends
 # a lance, snout or club far beyond the feet. Keep the board cell as pivot.
 func attack_step(u,t):
+	if STRIKES.close_weapon(u):return CUES.close_travel(t,mounted(u.art),u.charge)
 	if u.id in CUES.BEATS:return CUES.travel(u.id,t,u.charge)
 	if u.id==GIANT.WATCHER:return .32*lunge(t)
 	if u.kit in ["wyvern","mammoth","dragon","cart"]:
@@ -2702,22 +2741,23 @@ func actor(u):
 		return
 	if u==current and phase=="walk":
 		var step = minf(LIMBS.stride(elapsed/pace(),path.size()-1.0),path.size()-1.001)
-		way = {kind="walk",step=step,part=step/(path.size()-1.0)}
+		var stride_at = GIANT.route_step(self,u.art,step,path.size()-1)
+		way = {kind="walk",step=stride_at,part=step/(path.size()-1.0)}
 		var a = pos(path[int(step)])
 		var b = pos(path[int(step)+1])
 		shadow = a.lerp(b,fmod(step,1))
 		face = gaze[mini(int(step),gaze.size()-1)] if gaze else (1 if b.x>a.x else -1)
-		center = shadow-Vector2(0,GIANT.float_height(self,u.art,step,path.size()-1))
+		center = shadow-Vector2(0,GIANT.route_lift(self,u.art,step,path.size()-1,stride_at))
 		if u.id==GIANT.WATCHER:
 			GIANT.eddy(self,shadow,78,clock*8,.83)
 		elif not GIANT.flies(self,u.art):
-			FX.walk(self,shadow,face,GIANT.footfall(self,u.art,step),u.mm>=40)
+			FX.walk(self,shadow,face,GIANT.footfall(self,u.art,stride_at),u.mm>=40)
 		if u.charge and not GIANT.flies(self,u.art):
 			for j in 5:
 				var y = -14-j*13
 				var x = -face*(44+(j*29)%23+fmod(clock*240+j*37,26))
 				pixel_streak(center+Vector2(x,y),center+Vector2(x-face*(18+j%3*7),y),Color(PALE,.34),1)
-		frame = GIANT.walk_frame(self,u.art,step)
+		frame = GIANT.walk_frame(self,u.art,stride_at)
 		center += GIANT.step_offset(self,u.art,frame,face)*size_of(u)
 	elif u==arts.sentry and phase=="art":
 		face = 1 if u.shot_to.x>pos(u.cell).x else -1
@@ -2750,7 +2790,7 @@ func actor(u):
 		breath = 0
 	if phase=="hit" and result.counter and u==target and not u.guard and not result.rose and elapsed<.38:
 		face = 1 if pos(current.cell).x>center.x else -1
-		frame = 2 if elapsed<.22 else 6
+		frame = attack_frame(u.art,CONTACT+elapsed*.76,false) if STRIKES.close_weapon(u) else (2 if elapsed<.22 else 6)
 		breath = 0
 		var reach = clampf(attack_step(u,.38),.045,.19)
 		center = center.lerp(result.get("launch",pos(current.cell)),reach*sin(PI*elapsed/.38))
@@ -2771,7 +2811,7 @@ func actor(u):
 		var t = elapsed if phase=="strike" else elapsed+CONTACT
 		var aim = result.impact if u.evil==current.evil else result.launch
 		face = 1 if aim.x>center.x else -1
-		frame = 5 if t<.25 else (2 if t<.48 else (6 if t<.61 else frame))
+		frame = attack_frame(u.art,t,false) if STRIKES.close_weapon(u) else (5 if t<.25 else (2 if t<.48 else (6 if t<.61 else frame)))
 		center += center.direction_to(aim)*12*sin(PI*clampf((t-.16)/.45,0,1))
 		idle = false
 		breath = 0

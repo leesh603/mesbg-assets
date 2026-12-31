@@ -97,7 +97,7 @@ func verify():
 					assert(g.attack_frame(art,t,false)!=4,str(id))
 					assert(action!=4,str(id))
 				if t>=.38 and t<=.4 and unit.shootRange==0 and art!=14:
-					assert(action==2)
+					assert(action in [1,7] if g.STRIKES.close_weapon(unit) else action==2)
 		if id in g.GIANT.FELL:
 			assert(poses.size()==3 and poses.has(g.GIANT.GLIDE))
 			assert(g.GIANT.mount_sheet(id).get_size()==g.GIANT.FELL_CELL*Vector2(4,3))

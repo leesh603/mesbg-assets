@@ -45,7 +45,9 @@ func update(g,delta):
 			v.stop()
 	if field and live and g.phase=="walk":
 		var u = g.current
-		var step = int(g.GIANT.footfall(g,u.art,g.LIMBS.stride(minf(g.elapsed/g.pace(),g.path.size()-1.0),g.path.size()-1.0)))
+		var cells = g.path.size()-1.0
+		var distance = g.LIMBS.stride(minf(g.elapsed/g.pace(),cells),cells)
+		var step = g.GIANT.route_beat(g,u.art,distance,cells)
 		if step!=last_step:
 			last_step = step
 			if g.GIANT.flies(g,u.art):

@@ -154,7 +154,9 @@ func release(u):
 func swing(u):
 	if u.id==g.GIANT.WATCHER:return
 	var style = Strike.style(u)
-	if style==Strike.FIRE or u.id==g.GIANT.TYRANT:
+	if style==Strike.CHECK:
+		play("sweep",-15,1.17)
+	elif style==Strike.FIRE or u.id==g.GIANT.TYRANT:
 		play("flame",-11)
 	elif style in [Strike.CLAW,Strike.BITE]:
 		play("sweep",-12,.81)
@@ -179,6 +181,8 @@ func blow(striker,victim,res,big,dead):
 		play("wood" if shield else ("edge" if victim.d>=5 else "wound"),-4,1.0-.12*weight)
 	elif res.ranged:
 		play("pierce",-3,1.0-.15*weight)
+	elif Strike.close_weapon(striker):
+		play("wood",-5,.87-.13*weight)
 	else:
 		play("iron" if victim.d>=6 else "wound",-3,1.0-.2*weight)
 		match Strike.style(striker):

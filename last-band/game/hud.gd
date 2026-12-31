@@ -1041,6 +1041,48 @@ func last_alive():
 			return g.units[i]
 	return null
 
+# Show the same end-of-round test that awards control, including unit mass.
+func draw_objective(m):
+	var r = g.run
+	if not r.active or r.siege.on or r.screen or g.outcome or g.cutin or g.clock-r.curtain<2.6:return
+	if r.boss and r.boss.hp>0 or g.omens.due() or r.realms.due():return
+	var task = r.job.mission
+	if task not in ["hold","rescue","escort","survive"]:return
+	var n = r.progress
+	var total = 3
+	var title = ""
+	var result = ""
+	var tone = BLUE
+	if task=="survive":
+		n = g.cycle-1
+		total = r.LAST
+		title = "생존 아군  %d명"%r.alive(false).size()
+		result = "마지막 라운드" if g.cycle>=total else "이번 턴 포함 %d라운드"%(total-n)
+	else:
+		var f = r.control(true)
+		title = ("이동 후" if f.preview else "점유력")+"   %d 대 %d"%[f.ours,f.theirs]
+		if f.change<=0:tone = RED if f.theirs else GOLD
+		match task:
+			"escort":
+				n = r.cart.x
+				total = 16
+				result = "수레 %d칸 전진"%f.change if f.change else ("주변 적 제거" if f.theirs else "수레 호위 필요")
+			"hold":
+				result = "거점 확보  +1" if f.change>0 else ("거점 상실  -1" if f.change<0 else "점유력 우세 필요")
+			"rescue":
+				result = "구출 후 엄호  +1" if r.rescued else ("포로 구출  +1" if f.change else ("주변 적 제거" if f.theirs else "포로에게 접근"))
+	var x = m.position.x
+	var y = m.end.y+(40 if g.land.sky!="clear" else 10)
+	var w = m.size.x
+	draw_rect(Rect2(x,y,w,68),Color("0c101bd8"))
+	draw_rect(Rect2(x,y,3,68),tone)
+	glyph("round" if task=="survive" else "shield",Vector2(x+10,y+13),tone)
+	write(title,x+43,y+23,19,PALE)
+	write(result,x+43,y+49,fit(result,w-46,21),tone)
+	var step = (w-14)/total
+	for i in total:
+		draw_rect(Rect2(x+9+i*step,y+57,step-3,5),tone if i<n else EDGE)
+
 func draw_corner():
 	var m = mission()
 	var left = g.units.filter(func(u):return u.hp>0 and u.evil).size()
@@ -1077,6 +1119,7 @@ func draw_corner():
 		outlined("다음 라운드   "+g.run.realms.title(),m.position.x+4,y,20,Color("ff9a3c"))
 		outlined(g.run.realms.text(),m.position.x+4,y+23,19,PALE)
 	draw_lord(m)
+	draw_objective(m)
 	for i in range(-1 if not g.can_deploy() else 0,3):
 		var lit = [g.show_threat,g.can_deploy() and not g.support_used[0],g.speed>1,g.auto][i+1]
 		var hot = lit and i!=0

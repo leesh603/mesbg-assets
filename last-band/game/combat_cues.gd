@@ -45,3 +45,17 @@ static func travel(id,t,charge):
 static func recoil(life,mass,heavy,damage):
 	var strength = (21.0 if heavy else 13.0) if damage else 5.0
 	return strength*clampf(32.0/mass,.36,1.0)*smoothstep(0,.075,life)*(1-smoothstep(.09,.34,life))
+
+# A drawn string or quarrel belongs only to a shot. Use the low carry and
+# planted stride for a shoulder check. Riders drive through with the mount.
+static func close_frame(id,t,extended,rider):
+	var wind = BEATS[id][0] if id in BEATS else (.29 if rider else .27)
+	var end = BEATS[id][1] if id in BEATS else (.53 if rider else .49)
+	if t<.10 or t>=end:return 0
+	return 8-extended if t<wind else extended
+
+static func close_travel(t,rider,charge):
+	var reach = .112 if rider else .186
+	var advance = smoothstep(.05 if charge else .205,.386,t)
+	var shift = 0.0 if rider else .046*smoothstep(.03,.18,t)*(1-advance)
+	return reach*advance*(1-smoothstep(.47,.68,t))-shift

@@ -4,6 +4,7 @@ extends RefCounted
 const SHEET = preload("res://strikes.png")
 const CELL = 128.0
 enum {STEEL,GOLD,FIRE,RUST,CLEAVE,CLAW,BITE,LANCE,SPEAR,SMASH,SPARK,BLOOD,CLANG,FALL,NOVA}
+const CHECK = -2
 const IGNITE = -1 # Generated at the torch tip, outside the painted slash atlas.
 const STEP = 0.034 # seconds per frame
 const FANGS = ["claws","talons","none","various",""]
@@ -17,7 +18,11 @@ const KITS = {
 }
 
 # Which blow this fighter lands. Sprite units match the weapon they are drawn with.
+static func close_weapon(u):
+	return u.get("weapon","") in ["bow","crossbow","blowpipe"]
+
 static func style(u):
+	if close_weapon(u):return CHECK
 	match u.id:
 		"warg_rider": return CLAW
 		"rohan_rider","imrahil": return SPEAR if u.id=="rohan_rider" else STEEL
@@ -78,6 +83,15 @@ static func swing(g,src,dst,t,row,big,base_mm):
 	var at = src.lerp(dst,.55)
 	var start = g.CONTACT-STEP*2.4
 	match row:
+		CHECK:
+			# Two trails close on the stock. Only landed() emits impact sparks.
+			var p = (t-g.CONTACT+.118)/.152
+			if p<0 or p>=1:return
+			for j in [-1,1]:
+				var tip = src.lerp(dst,.28+.53*p)+dir.orthogonal()*j*(14-8*p)
+				var tail = tip-dir*(15+7*j)*sin(PI*p)
+				g.pixel_streak(tail,tip,Color(.87,.75,.51,.72*sin(PI*p)),3)
+			return
 		IGNITE:
 			# The low torch plant scatters sparks at shin height, never an overhead cut.
 			var age = (t-g.CONTACT+.025)/.23

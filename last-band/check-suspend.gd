@@ -20,7 +20,7 @@ func picture(g):
 		# Mixed StringName and String keys need a stable lexical comparison.
 		keys.sort_custom(func(a,b):return str(a)<str(b))
 		rows.append(keys.map(func(k):return [k,g.suspend.seal(u[k])]))
-	return var_to_str([g.index,g.cycle,g.ap,g.spirit,g.lead,rows,g.land.fires,g.land.woods,g.run.pending,g.run.progress,g.run.siege.works,g.run.siege.gate,g.run.siege.keep])
+	return var_to_str([g.index,g.cycle,g.ap,g.spirit,g.lead,rows,g.land.fires,g.land.woods,g.run.pending,g.run.progress,g.run.cart,g.run.marked,g.run.strength,g.run.siege.works,g.run.siege.gate,g.run.siege.keep])
 
 func finish(g):
 	g.auto = true
@@ -33,22 +33,29 @@ func finish(g):
 func go():
 	var done = 0
 	var same = 0
-	for plan in ["saga","saga2","faction","stage","stage2","defense","fort"]:
+	for plan in ["saga","saga2","faction","stage","stage2","escort","ambush","defense","fort"]:
 		var g = open()
 		var r = g.run
 		r.fresh()
-		seed(hash(plan))
+		seed(hash("defense" if plan=="ambush" else plan))
 		r.state.sound = false
-		if plan in ["stage","stage2","defense"]:
+		if plan in ["stage","stage2","escort","ambush","defense"]:
 			r.state.draft = false
 			r.state.cleared = 12 if plan=="stage" else 23
+			if plan in ["escort","defense"]:r.state.cleared = 6
 			for id in ["aragorn","legolas","rohan_spear","rohan_swordshield","gondor_archer"]:
 				r.enlist(id)
 			r.refresh()
 			r.journey.generate()
 			r.camp()
-			if plan=="defense":
-				r.job.mission = "defense"
+			if plan in ["escort","defense"]:
+				r.state.road.col = 1
+				r.state.road.pick = 0
+				var here = r.state.road.cols[1][0]
+				here.kind = "battle"
+				here.mission = plan
+				r.refresh()
+				r.camp()
 			r.start()
 		elif plan=="fort":
 			r.hold_fort(0)
@@ -57,6 +64,7 @@ func go():
 		else:
 			r.skirmish(0,2,107 if plan=="saga" else 103)
 		r.fight()
+		if plan in ["escort","defense"]:assert(r.job.mission==plan)
 		g.auto = true
 		for i in 40:
 			g._process(2.0)
@@ -74,6 +82,7 @@ func go():
 		DirAccess.copy_absolute(ProjectSettings.globalize_path("user://qa-battle.dat"),ProjectSettings.globalize_path("user://qa-copy.dat"))
 		DirAccess.copy_absolute(ProjectSettings.globalize_path("user://qa-suspend.json"),ProjectSettings.globalize_path("user://qa-suspend2.json"))
 		var before = picture(g)
+		var omen_state = g.omens.dice.state
 		var end = finish(g)
 		# The page is closed and opened again.
 		DirAccess.copy_absolute(ProjectSettings.globalize_path("user://qa-copy.dat"),ProjectSettings.globalize_path("user://qa-battle.dat"))
@@ -91,7 +100,11 @@ func go():
 			u.erase("recoil")
 			u.erase("landing_cue")
 		assert(h.suspend.sound(h.suspend.kept))
+		if plan=="fort":h.suspend.kept.erase("omen_state")
+		h.run.cart_departed = h.clock
 		h.suspend.resume()
+		assert(h.cart_travel()==1)
+		if plan!="fort":assert(omen_state==h.omens.dice.state)
 		assert(h.units.all(func(u):return not u.landing_cue and u.recoil==Vector2.ZERO))
 		var after = picture(h)
 		if after!=before:
@@ -110,5 +123,6 @@ func go():
 		done += 1
 		g.free()
 		h.free()
+	assert(done==9 and same==done)
 	print("PASS ",done," battles kept and continued from the same turn, ",same," to the very same end")
 	quit()

@@ -194,9 +194,11 @@ func selection(m,v,editing):
 		m.button(Rect2(854,622,389,60),label,"vs","ready",true,complete)
 	else:m.text("상대 대기 중" if v.ready else "편성 전송 중",842,634,24,m.GOLD,414)
 
+const PITCH_X = 102.0
+
 static func point(n):
 	var cell = Rules.xy(n)
-	return Vector2(104+(cell.x+.5*(cell.y%2))*102,222+cell.y*55)
+	return Vector2(104+(cell.x+.5*(cell.y%2))*PITCH_X,222+cell.y*55)
 
 func percent(p):
 	if p>0 and p<.01:return "<1%"
@@ -614,16 +616,18 @@ func fighter(m,v,i):
 	if v.age<fx.duration:
 		if fx.kind=="move" and i==fx.actor:
 			var motion = fx.moving(v)
-			var step = motion[1]
+			var cells = fx.path.size()-1
+			var step = g.GIANT.route_step(g,art,motion[1],cells)
 			face = motion[2]
 			pos = motion[0]+Vector2(0,4)
 			frame = g.GIANT.walk_frame(g,art,step)
-			offset = g.GIANT.step_offset(g,art,frame,face)
-			lift = minf(g.GIANT.float_height(g,art,step,fx.path.size()-1),maxf(0,pos.y-216))
+			offset = g.GIANT.step_offset(g,art,frame,face)*scale_for(g,art)
+			var clearance = maxf(0,pos.y-76-g.HEIGHTS[art]*scale_for(g,art)+offset.y)
+			lift = minf(g.GIANT.route_lift(g,art,motion[1],cells,step),clearance)
 			breath = 0
-			if "flying" not in g.roster[a.id].traits:
+			if not g.GIANT.flies(g,art) and a.id!=g.GIANT.WATCHER:
 				for j in 6:
-					var t = fposmod(step*1.6+j*.167,1)
+					var t = fposmod(g.GIANT.footfall(g,art,step)+j*.167,1)
 					var dust = pos-Vector2(face*(13+t*27),sin(t*PI)*((j%3)*4+5))
 					h.draw_rect(Rect2(dust.round(),Vector2(5,3)),Color(.83,.73,.51,.42*(1-t)))
 		if fx.kind=="power":
@@ -648,7 +652,7 @@ func fighter(m,v,i):
 				breath = 0
 			elif i==fx.victim:
 				face = 1 if fx.receiver.push.x<=0 else -1
-				if fx.result.counter and t<.3:frame = 5
+				if fx.result.counter and t<.3:frame = g.attack_frame(art,t,false)
 				if not fx.result.missed and life>=0:
 					offset = fx.receiver.push*g.CUES.recoil(life,fx.receiver.mm,fx.heavy,fx.result.damage)
 					if life<.3:frame = 3 if fx.result.damage else 4
@@ -657,7 +661,8 @@ func fighter(m,v,i):
 						frame = 3 if life<.1 else 9
 						tint.a = 1-smoothstep(.24,.58,life)
 	h.draw_set_transform(pos,0,Vector2(1,.30))
-	h.draw_circle(Vector2.ZERO,38,Color(.02,.03,.07,.72*tint.a))
+	var airborne = clampf(lift/85.0,0,1)
+	h.draw_circle(Vector2.ZERO,38-10*airborne,Color(.02,.03,.07,(.72-.36*airborne)*tint.a))
 	if i==v.selected or (s.turn==a.side and not a.used and s.locked<0):
 		h.draw_arc(Vector2.ZERO,39,0,TAU,32,m.GOLD if i==v.selected else shade,4)
 	h.draw_set_transform(Vector2.ZERO)

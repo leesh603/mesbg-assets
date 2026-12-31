@@ -48,8 +48,8 @@ func brief(u):
 		"survive":
 			task = "outlast"
 	if task=="hold":
-		var ours = at(men,mark).filter(func(v):return not is_same(v,u)).size()
-		short = ours<=at(foes,mark).size()+(1 if r.job.mission=="hold" else 0)
+		var ours = r.near(men.filter(func(v):return not is_same(v,u)),mark)
+		short = ours<=r.near(foes,mark)+(1 if r.job.mission=="hold" else 0)
 
 # Each marked place gets the man with the shortest way; nobody walks alone into a crowd.
 func errand(u):
@@ -76,17 +76,55 @@ func odds():
 	var worth = func(list):return list.reduce(func(n,v):return n+(6.0+g.roster[v.id].points)*(.4+.6*v.hp/maxf(1,v.w)),0.0)
 	return worth.call(men)/maxf(1,worth.call(foes)+6.0*r.pending.size())
 
+# If control would be lost at round end, occupy the ring before chasing a
+# distant enemy. Prefer cover and enough spare actions to strike this turn.
+func secure(u):
+	var best = []
+	var least = INF
+	for c in g.paths:
+		if RULES.distance(c,mark)>1 or c in g.land.fires or g.omens.hot(c) or c in r.warning:continue
+		var threats = at(foes,c)
+		var score = g.spent[c]+2*threats.size()-2*int(c in g.land.woods)
+		if threats and g.spent[c]+3<=g.ap:score -= 6
+		if task=="ward":score -= 3*int(c.x>mark.x)
+		if score<least:
+			best = g.paths[c]
+			least = score
+	return best
+
+func shelter(u):
+	var best = []
+	var safest = -INF
+	for c in g.paths:
+		if c in g.land.fires or g.omens.hot(c) or c in r.warning:continue
+		var danger = 0
+		var closest = 12
+		for v in foes:
+			var d = RULES.distance(v.cell,c)
+			closest = mini(closest,d)
+			danger += int(d<=v.reach)+int(d==1)
+		var score = closest*3-danger*5+3*int(c in g.land.woods)-g.spent[c]*.18
+		if score>safest:
+			best = g.paths[c]
+			safest = score
+	return best
+
 func steer(u):
 	if u.bound:
 		return []
+	if task=="outlast" and r.job.mission=="survive" and g.cycle>=r.LAST-2 and men.size()<=3 and not u.moved:
+		return shelter(u)
+	if task=="hold" and short and r.job.mission=="hold" and RULES.distance(u.cell,mark)>1:
+		var adjacent = secure(u)
+		if adjacent:return adjacent
 	if task=="visit":
 		if mark in g.paths and mark!=u.cell:
 			return g.paths[mark]
 		if at(foes,u.cell).is_empty():
 			return toward([mark],u)
-	if task=="ward" and RULES.distance(u.cell,mark)>1 and not at(foes,mark):
-		var walk = toward([mark],u)
-		if walk and RULES.distance(walk.back(),mark)<=1:return walk
+	if task=="ward" and RULES.distance(u.cell,mark)>1:
+		var walk = secure(u)
+		if walk:return walk
 	if task=="through" and u.cell.x<16:
 		var best = []
 		var least = 999
@@ -97,7 +135,7 @@ func steer(u):
 		return best
 	if r.active and u.evil:
 		return r.sites.scheme(u)
-	if not r.active or r.order(u)!="free" or task in ["hold","ward"]:
+	if not r.active or r.order(u)!="free" or task in ["hold","ward","clear"]:
 		return []
 	var side = r.sites.errand(u)
 	return side if side else r.realms.errand(u)
@@ -122,7 +160,7 @@ func toward(goals,u):
 
 func lure(c,u):
 	match task:
-		"hold": return -8*int(RULES.distance(c,mark)<=1) if short else 0
+		"hold": return (-24 if r.job.mission=="hold" else -8)*int(RULES.distance(c,mark)<=1) if short else 0
 		"ward":
 			# Keep a guard on the cart while the others clear the road.
 			var d = RULES.distance(c,mark)
@@ -137,7 +175,7 @@ func lure(c,u):
 func prize(v):
 	match task:
 		"hold": return -10*int(RULES.distance(v.cell,mark)<=1)
-		"ward","clear": return -9*int(RULES.distance(v.cell,mark)<=1)-4*int(RULES.distance(v.cell,mark+Vector2i(2,0))<=1)
+		"ward","clear": return -21*int(RULES.distance(v.cell,mark)<=1)-4*int(RULES.distance(v.cell,mark+Vector2i(2,0))<=1)
 	return 0
 
 # ZERO: the nearest enemy, as always. His own tile: stay.
@@ -151,6 +189,8 @@ func goal(u):
 			return mark if short or at(foes,mark,3) else ZERO
 		"ward":
 			return u.cell if RULES.distance(u.cell,mark)<=1 else mark
+		"clear":
+			return Vector2i(mini(16,mark.x+3),mark.y)
 		"through":
 			return u.cell if u.cell.x>=16 else Vector2i(16,u.cell.y)
 		"outlast":

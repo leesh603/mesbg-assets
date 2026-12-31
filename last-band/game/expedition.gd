@@ -103,6 +103,8 @@ var marked = []
 var progress = 0
 var rescued = false
 var cart = Vector2i(2,5)
+var cart_from = cart
+var cart_departed = -10.0
 var last_reward = 0
 var warning = []
 var boss
@@ -593,6 +595,7 @@ func start():
 	rescued = false
 	last_reward = 0
 	cart = Vector2i(2,5)
+	cart_departed = -10.0
 	marked = []
 	warning = []
 	blast = {}
@@ -1153,30 +1156,56 @@ func check():
 	elif job.mission=="breakthrough" and good.filter(func(u):return u.cell.x>=16).size()>=mini(ceili(strength[0]/2.0),good.size()):
 		finish(true)
 
+# Project a move without changing occupancy, orders or the saved battle.
+func control(preview=false):
+	var c = marked[0]
+	var ours = near(alive(false),c)
+	var theirs = near(alive(true),c)
+	var moving = preview and screen=="" and g.playable() and not g.target and not g.route.is_empty()
+	if moving:
+		var entering = int(g.RULES.distance(g.route.back(),c)<=1)-int(g.RULES.distance(g.current.cell,c)<=1)
+		ours += entering*maxi(1,g.profile.top("mass",g.current))
+	var change = 0
+	match job.mission:
+		"escort":
+			if ours and not theirs:change = mini(16-cart.x,3 if ours>1 else 2)
+		"hold": change = 1 if ours>theirs else -mini(progress,1)
+		"rescue": change = int(rescued or (ours>0 and theirs==0))
+	return {ours=ours,theirs=theirs,change=change,preview=moving}
+
+func signal_progress(delta):
+	var tile = marked[0]
+	var label = "거점 +1" if delta>0 else "거점 -1"
+	if job.mission=="rescue":label = "엄호 +1" if rescued else "포로 구출"
+	g.floats.append({unit=null,cell=tile,text=label,color=g.BLUE if delta>0 else g.RED,at=g.clock,row=0})
+	g.glow.at_cell(g.glow.BLESS if delta>0 else g.glow.SMOKE,tile,.82)
+	g.foley.play("seal" if delta>0 else "rattle",-14,1.10 if delta>0 else .76)
+
 func round_end():
 	check()
 	if g.halted():
 		return
 	fellows.round_end()
 	var good = alive(false)
-	var bad = alive(true)
 	match job.mission:
 		"hold","rescue":
-			var friends = near(good,marked[0])
-			var enemies = near(bad,marked[0])
-			if job.mission=="hold":
-				progress = maxi(0,progress+(1 if friends>enemies else -1))
-			else:
-				rescued = rescued or (friends>0 and enemies==0)
-				progress+=int(rescued)
+			var delta = control().change
+			progress += delta
+			if delta:signal_progress(delta)
+			if job.mission=="rescue" and delta:rescued = true
 			if progress>=3:
 				finish(true)
 		"survive":
 			if g.cycle>=LAST:
 				finish(true)
 		"escort":
-			if near(good,cart)>0 and not near(bad,cart):
-				cart.x+=3 if near(good,cart)>1 else 2
+			var advance = control().change
+			if advance:
+				cart_from = cart
+				cart_departed = g.clock
+				g.foley.play("wood",-19,.74)
+				g.foley.later(.21/clampf(g.speed,1,2),"soil",-16,.78)
+				cart.x += advance
 				marked = [cart]
 				if cart.x>=16:
 					finish(true)

@@ -17,6 +17,8 @@ var source = {}
 var receiver = {}
 var result = {}
 var path = []
+var facing = []
+var foot = -1
 var freeze = 0.0
 var heavy = false
 var last = -1.0
@@ -60,7 +62,11 @@ func begin(v,animate):
 	elif kind=="move":
 		path = e.get("path",[e.from,e.to])
 		if path.size()<2:path = [e.from,e.to]
+		var side = 1 if v.state.units[actor].side==0 else -1
+		facing = v.g.LIMBS.looks(path.map(func(c):return v.view.point(c).x),side,v.view.PITCH_X)
+		foot = -1
 		duration = .25+.115*(path.size()-1)
+		if v.g.GIANT.flies(v.g,source.art):duration = maxf(.62,duration)
 	elif kind=="hit":
 		target = int(e.get("target",Rules.at(v.state,e.to) if e.actor==e.victim else e.victim))
 		if target<0:target = int(e.victim)
@@ -90,16 +96,17 @@ func advance(v):
 			cue = "spell_resist" if v.state.event.resisted else "spell_fail"
 		f.skill(cue if power.key else "deed_combat",-6)
 	if kind=="move":
-		var flying = "flying" in source.traits
+		var flying = v.g.GIANT.flies(v.g,source.art)
 		var steps = path.size()-1
 		if flying:
 			if last<0:f.play("sweep",-12,.72)
 			if last<duration*.9 and v.age>=duration*.9:f.play("soil",-12,.8)
 		else:
-			var count = mini(steps,3 if v.speed==1 else 2)
-			for k in count:
-				var t = duration*(k+.25)/count
-				if last<t and v.age>=t:f.footstep(source.art)
+			var beat = v.g.GIANT.route_beat(v.g,source.art,moving(v)[1],steps)
+			if beat!=foot and (v.speed==1 or beat%3==0) and v.age<duration:
+				if source.id==v.g.GIANT.WATCHER:v.g.sound(v.g.ambience.SPLASH,-14)
+				else:f.footstep(source.art)
+			foot = beat
 	elif kind=="guard" and last<0:
 		f.play("rattle",-14)
 	elif kind=="hit":
@@ -134,11 +141,11 @@ func shown_hp(v,i):
 
 func moving(v):
 	var t = clampf(v.age/duration,0,1)
-	var progress = (path.size()-1)*lerpf(t,smoothstep(0,1,t),.55)
+	var progress = v.g.LIMBS.stride((path.size()-1)*t,path.size()-1.0)
 	var n = mini(int(progress),path.size()-2)
 	var a = v.view.point(path[n])
 	var b = v.view.point(path[n+1])
-	return [a.lerp(b,progress-n),progress,1 if b.x>=a.x else -1]
+	return [a.lerp(b,progress-n),progress,facing[n]]
 
 func chest(v,art):
 	var height = v.g.HEIGHTS[art]*v.view.scale_for(v.g,art)

@@ -16,7 +16,8 @@ func go():
 	for id in cues.BEATS:
 		var art = g.SHOWCASE.find(id)
 		assert(art>=0 and cues.lead(id)>0 and cues.lead(id)<g.CONTACT)
-		assert(g.attack_frame(art,g.CONTACT,false)==2,id)
+		var contact = g.attack_frame(art,g.CONTACT,false)
+		assert(contact in [1,7] if g.STRIKES.close_weapon(g.roster[id]) else contact==2,id)
 		assert(g.attack_frame(art,.82,false)==0,id)
 		for charging in [false,true]:
 			var advance = 0.0

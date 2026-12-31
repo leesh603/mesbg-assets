@@ -218,3 +218,29 @@ static func attack(art,t,g):
 	if k in g.companies.POLES or g.mounted(art):
 		return 5 if t<.245 else (2 if t<.49 else (6 if t<.67 else 0))
 	return 0 if t<.08 else (5 if t<.29 else (2 if t<.48 else (6 if t<.68 else 0)))
+
+# Map actual ground distance to whole painted strides. A mount always comes
+# down on collected feet. Wings finish on the glide, never mid-downstroke.
+static func route_step(g,art,travel,cells):
+	var length = stride(g,art)
+	var cycles = maxi(1,roundi(cells/length))
+	var phase = clampf(travel/maxf(cells,.001),0,1)*cycles
+	if g.SHOWCASE[art] in FELL or g.SHOWCASE[art] in EAGLE_LIFT:
+		phase += .375
+	elif g.heavy(art) and not g.mounted(art) and not flies(g,art):
+		phase += .84
+	return phase*length
+
+static func route_lift(g,art,travel,cells,step):
+	if cells<=0:return 0.0
+	var t = clampf(travel/maxf(.001,cells),0.0,1.0)
+	if flies(g,art):
+		return float_height(g,art,travel,cells)*lerpf(.68,1.0,smoothstep(0,3,cells))
+	var height = float_height(g,art,step,cells)
+	return height*smoothstep(0,.12,t)*(1-smoothstep(.88,1,t))
+
+static func route_beat(g,art,travel,cells):
+	var step = route_step(g,art,travel,cells)
+	var cycle = footfall(g,art,step)
+	# Hooves touch down just before the next step.
+	return floori(cycle+(.16 if g.mounted(art) else 0.0))
