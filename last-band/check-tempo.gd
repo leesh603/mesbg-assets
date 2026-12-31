@@ -23,7 +23,9 @@ func check():
 	f.swing(a)
 	assert(not f.last.has("sweep"))
 	f.blow(a,b,{missed=false,ranged=false,damage=0,block=true},true,false)
-	assert(f.last.has("wood"))
+	assert(f.last.has("wood") and f.last.has("aircut"))
+	f.blow(a,b,{missed=false,ranged=false,damage=1},false,false)
+	assert(f.last.aircut==0) # a single hit cannot double the weapon layer
 	var voice = g.voices.back()
 	assert(voice.get_meta("rank")==3)
 	g.clock += .32
@@ -57,6 +59,13 @@ func check():
 	v.phase = "battle"
 	v.speed = 3
 	assert(f.fast())
+	for pair in [["axe","axe"],["mace","maul"],["spear","lance"],["eagle","claw"]]:
+		var attacker = a.duplicate()
+		attacker.kit = pair[0]
+		attacker.weapon = "talons" if pair[0]=="eagle" else pair[0]
+		g.clock += .25
+		f.blow(attacker,b,{missed=false,ranged=false,damage=1},true,false)
+		assert(f.last.has(pair[1]))
 	v.state.units = [v.state.units.front(),v.state.units.back()]
 	v.state.units[0].cell = 39
 	v.state.units[1].cell = 38

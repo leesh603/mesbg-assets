@@ -934,6 +934,40 @@ Published 6d163690 as main ac502202. Publish game site 52965756989 and Pages 529
 - Dead heroes cannot be hired again in the same expedition, in any form. Raising them by relic or event still works.
 - Suite passed except check-online (needs a local lwb-worker, not run). Balance of the reworked gear was not measured. Not deployed.
 
+### Complete Witch-king drawings, grounded eagles and weapon sound, Dec 31
+
+Integrated the incoming gear and recruitment changes at 31c7658d before the final Web export. The previous helmet patch is superseded. Keep the selected flaming-sword horse artwork as the reference. Each pose in the two foot sets and the ordinary mounted set is a new full drawing. The armoured mount and its rider were drawn together in eleven poses including the glide. Derive field sizes, portraits and previews from those drawings. Do not paste a helmet on the body. Check the portrait crops, moving saddle and actual burning edge after changes. See [five forms](review/warband-crowns.png), [previous and current](review/warband-iron-crown.png) and [native battle with audio](review/warband-witchking.mp4).
+
+The five eagles and armoured mount plant their feet between flights in solo, online and gallery travel. Their flight registration applies only to wing beats. At rest, the five eagle actors all had zero offset from the shadow in the [rendered field check](review/warband-eagle-landing.png). Motion tests cover 101 positions for each bird, including high zoom.
+
+Rebuilt 36 effect takes from the credited foley sources. Preserve weapon and surface layers together in fast combat. The same contact gate covers both. The mixer demonstration in review-contacts.gd uses an armoured target and six attacks at each speed. See last-band/AUDIO.md for render instructions and credits.
+
+Passed check-art on 510 units, check-motion, check-limbs, check-gallery, check-field, check-lords, check-wares, check-gear, check-recruitment, check-skills, check-sounds, check-tempo, rendered check-impact at three speeds and two local clients in check-online. Some headless test processes reported resource cleanup warnings at exit. No physical phone was tested.
+
+check-web-art matched 5,100 registered cells. The 844×390 Chromium test opened the five Godot gallery entries, corresponding roster previews and versioned duel clips without browser errors. The Web Audio check stalled rendering four times for 190 ms each and measured 0 ms of silence in 4,003 ms at peak 0.383. Next publish the 21 tested files over ac502202, then verify the remote file hashes, deployment status and review links.
+
+Published main 90d4dc18. The tested export contains the 3ba1e4ef changes including the command heights saved separately in 06d768b6. Checked the shipped pack against signals.json, defeat.json, catalog.json and versions.json byte for byte. Publish game site 52970730442 and Pages 52970727706 both succeeded. Deployment 8985321755 succeeded. All 21 remote hashes matched, including HTML 44d5127b and PCK 484f2520. The three review images, combat video and six-weapon audio comparison from 3ba1e4ef returned HTTP 200 and matched local files. The local mixer verified the distinct playing stream for each of the six attacks at 1× and 3×. Direct access to the github.io URL was blocked by the environment proxy with CONNECT 403 on both attempts. Next check the live version on a phone speaker and watch the eagle approach at maximum zoom.
+
+### Witch-king miniature silhouette across all five forms
+
+This art direction supersedes the previous flaming-sword horse as the design reference. The user requested the MESBG sculpt. See the [foot model](https://raw.githubusercontent.com/avcordaro/mesbg-list-builder/main/public/assets/images/profiles/Barad-dur/pictures/Witch%20King.png) and [horse model](https://raw.githubusercontent.com/mhollink/mesbg-list-builder-v2024/main/static-resources/images/profiles/Mordor/pictures/The%20Witch-king%20of%20Angmar.png) in the community profile libraries. These are visual references only. The player's existing art and poses are the basis of the new full drawings. Preserve the narrow upright front spike, horizontal iron band with short upright points, paired cheek guards framing an open black void, fluted shoulder plates and folds of the black cowl. Draw the whole rider with the mount in each pose. Keep the neck, shoulders and face moving together.
+
+Updated both foot sets, both horse sets and the armoured Fell Beast, including the extra glide frame. The 51 poses feed the normal and detailed game sprites, portraits, field pages and previews. Reframed the HUD crop and moved the embers to the new blade positions. The portrait checks cover the width and clearance of the spike. The motion tests cover the lit brow in all 11 flight poses, saddle stability and fire contact along each active blade.
+
+- [Five forms rendered in Godot](review/warband-crowns.png)
+- [Previous and replacement rider at equal scale](review/warband-iron-crown.png)
+- [Recorded battle](review/warband-witchking.mp4)
+- [All ten standard poses in each form](review/warband-king-poses.png)
+
+The foot swordsman now leads with the sword in the contact frame. Its full figure was drawn specifically for the thrust. The extended burning edge has its own regression check. The flail variant still uses the free hand for the chain.
+
+### Morgul Knight and Goblin King sprite transparency
+
+Found grey matte within the rider's trailing cloak and pale pixels around the Goblin King's fingers, crown and cape. Removed edge-connected matte from the indexed art, retaining interior metal and skin highlights. Processed the unarmed rider strips in art/lances first so pack-lances.cjs can reproduce the lance and grip. Preserved the already clean Goblin King strike. Updated the normal and detail strips, command and defeat cells, head atlas, web art and recordings. The two detail strips now have zero exposed pixels of the identified matte colours. The previous strips had 4,208 and 1,838 respectively using four-neighbour alpha boundaries. The check in check-art.cjs evaluates each cell individually. See the [in-engine comparison](review/warband-edges.png).
+
+Verified pack-lances --check, the art checks on all 510 units, the Godot motion, gallery, field, lord and two-client checks, and check-web-art on 5,100 cells. Checked that the exported pack contains the current faces, details, catalog, versions, defeat and signals JSON. Recorded all seven duels (308 frames total) and reviewed the seven gallery entries, their roster previews and cache-versioned clips in Chromium at 844×390 with touch. Next publish the verified HTML, PCK and updated web assets together, then confirm both workflows and the Pages deployment.
+
+Published the artwork from 15c47137 on main 56bec2b1. Publish game site 52977089230 and Pages 52977087429 both succeeded. GitHub confirmed deployment 8986090232 at the exact release commit. All 33 remote blobs matched the verified files including HTML 81270137 and PCK a7f32c04. The four review PNGs and the combat video on the source branch returned HTTP 200 and matched local files. The cloud proxy denied both direct github.io requests with CONNECT 403. Next check the public gallery on a real phone at combat size, particularly the Morgul Knight's streaming cloak and the Goblin King's crown in motion. Use ?unit=morgul_knight&v=56bec2b1 and ?unit=goblin_king&v=56bec2b1 under /mesbg-assets/warband/.
 ### One people to a host, dark recruits, no cap of twelve, Smaug (Claude, Dec 31)
 - The user: the Goblin King came without goblins; give every people its own way; with the One Ring the dark should be for hire; lift the cap of twelve; Smaug is too weak. See README, Hosts.
 - Measured by machine play. Real expedition bands (7 saved, 3 seeds each), before and after: Goblin King 19/21 to 15/21, Smaug 1/21 to 6/21. A band with four pieces of renown and ten relics against Smaug: 20/20 to 13/20. Whole roads on normal, two bands: 67% before, 63% after.

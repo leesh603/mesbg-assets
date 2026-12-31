@@ -72,7 +72,25 @@ const EAGLE_LIFT = {
 	"meneldor":[-15,1,17], "great_eagle":[-16,0,15]
 }
 
+# The birds and the armoured mount stand on their talons between flights.
+static func grounded_flyer(g,art):
+	return g.SHOWCASE[art] in EAGLE_LIFT or g.SHOWCASE[art]==TYRANT
+
+static func hovers(g,art):
+	return flies(g,art) and not grounded_flyer(g,art)
+
+static func travel_frame(g,art,step,progress):
+	var pose = walk_frame(g,art,step)
+	if not grounded_flyer(g,art):return pose
+	var edge = minf(progress,1.0-progress)
+	if edge<.04:return 0
+	if edge<.09:return 4
+	# Clear the ground before the wingtip passes below the talons.
+	if edge<.20 and pose==7 and g.SHOWCASE[art] in EAGLE_LIFT:return 6
+	return pose
+
 static func flight_offset(g,art,frame):
+	if frame not in [1,6,7]:return 0
 	var shifts=EAGLE_LIFT.get(g.SHOWCASE[art])
 	if not shifts:return 0
 	return shifts[0] if frame==1 else (shifts[2] if frame==7 else shifts[1])
@@ -106,6 +124,14 @@ static func step_offset(g,art,frame,face):
 		return Vector2(pivot.x*face,pivot.y)
 	return Vector2(0,flight_offset(g,art,frame))
 
+# At high magnification or close to a landing there may be less than
+# a full wing beat of clearance. Keep the low wing above its shadow.
+static func travel_offset(g,art,frame,face,scale,lift):
+	var offset = step_offset(g,art,frame,face)*scale
+	if g.SHOWCASE[art] in EAGLE_LIFT:
+		offset.y = minf(offset.y,.95*lift)
+	return offset
+
 static func walk_frame(g,art,step):
 	var phase=fposmod(footfall(g,art,step),1.0)
 	if g.SHOWCASE[art] in FELL:
@@ -131,7 +157,8 @@ static func float_height(g,art,step,distance):
 	var phase=step/distance
 	if flies(g,art):
 		var peak = 87 if g.companies.kit(art)=="wyvern" else 65
-		var amount = smoothstep(0,.36,phase)*(1-smoothstep(.61,1,phase))
+		var edge = .08 if grounded_flyer(g,art) else 0.0
+		var amount = smoothstep(edge,.36,phase)*(1-smoothstep(.61,1-edge,phase))
 		return (peak+sin(step*3.6)*3)*amount
 	if g.SHOWCASE[art]==WATCHER:return 0.0
 	var gait = fposmod(footfall(g,art,step),1)
@@ -144,10 +171,10 @@ static func float_height(g,art,step,distance):
 
 # Start and end of the burning edge in the full-size 480 x 360 cells.
 const FLAMES = [
-	Vector4(303,163,353,136),Vector4(275,119,322,96),Vector4(309,231,363,216),
-	Vector4(273,183,326,156),Vector4(305,211,356,194),Vector4(269,97,331,70),
-	Vector4(326,247,366,267),Vector4(274,123,318,104),Vector4(252,117,272,68),
-	Vector4.ZERO,Vector4(275,113,313,95)
+	Vector4(292,139,363,73),Vector4(306,134,367,89),Vector4(363,185,443,184),
+	Vector4(261,145,328,110),Vector4(311,236,386,213),Vector4(188,76,284,45),
+	Vector4(341,198,418,257),Vector4(305,132,360,92),Vector4(222,84,290,44),
+	Vector4.ZERO,Vector4(304,136,362,92)
 ]
 
 const FIRE_EDGE = [Color("ffef97"),Color("ffbc35"),Color("fe7218"),Color("e44713")]

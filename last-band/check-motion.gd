@@ -106,6 +106,18 @@ func verify():
 			for i in 4:
 				assert(g.GIANT.walk_frame(g,art,(i+.5)*step/4.0)==[1,10,7,10][i])
 		elif id in g.GIANT.EAGLE_LIFT:
+			assert(not g.GIANT.hovers(g,art))
+			for p in [0.0,.03,.97,1.0]:
+				assert(g.GIANT.travel_frame(g,art,g.GIANT.route_step(g,art,p,1),p)==0)
+				assert(g.GIANT.float_height(g,art,p,1)==0)
+			for f in [0,4,9]:assert(g.GIANT.flight_offset(g,art,f)==0)
+			assert(g.GIANT.float_height(g,art,.5,1)>60)
+			for tick in 101:
+				var progress = tick*.01
+				var stride = g.GIANT.route_step(g,art,progress,1)
+				var wing = g.GIANT.travel_frame(g,art,stride,progress)
+				var lift = g.GIANT.route_lift(g,art,progress,1,stride)
+				assert(g.GIANT.travel_offset(g,art,wing,1,4.0,lift).y<=lift)
 			assert(poses.size()==3 and poses.has(6))
 			assert(g.GIANT.flight_offset(g,art,1)<0 and g.GIANT.flight_offset(g,art,7)>0)
 		else:
@@ -174,27 +186,31 @@ func check_blade(g):
 					if c.a>.9 and c.r>.7 and c.g<.73 and c.b<.34:found=true
 			assert(found,"Detached blade embers on pose %d"%frame)
 
-# Register to the brow in each 480×360 pose, including the glide. The
-# upper wing passes behind the crown in the diving pose, so sample only
-# the unobscured right side there. Keep the silver tip within 22–24 px.
+# The crown leans with the rider. Check for lit steel at the painted brow
+# of each complete pose and measure the saddle chain across the wing beat.
 func check_crown(g,img,cell):
 	var brow = [
-		Vector2i(289,129),Vector2i(260,91),Vector2i(297,203),
-		Vector2i(258,154),Vector2i(294,175),Vector2i(291,151),
-		Vector2i(302,199),Vector2i(260,95),Vector2i(230,135),
-		Vector2i(325,226),Vector2i(258,93)
+		Vector2i(278,109),Vector2i(289,124),Vector2i(292,175),
+		Vector2i(216,132),Vector2i(304,201),Vector2i(236,109),
+		Vector2i(310,146),Vector2i(277,124),Vector2i(246,136),
+		Vector2i(298,214),Vector2i(282,124)
 	]
 	assert(brow.size()==g.GIANT.GLIDE+1)
 	var flight = []
 	for f in brow.size():
 		var base = Vector2i(f%4,f/4)*cell
-		var spike = 0
-		for y in range(8,31):
-			for x in range(3 if f==2 else -7,8):
-				var c = img.get_pixelv(base+brow[f]+Vector2i(x,-y))
-				if c.a>.9 and c.g>.45:
-					spike=y
-					break
-		assert(spike>=22 and spike<=24,"Crown height changed on pose %d"%f)
-		if f in [1,7,g.GIANT.GLIDE]:flight.append(brow[f].y-spike)
-	assert(flight.max()-flight.min()<=4,"Crown jumps in flight")
+		var glints = 0
+		for y in range(-12,5):
+			for x in range(-9,8):
+				var c = img.get_pixelv(base+brow[f]+Vector2i(x,y))
+				if c.a>.9 and c.b>.45 and c.g>.60:glints+=1
+		assert(glints>5,"Missing crown on pose %d"%f)
+		if f not in [1,7,g.GIANT.GLIDE]:continue
+		var bottom = 0
+		for y in range(196,221):
+			for x in range(240,252):
+				var c = img.get_pixelv(base+Vector2i(x,y))
+				if c.a>.9 and c.g>.58:bottom=y
+		assert(bottom>205)
+		flight.append(bottom)
+	assert(flight.max()-flight.min()<=4,"Saddle jumps in flight")

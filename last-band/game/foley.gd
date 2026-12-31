@@ -87,12 +87,13 @@ func boss_key(kind,warning):
 	return ("boss_warn_" if warning else "boss_hit_")+key
 
 const CONTACT = ["wood","iron","edge","pierce","wound"]
+const WEAPONS = ["aircut","axe","maul","lance","claw"]
 const DETAIL = ["soil","canter","rattle","sweep","flex","flyby"]
 const CALLS = ["west","elven","deep","black","south","drums","howl","giant","horse","beast","screech","eagle","rockfall"]
 var duck = 0.0
 var demo = -1.0
-const AUDITION = [[.10,"west",-9],[1.35,"soil",-14],[1.65,"soil",-14],[2.01,"sweep",-9],[2.16,"wood",-4],
-	[2.94,"sweep",-9],[3.09,"iron",-3],[3.92,"flex",-12],[4.21,"loose",-6],[4.55,"pierce",-3]]
+const AUDITION = [[.10,"west",-9],[1.35,"soil",-14],[1.65,"soil",-14],[2.01,"sweep",-9],[2.16,"wood",-5,"lance"],
+	[2.94,"sweep",-9],[3.09,"iron",-4,"aircut"],[3.92,"flex",-12],[4.21,"loose",-6],[4.55,"pierce",-3]]
 
 func sample(delta):
 	if demo<0:return
@@ -100,7 +101,7 @@ func sample(delta):
 		demo = -1
 		return
 	for cue in AUDITION:
-		if demo<cue[0] and demo+delta>=cue[0]:play(cue[1],cue[2])
+		if demo<cue[0] and demo+delta>=cue[0]:play(cue[1],cue[2],1.0,cue[3] if cue.size()>3 else "")
 	demo += delta
 	if demo>=5.4:demo = -1
 
@@ -108,7 +109,7 @@ func fast():
 	if g.run.screen=="online":return g.online.phase=="battle" and g.online.speed>=3
 	return g.run.screen=="" and g.showcase_index<0 and (g.speed>=3 or g.rushing)
 
-func play(kind,loud=0.0,pitch=1.0):
+func play(kind,loud=0.0,pitch=1.0,weapon=""):
 	# Suppress crowded movement layers, never the primary strike or release.
 	var rapid = fast()
 	if rapid:
@@ -129,7 +130,11 @@ func play(kind,loud=0.0,pitch=1.0):
 	var takes = TAKES[kind]
 	var i = (int(last.get(kind,-1))+1)%takes.size()
 	last[kind] = i
-	var priority = 3 if kind in CONTACT else (0 if kind in DETAIL else (2 if kind in ["loose","land"] else 1))
+	var priority = 3 if kind in CONTACT else (0 if kind in DETAIL else (2 if kind in WEAPONS or kind in ["loose","land"] else 1))
+	# The same cooldown admits both layers. Reserve the last voice for
+	# the surface, so a glancing hit still reads as a shield or parry.
+	if weapon:
+		play(weapon,loud-(3 if rapid else 1),pitch)
 	g.sound(takes[i],loud,pitch,priority)
 
 func later(wait,kind,loud=0.0,pitch=1.0): waiting.append([wait,kind,loud,pitch])
@@ -192,6 +197,19 @@ func release(u):
 	else:
 		play("loose",-4,1.31 if u.weapon=="crossbow" else 1.0)
 
+# A mounted sword still sounds like steel, even when its visual trail
+# follows a monster's dive or a charge. The rest follow the strike atlas.
+func weapon_tail(u):
+	if u.get("javelin",false):return "lance"
+	if u.id=="witchking_foot_mace":return "maul"
+	if u.weapon in ["sword","sword_shield"]:return "aircut"
+	match Strike.style(u):
+		Strike.CLEAVE:return "axe"
+		Strike.SMASH,Strike.CHECK:return "maul"
+		Strike.SPEAR,Strike.LANCE:return "lance"
+		Strike.CLAW,Strike.BITE:return "claw"
+	return "aircut"
+
 func swing(u):
 	if u.id==g.GIANT.WATCHER:return
 	# At 3x the wind-up can land one video frame before the impact.
@@ -200,7 +218,7 @@ func swing(u):
 	var style = Strike.style(u)
 	if style==Strike.CHECK:
 		play("sweep",-15,1.17)
-	elif style==Strike.FIRE or u.id==g.GIANT.TYRANT:
+	elif style==Strike.FIRE or u.id in [g.GIANT.TYRANT,"witchking_mounted_sheet"]:
 		play("flame",-11)
 	elif style in [Strike.CLAW,Strike.BITE]:
 		play("sweep",-12,.81)
@@ -224,29 +242,23 @@ func blow(striker,victim,res,big,dead):
 	elif not res.damage:
 		var shield = res.get("block",false) or "shield" in victim.weapon or "shield" in victim.traits
 		var parry = victim.weapon in ["sword","axe","twohanded","spear","glaive","pike","lance","cleaver"]
-		play("wood" if shield else ("edge" if parry or victim.d>=5 else "wound"),-4,1.0-.12*weight)
+		var surface = "wood" if shield else ("edge" if parry or victim.d>=5 else "wound")
+		play(surface,-5,1.0-.12*weight,"" if res.ranged else weapon_tail(striker))
 	elif res.ranged:
-		play("pierce",-3,1.0-.15*weight)
+		play("pierce",-3,1.0-.15*weight,"lance" if striker.get("javelin",false) else "")
 		if victim.d>=6:play("rattle",-14,.93)
 	elif Strike.close_weapon(striker):
-		play("wood",-5,.87-.13*weight)
+		play("wood",-5,.87-.13*weight,"maul")
 	else:
 		var surface = "iron" if victim.d>=6 else "wound"
-		play(surface,-3,(1.0-.2*weight)*(.88 if big and fast() else 1.0))
-		if not fast():accent(Strike.style(striker))
+		var pitch = (1.0-.16*weight)*(.91 if big else 1.0)
+		play(surface,-4,pitch,weapon_tail(striker))
 	if not fast() and not res.ranged and (big or striker.mm>=50 or res.damage>1):
 		play("stomp",-13 if res.damage else -17,.88)
 	if dead and victim.kit in ["wyvern","dragon"]:
 		call_once("beast",-11,2.5)
 	elif dead and victim.mm>=50 and ("monster" in victim.traits or victim.kit in ["giant","troll"]):
 		call_once("giant",-12,2.5)
-
-func accent(style):
-	match style:
-		Strike.CLEAVE: play("axe",-13)
-		Strike.SMASH: play("maul",-14)
-		Strike.LANCE,Strike.SPEAR: play("lance",-14)
-		Strike.CLAW,Strike.BITE: play("claw",-14)
 
 # Contact freeze, fling distance and flight change when the body settles.
 # Consume the cue exactly once on the first grounded drawing, even if muted.

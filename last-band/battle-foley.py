@@ -85,32 +85,86 @@ def mix(path, length, layers, variant, peak=-2.5):
     write(OUT/path, RATE, np.round(y*32767).astype("<i2"))
 
 
+def contact(i):
+    """Print the material and weapon layers separately for the runtime mixer."""
+    rate = [1., .936, 1.057][i]
+    rng = np.random.default_rng(8642+i)
+
+    def render(key, length, hits, resonances=(), field=False, peak=-4):
+        t = np.arange(round(RATE*length/1000))/RATE
+        y = np.zeros_like(t)
+        # Strike recordings supply the transient. Keep the scrape/creak
+        # beyond the attack and avoid retriggering the hard leading edge.
+        for name, ms, level, pitch, lo, hi in hits:
+            if name.startswith("impact"):
+                name = "Audio/%s_%03d" % (name, i)
+            raw = band(read(name.replace("#",str(i+1))), lo, hi)
+            onset = np.flatnonzero(abs(raw) > np.max(abs(raw))*.045)[0]
+            age = t-ms*.001
+            piece = np.interp(age*RATE*pitch*rate + onset-48, np.arange(len(raw)), raw, left=0, right=0)
+            piece *= np.clip(age/.005,0,1)**2
+            y += piece * db(level) / rms(piece[:RATE//5])
+        # A short, falling low resonance adds weight. Inharmonic modes
+        # above it ring independently and decay faster towards the top.
+        for hz, ms, level in resonances:
+            a = np.maximum(t-.004,0)
+            env = (1-np.exp(-a/.009))*np.exp(-a*1000/ms)
+            phase = hz*rate*(a+(.011 if hz<350 else .0004)*(1-np.exp(-a/.027)))
+            y += db(level)*env*np.sin(2*np.pi*phase + rng.uniform(-np.pi,np.pi))
+        # Diffuse reflections follow the blow. No separate late taps.
+        lag = np.arange(round(RATE*.45))/RATE
+        ir = band(rng.normal(size=len(lag)),100,3800)*np.exp(-lag/.092)
+        ir *= np.clip((lag-.012)/.04,0,1)
+        y += .21*fftconvolve(y,ir/np.linalg.norm(ir))[:len(t)]
+        y = band(y,65,6200)
+        y *= np.exp(-np.maximum(0, t-.030)/(.17 if field else .195))
+        y = np.tanh(y/(4.2*rms(y[:RATE//8])))
+        y *= np.clip(t/.004,0,1)*np.clip((t[-1]-t)/.075,0,1)**2
+        y *= db(peak)/np.max(abs(y))
+        folder = "field_audio" if field else "fx"
+        write(OUT/folder/("%s_%d.wav" % (key,i+1)), RATE, np.round(y*32767).astype("<i2"))
+
+    plate = ("impactPlate_heavy",0,0,.79,115,4800)
+    metal = ("impactMetal_medium",14,-3,.78,310,5100)
+    hide = ("drop_leather",28,-6,.83,165,3300)
+    punch = ("impactPunch_heavy",0,0,.84,72,2000)
+    cloth = ("cloth_#",25,-5,.94,150,3500)
+    scrape = ("draw_knife_#",22,-5,.76,410,5200)
+    plank = ("impactPlank_medium",5,0,.74,110,2800)
+    render("edge",760,[("impactMetal_light",0,0,.85,350,5700),metal,scrape],
+           [(436,115,0),(868,154,1),(1595,213,2),(2270,128,-3),(3201,91,-7)])
+    render("iron",610,[plate,metal,("metal_latch",44,-8,.6,260,3300),hide],
+           [(172,86,6),(276,128,2),(594,173,1),(1057,118,0),(1872,86,-1)])
+    render("wood",505,[plank,("impactWood_heavy",0,-1,.71,82,2500),
+           ("creak_#",25,-5,1.1,230,2900),hide],[(122,103,5),(211,99,3),(383,77,0)])
+    render("wound",426,[punch,("chop",6,-3,.77,160,3700),
+           ("knife_slice",18,-6,.67,440,4700),cloth],[(108,84,5),(243,68,0)])
+    render("pierce",510,[("impactWood_light",0,0,1.08,210,4150),punch,
+           ("creak_#",19,-5,1.36,550,3900),cloth],[(174,65,3),(701,127,-1),(993,85,-6)])
+    render("loose",423,[("creak_#",0,0,1.54,240,5200),("cloth_#",23,-3,1.62,420,6100),
+           ("impactWood_light",2,-8,1.3,200,3200)],[(247,74,5),(495,55,1),(1180,53,0)])
+    render("sweep",328,[("cloth_#",0,0,1.3,120,4600),
+           ("knife_slice_2",24,-4,.85,240,5400)],peak=-6)
+    # Weapon tails include no second hard impact. They share the surface's onset.
+    render("aircut",495,[scrape,("knife_slice",5,0,.8,260,5200),cloth],
+           [(1130,132,0),(2214,88,-2)],True)
+    render("axe",510,[("chop",1,0,.58,120,3900),plank,scrape],
+           [(145,134,6),(290,94,1),(690,111,0)],True)
+    render("maul",680,[("impactSoft_heavy",3,0,.7,65,1500),plate,hide],
+           [(85,160,6),(139,144,5),(207,98,3),(457,82,0)],True)
+    render("lance",477,[("impactWood_medium",4,0,.93,160,3400),
+           ("creak_#",16,-4,.82,180,4300),scrape],[(231,89,2),(504,124,1),(917,84,0)],True)
+    render("claw",494,[("knife_slice",0,0,.54,200,4600),
+           ("knife_slice_2",38,-4,.63,300,4100),hide],[(132,76,4)],True)
+
+
 def field(i):
+    contact(i)
     speed = [1, .935, 1.06][i]
-    metal = ("impactMetal_light", 1, -5, .87*speed, 820, 8200, 120)
-    click = ("metal_click", 12, -12, .78, 1100, 7800, 83)
     grip = ("cloth_#", 4, -9, .85, 240, 6600, 85)
-    hit = ("impactPunch_heavy", 2, -2, 1.18*speed, 88, 1900, 120)
-    knock = ("impactWood_medium", 0, 0, .96*speed, 120, 4200, 138)
-    cut = ("draw_knife_#", 2, -6, .78, 890, 11000, 52)
-    body = ("impactSoft_medium", 8, -4, 1.26*speed, 95, 1800, 95)
     def take(key, length, *layers, peak=-2.5):
         mix("fx/%s_%d.wav" % (key, i+1), length, layers, i, peak)
-    take("edge", 530, ("impactMetal_light", 0, 0, .86*speed, 650, 7400, 260),
-         ("impactMetal_medium", 4, -3, 1.25*speed, 210, 5600, 200), cut, body)
-    take("iron", 410, ("impactPlate_heavy", 0, 0, 1.07*speed, 115, 7200, 155),
-         ("impactMetal_medium", 1, -3, .77*speed, 260, 7000, 146), hit, metal, click)
-    take("wood", 325, knock, ("impactPlank_medium", 3, -2, .91*speed, 100, 6500, 108),
-         ("chop", 0, -7, .92, 540, 6200, 72), click, body)
-    take("wound", 290, hit, ("chop", 1, -4, .8*speed, 350, 6500, 55), cut, grip, body)
-    take("pierce", 305, ("impactWood_light", 0, 0, 1.24*speed, 240, 5400, 99),
-         ("impactPunch_medium", 3, -1, 1.23*speed, 128, 2400, 80), cut,
-         ("creak_#", 18, -10, 1.7, 550, 6300, 93))
-    take("sweep", 194, ("cloth_#", 0, 0, 1.59*speed, 180, 5800, 105),
-         ("knife_slice", 12, -11, .54*speed, 660, 8500, 85), peak=-5)
     take("flex", 287, ("creak_#", 0, 0, 1.28*speed, 280, 4800, 165), grip, peak=-6)
-    take("loose", 297, ("impactWood_light", 0, 0, 1.64*speed, 330, 6500, 75),
-         ("creak_#", 2, -6, 1.62, 480, 5300, 70), ("cloth_#", 15, -5, 1.6, 540, 7800, 117), cut)
     take("soil", 270, ("footstep_@", 0, -1, speed, 100, 5300, 130),
          ("footstep_grass", 6, -5, 1.2, 190, 5800, 139), grip, peak=-5)
     take("canter", 285, ("impactWood_medium", 0, -1, 1.1*speed, 105, 3600, 75),
@@ -122,13 +176,15 @@ def field(i):
          ("impactSoft_heavy", 5, -2, .93*speed, 76, 1700, 190),
          ("footstep_grass", 31, -5, .79, 240, 5200, 174),
          ("metal_latch", 58, -12, .71, 440, 7800, 105), peak=-4)
-    # Quiet weapon tails, kept out of the primary transient.
-    for key, material, pitch in [("maul","impactWood_heavy",.77),("axe","chop",.8),
-                                 ("lance","impactPlank_medium",1.4),("claw","knife_slice",.44),
-                                 ("rattle","metal_latch",.69),("flyby","cloth_#",1.56)]:
+    for key, material, pitch in [("rattle","metal_latch",.69),("flyby","cloth_#",1.56)]:
         mix("field_audio/%s_%d.wav" % (key,i+1), 309,
             [(material,0,0,pitch*speed,130,5900,145),grip],i,-5)
 
+
+if "--contacts" in sys.argv:
+    for index in range(3):
+        contact(index)
+    sys.exit(0)
 
 loop("rain","shower.ogg",17,38,-23,105,7400)
 loop("wind","fx/wind.ogg",1,11,-26,68,4800)

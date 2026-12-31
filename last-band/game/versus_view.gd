@@ -629,10 +629,11 @@ func fighter(m,v,i):
 			face = motion[2]
 			walking = true
 			pos = motion[0]+Vector2(0,4)
-			frame = g.GIANT.walk_frame(g,art,step)
-			offset = g.GIANT.step_offset(g,art,frame,face)*scale_for(g,art)
+			frame = g.GIANT.travel_frame(g,art,step,motion[1]/maxf(cells,1.0))
+			var rise = g.GIANT.route_lift(g,art,motion[1],cells,step)
+			offset = g.GIANT.travel_offset(g,art,frame,face,scale_for(g,art),rise)
 			var clearance = maxf(0,pos.y-76-g.HEIGHTS[art]*scale_for(g,art)+offset.y)
-			lift = minf(g.GIANT.route_lift(g,art,motion[1],cells,step),clearance)
+			lift = minf(rise,clearance)
 			resting = false
 			if not g.GIANT.flies(g,art) and a.id!=g.GIANT.WATCHER:
 				for j in 6:
@@ -677,7 +678,7 @@ func fighter(m,v,i):
 		h.draw_arc(Vector2.ZERO,39,0,TAU,32,m.GOLD if i==v.selected else shade,4)
 	h.draw_set_transform(Vector2.ZERO)
 	var k = scale_for(g,art)
-	if g.GIANT.flies(g,art) and frame!=9:
+	if g.GIANT.hovers(g,art) and frame!=9:
 		lift += minf(g.LIMBS.hover(g.clock,i),maxf(0,pos.y-lift-76-g.HEIGHTS[art]*k))
 	var shift = g.LIMBS.pivot(memory,g.clock,face,v.speed,g.heavy(art) or g.mounted(art),walking,lock)
 	var base = g.LIMBS.stance(g,art,i,face,a.guard,a.hp*2<=g.roster[a.id].w) if resting else g.LIMBS.REST

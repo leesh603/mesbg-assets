@@ -18,6 +18,18 @@ In 설정 choose 소리 미리듣기. The 5.4 second demo starts with rain and a
 
 This is a scripted comparison, with the same order of calls, not a live match or a recording of a phone speaker. The timing of impacts is driven by the combat animation in play. The clips and preview do not advance a campaign.
 
+## Weapon comparison
+
+[Listen to the weapon comparison](../docs/review/warband-contacts.mp3). A sword, axe, pike, troll club, eagle and arrow strike the same armoured target in order. The second pass begins at 8.15 seconds with 3× combat speed. Both passes use the native game mixer. The combat clock changes the gap between hits while the samples keep their normal playback rate.
+
+The surface layer carries the block, parry or wound. A second layer follows the equipped weapon. A shared cooldown prevents duplicate contacts from firing extra weapon sounds. The mixer protects the primary impact during crowded turns. During accelerated combat it omits the wind-up on landed blows and retains a separate sweep for misses.
+
+To render the twelve groups of three WAVs from the credited recordings, run `python3 battle-foley.py /path/to/scratch --contacts`. Reimport in Godot. From game/ with an isolated HOME run
+
+```
+godot --headless --audio-driver Dummy --script ../review-contacts.gd -- /absolute/path/to/contacts.wav
+```
+
 ## Sources and changes
 
 * [Rain](https://freesound.org/people/alex36917/sounds/524605/) by alex36917, edited by Porrumentzio for Blanket, [CC BY](https://creativecommons.org/licenses/by/4.0/). The revised sound uses a filtered, softened and crossfaded excerpt. [Wind](https://freesound.org/people/felix.blume/sounds/217506/) by Félix Blume, edited by Porrumentzio, [CC0](https://creativecommons.org/publicdomain/zero/1.0/), filtered and looped. [Blanket credits](https://github.com/rafaelmardojai/blanket/blob/88127f234de8471d5593dc482e2f2fddf1981045/SOUNDS_LICENSING.md).
