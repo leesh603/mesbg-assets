@@ -1006,3 +1006,9 @@ Passed 416 ready/guard render cases with 17 time samples each, 25 shield strips,
 Pushed 61f8a6b3 to last-warband-sprites and published the export to main 880a8892. Both Git tree blobs match the verified export. Both cavalry and all three campaign review images returned HTTP 200 with identical bytes. Extended check-bonds to test all 44 combinations from the actual camp list at four hexes, three hexes and after a casualty. The test also verifies that action points do not repeat and courage returns to baseline. Passed on the published code. No further game files changed. Next confirm the Pages deployment for 880a8892.
 
 Verified Publish game site 52986835519, Pages workflow 52986832837 and GitHub Pages deployment 8987302343 all succeeded for 880a8892. The deployed tree matches index.html 90172834 and index.pck 7948f3c2. Both checks of the public URL failed at the cloud proxy with CONNECT 403. The exported build ran locally in Chromium. Next check standing cavalry, the camp tabs and skippable boss intros on a physical phone when available.
+
+## The Witch-king in the saddle
+
+[Campaign and duel at two zooms](review/warband-fell-scale.png) and [landing](review/warband-wraith.png). The 11 existing drawings now bind the rider to the saddle at 58% of previous size on the field and 86% on the smaller duel beast. Body, crown and fire move together. Leave the original cinematic in the old game. This build uses the in-battle flight atlas through landing and a still frame for reduced motion. Regenerate the roster rider via render-riders.gd.
+
+Passed the motion suite including 22 mesh areas, field, 510 gallery entries, 44 bonds, 14 lords, 172 layouts, two-client tests and five render times per intro. Next pack the cave troll and cavalry audio before publishing together.

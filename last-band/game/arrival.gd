@@ -1,15 +1,11 @@
 extends RefCounted
 # Storyboard, captions and cue points from the original Web game.
 const RING=preload("res://arrivals/sauron-ring-sheet.png")
-const SKY=preload("res://arrivals/witchking-flight-sheet.png")
 const OMEN=preload("res://arrivals/boss_dark_omen.wav")
 const BEAT=preload("res://arrivals/boss_fell_wing.wav")
 const SHRIEK=preload("res://arrivals/boss_nazgul_shriek.wav")
 const SEAL=preload("res://arrivals/boss_ring_seal.wav")
-# The lower right drawings overlap. Use the four clean silhouettes in
-# reverse on the upstroke. The tips extend beyond the nominal 512 grid.
-const AIR=[0,1,2,3,2,1,0,1,2,3,2,1,0,1,2,3]
-const FRAMES=[Rect2(7,0,508,528),Rect2(515,0,500,528),Rect2(1015,0,521,528),Rect2(0,528,569,477)]
+const LANDING=1.46
 const DRAGONS=["smaug","ancalagon","glaurung"]
 const TITLES={
 	"sauron":"SAURON","witchking_fellbeast":"THE WITCH KING","smaug":"SMAUG",
@@ -77,8 +73,27 @@ func frame():
 		if elapsed<.72:return 0
 		if elapsed>=2.26:return 5
 		return mini(4,1+floori((elapsed-.72)/.26))
-	if still:return 3
-	return AIR[clampi(floori((elapsed-.6)/.15),0,AIR.size()-1)]
+	if still or elapsed>=LANDING:return 0
+	return [1,10,7,10][floori(elapsed*6.0)%4]
+
+# The same flight poses, crown, saddle and burning sword as the battle.
+func ride_in(h,open):
+	var g=h.g
+	var descent=1.0 if still else smoothstep(.0,LANDING,elapsed)
+	var shade=1.0 if still else smoothstep(.19,.76,elapsed)
+	var land=0.0 if still else clampf((elapsed-LANDING)/.48,0,1)
+	var x=310 if still else 310+450*(1-smoothstep(0,.78,elapsed))
+	var at=Vector2(x,590-223*(1-descent))
+	var zoom=lerpf(2.22,4.52,descent)
+	if not still and elapsed<LANDING:at.y+=30*smoothstep(LANDING-.16,LANDING,elapsed)
+	var ink=Color(shade,shade,shade,open)
+	# Enter as a silhouette behind the titles, settle on the two claws.
+	h.draw_set_transform(Vector2(317,589),0,Vector2(1,.16))
+	h.draw_circle(Vector2.ZERO,58+74*descent,Color(0,0,0,.6*open*descent))
+	if land>0 and land<1:
+		h.draw_arc(Vector2.ZERO,50+172*land,0,TAU,64,Color("abdfef",.55*(1-land)),3)
+	h.draw_set_transform(Vector2.ZERO)
+	g.pose(g.run.boss.art,frame(),at,-1,ink,zoom,0,0,h)
 
 func draw(h):
 	var g=h.g
@@ -115,25 +130,14 @@ func draw(h):
 			h.draw_rect(Rect2(x,628-tall,6,tall),Color(color,.52))
 	var pos=Vector2(329,352)
 	var slide=0.0 if still else 1-land
-	if id in ["sauron","witchking_fellbeast"]:
+	if id=="witchking_fellbeast":
+		ride_in(h,open)
+	elif id=="sauron":
 		var cell=frame()
-		var size=512.0
-		var dest=Rect2(pos-Vector2.ONE*size*.5+Vector2(-110*slide,0),Vector2.ONE*size)
+		var dest=Rect2(pos-Vector2(256+110*slide,256),Vector2(512,512))
 		var region=Rect2(cell%3*512,int(cell/3)*512,512,512)
-		var shade=smoothstep(.34,.79,t) if id!="sauron" and not still else 1.0
-		if id=="sauron":
-			h.draw_texture_rect_region(RING,dest,region,Color(1,1,1,open))
-		else:
-			var ink=Color(shade,shade,shade,open)
-			region=FRAMES[cell]
-			var at=(pos-region.size*.5+Vector2(-110*slide,0)).round()
-			if cell==3:
-				# Keep the neighbouring wing out below the sword.
-				h.draw_texture_rect_region(SKY,Rect2(at,Vector2(569,250)),Rect2(0,528,569,250),ink)
-				h.draw_texture_rect_region(SKY,Rect2(at+Vector2(0,250),Vector2(530,227)),Rect2(0,778,530,227),ink)
-			else:
-				h.draw_texture_rect_region(SKY,Rect2(at,region.size),region,ink)
-		if id=="sauron" and not still and t>1.24 and t<1.85:
+		h.draw_texture_rect_region(RING,dest,region,Color(1,1,1,open))
+		if not still and t>1.24 and t<1.85:
 			var shock=(t-1.24)/.61
 			h.draw_arc(pos+Vector2(92,-71),45+150*shock,0,TAU,64,Color(color,1-shock),3)
 	else:

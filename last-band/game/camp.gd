@@ -64,7 +64,7 @@ const JAVELIN = preload("res://javelins.gd")
 func standing_art(art,dest,source,f,tint=Color.WHITE):
 	var id = g.SHOWCASE[art]
 	if id == g.GIANT.TYRANT:
-		h.draw_texture_rect_region(g.GIANT.flight_texture(id,h,f),dest,Rect2(source.position*3,source.size*3),tint)
+		g.GIANT.SEAT.draw(h,g.GIANT.flight_texture(id,h,f),0,g.GIANT.SEAT.FIELD,tint)
 	else:
 		source.position += g.region(art,0).position
 		h.draw_texture_rect_region(g.sheet(art),dest,source,tint)
@@ -108,6 +108,13 @@ func stand(id,base,k,box,cut=true,coat="",tint=Color.WHITE,armed=false):
 		f = minf(f,minf((box.size.x-4)/g.companies.width(art),(base.y-box.position.y-3)/g.HEIGHTS[art]))
 	if armed:
 		JAVELIN.card(h,id,g.HEIGHTS[art]*f,base,box if cut else Rect2(),tint)
+		return
+	if id==g.GIANT.TYRANT:
+		if cut:
+			f = minf(f,minf((base.y-box.position.y)/94.0,minf(base.x-box.position.x,box.end.x-base.x)/60.0))
+		h.draw_set_transform(base.round(),0,Vector2.ONE*f)
+		standing_art(art,Rect2(),Rect2(),f,tint)
+		h.draw_set_transform(Vector2.ZERO)
 		return
 	var all = Rect2((base-g.FOOT*f).round(),g.FRAME*f)
 	var part = all.intersection(box) if cut else all
@@ -1193,6 +1200,9 @@ func loom(id,box,tall):
 	var art = g.SHOWCASE.find(id)
 	var f = tall/float(g.GIANT.display_height(g,art))
 	var base = Vector2(box.get_center().x,box.position.y+maxf(tall+6,box.size.y-8))
+	if id==g.GIANT.TYRANT:
+		stand(id,Vector2(box.get_center().x,box.end.y-6),f/g.GIANT.scale_for(g,art),box)
+		return
 	var all = Rect2((base-g.FOOT*f).round(),g.FRAME*f)
 	var cut = all.intersection(box)
 	if cut.has_area():
