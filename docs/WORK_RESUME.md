@@ -972,3 +972,15 @@ Published the artwork from 15c47137 on main 56bec2b1. Publish game site 52977089
 - The user: the Goblin King came without goblins; give every people its own way; with the One Ring the dark should be for hire; lift the cap of twelve; Smaug is too weak. See README, Hosts.
 - Measured by machine play. Real expedition bands (7 saved, 3 seeds each), before and after: Goblin King 19/21 to 15/21, Smaug 1/21 to 6/21. A band with four pieces of renown and ten relics against Smaug: 20/20 to 13/20. Whole roads on normal, two bands: 67% before, 63% after.
 - Suite passed except check-online (needs a local lwb-worker) and check-mounted-idle (needs a display); neither run. check-tales once counted a rescued man who had died; the check, not the game, was wrong. Not deployed.
+
+### Full roster cutout audit
+
+Started on d79b475c and fast-forwarded to f070eb0c for the hosts update before the final export. The character art was unchanged by the fast-forward. Build last-band on last-warband-sprites and publish only warband on main.
+
+Inspected all 510 entries across ten standard poses on alternating dark and light backgrounds. Screened 10,508 texture cells at their native resolution, including 5,100 standard cells, 5,040 higher-density drawings, 270 horse coat cells, 33 flight cells, 25 bow variants and 40 javelin cells. The [per-frame audit](review/warband-cutouts.tsv) records decoded pixel differences, including unchanged cells. The sheet and zero-based frame together identify a cell. Bright rim counts are review signals including fire, metal and hair highlights. See [equal-scale details from Godot](review/warband-cutouts.png).
+
+Corrected 2,190 cells across 193 roster entries. Kept the nearest interior ink for pale edges, repaired gaps in bowstrings, reins and tendrils, and removed isolated debris. Updated source lance plates before packing. Preserved intentional sparks, separate birds, ornaments and magic. Detached components occurred in 199 cells before and 15 afterwards. Updated 100 portrait crops and the five affected layered rider previews. Added versions for browser-only roster strips missing from the game's on-demand detail index.
+
+Run node check-cutouts.cjs /tmp/cutouts.tsv from last-band after pack-field.cjs. The check inspects each packed cell, rejects partial alpha, clipped, blank or unexpectedly disconnected sprites and reports edge contrast for visual inspection. The published comparison adds the previous component sizes and three change counts to this output. Rerun pack-lances.cjs --check, check-art.cjs and check-web-art.cjs as usual. Regenerated 193 viewer clips from 8,915 Godot frames at 448 by 288 using the isolated project procedure in DUELS.md.
+
+Passed the lance consistency check, 10,508 cutouts, 510 distinct characters, the 466 shared palettes, 5,100 Web cells, the six packed JSON manifests, motion, gallery, field, lords, horse strips, rider shields, mounted idle, javelin and two-client checks. On f070eb0c also passed hosts, council, oaths, tales, gallery, motion, field and online tests. The next step is to finish browser verification, publish warband only, then verify Pages against the exported files.

@@ -97,7 +97,14 @@ async function build(){
  }
  const king='witchking_fellbeast'
  saveRider(king,await flightStrip(king))
- const manifest={riders,details:require("./game/details.json"),originalCount:original.length,width,height,cols,rows,names,units:ids.map(descriptor)}
+ // Embedded and field-only poses have no on-demand detail entry in Godot.
+ // Version their browser strips separately, without changing game density.
+ const details={...require('./game/details.json')}
+ for(const id of ids)if(!details[id]){
+   const bytes=fs.readFileSync(path.join(target,'moves',id+'.webp'))
+   details[id]=require('node:crypto').createHash('sha256').update(bytes).digest('hex').slice(0,12)
+ }
+ const manifest={riders,details,originalCount:original.length,width,height,cols,rows,names,units:ids.map(descriptor)}
  for(let i=0;i<names.length;i++)await proof(names[i],[0,2,slots.length][i])
  manifest.pages=names.map(name=>require('node:crypto').createHash('sha256')
    .update(fs.readFileSync(path.join(target,'figures-'+name+'.webp'))).digest('hex').slice(0,16))
