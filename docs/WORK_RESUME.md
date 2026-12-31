@@ -1028,3 +1028,9 @@ Passed check-motion, check-steeds, check-field, check-sounds, two-client duels a
 ## Axe silhouettes
 
 [In-engine weapon poses](review/warband-axes.png). Refit heads on the existing handles for the 21 axe loadouts and eight more axe-bearing two-handed fighters. Six new head designs are registered on the field and detail strips. Dwalin and the Dunlending berserker have two hand positions. Wulf and Helm Hammerhand keep their sword and hammer. Rebuilt both riders with shields, the signal and fallen pages, and the browser strips. Passed 5100 distinct field cells, 467 shared palettes, 10518 cutouts, and pixel checks for 26 streamed pages. Next verify the new movement recordings, including the elk and the warg leader, and the final Web package before publication.
+
+## Cavalry recordings and Web checks
+
+Reset the cooldown between independent test encounters. Use the axe impact on the warg captain and exclude Thranduil's elk from horse calls. Export to the 448 × 288 replay viewport even on project-resolution movie recorders. Recorded 126 encounters including retakes for the elk and captain. All 87 horse cues matched their mounts. Checked the 126 changed MP4 versions and all other versioned replay entries in the 510-unit index. Legacy unversioned records were left alone.
+
+Passed the 5100 Web registrations, gallery, sound, motion, steeds, field, bonds and two-client matches. Chromium at 844 × 390 passed in-game gallery, roster and video playback for the mounted Witch-king, Cave Troll, Gimli, mounted Imrahil and Swan Knight. The Godot movie runner still warns about a GL texture and 28 resources in use at exit. Next publish the Web pack and verified browser assets together and check the Pages workflow.

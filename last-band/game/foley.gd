@@ -152,6 +152,7 @@ func call_once(kind,db,seconds):
 # The original Glorfindel and Rohan rider rows have no kit.
 const HORSES = ["knight","rider","steed","lancer","horseBow","blackHorse","highKing","marshal","scoutHorse","whiteHorse","cart"]
 func horse_call(kit,id):
+	if id=="thranduil_mounted":return # The elk has the generic steed kit.
 	if kit not in HORSES and id not in ["glorfindel_mounted","rohan_rider"]:return
 	if not g.mix_level("mix_battle") or g.clock<next_call.get("horse",-1.0):return
 	next_call.horse = g.clock+(5.0 if fast() else 3.8)
@@ -213,6 +214,7 @@ func release(u):
 func weapon_tail(u):
 	if u.get("javelin",false):return "lance"
 	if u.id=="witchking_foot_mace":return "maul"
+	if u.weapon=="axe":return "axe"
 	if u.weapon in ["sword","sword_shield"]:return "aircut"
 	match Strike.style(u):
 		Strike.CLEAVE:return "axe"

@@ -31,6 +31,7 @@ func check():
 	assert(f.last.has("drums"))
 	f.cavalry({kit="wargRider",id="warg_rider"})
 	assert(f.last.has("howl") and not f.last.has("horse"))
+	assert(f.weapon_tail({kit="wargRider",id="warg_chieftain",weapon="axe"})=="axe")
 	f.cavalry({kit="rider",id="rohan_rider"})
 	assert(f.last.has("horse"))
 	var deadline=f.next_call.horse
@@ -38,7 +39,7 @@ func check():
 	assert(f.next_call.horse==deadline)
 	g.clock=deadline+.1
 	f.last.clear()
-	for id in ["warg_rider","warg_chieftain","dain_boar","goat_rider","mahud_camel_raider","witchking_fellbeast","theoden_foot"]:
+	for id in ["warg_rider","warg_chieftain","thranduil_mounted","dain_boar","goat_rider","mahud_camel_raider","witchking_fellbeast","theoden_foot"]:
 		f.footstep(g.SHOWCASE.find(id),true,true)
 	assert(not f.last.has("horse"))
 	var original_speed=g.speed
