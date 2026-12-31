@@ -1024,3 +1024,7 @@ Passed check-art (5100 poses), check-cutouts (10518), the native sheet render, a
 Inspected the 28 mount and 63 hero transitions in five Godot contact sheets. Adjusted 38 mounted scales, including the [Swan Knight and Imrahil](review/warband-swans.png). Duels no longer apply a second reduction based on lance height and the gallery no longer drops a zoom step on a rider. On narrow cards, frame the rider and the head of the horse instead of shrinking everything to show the whole lance. [Recruitment test lineup](review/warband-knights.png) uses controlled offers to compare the two forms.
 
 Passed check-motion, check-steeds, check-field, check-sounds, two-client duels and rendered the live hire menu. Next check axe fittings before final export.
+
+## Axe silhouettes
+
+[In-engine weapon poses](review/warband-axes.png). Refit heads on the existing handles for the 21 axe loadouts and eight more axe-bearing two-handed fighters. Six new head designs are registered on the field and detail strips. Dwalin and the Dunlending berserker have two hand positions. Wulf and Helm Hammerhand keep their sword and hammer. Rebuilt both riders with shields, the signal and fallen pages, and the browser strips. Passed 5100 distinct field cells, 467 shared palettes, 10518 cutouts, and pixel checks for 26 streamed pages. Next verify the new movement recordings, including the elk and the warg leader, and the final Web package before publication.
