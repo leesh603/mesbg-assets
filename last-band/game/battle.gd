@@ -79,6 +79,7 @@ var floats = []
 var glow = preload("res://glow.gd").new()
 var supplies = preload("res://supplies.gd").new()
 var arts = preload("res://arts.gd").new()
+var cries = preload("res://cries.gd").new()
 var foley = preload("res://foley.gd").new()
 var omens = preload("res://omens.gd").new()
 var dice = preload("res://dice.gd").new()
@@ -156,6 +157,7 @@ func _exit_tree():
 		run.realms,run.chronicle,run.oaths,run.fellows,run.plays,run.lessons,run.memory,run.perks]:
 		part.r = null
 	arts.g = null
+	cries.g = null
 	foley.g = null
 	omens.g = null
 	deeds.g = null
@@ -185,6 +187,7 @@ func _ready():
 	glow.g = self
 	supplies.g = self
 	arts.g = self
+	cries.g = self
 	foley.g = self
 	omens.g = self
 	deeds.g = self
@@ -1691,6 +1694,9 @@ func decide():
 		else:
 			arts.use(current,art.cell)
 		return
+	if not current.evil and cries.think(current):
+		elapsed = -.5
+		return
 	if ready and deeds.think(current,target,not best_path.is_empty()):
 		elapsed = -.3
 		return
@@ -3060,6 +3066,10 @@ func actor_status(u):
 	var colour = RED if u.evil else BLUE
 	var bar = Rect2(shadow.x-23,shadow.y+6,46,8)
 	hud_bar(bar,u.hp,u.w,colour,u.trail)
+	if u.evil and profile.notable(u): # worth striking first, or last
+		var c = Vector2(bar.end.x+11,bar.get_center().y)
+		for k in [[9,Color.BLACK],[7,Color("ff9a3c")],[3,Color("fff0c8")]]:
+			draw_colored_polygon([c+Vector2(-k[0],0),c+Vector2(0,-k[0]),c+Vector2(k[0],0),c+Vector2(0,k[0])],k[1])
 	if u==target and loss>0 and phase=="ready":
 		# Wounds the shown attack is expected to deal.
 		var w = (bar.size.x-(u.w-1)*2)/u.w

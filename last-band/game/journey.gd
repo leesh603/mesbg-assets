@@ -287,8 +287,13 @@ func raise(out,stage):
 		ids.append(fit[dice.randi()%fit.size()])
 	# One people cannot always fill the measure. What it lacks in worth it makes up in mettle.
 	var due = goal*along(PLENTY,stage)*(1.0+.35*int(out.boss=="goblin_king") if goblins else 1.0)
-	out.mettle = clampi(roundi((due/maxf(1,worth(ids))-1)/.17),0,5) if s.difficulty!="easy" or stage>=10 else 0
+	out.mettle = clampi(roundi((due/maxf(1,worth(ids))-1)/.17),0,5) if stage>=(10 if s.difficulty=="easy" else 8) else 0
 	r.front.host(ids,lords,dice)
+	if out.get("elite",false):
+		var ills = r.hosts.BLIGHTS.keys()
+		if ids.filter(func(id):return r.g.roster[id].hero).size()<2:
+			ills.erase("twins")
+		out.blight = ills[dice.randi()%ills.size()]
 	# Whoever leads stands among the first.
 	ids.sort_custom(func(a,b):return int(r.g.roster[a].hero)*100+dice_of(a)>int(r.g.roster[b].hero)*100+dice_of(b))
 	out.ids = lords+ids
@@ -400,6 +405,8 @@ func bury(m):
 	for id in m.get("gear",[]):
 		s.stash.append(id)
 	m.gear = []
+	if r.destiny.returns(m):
+		return
 	m.fell = int(s.cleared)
 	m.by = str(m.get("by",""))
 	s.graves.append(m)

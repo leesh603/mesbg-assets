@@ -373,3 +373,11 @@ The fallen: `state.lost` keeps the family of every dead hero of an expedition (`
 Hosts: `hosts.gd` says whose host a battle on the road is. `LORDS` gives every lord his own people and his guests, `ROADS` three or four hosts for each chapter; `journey.raise()` exchanges strangers for men of that people (guests at most 40%) and fills the rest from it. What one people lacks in worth it makes up in `job.mettle` (0-5, soldiers up to 40 points). `KINDS` is the way each people fights, kept in `r.job.host`: goblins keep coming while a chief lives, Mordor runs under the whip, Isengard sets powder, Gundabad names a prey, Harad looses arrows, Easterlings lock shields, Dunland throws torches, wolves hunt whoever stands alone, spiders drop unless their tile is held. Omens, the land and lords speak first. `check-hosts.gd`.
 
 The field has no cap of twelve any more, only the points and `oaths.MANY` (40, what our side of the board holds); the vow of the few still means eight. Bearers of the One Ring or the ring of power may hire heroes and common soldiers of the dark (`recruitment.thrall()`), half of the market each.
+
+Cries: `cries.gd`. In an expedition battle a hero with three more of his people alive may raise their cry, once, for two spirit and no action points. It stands in the list of heroic actions as `cry`; `r.job.cried` remembers it. Automatic play raises it when the lines have met. `check-cries.gd`.
+
+Soldiers who matter: `profile.NOTABLE` (powder, drumbeat, colours, witchblood, martyr) work through `parting()` when such a man falls and `beat()` once a round; the enemy's carry an orange diamond beside their wounds. Picked hosts carry one of `hosts.BLIGHTS` (`job.blight`), told on the road and at deployment.
+
+Roads of the heroes: `destiny.gd` replaces the hundred kills. `LIST` gives for each family what the tales ask (`need`: any one inside an entry will do) and what comes of it: another `form` from progression.json, a `gift` (name and mods, `m.fated`), or for Gandalf the `return` through death. `m.path` keeps lords beaten and battles beside others. Beorn and Grimbeorn change into the bear when half their wounds are gone (`skinchange`). `check-destiny.gd`.
+
+The market shows nobody who stood in the last eight (`s.history`), and leans half as much to the peoples one already leads.

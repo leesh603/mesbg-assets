@@ -45,10 +45,11 @@ func pick(pool,weights):
 	return pool.back()
 
 func draw(pool,roles):
-	if s.get("draft",false):
-		var recent = s.get("history",[])
-		var fresh = pool.filter(func(id):return id not in recent)
-		return (fresh if fresh else pool).pick_random()
+	# Whoever stood in the last markets stays away while there is anybody else.
+	var old = s.get("history",[])
+	var unseen = pool.filter(func(id):return id not in old)
+	if unseen:pool = unseen
+	if s.get("draft",false):return pool.pick_random()
 	var armies = {}
 	for id in pool:
 		var f = roster[id].faction
@@ -71,12 +72,12 @@ func draw(pool,roles):
 			weights[f]=1+.35*minf(2,sqrt(troops.get(f,0)))+(.15 if f in r.data.local.get(r.job.map,[]) else 0.0)
 			rest+=weights[f]
 	for f in armies:
-		if f in heroes:weights[f]=(.7 if rest else 1.0)*heroes[f]/total
-		elif total:weights[f]*=.3/rest
+		if f in heroes:weights[f]=(.35 if rest else 1.0)*heroes[f]/total
+		elif total:weights[f]*=.65/rest
 	var group = armies[pick(armies.keys(),armies.keys().map(func(f):return weights[f]))]
 	var fresh = group.filter(func(id):return roster[id].hero or role(roster[id]) not in roles)
 	if fresh:group=fresh
-	return pick(group,group.map(func(id):return WEIGHT.get(roster[id].rarity,1.0)*(.15 if id in s.get("history",[]) else 1.0)))
+	return pick(group,group.map(func(id):return WEIGHT.get(roster[id].rarity,1.0)))
 
 # Company origins affect the first six offers, never eligibility or the
 # faction of a unit. A wizard, eagle or wanderer can call on local allies.
@@ -146,7 +147,7 @@ func roll():
 		if not roster[id].hero:roles.append(role(roster[id]))
 	if not s.get("draft",false):
 		s.dry=0 if offers.any(func(id):return roster[id].hero and roster[id].rarity=="legendary") else s.get("dry",0)+1
-	s.history=(offers+s.get("history",[])).slice(0,18)
+	s.history=(offers+s.get("history",[])).slice(0,48) # eight markets
 	s.market_units={at=s.cleared,ids=offers,qty={},rerolls=s.market_units.rerolls if s.has("market_units") and s.market_units.at==s.cleared else 0}
 	r.save()
 

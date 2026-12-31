@@ -22,9 +22,35 @@ func hire():
 		record("bill",before)
 	else:r.camp()
 
+# Follow the same mandatory choices as a human player, preferring signets
+# that benefit current fighters or complete their house bonus.
+func choose_signet():
+	var score = {"coin":3,"herb":2,"banner":3}
+	for m in s.army:
+		if not m.field:continue
+		var u = g.roster[m.id]
+		var horse = "mounted" in u.traits
+		var keys = ["wind","lance","saddle"] if horse else ["wall","steel"] if not u.shootRange else ["wall"]
+		if u.hero:keys.append_array(["captain","watch"])
+		if u.shootRange:keys.append_array(["hunt","arrow"])
+		for key in keys:score[key] = score.get(key,0)+1
+	var best = ""
+	var top = -1
+	for id in s.signets.offers:
+		var weight = score.get(id,0)
+		if r.SIGNS.count(s,r.SIGNS.BOOK[id][1])==1:weight += 3
+		if weight>top:
+			top = weight
+			best = id
+	if best:
+		var picked = r.SIGNS.keep(s,best)
+		assert(picked)
+		buys.append("signet."+best)
+
 func prepare():
 	r.camp()
 	if s.loot:
+		choose_signet()
 		var choice = 0
 		for kind in ["raise","room","relic","troop","gold"]:
 			var i = s.loot.find_custom(func(x):return x.kind==kind)

@@ -55,6 +55,19 @@ const RULES = {
 	"voice12":["우렁찬 목소리","통솔 범위 6칸",[["voice",6]]],
 	"banner":["군기","주변 3칸 아군 결투 주사위 +1",[["die",1,"","","m",3]]],
 	# ---- lent by gear and relics
+	# soldiers who matter more than their numbers: strike them first, or last
+	"powder":["화약통","전사 시 주변 1칸 힘 7 폭발",[["burst",7]]],
+	"drumbeat":["전투 북","라운드마다 4칸 내 동료 이동 +1  ·  전사 시 동료 용기 판정",[["drum",4],["heart",4]]],
+	"colours":["군기","전사 시 4칸 내 동료 용기 판정",[["heart",4]]],
+	"witchblood":["피의 주술","라운드마다 4칸 내 동료 1명 상처 1 회복",[["salve",4]]],
+	"martyr":["순교","전사 시 4칸 내 동료 결투 +1",[["martyr",4]]],
+	# what an elite host brings with it, see hosts.gd
+	"bloodoath":["피의 맹세","전사 시 인접 동료 다음 행동점 +2",[["vow",2]]],
+	"rot":["썩은 피","전사 시 4+ 주변 1칸 힘 4 폭발",[["burst",4]]],
+	"thirst":["피의 갈증","피해를 주면 상처 1 회복",[["drink",1]]],
+	"gloom":["어둠의 장막","피사격 명중 -1",[["shade",1]]],
+	"thorns":["가시 갑주","근접 피격 시 4+ 힘 3 반격",[["thorns",3]]],
+	"skinchange":["변신","상처 절반 이하 시 곰으로 변신  ·  상처 1 회복",[["skin",1]]],
 	"skitter":["벽 타는 무리","고지 · 성벽 감속 없음  ·  포위된 적 결투 +1",[["hill",1],["climb",1],["fight",1,"","trapped","m"]]],
 	"goldwall":["황금 방진","동료 2명 인접 시 방어 +1 · 밀림 4+ 무시",[["armour",1,"","ranked"],["stand",4,"","ranked"]]],
 	"pack":["외톨이 사냥","2칸 내 동료 없는 적 상대 결투 +1 · 부상 +1",[["fight",1,"alone","","m"],["wound",1,"alone","","m"]]],
@@ -285,7 +298,7 @@ const HEROES = {
 	"thorin":"SGMD|oaken company","dain":"MSGC|iron_lord headbutt burly fearless","dain_boar":"MSGC|iron_lord headbutt rush burly fearless","fili":"SG|synergy sworn:thorin","kili":"SAC|synergy sworn:thorin","balin":"RD|longbeard","dwalin":"SG|keeper burly fearless",
 	"gloin":"SG|brawl","oin":"D|herbs","nori":"S|warden","ori":"A|cleave","dori":"RG|sort","bifur":"G|headbutt","bofur":"R|mattock","bombur":"D|spirits dominant:2","durin_vi":"CSD|durin_axe crown fearless","iron_hills_captain":"M|master:5 mattock wall",
 	"azaghal":"SGC|wyrm burly fearless","nain":"SG|hate:orc burly","mim":"D|backstab mount","thrain":"SD|hate:gundabad voice12","thror":"SC|arken ancient:orc","bard":"AS|black_arrow sharp",
-	"beorn":"GSD|burly fearless resist woods","beorn_bear":"GSD|bear monstrous fearless resist terror woods dominant:5","beorning":"SG|burly fearless woods","grimbeorn":"GSD|burly fearless resist woods",
+	"beorn":"GSD|skinchange burly fearless resist woods","beorn_bear":"GSD|bear monstrous fearless resist terror woods dominant:5","beorning":"SG|burly fearless woods","grimbeorn":"GSD|skinchange burly fearless resist woods",
 	"gwaihir":"GD|monstrous terror dominant:4 voice12","landroval":"G|monstrous terror dominant:4","meneldor":"G|monstrous terror dominant:4","thorondor":"GDC|bear monstrous terror dominant:5 fearless","king_of_the_dead":"MS|drain blades terror ghost",
 	"paladin_took":"A|tuck resist pebbles","farmer_maggot":"|burly resist pebbles","fredegar":"|dominant:2 resist pebbles","bandobras":"SG|cleave resist pebbles","lobelia":"|umbrella resist","will_whitfoot":"R|mayor resist pebbles",
 	"fingolfin":"SGCR|mighty lord_west terror resist woods","turgon":"RSD|lord_west voice12 resist woods","fingon":"SCM|valour resist rider woods","ecthelion":"SC|wyrm demonbane resist woods","maedhros":"SGC|left_hand fearless resist woods","finrod_felagund":"RHS|elbereth resist woods",
@@ -313,15 +326,15 @@ const TROOPS = {
 	"galadhrim_elite_bow":"sharp bodyguard woods","mirkwood_ranger":"sharp brawl woods","doriath_warrior":"stalk woods","falathrim_archer":"woods","nargothrond_ranger":"stalk woods","gondolin_guard":"wall woods","edain_warrior":"fearless",
 	"ranger_north":"hate:angmar woods","arnor_":"hate:angmar","arnor_ranger":"hate:angmar woods","hobbit_":"resist pebbles","hobbit_bounder":"resist woods","esgaroth_archer":"lake volley","dale_":"wall","great_eagle":"monstrous terror dominant:3","ent":"stones rend fearless woods dominant:3","quickbeam":"stones rend fearless woods hate:orc dominant:3","leaflock":"stones rend fearless woods dominant:3",
 	"beechbone":"stones rend fearless woods hate:orc dominant:3","huorn":"rend woods stalk","ghan_buri_ghan":"stalker poison stalk woods","butterbur":"herbs","war_hound":"rush","rhosgobel_rabbit":"rush woods",
-	"orc_":"mob","orc_archer":"volley","orc_bow":"volley","orc_swordshield":"mob wall","orc_tracker":"stalk","orc_elite_tracker":"sharp stalk","orc_drummer":"banner","orc_shaman":"shadow","morannon_":"men","warg_rider":"rider","morgul_knight":"terror dark_guard","black_numenorean":"terror","black_guard":"dark_guard","morgul_stalker":"stalk backstab","morgul_rat":"stalk backstab","morgul_orc":"dark_guard","morgul_duellist":"brawl dark_guard","mordor_uruk":"cleave",
-	"cave_troll":"stones rend dominant:3 cave","mountain_troll":"stones rend dominant:3 mount","war_troll":"rend dominant:3","olog_hai":"rend cleave dominant:3","isengard_troll":"stones rend dominant:3","hill_troll":"brutish stones rend dominant:3","stone_troll":"brutish stones rend dominant:3","troll_shaman":"rend resist","buhrdur":"brutish by_example hunter stones rend dominant:4","half_troll":"rend dominant:2",
+	"orc_":"mob","orc_archer":"volley","orc_bow":"volley","orc_swordshield":"mob wall","orc_tracker":"stalk","orc_elite_tracker":"sharp stalk","orc_drummer":"banner drumbeat","orc_shaman":"shadow witchblood","morannon_":"men","warg_rider":"rider","morgul_knight":"terror dark_guard","black_numenorean":"terror","black_guard":"dark_guard","morgul_stalker":"stalk backstab","morgul_rat":"stalk backstab","morgul_orc":"dark_guard","morgul_duellist":"brawl dark_guard","mordor_uruk":"cleave",
+	"cave_troll":"stones rend dominant:3 cave","mountain_troll":"stones rend dominant:3 mount","war_troll":"rend dominant:3","olog_hai":"rend cleave dominant:3","isengard_troll":"stones rend dominant:3","hill_troll":"brutish stones rend dominant:3","stone_troll":"brutish stones rend dominant:3","troll_shaman":"rend resist witchblood","buhrdur":"brutish by_example hunter stones rend dominant:4","half_troll":"rend dominant:2",
 	"shelob":"venom hungry web survival swift monstrous dominant:4","mirkwood_spider":"poison web swift","spider_queen":"venom web swift monstrous dominant:3","ungoliant":"venom hungry web swift monstrous rend dominant:10","werewolf":"feral stalk","gulavhar":"hunger rend monstrous harbinger resist dominant:5",
 	"balrog":"lash goblin_master rend harbinger fearless resist dominant:10","gothmog_balrog":"lash rend harbinger fearless resist dominant:10","smaug":"breath hide rend harbinger resist survival dominant:10","glaurung":"breath hide rend harbinger resist survival dominant:10","ancalagon":"breath hide rend harbinger resist dominant:10","scatha":"hide rend monstrous harbinger survival dominant:5",
 	"cave_drake":"rend monstrous resist woods mount cave dominant:4","watcher_in_the_water":"tentacles rend harbinger resist dominant:6","draugluin":"feral rend monstrous","thuringwethil":"hunger stalk","nazgul_fellbeast":"rend monstrous harbinger","fellbeast":"rend monstrous","stone_giant":"stones rend blow dominant:5","great_beast_gorgoroth":"trample rend dominant:6","mumakil":"trample rend banner dominant:10",
-	"moria_goblin":"cave","goblin_":"cave","goblin_prowler":"cave backstab stalk","goblin_mercenary":"cave horde","goblin_drummer":"cave banner","goblin_scribe":"cave","gollum":"cave mount stalk","bat_swarm":"blind","crebain_swarm":"blind",
-	"uruk_":"","uruk_swordshield":"wall","uruk_pike":"wall","uruk_crossbow":"wall","uruk_scout":"woods","uruk_berserker":"whirlwind pain","uruk_banner":"banner","uruk_sapper":"blow","wild_warg":"rush","warg":"rush","ruffian":"backstab","dunlending_":"hate:rohan","dunlending_huscarl":"bodyguard hate:rohan","dunlending_berserker":"pain hate:rohan",
-	"hunter_orc":"rush","gundabad_orc":"ancient:dwarf ancient:elf","gundabad_warg_rider":"rush rider ancient:dwarf","haradrim_":"poison","serpent_guard":"poison bodyguard","mahud_":"poison","camel_rider":"trample","mahud_camel_raider":"poison rush","corsair_":"backstab","corsair_bosun":"banner","corsair_crossbowman":"wall","abrakhan_guard":"burly","watcher_karna":"pain stalk",
-	"easterling_":"phalanx","easterling_kataphrakt":"phalanx rider","easterling_priest":"fearless","easterling_archer":"volley","easterling_mounted_archer":"rider","dragon_knight":"hunter stance phalanx","variag_":"brawl","variag_horseman":"rush rider","khandish_warrior":"burly","khandish_horseman":"rider","khandish_chariot":"trample dominant:3","bill_ferny":"backstab"
+	"moria_goblin":"cave","goblin_":"cave","goblin_prowler":"cave backstab stalk","goblin_mercenary":"cave horde","goblin_drummer":"cave banner drumbeat","goblin_shaman":"cave witchblood","goblin_scribe":"cave","gollum":"cave mount stalk","bat_swarm":"blind","crebain_swarm":"blind",
+	"uruk_":"","uruk_swordshield":"wall","uruk_pike":"wall","uruk_crossbow":"wall","uruk_scout":"woods","uruk_berserker":"whirlwind pain","uruk_banner":"banner colours","uruk_sapper":"blow powder","wild_warg":"rush","warg":"rush","ruffian":"backstab","dunlending_":"hate:rohan","dunlending_shaman":"hate:rohan witchblood","dunlending_huscarl":"bodyguard hate:rohan","dunlending_berserker":"pain hate:rohan",
+	"hunter_orc":"rush","gundabad_orc":"ancient:dwarf ancient:elf","gundabad_warg_rider":"rush rider ancient:dwarf","haradrim_":"poison","haradrim_priest":"poison martyr","serpent_guard":"poison bodyguard","mahud_":"poison","camel_rider":"trample","mahud_camel_raider":"poison rush","corsair_":"backstab","corsair_bosun":"banner colours","corsair_crossbowman":"wall","abrakhan_guard":"burly","watcher_karna":"pain stalk",
+	"easterling_":"phalanx","easterling_kataphrakt":"phalanx rider","easterling_priest":"fearless martyr","easterling_archer":"volley","easterling_mounted_archer":"rider","dragon_knight":"hunter stance phalanx","variag_":"brawl","variag_horseman":"rush rider","khandish_warrior":"burly","khandish_horseman":"rider","khandish_chariot":"trample dominant:3","bill_ferny":"backstab"
 }
 const GEAR = {"shield":["방패","근접 피격 시 들어올려 결투 주사위 2배  ·  반격 없음"],"spear":["창","아군 뒤에서 결투 지원"],"heavy":["양손 무기","결투 -1  ·  부상 +1"],"elven":["요정 무기","동률 결투 유리"],"lance":["랜스","돌진 부상 +1"],"bow":["활","사격 %d칸"]}
 var g
@@ -615,6 +628,12 @@ func won(striker,victim,res):
 	if victim.hp>0 and res.damage and hooks("slow",striker,victim) and not victim.stun:
 		victim.stun = true
 		g.say(victim,"중독",g.GREEN)
+	if res.damage and hooks("drink",striker,victim) and striker.hp>0 and striker.hp<striker.w:
+		striker.hp += 1
+		g.say(striker,"+1",g.RED if striker.evil else g.GREEN)
+	if res.damage and not shoot and victim.hooks.has("thorns") and striker.hp>0 and randi_range(1,6)>=4:
+		g.say(victim,"가시",g.RED)
+		g.supplies.strike(striker,victim,int(victim.hooks.thorns[0][1]))
 	if victim.hp>0 and res.damage and hooks("notch",striker,victim) and victim.d>2:
 		victim.d -= 1
 		g.say(victim,"방어 -1",g.RED)
@@ -653,6 +672,18 @@ func stands(u):
 
 # Someone was hurt, by whatever means.
 func hurt(u):
+	if u.hp>0 and u.hooks.has("skin") and u.hp*2<=u.w:
+		var was = {}
+		for key in ["name","relics","rank","perks","captain","standard","fellow"]:
+			if u.has(key):
+				was[key] = u[key]
+		g.run.lords.become(u,"beorn_bear")
+		u.hp = mini(int(u.w),int(u.hp)+1)
+		u.merge(was,true)
+		g.glow.burn(u,1.6)
+		g.foley.play("howl",-6)
+		g.say(u,"곰으로 변신",g.GOLD)
+		stale = true
 	if u.hp>0 and u.hooks.has("flee") and not g.valor.steady(u):
 		g.legion.flee(u)
 
@@ -660,12 +691,68 @@ func fell(u):
 	stale = true
 	if g.run.active and g.run.boss:
 		g.run.lords.fell(u)
+	if g.run.active:
+		g.run.hosts.felled(u)
+	parting(u)
 	if u.hooks.has("last"):
 		for v in g.valor.foes(u,1):
 			g.supplies.strike(v,u,int(u.hooks.last[0][1]))
 
+const NOTABLE = ["powder","drumbeat","colours","witchblood","martyr"]
+func notable(u): return not u.hero and u.rules.any(func(id):return id in NOTABLE)
+
+# What a man leaves behind him when he falls.
+func parting(u):
+	var mates = func(far):return g.units.filter(func(v):return v!=u and v.hp>0 and v.evil==u.evil and RULES_.distance(u.cell,v.cell)<=far)
+	if u.hooks.has("burst") and not u.fled:
+		var force = int(u.hooks.burst[0][1])
+		if force>4 or randi_range(1,6)>=4:
+			g.glow.at_cell(g.glow.BLAST if force>4 else g.glow.VENOM,u.cell,1.5 if force>4 else 1.0)
+			if force>4:
+				g.glow.scar(u.cell,"scorch")
+				g.foley.play("rockfall",-5)
+				g.omens.jolt(7.0)
+			for v in g.units.duplicate():
+				if v!=u and v.hp>0 and RULES_.distance(u.cell,v.cell)==1:
+					g.supplies.strike(v,u,force)
+	if u.hooks.has("heart"):
+		for v in mates.call(int(u.hooks.heart[0][1])):
+			if not v.hero and v.calm<=0 and not g.valor.steady(v):
+				v.shaken = true
+				g.say(v,"동요",g.GOLD if v.evil else g.RED)
+	if u.hooks.has("martyr"):
+		for v in mates.call(int(u.hooks.martyr[0][1])):
+			if not v.hero:
+				v.f += 1
+				g.say(v,"결투 +1",g.RED if v.evil else g.GREEN)
+	if u.hooks.has("vow"):
+		for v in mates.call(1):
+			v.rally += 2
+			g.say(v,"피의 맹세",g.RED)
+
+# Drums and blood-magic, once a round.
+func beat():
+	for u in g.units:
+		if u.hp<=0:
+			continue
+		for key in ["drum","salve"]:
+			if not u.hooks.has(key):
+				continue
+			var near_ = g.units.filter(func(v):return v!=u and v.hp>0 and v.evil==u.evil and RULES_.distance(u.cell,v.cell)<=int(u.hooks[key][0][1]))
+			if key=="drum":
+				for v in near_:
+					v.rally += 1
+			else:
+				var hurt_ = near_.filter(func(v):return v.hp<v.w and not v.has("floor"))
+				if hurt_:
+					hurt_.sort_custom(func(a,b):return a.w-a.hp>b.w-b.hp)
+					hurt_[0].hp += 1
+					g.say(hurt_[0],"+1",g.GREEN)
+					g.glow.at_unit(g.glow.HEAL,hurt_[0])
+
 # Evil spirits burn their will to stay in the fight.
 func round_end():
+	beat()
 	for u in g.units:
 		if u.hp>0 and u.hooks.has("fade") and u.fought and not u.get("stout",0):
 			u.will -= 1

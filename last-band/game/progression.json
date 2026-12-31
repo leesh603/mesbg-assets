@@ -66,7 +66,6 @@
   },
   "evolution": {
     "aragorn": {
-      "kills": 100,
       "from": [
         "aragorn",
         "aragorn_mounted"
@@ -75,7 +74,6 @@
       "mounted": "aragorn_blackgate_mounted"
     },
     "gandalf": {
-      "kills": 100,
       "from": [
         "gandalf",
         "gandalf_mounted"
@@ -84,7 +82,6 @@
       "mounted": "gandalf_white_mounted"
     },
     "pippin": {
-      "kills": 100,
       "from": [
         "pippin"
       ],

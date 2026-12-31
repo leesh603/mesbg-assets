@@ -72,8 +72,9 @@ func go():
 	assert(g.suspend.waiting()); g.suspend.resume()
 	assert(g.units.filter(func(u):return u.id=="theoden")[0].coat=="coat_theoden_hasufel")
 	var king = g.units.filter(func(u):return u.id=="aragorn_mounted")[0]
-	king.kills = 500; king.evil = false
-	r.depot.on_kill(king)
+	var km = r.state.army.filter(func(m):return m.id=="aragorn_mounted")[0]
+	r.state.relics.append("narsil"); km.path = {lords=["war_troll","saruman"],with={}}; r.depot.evolve(km)
+	king = {id=km.id,coat=r.depot.coat(km)}
 	assert(king.id=="aragorn_blackgate_mounted" and king.coat=="coat_aragorn_blackgate_mounted_brego",str(king.id)+str(king.coat))
 	g.suspend.clear()
 	print("PASS steeds: %d strips, bought, changed, left, evolved, taken up again"%n)

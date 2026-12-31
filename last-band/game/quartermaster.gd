@@ -17,20 +17,14 @@ func setup(run):
 	if not s.has("support"):s.support=[]
 	for m in s.army:
 		if m.id=="witchking_fellbeast":m.beast=true
-		evolve(m)
 
 func evolution(m):
 	for e in db.evolution.values():
 		if m.id in e.from:
-			return {target=e.mounted if "mounted" in g.roster[m.id].traits else e.foot,required=e.kills}
+			return {target=e.mounted if "mounted" in g.roster[m.id].traits else e.foot}
 	return {}
 
-func evolve(m):
-	var e=evolution(m)
-	if not e or m.get("kills",0)<e.required:return
-	m.id=e.target
-	m.x=-1
-	g.run.notes.push_front(["영웅 진화 · "+g.roster[m.id].name,true])
+func evolve(m): g.run.destiny.fulfil(m)
 
 func points(m):
 	return int(m.get("entry_points",g.roster[m.id].points))
@@ -226,31 +220,3 @@ func trigger(u):
 		if kind in ["spike","snare"]:v.rally-=2
 		g.hurt(v,party[0],2 if kind=="oil" else 1)
 	g.say(u,db.devices.filter(func(d):return d.type==kind)[0].label,g.GOLD)
-
-# The chronicle settles kills only once, at the end of battle. Apply the
-# profile delta now without refilling wounds, fate, might or will.
-func on_kill(u):
-	if u.evil or not u.hero or not u.has("member") or u.get("guest",false):return
-	var m=u.member
-	var e=evolution(m)
-	if not e or m.get("kills",0)+u.kills<e.required:return
-	var before=g.roster[m.id]
-	var after=g.roster[e.target]
-	for key in ["f","s","d","a","w","courage"]:
-		u[key]+=after[key]-before[key]
-	for key in ["m","will","t"]:
-		u[key+"0"]+=after[key]-before[key]
-		u[key]=mini(u[key],u[key+"0"])
-	u.hp=mini(u.hp,u.w)
-	u.budget+=clampi(roundi(after.move/45.0),5,9)-clampi(roundi(before.move/45.0),5,9)
-	for key in ["name","traits","move","weapon","mm","points","unique"]:
-		u[key]=after[key]
-	m.id=e.target
-	u.id=m.id
-	u.art=g.SHOWCASE.find(m.id)
-	u.kit=g.companies.kit(u.art)
-	u.coat=coat(m)
-	u.act=g.valor.lore.acts[g.valor.lore.heroes[u.id]] if u.id in g.valor.lore.heroes else g.valor.PLAIN
-	g.valor.pair_up()
-	g.say(u,"진화 · "+u.name,g.GOLD)
-	g.run.notes.push_front(["영웅 진화 · "+u.name,true])

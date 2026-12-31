@@ -1057,3 +1057,10 @@ Built 1ce26b68ee0e66d9ad6bed408aa9114eefca4fe8 on last-warband-sprites. Publishe
 - Opening rolls now include two affordable captains of different houses when possible and companions chosen for vows, allies and field roles. Select one captain, then 병사 추천 to fill around them. See [selection](review/passage/captain.png) and [recommendation](review/passage/company.png).
 - Passed check-companions (480 selections, 132 heroes, six standards), recruitment, camera, standards and vows. Compared six auto roads, but measure-road previously skipped signets so these are not balance targets.
 - Next update the persistent campaign driver for signet choices, test seeded runs and add a contested signal fire and regional help. Publish only verified warband output on main.
+### Cries, soldiers who matter, picked hosts, roads of the heroes, a wider market (Claude, Jan 1)
+- The user asked for more gimmicks and systems, for evolution true to the tales and for more heroes to have it, and said the early market always showed the same men. See README: Cries, Soldiers who matter, Roads of the heroes.
+- Market measured over 40 runs of 8 battles: 36% of those shown had been shown before in the run, now none.
+- Difficulty on normal, three saved bands: 58% before cries, notable soldiers and blights, 62% after (105 battles each).
+- Suite passed except check-online and check-mounted-idle (not run here). check-front now allows for the bond's extra action point. Not deployed.
+
+Integrated 43969f5b before publishing. Retained the eight-market history and broader distribution plus the new captain-specific advice. Recruitment, cries, destiny, companions, steeds, oaths and camera checks passed together. Updated measure-road to use the current army and family bonus for signet choices. Next record the integrated twenty-seed sample and wire signal fires.

@@ -384,6 +384,7 @@ func outfit(u,m):
 		add(u,MARKS[m.mark][2])
 	for id in m.gear:
 		add(u,GEAR[id][0])
+	r.destiny.bless(u,m)
 	if JAVELIN.active(m):JAVELIN.arm(u,m.id)
 
 func ties(list):
@@ -416,7 +417,7 @@ func felled(killer,victim,res):
 			killer.tale = {}
 		var big = "monster" in victim.traits or victim.mm>=60
 		var race = r.g.profile.race(victim)
-		for key in [["hero",victim.hero],["monster",big],["charge",killer.charge],["shot",res.get("ranged",false)],["orc",race=="orc"],["man",race=="man"]]:
+		for key in [["hero",victim.hero],["monster",big],["charge",killer.charge],["shade","terror" in victim.traits],["shot",res.get("ranged",false)],["orc",race=="orc"],["man",race=="man"]]:
 			if key[1]:
 				killer.tale[key[0]] = int(killer.tale.get(key[0],0))+1
 	tally.shot += int(res.get("ranged",false))

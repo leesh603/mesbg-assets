@@ -44,7 +44,7 @@ func parts(k):
 		0: return [["결투",DUEL],["부상",[]],["능력 · 생존",MEANS],["전술",TACTICS]]
 		1:
 			var skill = func(id):return ["a:"+id,g.arts.LIST[id][0],g.arts.LIST[id][5],[g.arts.LIST[id][1],g.arts.LIST[id][2]]]
-			return halves("기술",g.arts.ORDER.filter(func(id):return id not in g.arts.LENT).map(skill))+halves("장비 기술",g.arts.LENT.map(skill))+[["지형",GROUND]]
+			return halves("기술",g.arts.ORDER.filter(func(id):return id not in g.arts.LENT).map(skill))+[["장비 기술",g.arts.LENT.map(skill)],["함성",g.cries.LIST.keys().map(func(id):return ["a:horn",g.cries.LIST[id][0],g.cries.LIST[id][1],[0,g.cries.PRICE]])]]+[["지형",GROUND]]
 		2:
 			return halves("영웅",g.deeds.LIST.keys().map(func(id):return ["d:"+id,g.deeds.LIST[id][0],g.deeds.LIST[id][1]]))+halves("마법",g.magic.LIST.keys().map(func(id):return ["s:"+id,g.magic.LIST[id][0],g.magic.LIST[id][4],"%d+"%g.magic.LIST[id][1]]))
 		3:
@@ -53,7 +53,10 @@ func parts(k):
 				["전투단",LEGION+g.legion.TIERS.map(func(t):return ["m:morale",t[1],"병사 %d명"%t[2]])]]
 		4:
 			var F = r.front
-			return [["결전 효과",F.GAINS.keys().map(func(id):return [TASKS[id],r.TASKS[id],F.text(id,1)])],["계략",F.SCHEMES.keys().map(func(id):return [PLOTS[id]]+F.SCHEMES[id])],["전우",COMRADES],["원정",ROAD]]
+			return [["결전 효과",F.GAINS.keys().map(func(id):return [TASKS[id],r.TASKS[id],F.text(id,1)])],["계략",F.SCHEMES.keys().map(func(id):return [PLOTS[id]]+F.SCHEMES[id])],["전우",COMRADES],["원정",ROAD]]+halves("운명",r.destiny.LIST.keys().map(func(k):
+				var e = r.destiny.LIST[k]
+				var face_ = k if g.roster.has(k) else g.roster.keys().filter(func(i):return r.family(i)==k)[0]
+				return ["u:"+face_,e.name,"  ·  ".join(e.need.map(func(n):return " / ".join(n.map(func(c):return c[3]+(" %d%s"%[c[2],{"with":"전","lord":"회","live":"전"}.get(c[0],"")] if c[2]>1 else "")))))+("  ·  전사 후 귀환" if e.has("last") else "")]))
 	var L = r.lords
 	return halves("적장",L.LORDS.keys().map(func(id):return ["u:"+id,g.roster[id].name.split("(")[0],L.LORDS[id].weak," · ".join(L.LORDS[id].moves)])+[["g:sword","빈틈","공격 직후 방어 감소"],["g:shield","굳건","한 라운드 피해 차단"]])+[["지역",DANGER.keys().map(func(id):return DANGER[id]+[r.realms.KINDS[id][0]])]]
 
