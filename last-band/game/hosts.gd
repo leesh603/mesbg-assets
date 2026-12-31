@@ -87,7 +87,7 @@ func horde(): return r.active and not r.siege.on and r.job.get("folk","")=="gobl
 func on(): return KINDS.has(kind())
 func page(): return r.job.host
 func title(): return KINDS[kind()][0]
-func text(): return KINDS[kind()][1]
+func text(): return KINDS[kind()][1].replace("+2","+3") if kind()=="moria" and r.job.boss=="goblin_king" else KINDS[kind()][1]
 func cells(): return page().get("cells",[]).map(func(c):return Vector2i(int(c[0]),int(c[1]))) if on() else []
 func due(): return on() and KINDS[kind()][2] and not page().cells.is_empty()
 func hot(c): return due() and kind()!="spiders" and [c.x,c.y] in page().cells
