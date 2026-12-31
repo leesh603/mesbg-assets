@@ -1064,3 +1064,8 @@ Built 1ce26b68ee0e66d9ad6bed408aa9114eefca4fe8 on last-warband-sprites. Publishe
 - Suite passed except check-online and check-mounted-idle (not run here). check-front now allows for the bond's extra action point. Not deployed.
 
 Integrated 43969f5b before publishing. Retained the eight-market history and broader distribution plus the new captain-specific advice. Recruitment, cries, destiny, companions, steeds, oaths and camera checks passed together. Updated measure-road to use the current army and family bonus for signet choices. Next record the integrated twenty-seed sample and wire signal fires.
+
+### Passage / the beacons
+- The second field of an act (outside siege) can carry a three-round race. Secure the teal sign, then win to call a pair from the local watch for one battle. [Race](review/passage/race.png) · [signal](review/passage/lit.png) · [response](review/passage/response.png).
+- Passed check-beacons including 14 chapters, claim, deadline, defeat, enemy first, single choice, save conversion and guests leaving. Signets, ten resumptions matching the original outcomes, engines, front and council passed. Native render caught a missing width stamp; switched to width 3 and rendered again without script errors. Exit still reports unused resources. Regenerated letters.ttf.
+- Before beacons, 18/20 automated Normal roads to 20 succeeded, 411 wins/463 fights, with 15 defeats at stage 15. Next re-measure with allies, and let players preview how a move answers a boss telegraph. No change to public main in this batch.

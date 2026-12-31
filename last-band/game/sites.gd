@@ -24,6 +24,7 @@ func setup(run):
 	g = run.g
 	engines.r = r
 	engines.g = g
+	KINDS.beacon = r.beacons.LABEL
 
 func list(): return r.job.get("sites",[]) if r.active else []
 func cell(e): return Vector2i(int(e.x),int(e.y))
@@ -49,6 +50,7 @@ func lay():
 	var kinds = OLD.keys().filter(fits)
 	kinds.shuffle()
 	var spots = g.cells.filter(func(c):return c.x>=5 and c.x<=12 and c.y>=1 and c.y<=9 and c not in g.land.blocks and c not in g.land.fires and c not in g.land.hills and c not in g.land.woods and c not in r.marked and c!=r.cart and not g.occupant(c))
+	r.beacons.lay(spots)
 	spots.shuffle()
 	for k in kinds.slice(0,1+int(randf()<.45) if not g.land.plan else int(randf()<.6)):
 		for c in spots:
@@ -65,6 +67,9 @@ func visit(u):
 		return
 	e.gone = true
 	g.memo = []
+	if e.k=="beacon":
+		r.beacons.visit(e,u)
+		return
 	var name = KINDS[e.k][0]
 	if e.k in engines.KINDS:
 		var did = engines.use(e,u)
@@ -161,6 +166,7 @@ func won():
 func errand(u):
 	for e in list():
 		var c = cell(e)
+		if not e.gone and e.k=="beacon" and c in g.paths:return g.paths[c]
 		if not e.gone and e.k in engines.KINDS:
 			if c in g.paths and engines.worth(e,u)>=(1 if e.k=="winch" else 2):
 				return g.paths[c]
@@ -173,6 +179,7 @@ func errand(u):
 # The enemy uses what the ground offers when it strikes more of us than of them.
 func scheme(u):
 	for e in list():
+		if not e.gone and e.k=="beacon" and cell(e) in g.paths:return g.paths[cell(e)]
 		if not e.gone and e.k in engines.KINDS and cell(e) in g.paths and cell(e)!=u.cell and engines.worth(e,u)>=(1 if e.k=="winch" else 2):
 			return g.paths[cell(e)]
 	return []
@@ -184,6 +191,9 @@ func draw(y):
 			continue
 		var p = g.pos(c)
 		g.ellipse(p+Vector2(0,10),30,.34)
+		if e.k=="beacon":
+			r.beacons.stack(g,p,1.0,e)
+			continue
 		g.draw_texture_rect_region(SHEET,Rect2((p-Vector2(48,76)).round(),Vector2(96,96)),Rect2(KINDS[e.k][2]*96,0,96,96),Color(.46,.45,.5) if e.gone else Color.WHITE)
 		if not e.gone: # a glint now and then
 			var t = fposmod(g.clock*.7+c.x*.37,1.0)
@@ -192,10 +202,17 @@ func draw(y):
 			g.draw_rect(Rect2(q-Vector2(s,1),Vector2(s*2,2)),Color("fff4c0"))
 			g.draw_rect(Rect2(q-Vector2(1,s),Vector2(2,s*2)),Color("fff4c0"))
 
+func icon(canvas,k,box):
+	if k=="beacon":
+		r.beacons.stack(canvas,box.get_center()+Vector2(0,box.size.y*.38),box.size.y/80.0,{gone=false})
+	else:
+		canvas.draw_texture_rect_region(SHEET,box,Rect2(KINDS[k][2]*96,0,96,96))
+
 func ground():
 	for e in list():
 		if not e.gone:
-			g.hex(cell(e),g.GOLD,.07+.04*sin(g.clock*3),.8,2)
+			if e.k=="beacon":g.hex(cell(e),Color("75ffe4"),.24+.1*sin(g.clock*4),.98,3)
+			else:g.hex(cell(e),g.GOLD,.07+.04*sin(g.clock*3),.8,2)
 			if e.k in engines.KINDS and (g.focus==cell(e) or g.route and g.route.back()==cell(e)): # what it would strike
 				for c in engines.zone(e,g.current.evil):
 					g.hex(c,g.RED,.22+.06*sin(g.clock*5),.85,2)

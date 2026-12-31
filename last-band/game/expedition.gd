@@ -72,6 +72,7 @@ var hoard = preload("res://hoard.gd").new()
 var stories = preload("res://stories.gd").new()
 var annals = preload("res://annals.gd").new()
 var feuds = preload("res://feuds.gd").new()
+var beacons = preload("res://beacons.gd").new()
 var sites = preload("res://sites.gd").new()
 var lords = preload("res://lords.gd").new()
 var realms = preload("res://realms.gd").new()
@@ -157,6 +158,7 @@ func refresh():
 	annals.setup(self)
 	feuds.setup(self)
 	sites.setup(self)
+	beacons.setup(self)
 	lords.setup(self)
 	realms.setup(self)
 	hosts.setup(self)
@@ -760,6 +762,7 @@ func start():
 				eagle.guest = true
 				eagle.member = {tactic="free"}
 				break
+	beacons.deploy()
 	front.open()
 	lords.ready()
 	sites.lay()
@@ -1057,6 +1060,7 @@ func finish(win,withdrew=false):
 	dead_now = []
 	fates = []
 	if active:
+		state.watch.escort = ""
 		toll(not win and not withdrew)
 		fellows.settle()
 	if win:
@@ -1087,6 +1091,7 @@ func finish(win,withdrew=false):
 		journey.won()
 		hoard.won()
 		sites.won()
+		beacons.won()
 		if job.boss:
 			chronicle.act_cleared()
 	else:
@@ -1281,6 +1286,7 @@ func round_end():
 	check()
 	if g.halted():
 		return
+	if active:beacons.expire()
 	fellows.round_end()
 	var good = alive(false)
 	match job.mission:

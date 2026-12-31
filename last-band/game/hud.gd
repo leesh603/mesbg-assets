@@ -975,7 +975,7 @@ func draw_sites():
 		var r = Rect2(L+10,B-190,76+maxf(span(k[0],21),span(k[1],19)),64)
 		draw_rect(r,Color(.03,.03,.05,.82))
 		draw_rect(Rect2(r.position,Vector2(3,r.size.y)),GOLD)
-		draw_texture_rect_region(S.SHEET,Rect2(r.position+Vector2(9,8),Vector2(48,48)),Rect2(k[2]*96,0,96,96))
+		S.icon(self,e.k,Rect2(r.position+Vector2(9,8),Vector2(48,48)))
 		outlined(k[0],r.position.x+64,r.position.y+27,21,GOLD)
 		outlined(k[1],r.position.x+64,r.position.y+53,19,PALE)
 

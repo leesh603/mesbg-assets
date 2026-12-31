@@ -10,6 +10,7 @@ const LINE = Color("796440")
 const INK = Color("111515f4")
 const SCREENS = ["title","map","reward","stop","perk","route","signets"]
 var vistas = preload("res://vistas.gd").new()
+var signal_at = -1.0
 var began = -1.0 # when the opening of this act came up
 var peek = null # a place further on that is being looked at: [col,lane]
 var m # menu (camp.gd): text, button and portrait helpers
@@ -35,7 +36,8 @@ func draw(menu):
 		"map": map()
 		"route": routes()
 		"reward":
-			if s.signets.offers:signets(true)
+			if r.beacons.watch():answer()
+			elif s.signets.offers:signets(true)
 			else:reward()
 		"signets":signets(false)
 		"stop": stop()
@@ -206,6 +208,10 @@ func map():
 	tidings()
 	if s.signets.held:
 		m.button(Rect2(22,607,112,72),"인장 %d"%s.signets.held.size(),"view_signets")
+	if s.watch.escort or (not j.at_stop() and r.beacons.available()):
+		var label = g.roster[s.watch.escort].name+"  ×2" if s.watch.escort else "봉화 선점  ·  지원군"
+		h.plate(Rect2(350,154,240,38),Color("c7823c"),Color("341f19"))
+		m.text(label,354,180,h.fit(label,230,20),GOLD,230)
 	if s.signets.burden:
 		h.plate(Rect2(350,111,236,42),Color("8e2118"),Color("3b1711"))
 		m.text("다음 전투  적 %s +1"%r.SIGNS.FOES[s.signets.burden],350,140,20,Color("ffbe93"),236)
@@ -735,6 +741,7 @@ func happening(st):
 		m.button(Rect2(box.end.x-176,box.position.y+(box.size.y-76)/2,164,76),"선택","choose",i,true,T.open(act))
 
 func handle(action,arg):
+	if r.screen=="reward" and r.beacons.watch() and action!="call_escort":return
 	match action:
 		"opened":
 			s.opened = j.chapter()
@@ -743,6 +750,11 @@ func handle(action,arg):
 		"node":
 			peek = null
 			j.pick(arg)
+		"call_escort":
+			if r.screen=="reward" and r.beacons.choose(arg):
+				signal_at = -1.0
+				r.save()
+				g.sound(preload("res://reward_select.wav"))
 		"view_signets": r.screen = "signets"
 		"close_signets": r.screen = "map"
 		"redraw_signets","keep_signet","bargain":
@@ -788,3 +800,36 @@ func handle(action,arg):
 			j.leave()
 			r.screen = "route" if r.front.waiting() else "map"
 		"map": r.open_map()
+
+func answer():
+	var house = r.beacons.watch()
+	if signal_at<0 or signal_at>g.clock:signal_at = g.clock
+	var elapsed = g.clock-signal_at
+	h.draw_rect(Rect2(h.L,h.T,h.R-h.L,h.B-h.T),Color("0c121b"))
+	var width = maxf(h.R-h.L,1280)
+	var box = Rect2(640-width*.5,0,width,width*846.0/1860.0)
+	h.draw_texture_rect(m.texture("res://vistas/beacons.png"),box,false)
+	var fires = [Vector2(.253,.488),Vector2(.598,.396),Vector2(.765,.385),Vector2(.919,.41)]
+	for i in fires.size():
+		var at = box.position+box.size*fires[i]
+		var pulse = maxf(0,1-absf(elapsed-.52*i-.45)*1.8)
+		var radius = (62 if i==0 else 22)*(1+.55*pulse)
+		for j in 5:h.draw_circle(at,radius*(.4+.24*j),Color(1,.57,.18,(.04+.07*pulse)*(1-j*.14)))
+		if i==0:vistas.sparks(at,62,30)
+		elif elapsed>.52*i:vistas.sparks(at,12,6,.36)
+	h.outlined("봉화의 부름",0,84,42,GOLD,1280)
+	h.outlined(house[1],0,130,23,TEXT,1280)
+	h.draw_rect(Rect2(h.L,425,h.R-h.L,h.B-425),Color("0b1016ed"))
+	h.draw_rect(Rect2(h.L,425,h.R-h.L,2),Color("ab8757"))
+	h.outlined(house[0]+"  ·  다음 전투에 함께할 지원군을 선택하세요",0,471,25,GOLD,1280)
+	for i in 2:
+		var id = house[2+i]
+		var u = g.roster[id]
+		var x = 96+560*i
+		var card = Rect2(x,496,528,182)
+		h.plate(card,LINE,Color("16242a"))
+		m.stand(id,Vector2(x+90,654),1.52,Rect2(x+9,505,160,160),false)
+		m.text(u.name+"  ×2",x+176,542,26,TEXT,328)
+		var role = "원거리 엄호" if u.shootRange else ("기동 돌격" if "mounted" in u.traits else "전열 방어")
+		m.text("%s   ·   전투 %d   방어 %d"%[role,u.f,u.d],x+176,578,20,TEAL,328)
+		m.button(Rect2(x+182,596,316,64),"지원 요청","call_escort",i,true)

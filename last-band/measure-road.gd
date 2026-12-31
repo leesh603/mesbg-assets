@@ -50,6 +50,9 @@ func choose_signet():
 func prepare():
 	r.camp()
 	if s.loot:
+		if r.beacons.watch():
+			r.beacons.choose(int(r.field_count()<10))
+			buys.append("beacon."+s.watch.escort)
 		choose_signet()
 		var choice = 0
 		for kind in ["raise","room","relic","troop","gold"]:

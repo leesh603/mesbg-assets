@@ -248,8 +248,8 @@ func draw(hud):
 			told[e.k] = told.get(e.k,0)+1
 		for k in told:
 			var kind = r.sites.KINDS[k]
-			h.draw_texture_rect_region(r.sites.SHEET,Rect2(h.L+12,y-20,44,44),Rect2(kind[2]*96,0,96,96))
-			h.outlined(kind[0]+("  ×%d"%told[k] if told[k]>1 else ""),h.L+62,y,19,GOLD)
+			r.sites.icon(h,k,Rect2(h.L+12,y-20,44,44))
+			h.outlined(kind[0]+("  ×%d"%told[k] if told[k]>1 else ""),h.L+62,y,19,TEAL if k=="beacon" else GOLD)
 			h.outlined(kind[1],h.L+62,y+23,18,TEXT)
 			y += 52
 		h.band(Rect2(h.L,h.B-h.DEEP,h.R-h.L,h.DEEP),"over")
