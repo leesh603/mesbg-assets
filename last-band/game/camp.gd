@@ -364,19 +364,52 @@ func once(key,make):
 		known[key] = e
 	return e[1]
 
+const LINEUP = preload("res://lineup.gd")
+var ranking = false # the ways of ordering are open
+
+func arrow(at,up,tint):
+	var k = -1 if up else 1
+	h.draw_colored_polygon(PackedVector2Array([at+Vector2(-8,-5*k),at+Vector2(8,-5*k),at+Vector2(0,6*k)]),tint)
+
+# The ways of ordering lie over the list; a tap beside them puts them away.
+func ranks():
+	var under = buttons
+	buttons = []
+	var way = LINEUP.by(s)
+	var box = Rect2(30,164,732,201)
+	h.draw_rect(box.grow(5),Color("05070ad8"))
+	h.plate(box,GOLD,INK)
+	h.trim(box)
+	for k in LINEUP.WAYS.size():
+		var e = LINEUP.WAYS[k]
+		var b = Rect2(44+k%4*178,179+int(k/4)*89,170,82)
+		button(b,e[1],"rank",e[0],e[0]==way)
+		if e[0]==way:
+			arrow(b.position+Vector2(142,42+(3 if h.sunk(b) else 0)),LINEUP.back(s),h.INKED)
+	buttons.append([box,"",null])
+	buttons.append([Rect2(h.L,90,h.R-h.L,h.B-90),"ranks",null])
+	buttons.append_array(under)
+
 func camp():
 	var formed = once("formed",func():return BONDS.matches(self,s.army.filter(func(u):return u.field)).filter(func(row):return row.count>=2).size())
 	button(Rect2(305,13,218,60),"진영 · 유대"+("  %d"%formed if formed else ""),"bonds",formed>0,formed>0)
 	if not s.loot and not s.stop and not r.front.waiting() and not r.journey.at_stop() and s.cleared<r.front.last():
 		button(Rect2(532,13,206,60),"작전 회의","council")
 	text("출전",34,140,20,GRAY)
-	text("%d명"%r.field_count() if r.MAX_ARMY==r.oaths.MANY else "%d / %d"%[r.field_count(),r.MAX_ARMY],84,141,24,TEAL)
+	var count = "%d명"%r.field_count() if r.MAX_ARMY==r.oaths.MANY else "%d / %d"%[r.field_count(),r.MAX_ARMY]
+	text(count,80,141,24,TEAL)
+	var past = 80+h.span(count,24)+12
 	if s.graves and not r.journey.injured():
-		text("전사 %d"%s.graves.size(),196,140,20,h.RED)
+		text("전사 %d"%s.graves.size(),past+2,140,20,h.RED)
 	if r.journey.injured():
-		button(Rect2(196,102,168,54),"치료  %d금"%r.heal_cost(),"heal")
+		button(Rect2(past,102,282-past,54),"치료  %d금"%r.heal_cost(),"heal")
 	var undo = r.can_undo_pick()
-	button(Rect2(376,102,180,54),"무르기" if undo else "자동 편성","auto_pick",null,false,s.army.size()>1)
+	button(Rect2(430,102,130,54),"무르기" if undo else "자동 편성","auto_pick",null,false,s.army.size()>1)
+	var way = Rect2(290,102,132,54)
+	button(way,"","ranks",null,false,s.army.size()>1)
+	h.royal(LINEUP.label(LINEUP.by(s))+"순",way.position.x+10,way.get_center().y+8+(3 if h.sunk(way) else 0),22,TEXT,86)
+	arrow(way.position+Vector2(110,27+(3 if h.sunk(way) else 0)),LINEUP.back(s),GOLD)
+	var line = once("lineup",func():return LINEUP.order(r))
 	var bound = once("ties",func():return r.company.ties(s.army.filter(func(u):return u.field)).map(func(f):
 		var t = r.company.TIES.get(f,r.company.TIE)
 		return "%s 결속   %s   %s"%[g.companies.FACTIONS.get(f,""),t[0],t[1]]))
@@ -392,6 +425,7 @@ func camp():
 		var box = Rect2(30+k%2*370,164+int(k/2)*104,362,97)
 		var i = k+page*8
 		if i<s.army.size():
+			i = line[i]
 			var u = s.army[i]
 			var sub = "부상" if u.get("hurt",false) else ("출전" if u.field else "대기")
 			var lost = r.journey.scars(u)
@@ -480,6 +514,8 @@ func camp():
 		text("%d전 완수"%r.front.last(),811,470,28,TEXT)
 	button(Rect2(1118,566,114,102),"연대기","annals")
 	button(Rect2(808,566,300,102),"새 원정" if complete else ("전리품" if s.loot else "원정 지도"),"new" if complete else "map",null,true)
+	if ranking and s.army.size()>1:
+		ranks()
 
 # Sets of relics: what belongs together and how much of it is here.
 var kin_page = false
@@ -955,6 +991,8 @@ func gear():
 		var x = int(g.roster[s.army[a].id].hero)*2+int(s.army[a].field)
 		var y = int(g.roster[s.army[b].id].hero)*2+int(s.army[b].field)
 		return x>y or x==y and a<b)
+	if LINEUP.by(s)!="join":
+		heroes = LINEUP.order(r)
 	if index not in heroes:
 		index = heroes[0] if heroes else 0
 	for k in 5:
@@ -1354,7 +1392,15 @@ func press(p):
 
 func handle(action,arg):
 	known.clear()
+	if action not in ["ranks","rank",""]:
+		ranking = false
 	match action:
+		"": pass
+		"ranks": ranking = not ranking
+		"rank":
+			LINEUP.choose(s,arg)
+			page = 0
+			r.save()
 		"bonds":
 			bond_tab = arg
 			page = 0
@@ -1365,7 +1411,8 @@ func handle(action,arg):
 		"online":g.online.open()
 		"vs":g.online.press(arg)
 		"camp":
-			page = 0
+			if r.screen!="member": # back from one of them: the same page again
+				page = 0
 			r.camp()
 		"resume": g.suspend.resume()
 		"withdraw":

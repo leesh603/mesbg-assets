@@ -1166,3 +1166,8 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 ### Soldier individuality / published
 - Verified [warband](https://leesh603.github.io/mesbg-assets/warband/?v=2735f87a) main 2735f87a7c73382133f3bfbf13e45ec3d3fc2c91, built from d853f911fb7591f99a2c3e087ac1c6196d780783, preserved in merge dcd1695b34aeb7b4283e521421fe62ef192d190d. Both deployed blobs matched. Site archive 937,687,040 bytes. Actions 53053990886 and 53053989568 and Pages deployment 8995392707 succeeded. Public HTTP checks were blocked by the environment proxy (403), including escalated retries.
 - Next confirm mixed ranks on physical iOS Safari after reloading a company and opening an online match with duplicate troops. Source includes the unpublished Hope and Shadow work from 24a4aa4d. Keep that feature pending until approved.
+
+### 2027-01-01 — 편성 정렬 (Claude)
+
+- `last-band/game/lineup.gd`, button and panel in `camp.gd`, `check-lineup.gd`; view only, the army's own order is untouched. Returning from a member keeps the page of the list.
+- Not deployed; waits for the user's word.
