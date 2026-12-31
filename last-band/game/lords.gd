@@ -326,7 +326,7 @@ func release():
 						u.rally = -2
 						g.say(u,"이동 -2",g.RED)
 					"낙뢰":
-						if not u.calm and randi_range(1,6)+randi_range(1,6)+u.courage<10:
+						if not u.calm and not g.dice.courage(u,u.courage):
 							u.shaken = true
 					"화염","채찍": pass
 					"꼬리": g.shove(u,b,2)

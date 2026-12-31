@@ -568,6 +568,14 @@ func lines(text,size,width):
 			out[-1] = (out[-1]+" "+w).strip_edges()
 	return out
 
+var cast_at = -9.0 # when the die of an event left the hand
+var fell = false
+
+func lead_people(): # whose die it is: that of the greatest in the band
+	var men = s.army.filter(func(u):return u.get("field",true))
+	men.sort_custom(func(a,b):return g.roster[a.id].points>g.roster[b.id].points)
+	return g.roster[men[0].id].faction if men else "original"
+
 # The scroll on the left, the place itself and the band on the right.
 const PAGE = Rect2(20,92,780,606)
 
@@ -591,6 +599,21 @@ func happening(st):
 	if st.done:
 		var act = view[2][int(st.done[0])]
 		m.text(act.a,x,306,24,TEAL,w)
+		if st.has("die"): # it falls before the story goes on
+			var won = int(st.die[0])>=int(st.die[1])
+			var t = g.clock-cast_at
+			if t<g.dice.FALL+.75:
+				if t>=g.dice.FALL and not fell:
+					fell = true
+					g.foley.play("seal",-5)
+				h.royal("%d+"%int(st.die[1]),x,382,30,Color(.36,.2,.08),w)
+				g.dice.great(h,Vector2(c,484),102,lead_people(),int(st.die[0]),t,won)
+				if t>=g.dice.FALL:
+					h.royal("성공" if won else "실패",x,612,36,Color("2f6b2a") if won else Color("8c2a16"),w)
+				m.buttons.append([Rect2(h.L,h.T,h.R-h.L,h.B-h.T),"land",null])
+				return
+			g.dice.face(h,Rect2(x+w-68,268,68,68),lead_people(),int(st.die[0]))
+			h.write("성공" if won else "실패",x+w-160,310,20,Color("2f6b2a") if won else Color("8c2a16"),84,HORIZONTAL_ALIGNMENT_RIGHT)
 		var tail = lines(str(st.get("tail","")),21,w)
 		for i in tail.size():
 			m.text(tail[i],x,350+i*30,21,TEXT,w)
@@ -670,9 +693,16 @@ func handle(action,arg):
 				g.sound(preload("res://reward_select.wav"))
 		"choose":
 			j.choose(arg)
+			if s.stop and s.stop.has("die"):
+				cast_at = g.clock
+				fell = false
+				g.stirred = g.clock+g.dice.FALL
+				g.sound(preload("res://dice_roll.wav"),-3)
+				return
 			g.sound(preload("res://ui_confirm.wav"))
 		"answer":
 			g.sound(preload("res://reward_select.wav") if r.stories.answer(arg) else preload("res://ui_confirm.wav"))
+		"land": cast_at = minf(cast_at,g.clock-g.dice.FALL) if g.clock-cast_at<g.dice.FALL else -9.0
 		"leave":
 			j.leave()
 			r.screen = "route" if r.front.waiting() else "map"

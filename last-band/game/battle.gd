@@ -80,6 +80,7 @@ var supplies = preload("res://supplies.gd").new()
 var arts = preload("res://arts.gd").new()
 var foley = preload("res://foley.gd").new()
 var omens = preload("res://omens.gd").new()
+var dice = preload("res://dice.gd").new()
 var omen = {} # the omen on its way, kept with the battle
 var deeds = preload("res://deeds.gd").new()
 var magic = preload("res://magic.gd").new()
@@ -178,6 +179,7 @@ func _ready():
 	ambience.setup(self)
 	companies.register(self)
 	valor.g = self
+	dice.setup(self)
 	glow.g = self
 	supplies.g = self
 	arts.g = self
@@ -1845,7 +1847,7 @@ func repaint():
 	var lively = hud.touch!=null or clock-stirred<.8 or clock-hud.wiped<2.6 or outcome!="" or run.screen=="online"
 	if menu and clock-hud.menu.road.began<4.2:
 		lively = true # an act is opening
-	var calm = phase=="ready" and not lively and floats.is_empty() and freeze<=0 and glow.live.is_empty() and glow.blink<=0
+	var calm = phase=="ready" and not lively and floats.is_empty() and dice.live.is_empty() and freeze<=0 and glow.live.is_empty() and glow.blink<=0
 	# Counted in frames, so that a slow phone gains as much as a fast one; after a long gap everything is due.
 	beat += 1
 	var due = func(layer,every,turn):return fresh or clock-painted[layer]>.13 or beat%every==turn
@@ -2101,6 +2103,10 @@ func contact():
 	stamp = ""
 	for t in result.tells:
 		say(t[0],t[1],GOLD)
+	for t in result.throws:
+		dice.cast(t[0],t[1],t[2],t[3],t[4])
+	if result.throws: # time to see how they fall
+		elapsed -= .3
 	if result.rose:
 		rise(target)
 		say(target,"기립",GOLD)
@@ -2373,6 +2379,7 @@ func paint_board():
 	land.draw_sky(self,view)
 	glow.air(view)
 	draw_floats()
+	dice.paint(self)
 
 # Item targets, and the tiles a thrown or shared one covers.
 func paint_aim():
@@ -3160,6 +3167,9 @@ func tap(p):
 	if outcome:
 		if run.ended>clock:
 			run.ended = clock # enough cheering
+			return
+		if hud.fated():
+			hud.fate_on()
 			return
 		if run.active:
 			for i in 2:

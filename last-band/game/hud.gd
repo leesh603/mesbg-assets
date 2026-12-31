@@ -612,13 +612,11 @@ func face(u,r,edge):
 	draw_texture_rect_region(HEADS,r.grow(-4),Rect2(Vector2(u.art%26,int(u.art/26))*60,Vector2(60,60)),tone)
 	skin(2,r,edge)
 
-func die(r,value,win,color):
-	draw_rect(r.grow(2),Color("060504"))
-	draw_rect(r,color if win else color.darkened(.55))
-	draw_rect(Rect2(r.position,Vector2(r.size.x,3)),Color(1,1,1,.35 if win else .1))
-	var step = r.size.x/4
-	for d in PIPS[clampi(value,1,6)]:
-		draw_rect(Rect2(r.position+Vector2(step*(1+d%3)-3,step*(1+int(d/3))-3).round(),Vector2(6,6)),Color("1a1208") if win else Color("d8cbb0"))
+# A die of his own people in a frame of his side; the lesser one falls into the shade.
+func die(r,value,win,color,people="original",spin=-1):
+	draw_rect(r.grow(4),Color("060504"))
+	draw_rect(r.grow(2),color if win else color.darkened(.5),false,2)
+	g.dice.face(self,r,people,value,spin,Color.WHITE if win else Color(.5,.47,.47))
 
 # ---- numbers for the forecast card
 func at_least(n,dice,chance_each):
@@ -810,9 +808,13 @@ func draw_round():
 	if not g.toss or open<.6:
 		return
 	var rolling = age<.38
+	var heads = [false,true].map(func(evil): # the leader of each side throws his own people's die
+		var men = g.units.filter(func(u):return u.hp>0 and u.evil==evil)
+		men.sort_custom(func(a,b):return a.points>b.points)
+		return men[0] if men else null)
 	for k in 2:
 		var shown = int(g.clock*20+k*3)%6+1 if rolling else g.toss[k]
-		die(Rect2(640-150+k*270,y+18,30,30),shown,rolling or g.lead==k,RED if k else BLUE)
+		die(Rect2(640-152+k*270,y+15,34,34),shown,rolling or g.lead==k,RED if k else BLUE,g.dice.of(heads[k]),g.clock*26+k*1.7 if rolling else -1)
 	royal("주도권" if rolling else ["아군 주도권","적 주도권"][g.lead],540,y+41,21,PALE if rolling else (RED if g.lead else BLUE),200)
 	if g.van and not rolling:
 		outlined("영웅의 이동   "+g.van.name,440,y+74,20,RED if g.van.evil else GOLD,400)
@@ -1810,14 +1812,13 @@ func draw_duel():
 	var hit = g.phase=="hit"
 	var rolling = not hit and not res.seen and not (deciding and g.elapsed>=.38)
 	var won = not res.counter and not res.missed if hit else res.wins
-	var roll = int(g.clock*18)
 	face(a,Rect2(r.position+Vector2(10,7),Vector2(72,72)),GOLD if deciding and g.ask.u==a else (RED if a.evil else BLUE))
 	face(b,Rect2(Vector2(r.end.x-82,r.position.y+7),Vector2(72,72)),GOLD if deciding and g.ask.u==b else (RED if b.evil else BLUE))
-	die(Rect2(r.position+Vector2(94,17),Vector2(52,52)),roll%6+1 if rolling else res.left,rolling or won,RED if a.evil else BLUE)
+	die(Rect2(r.position+Vector2(94,17),Vector2(52,52)),res.left,rolling or won,RED if a.evil else BLUE,g.dice.of(a),g.clock*24 if rolling else -1)
 	if res.ranged:
 		write("%d+"%res.need,r.end.x-152,r.position.y+56,32,PALE,60)
 	else:
-		die(Rect2(Vector2(r.end.x-146,r.position.y+17),Vector2(52,52)),(roll+3)%6+1 if rolling else res.right,rolling or not won,RED if b.evil else BLUE)
+		die(Rect2(Vector2(r.end.x-146,r.position.y+17),Vector2(52,52)),res.right,rolling or not won,RED if b.evil else BLUE,g.dice.of(b),g.clock*24+1.7 if rolling else -1)
 	var head = "사격" if res.ranged else "결투"
 	var line = ""
 	var tone = PALE
@@ -2014,7 +2015,73 @@ func seal_of(at,letter,age):
 		draw_rect(Rect2(((at+Vector2(cos(a),sin(a))*45*k)/2).round()*2-Vector2(3,3),Vector2(6,6)),c.lightened(.45))
 	award(letter,at.x,at.y+20*k,67*k,72*k,Color("ffe4a5"))
 
+# ---- the great throws of the reckoning, one hero after another, before anything else is told
+var fate = 0
+var fate_at = -9.0
+var fate_of = null
+
+func fated():
+	return g.outcome!="" and g.run.ended>=0 and g.run.fates.size()>0 and not (is_same(fate_of,g.run.fates) and fate>=g.run.fates.size())
+
+func fate_on(): # a finger: let it fall at once, or go on
+	if not is_same(fate_of,g.run.fates):
+		return
+	if g.clock-fate_at<g.dice.FALL:
+		fate_at = g.clock-g.dice.FALL
+	else:
+		next_fate()
+
+func next_fate():
+	fate += 1
+	fate_at = g.clock
+	if fate>=g.run.fates.size():
+		g.run.ended = g.clock # and now the reckoning
+
+func draw_fate():
+	if not is_same(fate_of,g.run.fates):
+		fate_of = g.run.fates
+		fate = 0
+		fate_at = g.clock
+	var e = g.run.fates[fate]
+	var t = g.clock-fate_at
+	if t>g.dice.HOLD:
+		next_fate()
+		if fate>=g.run.fates.size():
+			return
+		e = g.run.fates[fate]
+		t = 0.0
+	var key = fate*2+int(t>=g.dice.FALL)
+	if t<.1 and sounded!=key or t>=g.dice.FALL and sounded!=key:
+		sounded = key
+		if t>=g.dice.FALL:
+			g.foley.play("seal",-3)
+			if g.run.state.get("shake",true): Input.vibrate_handheld(30)
+		else: g.sound(preload("res://dice_roll.wav"),-4)
+	var landed = t>=g.dice.FALL
+	var tone = GREEN if e.won else RED
+	draw_rect(Rect2(L,T,R-L,B-T),Color(.02,.02,.035,.9))
+	for k in 14: # light from the side of the throw
+		draw_circle(Vector2(790,360),60+k*26,Color(tone if landed else GOLD,.012))
+	royal(e.word,340,118,46,GOLD,600)
+	herald.divider(self,Vector2(640,140),240)
+	royal("%d+ 생환"%e.need,340,180,25,PALE,600)
+	# He lies in the shade until it is decided.
+	var ground = Vector2(450,520)
+	draw_set_transform(ground,0,Vector2(1,.2)); draw_circle(Vector2.ZERO,100,Color(0,0,0,.6)); draw_set_transform(Vector2.ZERO)
+	var lit = smoothstep(g.dice.FALL,g.dice.FALL+.35,t)
+	var shade = Color(.16,.16,.2).lerp(Color.WHITE if e.won else Color(.34,.12,.10),lit)
+	menu.stand(e.id,ground,2.5,Rect2(290,210,320,330),false,e.coat,shade)
+	royal(e.name,250,572,27,PALE,400)
+	g.dice.great(self,Vector2(800,390),136,e.people,e.roll,t,e.won)
+	if landed:
+		royal("생환" if e.won else "전사",600,572,int(lerpf(66,46,smoothstep(0,.16,t-g.dice.FALL))),tone,400)
+
+var sounded = -1
+
 func draw_outcome():
+	if fated():
+		draw_fate()
+		return
 	var age = g.clock-g.run.ended if g.run.ended>=0 else 9.0
 	var open = smoothstep(0,.25,age)
 	var win = g.outcome=="승리"

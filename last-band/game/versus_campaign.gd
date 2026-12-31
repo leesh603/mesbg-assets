@@ -17,6 +17,7 @@ const FIELDS = ["f","s","d","a","budget","courage","reroll","hold","aimed","calm
 const MARKS = ["reroll","woundBonus","cap","killMight","shotBonus","shotReroll","push","leech","leechWill","spectral","shotCap"]
 const COUNTS = ["m","will","gift","boon","again","uses","weakness","dread"]
 const FLAGS = ["down","bound","shaken","moved","spree","act","cast"]
+var dice = preload("res://dice.gd").new()
 var valor = Valor.new()
 var magic = Magic.new()
 var arts = preload("res://arts.gd").new()

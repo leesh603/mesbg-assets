@@ -14,10 +14,14 @@ static func distance(a,b):
 	var x = a.x-(a.y>>1)-b.x+(b.y>>1)
 	return maxi(absi(x),maxi(absi(y),absi(x+y)))
 
+static var thrown = [] # every die of the last throw, for the table
+
 static func best_roll(n):
 	var high = 0
+	thrown = []
 	for i in int(n):
-		high = maxi(high,randi_range(1,6))
+		thrown.append(randi_range(1,6))
+		high = maxi(high,thrown[-1])
 	return high
 
 # What a blow has to roll. Above 6 it takes a six and then a second roll: 7 is 6/4+, 8 is 6/5+, 9 is 6/6.
@@ -240,27 +244,42 @@ static func finish(a,b,r):
 	var damage = r.hits
 	var prevented = 0
 	r.tells = [] # [unit, word] for every rule that shows
+	r.throws = [] # [unit, dice, need, word, won] for every die that decided something
 	if damage>0 and not r.ranged and book.has(striker,"morgul") and not striker.stabbed:
 		striker.stabbed = true
 		damage += 2
 		r.tells.append([striker,"모르굴 검"])
 	if damage>0 and ward(victim):
 		victim.ward_used = true
-		prevented = int(randi_range(1,6)>=5)
+		var stop = randi_range(1,6)
+		prevented = int(stop>=5)
+		if prevented: # the common ones are shown only when they tell
+			r.throws.append([victim,[stop],5,"수호",true])
 	var dice_left = int(victim.t)+(maxi(0,int(victim.will)-1) if book.has(victim,"soulfate") else 0)
+	var fates = []
+	var spared = prevented
 	for i in mini(damage-prevented,dice_left):
 		if victim.t>0:
 			victim.t-=1
 		else:
 			victim.will-=1
-		if randi_range(1,6)>=4 or book.has(victim,"fate") and randi_range(1,6)>=4:
+		fates.append(randi_range(1,6))
+		if fates[-1]<4 and book.has(victim,"fate"):
+			fates[-1] = randi_range(1,6)
+		if fates[-1]>=4:
 			prevented+=1
+	if fates:
+		r.throws.append([victim,fates,4,"운명",prevented>spared])
 	damage-=prevented
 	var hide = book.best("save",victim,striker,r.ranged)
 	if hide and damage>0:
 		var kept = 0
+		var held = []
 		for i in damage:
-			kept += int(randi_range(1,6)>=hide)
+			held.append(randi_range(1,6))
+			kept += int(held[-1]>=hide)
+		if kept:
+			r.throws.append([victim,held,hide,"인내",true])
 		if kept:
 			damage -= kept
 			r.tells.append([victim,"피해 무시"])
@@ -273,7 +292,10 @@ static func finish(a,b,r):
 		damage = maxi(0,victim.hp-victim.floor)
 		if damage<1:
 			r.tells.append([victim,"굳건"])
-	if damage>=victim.hp and book.has(victim,"ring") and not victim.saved and randi_range(1,6)>=2:
+	var ring = randi_range(1,6) if damage>=victim.hp and book.has(victim,"ring") and not victim.saved else 0
+	if ring:
+		r.throws.append([victim,[ring],2,"절대반지",ring>=2])
+	if ring>=2:
 		victim.saved = true
 		damage = int(victim.hp)-1
 		r.tells.append([victim,"절대반지"])

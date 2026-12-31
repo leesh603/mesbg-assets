@@ -880,3 +880,8 @@ godot --rendering-method gl_compatibility --write-movie /tmp/tempo.avi --fixed-f
 - The user asked why Beorn could not carry anything: the bear counted as a monster and all gear was barred without a word. Heroes among beasts and monsters may now carry 장신구. The gear page was laid out anew and says why a piece cannot be carried and what it changes. See README "Fitting out".
 - Hero ranks in the carved Hangul, at the user's wish; the RANK line of the results is the other worker's. The throwing spear button sits beside the shop tab.
 - Suite passed except check-online (needs a local lwb-worker, not run); random taps 171 and 172 clean; gear page used by touch in Chromium at 915x412. Not tried on a real phone. Released as main e4ef2387, Pages succeeded.
+
+### Dice of every people, and dice that are seen (Claude, Dec 31)
+- At the user's wish: a die for each people in duels, priority and over fighters' heads; Miruvor and the chances of events thrown large before the outcome is told. See README "Dice that are seen". Event chances were percentages and are now the nearest d6 (45% became 4+, 35% became 5+), so some moved by a few points.
+- Rules throw the same dice in the same order as before, the online duel included. The online duel shows no thrown dice of its own yet.
+- Suite passed except check-online (needs a local lwb-worker, not run); random taps 181 and 182 clean; the Miruvor scene watched and touched in Chromium at 915x412. Not tried on a real phone. Not deployed.

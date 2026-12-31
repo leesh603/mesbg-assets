@@ -205,7 +205,7 @@ func affect(u,v,verb,key,n,list):
 			v[field] = maxi(0,v[field]-n)
 			g.say(v,"%s -%d"%[{might="권능",will="의지",fate="운명"}[key],n],g.RED)
 		"fear":
-			if not v.calm and not g.profile.dauntless(v) and randi_range(1,6)+randi_range(1,6)+g.profile.nerve(v)<10:
+			if not v.calm and not g.profile.dauntless(v) and not g.dice.courage(v,g.profile.nerve(v)):
 				v.shaken = true
 				g.say(v,"공포",g.RED)
 		"push": g.shove(v,u,1+int(int(key)>90))
@@ -236,7 +236,7 @@ func commanded(u):
 	return g.circle(u,6).any(func(v):return v!=u and v.hero and RULES.distance(u.cell,v.cell)<=maxi(3,g.profile.top("voice",v)))
 
 func steady(u):
-	return u.hero or u.calm>0 or commanded(u) or g.profile.dauntless(u) or randi_range(1,6)+randi_range(1,6)+g.profile.nerve(u)>=10
+	return u.hero or u.calm>0 or commanded(u) or g.profile.dauntless(u) or g.dice.courage(u,g.profile.nerve(u))
 
 # Past half losses every ordinary fighter tests before acting. Enemies run, ours hesitate.
 func falter(u):

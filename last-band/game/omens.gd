@@ -129,7 +129,7 @@ func turn():
 
 func shaken(evil):
 	for u in g.units:
-		if u.hp>0 and u.evil==evil and not u.hero and u.calm<=0 and randi_range(1,6)+randi_range(1,6)+g.profile.nerve(u)<10:
+		if u.hp>0 and u.evil==evil and not u.hero and u.calm<=0 and not g.dice.courage(u,g.profile.nerve(u)):
 			u.shaken = true
 			g.say(u,"공포",g.RED)
 

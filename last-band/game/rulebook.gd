@@ -17,7 +17,7 @@ const TACTICS = [
 	["a:charge","카발리 차지","2칸 돌격  ·  승리 시 프론"],["g:foot","프론","반격 불가  ·  피격 2배"],["d:move","교전 이탈","행동점 +2"],["g:gate","증원","붉은 칸 점거 시 차단"],["g:eye","적 의도","붉은 점선  ·  위협 버튼  전체 표시"]]
 const GROUND = [
 	["c:1","구덩이","밀리면 추락  ·  병사 즉사"],["t:0","바위 · 폐허","통행 · 시야 차단"],["t:8","수풀","행동점 2  ·  피사격 -1"],["m:rest","불길","진입 시 화상"],
-	["g:keep","고지","주사위 +1  ·  명중 +1"],["d:strength","충돌","부딪히면 양쪽 피해"],["g:foot","강 · 균열","다리로만 통행  ·  빠지면 추락"],["g:cog","지형 장치","칸에 멈추면 작동  ·  적도 사용"]]
+	["g:keep","고지","주사위 +1  ·  명중 +1"],["d:strength","충돌","부딪히면 양쪽 피해"],["g:foot","강 · 균열","다리로만 통행  ·  빠지면 추락"],["g:cog","지형 장치","칸에 멈추면 작동  ·  적도 사용"],["y:gondor","진영 주사위","문양 = 6"]]
 const FORT = [
 	["g:keep","성채","내구 0이면 패배"],["g:gate","성문","아군만 통과"],["g:shield","성벽","방어 +1  ·  엄폐"],["m:gold","보급","처치 · 웨이브 종료 시 획득"],["g:cog","정비","웨이브 사이 시설 · 수리"],["w:5","장치","옆 칸 아군 필요"]]
 const LEGION = [
@@ -56,7 +56,7 @@ func parts(k):
 	var L = r.lords
 	return halves("적장",L.LORDS.keys().map(func(id):return ["u:"+id,g.roster[id].name.split("(")[0],L.LORDS[id].weak," · ".join(L.LORDS[id].moves)])+[["g:sword","빈틈","공격 직후 방어 감소"],["g:shield","굳건","한 라운드 피해 차단"]])+[["지역",DANGER.keys().map(func(id):return DANGER[id]+[r.realms.KINDS[id][0]])]]
 
-# g mark of the interface, m mark of the road, d heroic action, s spell, a weapon art, w work, t terrain, c pit, r land, p task, b standard or seal, u fighter
+# g mark of the interface, m mark of the road, d heroic action, s spell, a weapon art, w work, t terrain, c pit, r land, p task, y die, b standard or seal, u fighter
 func picture(m,what,box):
 	var h = m.h
 	var bits = what.split(":")
@@ -68,6 +68,7 @@ func picture(m,what,box):
 	match bits[0]:
 		"g": h.glyph(bits[1],c-Vector2(21,21)*(5/3.0 if big>1 else 1.0),Color.WHITE,5 if big>1 else 3)
 		"m": m.road.mark(bits[1],c,3.5 if big>1 else 2.0)
+		"y": h.g.dice.face(h,Rect2(c-Vector2(17,17)*(3 if big>1 else 1.5),Vector2(34,34)*(3 if big>1 else 1.5)),bits[1],6)
 		"d": h.icon(h.DEEDS,h.DEED.find(bits[1]),at)
 		"s": h.icon(h.LORE,h.SPELL.find(bits[1]),at)
 		"a": h.icon(r.g.arts.SHEET,maxi(0,r.g.arts.ORDER.find(bits[1])),at)

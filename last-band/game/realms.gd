@@ -134,7 +134,7 @@ func touch(u,k,c):
 				return
 			u.rally -= 2
 			g.say(u,"이동 -2",g.RED)
-		if not u.hero and u.calm<=0 and not "terror" in u.traits and randi_range(1,6)+randi_range(1,6)+g.profile.nerve(u)<10:
+		if not u.hero and u.calm<=0 and not "terror" in u.traits and not g.dice.courage(u,g.profile.nerve(u)):
 			u.shaken = true
 			g.say(u,"공포",g.RED)
 

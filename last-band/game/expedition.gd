@@ -75,6 +75,7 @@ var feuds = preload("res://feuds.gd").new()
 var sites = preload("res://sites.gd").new()
 var lords = preload("res://lords.gd").new()
 var realms = preload("res://realms.gd").new()
+var fates = [] # great throws of the reckoning, shown one by one before it
 var dead_now = [] # [name, how, id] of those a battle has cost
 var chronicle = preload("res://chronicle.gd").new()
 var oaths = preload("res://oaths.gd").new()
@@ -227,6 +228,7 @@ func battlefield(arena):
 func skirmish(player,enemy,challenge=-1):
 	trial = challenge
 	ended = -1
+	fates = []
 	faction = player
 	opponent = enemy
 	active = false
@@ -773,6 +775,7 @@ func hold_fort(i):
 	faction = 0
 	active = false
 	ended = -1
+	fates = []
 	notes = []
 	cart = g.ZERO
 	pending = []
@@ -1012,6 +1015,7 @@ func finish(win,withdrew=false):
 	prize = 0
 	g.sound(preload("res://victory.wav") if win else preload("res://defeat.wav"),-4)
 	dead_now = []
+	fates = []
 	if active:
 		toll(not win and not withdrew)
 		fellows.settle()
@@ -1097,7 +1101,10 @@ func toll(defeated=false):
 			u.safe = true
 			notes.append(["%s  생환  ·  엘렛사르"%u.name,true])
 			continue
-		if u.hero and "miruvor" in state.relics and randi_range(1,6)>=4:
+		var luck = randi_range(1,6) if u.hero and "miruvor" in state.relics else 0
+		if luck:
+			fates.append({id=m.id,name=company.called(m).split("(")[0],coat=u.get("coat",""),people=u.faction,need=4,roll=luck,won=luck>=4,word="미루보르"})
+		if luck>=4:
 			u.safe = true
 			notes.append(["%s  생환  ·  미루보르"%u.name,true])
 			continue

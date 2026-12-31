@@ -124,8 +124,10 @@ func cast(u,id,c,n):
 		u.facing = 1 if g.pos(c).x>g.pos(u.cell).x else -1
 	u.order_at = g.clock
 	var roll = 6 if u.focus else RULES.best_roll(n)
-	u.focus = 0
 	var need = e[1]
+	if not u.focus:
+		g.dice.cast(u,RULES.thrown,need,"시전",roll>=need or roll+1==need and u.m>0 and (u.evil or g.hands_off(u)))
+	u.focus = 0
 	# A wizard short by a point reaches for Might.
 	if roll<need and u.m>0 and need-roll==1 and (u.evil or g.hands_off(u)):
 		g.profile.pay(u,1)
@@ -143,6 +145,7 @@ func cast(u,id,c,n):
 		if w:
 			var own = mini(int(v.will),mini(w,2 if v.will>=4 else 1))
 			var answer = RULES.best_roll(w)
+			g.dice.cast(v,RULES.thrown,roll,"저항",answer>=roll)
 			v.will -= own
 			if answer>=roll:
 				if answer==6 and own>0:

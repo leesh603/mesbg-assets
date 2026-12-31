@@ -300,6 +300,11 @@ func odds(act):
 	var known = act.get("odds",{}).keys().filter(func(k):return k in s.flags.values()).map(func(k):return float(act.odds[k]))
 	return known.max() if known else float(act.get("p",1))
 
+# The chance as a die shows it: what has to be thrown, 0 when nothing is left to luck.
+func need(act):
+	var p = odds(act)
+	return 0 if p>=1 else clampi(roundi(7-6*p),2,6)
+
 func open(act): return (not act.has("n") or helper(act.n)!=null) and s.gold>=int(act.get("c",0))
 
 # What an act promises, for the page. [text, is it bad]
@@ -311,7 +316,7 @@ func rows(act):
 	for e in act.e:
 		var w = word(e)
 		if w:
-			out.append([("%d%%  "%roundi(p*100) if p<1 and out.size()==int(act.get("c",0)>0) else "")+w,e[0]=="foe" or e[0]=="hurt" or e[0]=="fall" or e.size()>1 and e[0] in ["morale","gold"] and int(e[1])<0])
+			out.append([("%d+  "%need(act) if p<1 and out.size()==int(act.get("c",0)>0) else "")+w,e[0]=="foe" or e[0]=="hurt" or e[0]=="fall" or e.size()>1 and e[0] in ["morale","gold"] and int(e[1])<0])
 	if not out:
 		out.append(["변화 없음",false])
 	if p<1:
@@ -353,7 +358,12 @@ func choose(i):
 			ask(stop,e)
 			r.save()
 			return
-	var good = randf()<odds(act)
+	var mark = need(act)
+	var luck = randi_range(1,6) if mark else 0
+	var good = luck>=mark
+	stop.erase("die")
+	if mark: # thrown before everybody's eyes
+		stop.die = [luck,mark]
 	settle(act.e if good else act.get("f",[]),act.get("t","") if good else act.get("x",""),good)
 
 func settle(effects,tale,good):

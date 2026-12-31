@@ -117,7 +117,9 @@ func visit(u):
 				got = "금화 +25"
 		"barrow":
 			var id = r.company.find(false)
-			if id and randi_range(1,6)>=4:
+			var luck = randi_range(1,6) if id else 0
+			g.dice.cast(u,[luck] if luck else [],4,"고분",luck>=4)
+			if luck>=4:
 				r.state.stash.append(id)
 				got = r.company.label(id)
 			else:
