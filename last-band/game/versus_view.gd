@@ -686,7 +686,7 @@ func fighter(m,v,i):
 	if a.get("gear","")=="javelin":
 		var cast_time = v.age if shooting and not fx.spell else -1.0
 		spear_pose = Rules.JAVELIN.pose_index(frame,cast_time)
-	g.pose(art,frame,pos+offset-Vector2(0,lift),face,tint,k,0,0,h,shooting,spear_pose)
+	g.pose(art,frame,pos+offset-Vector2(0,lift),face,tint,k,0,0,h,shooting,spear_pose,i if resting else -1)
 	g.bend = g.LIMBS.REST
 	return pos
 

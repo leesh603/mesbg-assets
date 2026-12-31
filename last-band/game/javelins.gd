@@ -49,10 +49,14 @@ static func pose_index(frame,cast_time):
 	if cast_time<.52:return RELEASE
 	return READY
 
-static func draw(on,id,height,column,tint):
+static func draw(on,id,height,column,tint,saddle=null,ride=Vector3.ZERO):
 	var scale = float(height)/TALL
 	var source = Rect2(Vector2(column,MEN.find(id))*CELL,CELL)
-	on.draw_texture_rect_region(SHEET,Rect2(-PIVOT*scale,CELL*scale),source,tint)
+	var dest = Rect2(-PIVOT*scale,CELL*scale)
+	if ride==Vector3.ZERO:
+		on.draw_texture_rect_region(SHEET,dest,source,tint)
+	else:
+		saddle.draw(on,SHEET,dest,source,tint,ride,id,"rider",column==BLOCK,true)
 
 # Clipped squad and shop cards use the same ready drawing as the field.
 static func card(on,id,height,base,box,tint):

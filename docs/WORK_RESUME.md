@@ -905,3 +905,9 @@ Replaced the partial throw-only override with a 40-cell equipped atlas covering 
 - The user found him far too weak. By measure he slew 3.0 men before his first mood, 1.4 after it and 0.3 at the end, because the fall from the fell beast took his strength from 6 to 4 at the first third. Now two more wounds, first mood in the saddle (attack +1, dread), last mood on foot (strength 7, attack +1, cleave).
 - A man on a cut bridge raised a script error while he fell (engines.gd set `fell` without `slide.from`); public until this is released. Fixed, checked in check-engines.
 - Suite passed except check-online (needs a local lwb-worker, not run); random taps 191 and 192 clean. Released as main fcb7f0c1, Pages succeeded.
+
+### Resting cavalry, Dec 31
+
+Merged the upstream dice and Pelennor changes through a82a4b5e. Solo, duel and automatic gallery playback use mounted_idle.gd for ready and guard. The rider and equipment follow the saddle, the mount nods at the withers, and the tail has a different cadence. Wall clock timing stays independent of combat speed. Cart and hare rigs are excluded. Static manual drawings remain still. No changes to combat timings or stats here. The two equipped spear riders still use their dedicated painted horse colours.
+
+Passed check-mounted-idle in a 1280×720 graphical viewport (102 mounted rows plus 2 spear variants, 2 poses, 17 samples each), check-rider-shields (25 strips), tempo, javelins, motion, gallery, gear, field, dice, engines, lords and two-client online. Some headless runs reported resource cleanup warnings on exit. The 844×390 Chromium export opened the Éomer gallery without script or page errors. No physical iPhone test. docs/review/warband-cavalry-idle.mp4 shows six actual actor draws at 24 fps, switching 1× to 3× halfway. The next step is to publish the tested Web export over main fcb7f0c1 and verify the deployment.
