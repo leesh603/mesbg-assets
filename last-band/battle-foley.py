@@ -1,137 +1,143 @@
-"""Render short mono combat effects with numpy and scipy, without samples."""
+"""Offline mix for the field. Usage: python3 battle-foley.py SOURCE_DIRECTORY
+See AUDIO.md for recordings, credits and layout. No network or gameplay RNG."""
+import sys
 from pathlib import Path
-
+from functools import lru_cache
+import subprocess
 import numpy as np
 from scipy.io.wavfile import write
-from scipy.signal import butter, fftconvolve, sosfilt
+from scipy.signal import butter, sosfilt, fftconvolve
 
-OUT = Path(__file__).parent / "game" / "fx"
+SRC = Path(sys.argv[1])
+OUT = Path(__file__).parent / "game"
 RATE = 32000
 
 
-def render(kind, take):
-    rng = np.random.default_rng(913 + 13 * sum(map(ord, kind)) + take)
-    rand = rng.uniform
-    surface = rand(.92, 1.09)
-    x = np.zeros(RATE)
+@lru_cache(maxsize=120)
+def read(name, channels=1):
+    data = subprocess.check_output([
+        "ffmpeg", "-v", "error", "-i", str(SRC / (name + ".ogg")), "-ac", str(channels),
+        "-ar", str(RATE), "-f", "f32le", "-"])
+    return np.frombuffer(data, "<f4").reshape(-1, channels).squeeze()
 
-    def band(start, lo, hi, gain, decay, rise=.0007):
-        # Friction, contact and grit each excite a different band of the surface.
-        n = int(RATE * start)
-        t = np.arange(min(len(x) - n, int((rise + 6 * decay) * RATE))) / RATE
-        filt = butter(2, [lo * surface, hi * surface], 'bandpass', fs=RATE, output='sos')
-        v = sosfilt(filt, rng.normal(size=len(t)))
-        env = np.minimum(t / rise, 1) ** 1.5 * np.exp(-np.maximum(0, t - rise) / decay)
-        x[n:n+len(t)] += gain * v * env / max(.01, np.std(v))
 
-    def modes(start, freqs, gain, decay):
-        n = int(RATE * start)
-        t = np.arange(len(x) - n) / RATE
-        for i, freq in enumerate(freqs):
-            phase = 2 * np.pi * t * surface * freq * rand(.97, 1.03)
-            tail = np.exp(-t / (decay * rand(.68, 1.15)))
-            x[n:] += gain * tail * np.sin(phase) / (1 + .16*i)
+def band(x, lo, hi):
+    return sosfilt(butter(2, [lo, hi], btype="bandpass", fs=RATE, output="sos"), x, axis=0)
 
-    def grit(at, gain, length):
-        for t in rand(0, length, 32):
-            band(at+t, rand(850, 2400), rand(3100, 7200), gain * rand(.15, 1)
-                 * (1-t/length), rand(.001, .006))
 
-    def thump(at, high, low, gain, decay):
-        # The brief pitch drop of a resonating surface taking load.
-        n = int(at * RATE)
-        t = np.arange(len(x) - n) / RATE
-        phase = low*t + (high-low)*.016*(1-np.exp(-t/.016))
-        x[n:] += gain*np.sin(2*np.pi*phase*surface)*np.exp(-t/decay)
+def rms(x):
+    return np.mean(x*x)**.5
 
-    if kind == 'soil':
-        band(0, 98, 250, .86, .018, .005)
-        band(.009, 300, 1400, .35, .017)
-        toe = rand(.033, .058)
-        band(toe, 150, 500, .48, .019, .011)
-        band(toe, 680, 3400, .18, .036, .013)
-        grit(toe, .25, .104)
-    elif kind == 'canter':
-        # Alternating leads, a hard rim followed by a softer weight-bearing hoof.
-        for at, level in [(0, 1), (rand(.054, .081), rand(.52, .82))]:
-            modes(at, [273, 508, 855, 1357], .57*level, .016)
-            band(at, 600, 2750, level*.49, .006)
-            thump(at, 177, 83, .85*level, .034)
-            band(at+.004, 107, 350, level*.68, .022)
-            grit(at+.006, .23*level, .077)
-    elif kind in ('stomp', 'land'):
-        thump(0, 137, 54, 1.05, .072)
-        band(0, 65, 170, .93, .047, .004)
-        band(.004, 196, 610, .59, .022)
-        band(.009, 530, 2240, .25, .034, .008)
-        grit(.009, .31, .148)
-        if kind == 'land':
-            # Shoulder, gear settling, cloth dragging to rest.
-            at = rand(.065, .098)
-            band(at, 105, 412, .62, .041, .006)
-            band(at+.018, 350, 1800, .23, .061, .029)
-            for t in (at, at+rand(.034, .068), at+rand(.094, .139)):
-                modes(t, [580, 1043, 1661, 2620], .18*(at/t), .018)
-                band(t, 915, 3850, .25*(at/t), .008)
-            grit(at, .32, .235)
-    elif kind == 'sweep':
-        # Air accelerated at the leading edge, then the broader low wake.
-        for i, (low, high) in enumerate([(600, 2750), (245, 1190), (112, 590), (83, 265)]):
-            band(.008*i, low, high, .23+i*.19, .013+i*.007, .046+i*.008)
-        band(.022, 1850, 5900, .068, .022, .037)
-    elif kind == 'flex':
-        band(0, 530, 2100, .22, .025, .081)
-        for t in np.sort(rand(.008, .137, 13)):
-            band(t, 390, 1440, rand(.18, .52), .005)
-            modes(t, [298, 581], .13, .007)
-    elif kind == 'loose':
-        band(0, 740, 5150, .88, .008)
-        modes(0, [166, 337, 505, 855, 1170], .32, .031)
-        band(.006, 180, 850, .48, .021)
-        band(.011, 940, 3800, .19, .025, .031)
-    else:
-        # Damped low impact, brief contact crack, then material-specific resonance.
-        band(0, 75, 184, 1, .035)
-        band(.002, 195, 570, .7, .016)
-        band(0, 680, 4250, .65, .007)
-        thump(.001, 192, 88, .81, .035)
-        if kind in ('edge', 'iron'):
-            modes(.001, [599, 841, 1333, 2162, 3278, 4572], .32, .036)
-            if kind == 'edge':
-                modes(.001, [1206, 1871, 2690, 4041], .23, .064)
-                band(.004, 1260, 4900, .31, .028)
-                band(.016, 510, 2040, .24, .044, .019)
-                grit(.018, .21, .082)
-            else:
-                modes(.015, [314, 490, 777, 1260], .39, .031)
-                band(.029, 320, 1120, .35, .028)
-                grit(.013, .32, .119)
-        elif kind in ('wood', 'pierce'):
-            modes(0, [267, 492, 808, 1298], .66, .022)
-            band(.014, 410, 1770, .45, .012)
-            grit(.001, .5, .08)
-            if kind == 'pierce':
-                modes(.008, [122, 235, 456], .34, .054)
-                band(.023, 480, 1800, .23, .025)
-            else:
-                band(.027, 158, 366, .57, .036)
-                modes(.021, [185, 348, 625], .38, .033)
+
+def db(level):
+    return 10**(level/20)
+
+
+def loop(name, file, start, seconds, level, low, high):
+    # Only the join overlaps. The original stereo field survives the wrap.
+    n = int(RATE * seconds)
+    k = RATE * 2
+    x = band(read(name, 2)[start*RATE:start*RATE+n+k], low, high)
+    assert len(x) == n+k
+    # Soften close drops while retaining the quieter, distant rain.
+    x = np.tanh(x/(rms(x)*5))
+    t = np.linspace(0, np.pi/2, k)[:, None]
+    x[:k] = x[:k]*np.sin(t) + x[n:]*np.cos(t)
+    x = x[:n]
+    x *= db(level)/rms(x)
+    assert np.max(abs(x)) < .96
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(RATE),
+                    "-ac", "2", "-i", "-", "-c:a", "libvorbis", "-q:a", "3", str(OUT/file)],
+                   input=x.astype("<f4").tobytes(), check=True)
+
+
+def mix(path, length, layers, variant, peak=-2.5):
+    # Each layer has its own attack, pitch, passband and decay. Work in ms.
+    y = np.zeros(round(RATE*length/1000))
+    for name, at, gain, pitch, lo, hi, decay in layers:
+        if name.startswith("impact") or name.startswith("footstep_") and "@" not in name:
+            name = "Audio/%s_%03d" % (name, variant)
         else:
-            band(.011, 120, 815, .59, .035)
-            band(.025, 474, 1880, .18, .031, .017)
-            grit(.007, .29, .06)
+            name = name.replace("#", str(1+variant)).replace("@", str(variant))
+        raw = read(name)
+        x = band(raw, lo, hi)
+        # Preserve a short lead to avoid a discontinuity at the cut.
+        first = np.flatnonzero(abs(x) > np.max(abs(x))*.055)[0]
+        x = x[max(0, first-36):]
+        off = int(at*RATE/1000)
+        indices = np.arange(len(y)-off)*pitch
+        x = np.interp(indices, np.arange(len(x)), x, right=0)
+        x *= np.exp(-np.arange(len(x))*1000/(decay*RATE))
+        x[:18] *= np.linspace(0, 1, 18)
+        y[off:] += x * db(gain) / rms(x[:RATE//10])
+    # Sparse early reflections, with a short diffuse tail. No tonal oscillator.
+    rng = np.random.default_rng(809+variant)
+    ir = rng.standard_normal(4000)*np.exp(-np.arange(4000)/1050)
+    ir[:380] = 0
+    y += .11*fftconvolve(y, ir/np.linalg.norm(ir))[:len(y)]
+    # Short, bright mechanical clicks carry too far on phone speakers.
+    cutoff = 4100 if path.startswith(("fx/loose", "field_audio/rattle")) else (4850 if "/" not in path else 12600)
+    y = sosfilt(butter(4, cutoff, fs=RATE, output="sos"), band(y, 54, 13200))
+    y[-950:] *= np.linspace(1, 0, 950)**2
+    # Limit isolated peaks, preserve the attack envelope across all takes.
+    y = np.tanh(y/(rms(y[:RATE//10])*4.5))
+    y *= db(peak)/np.max(abs(y))
+    write(OUT/path, RATE, np.round(y*32767).astype("<i2"))
 
-    # Very short diffuse outdoor reflections with no long tonal reverb.
-    t = np.arange(int(.21*RATE))/RATE
-    ir = rng.normal(size=len(t)) * np.exp(-t/.041) * (t>.013)
-    x += fftconvolve(x, ir)[:len(x)] * .14 / np.linalg.norm(ir)
-    x = sosfilt(butter(2, 44, 'high', fs=RATE, output='sos'), x)
-    x = np.tanh(1.65 * x / np.max(np.abs(x)))
-    x = x[:np.flatnonzero(np.abs(x)>.001)[-1]+320]
-    x[-320:] *= np.linspace(1, 0, 320)
-    write(OUT / f'{kind}_{take}.wav', RATE, np.round(25200*x).astype('<i2'))
+
+def field(i):
+    speed = [1, .935, 1.06][i]
+    metal = ("impactMetal_light", 1, -5, .87*speed, 820, 8200, 120)
+    click = ("metal_click", 12, -12, .78, 1100, 7800, 83)
+    grip = ("cloth_#", 4, -9, .85, 240, 6600, 85)
+    hit = ("impactPunch_heavy", 2, -2, 1.18*speed, 88, 1900, 120)
+    knock = ("impactWood_medium", 0, 0, .96*speed, 120, 4200, 138)
+    cut = ("draw_knife_#", 2, -6, .78, 890, 11000, 52)
+    body = ("impactSoft_medium", 8, -4, 1.26*speed, 95, 1800, 95)
+    def take(key, length, *layers, peak=-2.5):
+        mix("fx/%s_%d.wav" % (key, i+1), length, layers, i, peak)
+    take("edge", 530, ("impactMetal_light", 0, 0, .86*speed, 650, 7400, 260),
+         ("impactMetal_medium", 4, -3, 1.25*speed, 210, 5600, 200), cut, body)
+    take("iron", 410, ("impactPlate_heavy", 0, 0, 1.07*speed, 115, 7200, 155),
+         ("impactMetal_medium", 1, -3, .77*speed, 260, 7000, 146), hit, metal, click)
+    take("wood", 325, knock, ("impactPlank_medium", 3, -2, .91*speed, 100, 6500, 108),
+         ("chop", 0, -7, .92, 540, 6200, 72), click, body)
+    take("wound", 290, hit, ("chop", 1, -4, .8*speed, 350, 6500, 55), cut, grip, body)
+    take("pierce", 305, ("impactWood_light", 0, 0, 1.24*speed, 240, 5400, 99),
+         ("impactPunch_medium", 3, -1, 1.23*speed, 128, 2400, 80), cut,
+         ("creak_#", 18, -10, 1.7, 550, 6300, 93))
+    take("sweep", 194, ("cloth_#", 0, 0, 1.59*speed, 180, 5800, 105),
+         ("knife_slice", 12, -11, .54*speed, 660, 8500, 85), peak=-5)
+    take("flex", 287, ("creak_#", 0, 0, 1.28*speed, 280, 4800, 165), grip, peak=-6)
+    take("loose", 297, ("impactWood_light", 0, 0, 1.64*speed, 330, 6500, 75),
+         ("creak_#", 2, -6, 1.62, 480, 5300, 70), ("cloth_#", 15, -5, 1.6, 540, 7800, 117), cut)
+    take("soil", 270, ("footstep_@", 0, -1, speed, 100, 5300, 130),
+         ("footstep_grass", 6, -5, 1.2, 190, 5800, 139), grip, peak=-5)
+    take("canter", 285, ("impactWood_medium", 0, -1, 1.1*speed, 105, 3600, 75),
+         ("footstep_carpet", 6, -3, .88, 80, 2200, 78),
+         ("impactWood_light", 76, -5, 1.22, 230, 3900, 65), grip, peak=-5)
+    take("stomp", 460, ("impactSoft_heavy", 2, 0, .83*speed, 70, 1500, 240),
+         ("impactPlank_medium", 9, -5, .65, 110, 4900, 179), grip, peak=-4)
+    take("land", 523, ("drop_leather", 0, -1, .81*speed, 80, 6300, 222),
+         ("impactSoft_heavy", 5, -2, .93*speed, 76, 1700, 190),
+         ("footstep_grass", 31, -5, .79, 240, 5200, 174),
+         ("metal_latch", 58, -12, .71, 440, 7800, 105), peak=-4)
+    # Quiet weapon tails, kept out of the primary transient.
+    for key, material, pitch in [("maul","impactWood_heavy",.77),("axe","chop",.8),
+                                 ("lance","impactPlank_medium",1.4),("claw","knife_slice",.44),
+                                 ("rattle","metal_latch",.69),("flyby","cloth_#",1.56)]:
+        mix("field_audio/%s_%d.wav" % (key,i+1), 309,
+            [(material,0,0,pitch*speed,130,5900,145),grip],i,-5)
 
 
-for material in 'soil canter stomp land sweep flex loose edge iron wood pierce wound'.split():
-    for variant in range(1, 4):
-        render(material, variant)
+loop("rain","shower.ogg",17,38,-23,105,7400)
+loop("wind","fx/wind.ogg",1,11,-26,68,4800)
+for index in range(3):
+    field(index)
+for key, name, pitch in [("page","book_flip_1",.76),("ui_select","book_place_2",1.4),
+                         ("ui_confirm","book_close",1.24),("tap","impactGeneric_light",1.32),
+                         ("coin","handle_coins",.67),("reward_select","handle_coins_2",.81),
+                         ("deny","impactWood_light",.82),("base_contact","impactWood_medium",1.08),
+                         ("forge","impactMetal_medium",.91),("gate","metal_latch",.72)]:
+    mix(key+".wav", 170 if key in ["tap","ui_select"] else 363,
+        [(name,0,0,pitch,168,6200,154)],0,-8 if key in ["coin","reward_select","forge","gate"] else -10)

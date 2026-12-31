@@ -119,7 +119,7 @@ func advance(v):
 			if spell and result.missed:f.skill("spell_fail",-8)
 			else:f.blow(source,receiver,result,heavy,receiver.hp<=0)
 		if receiver.hp<=0 and last<contact+.30 and v.age>=contact+.30:
-			f.play("soil",-10,.76)
+			f.play("land",-10,.86 if receiver.mm>=40 else 1.0)
 	last = v.age
 
 func elapsed(v):

@@ -1079,6 +1079,9 @@ func settings():
 	for i in 4:
 		button(Rect2(212+i*216,177,207,74),r.TITLES[i],"level",i,r.LEVELS[i]==s.difficulty)
 	h.royal("소리와 연출",212,295,25,GOLD)
+	var listening = g.foley.demo>=0
+	if listening:text("비  ·  발걸음  ·  방패  ·  갑옷  ·  활",422,292,20,TEAL)
+	button(Rect2(860,254,207,54),"듣기 중지" if listening else "소리 미리듣기","audition",null,listening,g.mix_level("mix_world")>0 or g.mix_level("mix_battle")>0)
 	for i in 3:
 		var key = CHANNELS[i]
 		var name = ["전투음","환경음","버튼음"][i]
@@ -1093,6 +1096,7 @@ func settings():
 	button(Rect2(428,540,207,74),"자동 전투","auto")
 	button(Rect2(644,540,207,74),"학습   "+("켜짐" if s.get("lessons",true) else "꺼짐"),"lessons")
 	button(Rect2(860,540,207,74),"새 원정","new")
+	text("비  alex36917 / Porrumentzio (CC BY)   ·   바람  Félix Blume   ·   효과음  Kenney",209,647,18,GRAY,862)
 
 # ---- the heroes' orders for a battle that runs by itself
 var auto_from = "settings"
@@ -1210,9 +1214,12 @@ func handle(action,arg):
 		"might":
 			s.might = not s.get("might",true)
 			r.save()
+		"audition":
+			g.foley.demo = 0.0 if g.foley.demo<0 else -1.0
 		"mix":
 			if arg in CHANNELS and s.sound:
 				s[arg] = (g.mix_level(arg)+1)%3
+				g.refresh_levels()
 				r.save()
 		"flash":
 			s.flash = not s.get("flash",true)
@@ -1312,6 +1319,7 @@ func handle(action,arg):
 			r.save()
 		"sound":
 			s.sound = not s.sound
+			g.refresh_levels()
 			r.save()
 		"speed":
 			g.speed = g.speed%3+1

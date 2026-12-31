@@ -11,8 +11,8 @@ var distant = false
 
 class Battle extends "res://battle.gd":
 	var cues = []
-	func sound(stream,loud=0.0,pitch=1.0):
-		super.sound(stream,loud,pitch)
+	func sound(stream,loud=0.0,pitch=1.0,priority=1):
+		super.sound(stream,loud,pitch,priority)
 		if run.state.sound and voices.back().stream==stream:
 			cues.append([stream.resource_path.get_file(),snappedf(voices.back().volume_db,.1)])
 

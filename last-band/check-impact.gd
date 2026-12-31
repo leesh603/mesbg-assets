@@ -4,11 +4,11 @@ extends SceneTree
 class Battle extends "res://battle.gd":
 	var impacts = []
 	var cues = []
-	func sound(stream,loud=0.0,pitch=1.0):
+	func sound(stream,loud=0.0,pitch=1.0,priority=1):
 		cues.append(stream.resource_path.get_file())
 		if stream.resource_path.get_file().begins_with("land_") or stream==ambience.SPLASH:
 			impacts.append([clock,stream.resource_path.get_file(),pitch])
-		super.sound(stream,loud,pitch)
+		super.sound(stream,loud,pitch,priority)
 
 var g
 func _initialize():

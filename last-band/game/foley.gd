@@ -75,23 +75,48 @@ func skill(key,db=-3.0):
 			g.recent_sound.erase(skills[oldest])
 			skills.erase(oldest)
 	skills[key] = stream
-	g.sound(stream,db)
+	g.sound(stream,db,1.0,2)
 
 func boss_key(kind,warning):
 	var key = BOSS_SOUND.get(kind,"maul")
 	return ("boss_warn_" if warning else "boss_hit_")+key
 
+const CONTACT = ["wood","iron","edge","pierce","wound"]
+const DETAIL = ["soil","canter","rattle","sweep","flex","flyby"]
+const CALLS = ["west","elven","deep","black","south","drums","howl","giant","horse","beast","screech","eagle","rockfall"]
+var duck = 0.0
+var demo = -1.0
+const AUDITION = [[1.35,"soil",-14],[1.65,"soil",-14],[2.01,"sweep",-9],[2.16,"wood",-4],
+	[2.94,"sweep",-9],[3.09,"iron",-3],[3.92,"flex",-12],[4.21,"loose",-6],[4.55,"pierce",-3]]
+
+func sample(delta):
+	if demo<0:return
+	if g.run.screen!="settings" or not g.run.state.sound:
+		demo = -1
+		return
+	for cue in AUDITION:
+		if demo<cue[0] and demo+delta>=cue[0]:play(cue[1],cue[2])
+	demo += delta
+	if demo>=5.4:demo = -1
+
 func play(kind,loud=0.0,pitch=1.0):
 	# Suppress crowded movement layers, never the primary strike or release.
 	var rapid = (g.online.speed if g.run.screen=="online" else g.speed)>=3
-	if rapid and kind in ["soil","canter","sweep","rattle","stomp"]:
-		if g.clock<next_call.get(kind,-1.0):return
-		next_call[kind] = g.clock+.11
-		loud -= 3.0
+	if kind in DETAIL:
+		var group = "stride" if kind in ["soil","canter"] else kind
+		if g.clock<next_call.get(group,-1.0):return
+		next_call[group] = g.clock+(.155 if rapid else .087)
+		if rapid:loud -= 4
+		if duck>0:loud -= 3
+	if kind in CALLS:loud -= 5.5
+	if kind in CONTACT:
+		if g.clock<next_call.get("contact",-1.0):return
+		next_call.contact = g.clock+.037
 	var takes = TAKES[kind]
 	var i = (int(last.get(kind,-1))+1)%takes.size()
 	last[kind] = i
-	g.sound(takes[i],loud,pitch)
+	var priority = 3 if kind in CONTACT else (0 if kind in DETAIL else (2 if kind in ["loose","land"] else 1))
+	g.sound(takes[i],loud,pitch,priority)
 
 func later(wait,kind,loud=0.0,pitch=1.0): waiting.append([wait,kind,loud,pitch])
 
@@ -112,7 +137,7 @@ func cavalry(u):
 func muster():
 	waiting.clear()
 	next_call.clear()
-	if not g.run.state.get("sound",true):
+	if not g.mix_level("mix_battle"):
 		return
 	# A horn of our own people, and drums under it when something great is at stake. No recorded crowd.
 	var ours = g.units.filter(func(u):return not u.evil and u.hp>0)
@@ -177,10 +202,12 @@ func blow(striker,victim,res,big,dead):
 	if fire or stone:
 		play("stomp" if fire or striker.pull>1 else "soil",-4,.86)
 	elif not res.damage:
-		var shield = res.get("block",false) or victim.guard or "shield" in victim.weapon
-		play("wood" if shield else ("edge" if victim.d>=5 else "wound"),-4,1.0-.12*weight)
+		var shield = res.get("block",false) or "shield" in victim.weapon or "shield" in victim.traits
+		var parry = victim.weapon in ["sword","axe","twohanded","spear","glaive","pike","lance","cleaver"]
+		play("wood" if shield else ("edge" if parry or victim.d>=5 else "wound"),-4,1.0-.12*weight)
 	elif res.ranged:
 		play("pierce",-3,1.0-.15*weight)
+		if victim.d>=6:play("rattle",-14,.93)
 	elif Strike.close_weapon(striker):
 		play("wood",-5,.87-.13*weight)
 	else:
@@ -191,7 +218,7 @@ func blow(striker,victim,res,big,dead):
 			Strike.LANCE,Strike.SPEAR: play("lance",-14)
 			Strike.CLAW,Strike.BITE: play("claw",-14)
 	if not res.ranged and (big or striker.mm>=50 or res.damage>1):
-		play("stomp",-10 if res.damage else -14,.78)
+		play("stomp",-13 if res.damage else -17,.88)
 	if dead and victim.kit in ["wyvern","dragon"]:
 		call_once("beast",-11,2.5)
 	elif dead and victim.mm>=50 and ("monster" in victim.traits or victim.kit in ["giant","troll"]):
@@ -220,13 +247,13 @@ func bed():
 		return ["wind","leaves","cave","wind"][g.online.rules.arena]
 	if g.run.screen not in ["","deploy","pause","log"] or g.showcase_index>=0 or g.outcome or not g.run.state.get("sound",true) or not g.units:
 		return ""
-	if g.run.screen=="" and (g.run.siege.on or g.units.filter(func(u):return u.hp>0).size()>=18):
-		return "fray"
-	if g.land.sky in ["rain","gale"]:
-		return ""
+	if g.land.sky in ["rain","gale"]:return ""
+	if g.run.screen=="" and g.run.siege.on:return "fray"
 	return "cave" if g.land.arena_id in HALLS else ("leaves" if g.land.arena_id in WOODS else "wind")
 
 func update(delta):
+	sample(delta)
+	duck = maxf(0,duck-delta)
 	for w in waiting:
 		w[0] -= delta
 		if w[0]<=0:
@@ -247,6 +274,6 @@ func update(delta):
 		var v = beds[name]
 		if name==now and not v.playing:
 			v.play()
-		v.volume_db = move_toward(v.volume_db,(-13.0+g.mix_gain("mix_world")) if name==now else -60.0,delta*(40 if name==now else 50))
+		v.volume_db = move_toward(v.volume_db,(-17.0+g.mix_gain("mix_world")-(4 if duck>0 else 0)) if name==now else -60.0,delta*(40 if name==now else 50))
 		if name!=now and v.playing and v.volume_db<=-59:
 			v.stop()

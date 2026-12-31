@@ -1,0 +1,29 @@
+# Field sound
+
+The release uses the rendered WAV and Ogg files in game/. No network calls or extra audio libraries are needed to play. Standard web builds take the credits from game/shell.html. The settings page also credits the recordings.
+
+## Listening
+
+In 설정 choose 소리 미리듣기. The 5.4 second demo follows the current environment and battle levels. Switch music off to isolate the effects. The short recordings in [the review directory](../docs/review/) use the Godot mixer with music off and no loudness normalization.
+
+| Time | Cue |
+| --- | --- |
+| 0–2 seconds | Rain |
+| 2–3 | Footsteps |
+| 3–6 | Shield, armour, unarmoured hit |
+| 6–9 | Bow, arrow, heavy hit, landing |
+| 9–12 | Compressed timing with 3× playback selected |
+
+[Earlier mix](../docs/review/warband-audio-old.mp3) · [Revised mix](../docs/review/warband-audio-new.mp3)
+
+This is a scripted comparison, with the same order of calls, not a live match or a recording of a phone speaker. The timing of impacts is driven by the combat animation in play. The clips and preview do not advance a campaign.
+
+## Sources and changes
+
+* [Rain](https://freesound.org/people/alex36917/sounds/524605/) by alex36917, edited by Porrumentzio for Blanket, [CC BY](https://creativecommons.org/licenses/by/4.0/). The revised sound uses a filtered, softened and crossfaded excerpt. [Wind](https://freesound.org/people/felix.blume/sounds/217506/) by Félix Blume, edited by Porrumentzio, [CC0](https://creativecommons.org/publicdomain/zero/1.0/), filtered and looped. [Blanket credits](https://github.com/rafaelmardojai/blanket/blob/88127f234de8471d5593dc482e2f2fddf1981045/SOUNDS_LICENSING.md).
+* [Impact Sounds](https://kenney.nl/assets/impact-sounds) and [RPG Audio](https://kenney.nl/assets/rpg-audio) by Kenney, [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Edited, pitched, filtered and combined into new contacts, movement, bow, equipment and interface effects.
+* For an offline rebuild, put [rain.ogg and wind.ogg](https://github.com/rafaelmardojai/blanket/tree/88127f234de8471d5593dc482e2f2fddf1981045/data/resources/sounds) and the Ogg files from [RPG Audio](https://github.com/Boyquotes/kenney-rpg-audio-for-godot/tree/22eb79bb843bbcadcaa6ed119353a33265ffad11/addons/kenney%20rpg%20audio) at the top of a scratch directory. Keep the Audio/ subdirectory of [Impact Sounds 1.0](https://github.com/mge372585-png/kenney-audio-packs/blob/72299517d40a4b0f04e2bb9cfc425ad4f9203813/kenney_impact-sounds.zip) intact in that directory. Run `python3 battle-foley.py /path/to/scratch` with NumPy, SciPy and FFmpeg. Run this renderer last if regenerating legacy field or UI sounds. Reimport in Godot before testing.
+
+## Verification
+
+From game/ using an isolated HOME with Godot 4.6.2, run `godot --headless --script ../check-sounds.gd`, then check-skills.gd, check-polish.gd and check-letters.gd with the same command prefix. Run check-impact.gd in a rendered window. Test the exported game at phone width with the browser audio context unlocked by touch. Verify that muting effects does not stop music and that leaving settings stops the demo.

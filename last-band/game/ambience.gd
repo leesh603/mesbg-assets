@@ -5,7 +5,7 @@ const SPLASH = preload("res://breach.wav")
 const TREAD = preload("res://tread.wav")
 const WING = preload("res://wingbeat.wav")
 const FLAME = preload("res://kindle.wav")
-const GAIN = [-9.0,-10.0,-14.0]
+const GAIN = [-12.0,-13.0,-17.0]
 var tracks = []
 var last_step = -1
 var unlocked = false
@@ -28,7 +28,8 @@ func update(g,delta):
 		return
 	gallery(g)
 	var field = g.run.screen in ["","deploy","pause","log"] and g.showcase_index<0
-	var rain = field and g.land.sky in ["rain","gale"]
+	var preview = g.run.screen=="settings" and g.foley.demo>=0
+	var rain = preview or (field and not g.outcome and g.land.sky in ["rain","gale"])
 	var music = int(g.run.state.get("music",2)) if local_score(g) else 0
 	var live = not g.outcome and g.run.screen==""
 	var cue = [not field and music>0,field and music>0,rain and g.mix_level("mix_world")>0]
@@ -37,10 +38,13 @@ func update(g,delta):
 		if cue[i] and not v.playing:
 			v.play()
 		var db = GAIN[i] - (7 if i<2 and music==1 else 0) - (6 if field and not live else 0)
-		if i==2:db += g.mix_gain("mix_world")
+		if i==2:
+			db += g.mix_gain("mix_world")
+			if g.foley.duck>0:db -= 4
+			if not preview and g.land.sky=="gale":db += 2
 		if not cue[i]:
 			db = -60.0
-		v.volume_db = move_toward(v.volume_db,db,delta*(55 if cue[i] else 85))
+		v.volume_db = move_toward(v.volume_db,db,delta*(39 if cue[i] else 66))
 		if not cue[i] and v.playing and v.volume_db<=-59:
 			v.stop()
 	if field and live and g.phase=="walk":

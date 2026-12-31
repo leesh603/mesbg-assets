@@ -80,6 +80,8 @@ func go():
 	r.screen = "title"; await read("title")
 	for p in ["new","factions","trial_menu","saga_menu","fort_menu","honours","graves","settings"]:
 		act(p); await read(p)
+		if p=="settings":
+			act("audition"); await read("audition"); act("audition")
 	# doctrines and what is told at the end
 	r.camp(); r.state.relics = ["horseshoe","one_ring","elessar"]; r.state.banner = "few"; act("plays"); await read("doctrines"); r.state.banner = ""
 	r.state.banner = "seek"; r.state.vows = ["wrath","swift","star"]

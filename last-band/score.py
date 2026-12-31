@@ -82,9 +82,4 @@ for b in [False,True]:render(b)
 t=time(.32)
 for n,body in [('boot',drum(.32,97)*.4+noise(t,400,1800)*.15),('hoof',drum(.32,164)+noise(t,800,3300)*.38)]:
     output(n,(body*np.exp(-21*t)*np.minimum(1,900*t))[:,None],.11,False)
-t=time(7)
-a=np.stack([noise(t,80,650)*.32+noise(t,1200,4800)*.25 for _ in range(2)],axis=1)
-for j in range(230):
-    v=time(.055)
-    mix(a,rng.uniform(0,7),rng.uniform(.18,.95)*np.sin(v*rng.uniform(3300,12000))*np.exp(-114*v),rng.uniform(-1,1))
-output('shower',a,.12)
+# The rain loop is built from field recordings by battle-foley.py.

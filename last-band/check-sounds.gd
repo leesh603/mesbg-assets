@@ -47,9 +47,13 @@ func check():
 	assert(f.last.has("beast"))
 	var old = f.last.iron
 	f.play("iron")
+	assert(old==f.last.iron)
+	g.clock += .15
+	f.play("iron")
 	assert(old!=f.last.iron)
 	f.last.clear()
 	for id in ["aragorn","dol_amroth_knight","cave_troll"]:
+		g.clock += .2
 		f.footstep(g.SHOWCASE.find(id))
 	assert(f.last.has("soil") and f.last.has("canter") and f.last.has("stomp"))
 	var stone = g.make_unit("cave_troll",Vector2i(2,2))
@@ -69,11 +73,43 @@ func check():
 	var released = f.last.loose
 	g.arts.settle(g.CONTACT-.01)
 	assert(f.last.loose==released)
+	# Shield contacts, sword deflections and unarmoured hits have separate takes.
+	for key in ["wood","edge","wound"]:
+		g.clock += .22
+		var v = u.duplicate()
+		v.d = 3
+		v.weapon = {"wood":"sword_shield","edge":"sword","wound":"none"}[key]
+		f.blow(u,v,{missed=false,ranged=false,damage=int(key=="wound")},false,false)
+		assert(f.last.has(key))
+	g.run.screen = ""
+	g.run.siege.on = true
+	g.land.sky = "rain"
+	assert(f.bed()=="")
+	g.ambience.unlocked = true
+	g.ambience.update(g,1.5)
+	assert(g.ambience.tracks[2].playing and g.ambience.TRACKS[2].get_length()>36)
+	g.run.screen="settings"
+	f.demo = 0
+	f.sample(1.8)
+	assert(f.demo>1)
+	g.run.screen="camp"
+	f.sample(.2)
+	assert(f.demo<0)
+	g.ambience.update(g,2)
+	assert(not g.ambience.tracks[2].playing)
+	# Fill the pool with simultaneous priority strikes, then try a quiet step.
+	for v in g.voices:v.stop()
+	g.recent_sound.clear()
+	for key in ["iron","wood","wound","edge"]:
+		for i in 2:g.sound(f.TAKES[key][i],-5,1.0,3)
+	assert(g.free_voice(0)==null and g.free_voice(3))
 	g.run.state.sound=false
+	g.refresh_levels()
+	assert(g.voices.all(func(v):return not v.playing))
 	var recent = g.recent_sound.duplicate()
 	f.play("shieldwall")
 	assert(recent==g.recent_sound)
-	print("PASS 45 field streams, 36 combat takes, sentry release, stones, calls, mounts, misses, armour, creature, rotation and mute")
+	print("PASS 45 field streams, 36 combat takes, sentry release, stones, calls, mounts, misses, armour, creature, rotation, preview, rain isolation, voice priority and mute")
 	for voice in g.voices: voice.stop()
 	g.free()
 	await create_timer(.45).timeout

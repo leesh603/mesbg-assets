@@ -192,8 +192,9 @@ func _ready():
 	run.siege.g = self
 	land.siege = run.siege
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	for i in 5:
+	for i in 8:
 		var voice = AudioStreamPlayer.new()
+		voice.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 		add_child(voice)
 		voices.append(voice)
 	flash.g = self
@@ -1332,25 +1333,56 @@ func mix_level(channel):
 func mix_gain(channel):
 	return [-60.0,-9.0,0.0][mix_level(channel)]-(7 if run.state.get("quiet",false) else 0)
 
-func sound(stream,loud=0.0,pitch=1.0):
-	var channel = "mix_ui" if stream.resource_path.get_file() in UI_CLIPS else "mix_battle"
+# Oldest within the lowest priority goes first. A boot cannot cut off
+# a hit or cue. Keep this pool separate from the weather and score.
+func free_voice(priority):
+	var candidate = null
+	var lowest = priority+1
+	for v in voices:
+		if not v.playing:return v
+		var rank = v.get_meta("rank",1)
+		if rank<lowest:
+			lowest = rank
+			candidate = v
+	return candidate
+
+func refresh_levels():
+	for v in voices:
+		if not v.playing:continue
+		var channel = v.get_meta("channel","mix_battle")
+		if not mix_level(channel):v.stop()
+		else:v.volume_db = v.get_meta("level",-12.0)+mix_gain(channel)
+	if not mix_level("mix_battle"):foley.waiting.clear()
+
+func sound(stream,loud=0.0,pitch=1.0,priority=1):
+	var file = stream.resource_path.get_file()
+	var channel = "mix_ui" if file in UI_CLIPS else "mix_battle"
 	if not mix_level(channel):return
 	var now = Time.get_ticks_msec()
-	if now-recent_sound.get(stream,-500)<85:
-		return
+	if now-recent_sound.get(stream,-500)<(42 if priority==3 else 85):return
+	if channel=="mix_ui":priority = 0
+	var voice = free_voice(priority)
+	if not voice:return
 	recent_sound[stream] = now
-	var active = 0
-	var voice = voices.front()
-	for v in voices:
-		if v.playing:
-			active += 1
-		else:
-			voice = v
 	voices.erase(voice)
 	voices.append(voice)
+	var level = loud - 4.0
+	if channel=="mix_ui":
+		level -= 4
+	elif file in ["war_horn.wav","cavalry_charge.wav","victory.wav","defeat.wav"]:
+		level -= 6
+	elif "skill_audio/" in stream.resource_path:
+		level -= 4
+	if priority==3:
+		# A mass attack should read as one heavy contact, not a burst of clicks.
+		level -= minf(8,4*voices.filter(func(v):return v.playing and v.get_meta("rank",1)==3).size())
+		foley.duck = .18
+	voice.set_meta("level",level)
+	voice.set_meta("channel",channel)
+	voice.set_meta("rank",priority)
 	voice.stream = stream
-	voice.volume_db = loud - 3 - minf(5,active*1.4) + mix_gain(channel)
-	voice.pitch_scale = pitch*(1.0+.035*sin(clock*37.0)) # repeated blows never sound identical
+	voice.volume_db = level+mix_gain(channel)
+	voice.pitch_scale = pitch*(1.0+.018*sin(clock*37.0))
 	voice.play()
 
 var tune = ""
@@ -1394,6 +1426,8 @@ func warband_score():
 		if run.faction>=0:
 			return "02-riders" if run.faction<=1 else "03-iron"
 	match run.screen:
+		"online":
+			if online.phase=="battle":return "07-muster"
 		"gear": return "06-basalt"
 		"map","route": return "05-silver"
 		"reward","finale","over": return "04-ashes"
