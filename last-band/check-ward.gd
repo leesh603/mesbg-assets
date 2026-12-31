@@ -78,6 +78,27 @@ func go():
 					u.cell = was
 					moves+=1
 				g.clear_selection()
+	# A miss remains punishable even if anger starts a new telegraph
+	# immediately or the rider changes mounts.
+	field("witchking_fellbeast")
+	r.rage = 1
+	var king = r.boss
+	var first = int(king.d)
+	L.plan().kind = "강하"
+	L.plan().cells = [[8,5]]
+	L.round()
+	assert(king.open and king.gap==3 and king.d==first-3 and L.kind())
+	L.become(king,"witchking_foot_mace")
+	var foot = int(g.roster["witchking_foot_mace"].d)
+	assert(king.open and king.d==foot-3)
+	for i in 3:
+		L.plan().kind = "조롱"
+		g.spirit[0] = 3
+		L.round()
+		assert(king.open and king.d==foot-3)
+	L.plan().kind = ""
+	L.round()
+	assert(not king.open and king.d==foot)
 	assert(not proof or shown)
 	assert(types.size()>=15 and moves>1000 and choices>=8)
 	print("PASS ward preview ",types.size()," attacks, ",moves," destinations, ",choices," countermoves")

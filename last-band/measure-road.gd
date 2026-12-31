@@ -118,8 +118,11 @@ func run_seed(n,goal):
 		if s.cleared>=goal or s.get("spent",false):break
 		if not s.army:
 			r.fold()
-			if r.screen!="hire":break
-			hire()
+			if r.screen=="rally":
+				r.rally("line")
+				buys.append("rally.line")
+			elif r.screen=="hire":hire()
+			else:break
 			if not s.army:break
 		prepare()
 		r.start()

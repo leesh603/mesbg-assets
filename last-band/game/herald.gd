@@ -78,7 +78,7 @@ func title(h,m,g,s):
 	for x in [70,368]:
 		h.draw_rect(Rect2(x,263,96,2),AMBER)
 		h.gem(Vector2(x+(96 if x<200 else 0),264),5,SUN)
-	var fresh = s.get("draft",false)
+	var fresh = s.get("draft",false) and not s.get("graves",[]) and not s.get("tally",{}).get("fights",0)
 	var held = g.suspend.waiting()
 	m.button(Rect2(700,64,320,70),"온라인 대전   1 vs 1","online")
 	if held:

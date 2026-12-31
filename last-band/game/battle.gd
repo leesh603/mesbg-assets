@@ -3080,8 +3080,9 @@ func actor_status(u):
 		label("굳건",shadow.x-41,center.y-height(u)-5,18,Color.BLACK,84)
 		label("굳건",shadow.x-42,center.y-height(u)-7,18,BLUE,84)
 	elif u.get("open",false):
-		label("빈틈",shadow.x-41,center.y-height(u)-5,18,Color.BLACK,84)
-		label("빈틈",shadow.x-42,center.y-height(u)-7,18,GOLD if fmod(clock,.7)<.45 else PALE,84)
+		var gap = "방어 -%d"%int(u.get("gap",2))
+		label(gap,shadow.x-51,center.y-height(u)-5,18,Color.BLACK,104)
+		label(gap,shadow.x-52,center.y-height(u)-7,18,GOLD,104)
 	if u.guard:
 		draw_texture_rect_region(hud.ACTIONS,Rect2(shadow.x+20,shadow.y-6,24,24),Rect2(48,0,24,24))
 	if u.brace:

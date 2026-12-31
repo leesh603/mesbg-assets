@@ -73,6 +73,11 @@ func sealed(u): return u.has("floor") and u.floor>0 and u.hp<=u.floor
 # ---- once a round
 func round():
 	var b = r.boss
+	# An enraged lord telegraphs again immediately. His previous opening
+	# must still last for the players' turn and must never stack.
+	if b.get("open",false):
+		b.open = false
+		b.d += int(b.get("gap",2))
 	gate()
 	burdens(b)
 	if g.outcome or b.hp<=0:
@@ -121,9 +126,6 @@ func threaten(good):
 	if not good:
 		return
 	var b = r.boss
-	if b.get("open",false):
-		b.open = false
-		b.d += int(b.get("gap",2))
 	good.sort_custom(func(x,y):return g.RULES.distance(x.cell,b.cell)<g.RULES.distance(y.cell,b.cell))
 	var p = plan()
 	p.kind = next()
@@ -404,7 +406,7 @@ func release():
 	r.warning = []
 	p.kind = ""
 	p.cells = []
-	# The attack leaves the lord exposed until he prepares the next one, the more so if it struck nobody.
+	# Give the company one round to exploit a miss, even when the next attack is already telegraphed.
 	if not b.get("open",false):
 		b.open = true
 		b.gap = 2 if hits>0 else (4 if k=="그론드" else 3)

@@ -1188,6 +1188,31 @@ func withdraw():
 # Nobody left. With coin enough a new band is raised, otherwise the road ends here.
 const LEVY = 120
 
+# If the last company is gone, a chapter retry is still worth something.
+# Existing solvent bands can keep their place and hire normally.
+func can_rally():
+	return not state.army and state.get("graves",[]).size()>0 and not state.get("spent",false) and state.gold<LEVY and front.tries()>0 and not state.get("draft",false)
+
+func muster_terms():
+	var n = journey.chapter()
+	var line = mini(9,5+n) if state.difficulty in ["easy","normal"] else 4+n/4
+	return [line,90+30*n,110+mini(90,n*10)]
+
+func rally(plan):
+	if screen!="rally" or not can_rally() or plan not in ["line","captain"]:return false
+	var terms = muster_terms()
+	# Retreat exactly once through the usual path (chapter reset, grit, costs).
+	state.morale = 1
+	notes = []
+	journey.lose_flag(plan)
+	state.erase("market_units")
+	state.draft = plan=="captain"
+	var words = "예비병 %d명 합류"%terms[0] if plan=="line" else "새 대장의 군자금 +%d금"%terms[2]
+	annals.add("다시 세운 깃발",words+"  ·  남은 재도전 %d회"%front.tries())
+	camp()
+	save()
+	return true
+
 func fold():
 	if state.gold>=LEVY and not state.get("spent",false):
 		state.draft = true
@@ -1197,7 +1222,7 @@ func fold():
 	else:
 		active = false
 		g.suspend.clear()
-		screen = "over"
+		screen = "rally" if can_rally() else "over"
 
 func judge():
 	var men = g.units.filter(func(u):return not u.evil and not u.get("guest",false))

@@ -8,7 +8,7 @@ const TEAL = Color("85d6cb")
 const RED = Color("f58667")
 const LINE = Color("796440")
 const INK = Color("111515f4")
-const SCREENS = ["title","map","reward","stop","perk","route","signets"]
+const SCREENS = ["title","map","rally","reward","stop","perk","route","signets"]
 var vistas = preload("res://vistas.gd").new()
 var signal_at = -1.0
 var began = -1.0 # when the opening of this act came up
@@ -34,6 +34,7 @@ func draw(menu):
 	match r.screen:
 		"title": title()
 		"map": map()
+		"rally": rally()
 		"route": routes()
 		"reward":
 			if r.beacons.watch():answer()
@@ -743,6 +744,10 @@ func happening(st):
 func handle(action,arg):
 	if r.screen=="reward" and r.beacons.watch() and action!="call_escort":return
 	match action:
+		"remuster":
+			if r.rally(arg):g.sound(preload("res://reward_select.wav"))
+		"leave_banner":
+			if r.screen=="rally":r.screen = "over"
 		"opened":
 			s.opened = j.chapter()
 			began = -1.0
@@ -833,3 +838,21 @@ func answer():
 		var role = "원거리 엄호" if u.shootRange else ("기동 돌격" if "mounted" in u.traits else "전열 방어")
 		m.text("%s   ·   전투 %d   방어 %d"%[role,u.f,u.d],x+176,578,20,TEAL,328)
 		m.button(Rect2(x+182,596,316,64),"지원 요청","call_escort",i,true)
+
+func rally():
+	var width = h.R-h.L
+	h.draw_rect(Rect2(h.L,h.T,width,h.B-h.T),Color("0c141e"))
+	h.draw_texture_rect(m.texture("res://vistas/standard.png"),Rect2(h.L,0,width,minf(width*.455,710)),false)
+	h.outlined("다시 세운 깃발",426,95,48,GOLD,800)
+	h.outlined("돌무더기 곁에 쓰러진 깃발을 누군가 다시 세웠다.",430,148,23,TEXT,800)
+	var terms = r.muster_terms()
+	var tries = r.front.tries()
+	h.draw_rect(Rect2(h.L,424,width,h.B-424),Color("0d141ded"))
+	h.draw_rect(Rect2(h.L,424,width,2),LINE)
+	h.outlined("%d막 처음으로 후퇴   ·   재도전 %d → %d회   ·   전사자는 돌아오지 않습니다"%[j.chapter()+1,tries,tries-1],30,467,25,GOLD,1220)
+	for i in 2:
+		var x = 92+562*i
+		var label = "예비병 %d명   ·   보유 금화 %d금"%[terms[0],s.gold+terms[1]] if not i else "새 영입 후보 6명   ·   보유 금화 %d금"%(s.gold+terms[1]+terms[2])
+		m.text(label,x,521,22,TEAL,534)
+		m.button(Rect2(x+10,544,514,76),"새 대장을 영입한다" if i else "예비병을 소집한다","remuster","captain" if i else "line",true)
+	m.button(Rect2(481,644,318,60),"원정 결산 보기","leave_banner")

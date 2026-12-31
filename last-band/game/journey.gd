@@ -345,7 +345,7 @@ func lost():
 	settle_injuries()
 	return lose_flag()
 
-func lose_flag():
+func lose_flag(remuster=""):
 	s.signets.burden = ""
 	s.morale = int(s.morale)-1
 	if s.morale<=0:
@@ -366,6 +366,12 @@ func lose_flag():
 		var amount = 2+chapter()/2 if s.army else 0
 		# Re-form a depleted line on chapter retreat, never on an ordinary retry.
 		if muster:amount = maxi(amount,mini(9,5+chapter())-s.army.size())
+		if remuster=="line":
+			muster = true
+			amount = r.muster_terms()[0]
+		elif remuster=="captain":
+			amount = 0
+			s.gold += r.muster_terms()[2]
 		var joined = 0
 		for i in amount:
 			if s.army.size()>=24:break
