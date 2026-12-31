@@ -142,8 +142,6 @@ static func float_height(g,art,step,distance):
 	if g.heavy(art):return 1.5*smoothstep(.27,.67,gait)*(1-smoothstep(.73,.96,gait))
 	return 1.4*(1-cos(gait*TAU))*.5
 
-# Flame roots are on the steel edge of each painted pose in board pixels.
-# Leave the blade and gauntlet untouched as a few hot sparks peel away.
 # Start and end of the burning edge in the full-size 480 x 360 cells.
 const FLAMES = [
 	Vector4(303,163,353,136),Vector4(275,119,322,96),Vector4(309,231,363,216),
@@ -151,17 +149,36 @@ const FLAMES = [
 	Vector4(326,247,366,267),Vector4(274,123,318,104),Vector4(252,117,272,68),
 	Vector4.ZERO,Vector4(275,113,313,95)
 ]
+
+const FIRE_EDGE = [Color("ffef97"),Color("ffbc35"),Color("fe7218"),Color("e44713")]
+
+# Match the short, irregular beat of pixel fire to real time, not 3x turns.
+# On the raised blade the fire climbs the left edge rather than the tip.
 static func burn(on,clock,frame,tint):
 	if frame==9:return
 	var line = FLAMES[frame]
 	var start = Vector2(line.x,line.y)
 	var end = Vector2(line.z,line.w)
-	for i in 4:
-		var t=fposmod(clock*2.8+i*.39,1.0)
-		var p=start.lerp(end,(i+.5)/4.0)/3.0-Vector2(80,114)-Vector2(t*t*3,t*7)
-		var color=Color("ffdd80") if t<.35 else Color("ff852b")
-		color.a=(1.0-t)*tint.a
-		on.draw_rect(Rect2((p*2).round()*.5,Vector2(.7,1.2)),color)
+	var outward = start.direction_to(end).orthogonal()
+	var tick = floorf(clock*14.0)
+	var wind = Vector2(-1.0,-.2) if frame in [1,7,GLIDE,2] else Vector2(-.28,-.75)
+	var origin = Vector2(80,114)
+	for i in 6:
+		var phase = tick*.62+4.13*i
+		var p = start.lerp(end,(i+.51+.16*sin(phase*.61))/6.0)
+		var length = 4.5+3.0*sin(phase)+2.1*sin(phase*.59)
+		if frame in [5,8]:length+=2.6
+		for j in 4:
+			var k = j/3.0
+			var point = p+outward*(1+k*length)+wind*k*k*length*.7
+			point.x += sin(phase+k*3)*k*1.9
+			var width = 4-j*.67
+			var color = FIRE_EDGE[j]
+			color.a = (.89-.14*j)*tint.a
+			on.draw_rect(Rect2((point-Vector2.ONE*width*.5).round()/3-origin,Vector2.ONE*width/3),color)
+		var t = fposmod(tick*.071+i*.382,1.0)
+		var ash = p+outward*(4+t*6)+wind*13*t-Vector2(0,t*t*12)
+		on.draw_rect(Rect2(ash.round()/3-origin,Vector2(.65,.95)),Color(Color("ffbf50"),(1-t)*tint.a))
 
 # The fixed waterline keeps the watcher anchored during its wind-up.
 static func wave(clock,frame):
