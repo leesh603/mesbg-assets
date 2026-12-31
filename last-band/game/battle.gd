@@ -154,7 +154,7 @@ func _exit_tree():
 	# rules that are initialised only after visiting a map or a camp.
 	for part in [run.aims,run.front,run.siege,run.sagas,run.recruits,run.journey,run.company,
 		run.hoard,run.stories,run.annals,run.feuds,run.sites,run.sites.engines,run.lords,
-		run.realms,run.hosts,run.destiny,run.beacons,run.chronicle,run.oaths,run.fellows,run.plays,run.lessons,run.memory,run.perks]:
+		run.realms,run.hosts,run.destiny,run.beacons,run.chronicle,run.chronicle.book,run.oaths,run.fellows,run.plays,run.lessons,run.memory,run.perks]:
 		part.r = null
 	arts.g = null
 	cries.g = null

@@ -484,6 +484,10 @@ func offer(box,item,action,arg,state=""):
 			mark("rest",c+Vector2(0,36),2.5+.12*sin(g.clock*9))
 			if r.fellows.find(int(item.a),s.army): m.text("전우",box.position.x,box.position.y+40,20,GOLD,box.size.x)
 		"wake": h.draw_texture_rect_region(h.LORE,Rect2(c-Vector2(60,60),Vector2(120,120)),Rect2(8*24,0,24,24))
+		"raise":
+			var who = j.returning(item)
+			if who:
+				m.stand(who.id,c+Vector2(0,72),1.62,box.grow(-15).intersection(Rect2(c.x-150,c.y-80,300,158)),true,r.depot.coat(who),Color.WHITE,m.JAVELIN.active(who))
 		"room": mark("trade",c,5)
 		"item":
 			for k in item.ids.size():
@@ -512,14 +516,41 @@ func offer(box,item,action,arg,state=""):
 	else:
 		m.button(tag,"%d 금화"%int(item.cost) if item.has("cost") else "선택",action,arg,not item.has("cost"),not item.has("cost") or s.gold>=item.cost)
 
+# Keep the three loot actions unchanged. Browse comrades in the space
+# below them. The arrows move a page, the portraits change only the pick.
+func roll(i):
+	var who = j.returning(s.loot[i])
+	if not who:return
+	var all = s.graves
+	var index = all.find_custom(func(t):return is_same(t,who))
+	var start = index/6*6
+	h.plate(Rect2(40,490,1200,88),LINE,INK)
+	m.text("귀환할 전우 선택",60,525,22,GOLD)
+	m.text("부상 상태로 합류",60,558,19,GRAY)
+	m.button(Rect2(260,500,68,68),"<","seek",[i,all[maxi(0,start-6)].no],false,start>0)
+	for k in range(start,mini(start+6,all.size())):
+		var other = all[k]
+		var box = Rect2(340+(k-start)*88,498,80,72)
+		var chosen = index==k
+		h.plate(box,GOLD if chosen else LINE,Color("594220") if chosen else Color("10151b"))
+		m.stand(other.id,box.get_center()+Vector2(0,32),.86,box.grow(-3))
+		if not chosen:m.buttons.append([box,"seek",[i,other.no]])
+	m.button(Rect2(868,500,68,68),">","seek",[i,all[mini(all.size()-1,start+6)].no],false,start+6<all.size())
+	var head = "%d/%d   ·   참전 %d회"%[index+1,all.size(),int(who.battles)]
+	m.text(head,956,525,h.fit(head,268,20),TEXT)
+	var mate = r.fellows.mate(who)
+	var line = "전우  "+r.company.called(mate) if mate else "%d전 실종  ·  처치 %d명"%[int(who.get("fell",0))+1,int(who.get("kills",0))]
+	m.text(line,956,557,h.fit(line,268,19),TEAL if mate else GRAY)
+
 func reward():
 	vistas.draw("field")
 	vistas.band([[150,0],[262,34],[372,6],[486,38],[604,2],[718,34],[828,8]])
 	header("전리품")
-	h.outlined("3택 1",0,116,23,TEXT,1280)
 	var n = s.loot.size()
+	h.outlined("%d택 1"%n,0,116,23,TEXT,1280)
 	for i in n:
 		offer(Rect2(640-(n*352-24)/2.0+i*352,132,328,350),s.loot[i],"take",i)
+		if s.loot[i].kind=="raise" and g.clock-h.wiped>.65:roll(i)
 	var v = s.signets
 	if v.deal and not v.burden:
 		h.plate(Rect2(40,587,884,98),Color("995743"),Color("1d1114f9"))
@@ -778,10 +809,11 @@ func handle(action,arg):
 			if done:
 				r.save()
 				g.sound(preload("res://reward_select.wav"))
+		"seek":
+			if j.seek(arg[0],arg[1]):g.foley.play("seal",-16,.94)
 		"take":
-			if s.signets.offers or not s.loot:return
+			if r.screen!="reward" or s.signets.offers or not j.take(arg):return
 			g.sound(preload("res://reward_select.wav"))
-			j.take(arg)
 			r.screen = "route" if r.front.waiting() else "map"
 		"skip":
 			if s.signets.offers:return

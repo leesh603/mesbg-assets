@@ -334,7 +334,7 @@ func won():
 	s.loot = spoils(last.get("elite",false) or last.boss!=null)
 	# After a lord or a picked host a lost companion may be found alive.
 	if s.graves and (last.boss or last.get("elite",false) and randf()<.6):
-		s.loot[-1] = {kind="raise",n=1}
+		s.loot[-1] = {kind="raise",n=1,missing=int(dearest().no)}
 	advance()
 	if int(s.road.col)>6:
 		generate()
@@ -426,8 +426,23 @@ func dearest():
 	list.sort_custom(func(a,b):return r.worth(a)>r.worth(b))
 	return list[0] if list else null
 
-func raise_dead():
-	var m = dearest()
+# Keep the roll number on the offer. Names, art and even ranks may be
+# identical for two soldiers; old offers without a number retain their pick.
+func returning(item):
+	if not item.has("missing"):return dearest()
+	return r.fellows.find(int(item.missing),s.graves)
+
+func seek(i,number):
+	if r.screen!="reward" or not s.signets.offers.is_empty() or r.beacons.watch():return false
+	if i<0 or i>=s.loot.size() or s.loot[i].kind!="raise":return false
+	var target = r.fellows.find(int(number),s.graves)
+	if not target or r.owns(target.id):return false
+	s.loot[i].missing = int(number)
+	r.save()
+	return true
+
+func raise_dead(item={}):
+	var m = returning(item)
 	if not m:
 		return ""
 	s.graves.remove_at(s.graves.find_custom(func(x):return is_same(x,m)))
@@ -439,7 +454,14 @@ func raise_dead():
 	s.army.append(m)
 	m.field = false
 	m.field = r.field_count()<r.MAX_ARMY and r.points()+r.depot.points(m)<=r.limit_points()
-	return r.company.called(m)
+	# A survivor no longer needs to avenge someone who has returned.
+	r.fellows.setup(r)
+	var person = r.company.called(m)
+	var friend = r.fellows.mate(m)
+	var story = "%d전 만에 부상으로 귀환"%maxi(1,int(s.cleared)-int(m.get("fell",s.cleared)))
+	if friend:story = r.company.called(friend)+" 곁으로 돌아오다"
+	r.annals.add(person+" 귀환",story,"hero",[m.id,friend.id] if friend else [m.id])
+	return person
 
 func scars(m): return int(m.get("scar",0))
 
@@ -543,7 +565,9 @@ func describe(item):
 		"item": return ["보급품","  ·  ".join(item.ids.map(func(id):return r.g.supplies.ITEMS[id][0]))]
 		"gear": return [r.company.label(item.id),r.company.effect(item.id)]
 		"heal": return ["치료","부상 전원 회복"]
-		"raise": return ["전사자 귀환",r.g.roster[dearest().id].name if s.graves else "대상 없음"]
+		"raise":
+			var who = returning(item)
+			return ["전사자 귀환",r.company.called(who) if who else "대상 없음"]
 		"morale": return ["군기 회복","군기 +1"]
 		"fire": return ["모닥불","  ·  ".join([item.a,item.b].map(func(n):
 			var m = r.fellows.find(int(n),s.army)
@@ -567,7 +591,7 @@ func grant(item):
 					s.gold += 15 # a full bag turns the rest into coin
 		"drill": s.army[int(item.who)].drills.append(item.stat)
 		"heal": cure(99)
-		"raise": raise_dead()
+		"raise": raise_dead(item)
 		"fire":
 			var pair = [item.a,item.b].map(func(n):return r.fellows.find(int(n),s.army))
 			if pair[0] and pair[1]:
@@ -581,9 +605,14 @@ func grant(item):
 		"room": s.bought += 1
 
 func take(i):
+	if i<0 or i>=s.loot.size():return false
+	if s.loot[i].kind=="raise":
+		var who = returning(s.loot[i])
+		if not who or r.owns(who.id):return false
 	grant(s.loot[i])
 	s.loot = []
 	r.save()
+	return true
 
 # ---- stops
 # What the merchant has. Relics are won in battle or found on the road, never sold.
