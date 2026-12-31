@@ -816,4 +816,4 @@ Released source 296984cd (including comrades) as main 896bbb8a. GitHub Pages dep
 ### Speed on slow phones (Claude, Dec 31)
 - Layers are painted only as often as they need, target choice of the machine is worked out once per tile (922 choices compared with the old code: all the same), camp answers are kept between touches. See README "Pace of painting".
 - Chromium with the processor slowed four times and a quarter resolution (no GPU here), before and after, frames per second: camp 16 to 35, waiting for the player in battle 22 to 35, automatic battle 26 to 29. Not measured on a real phone.
-- All checks passed except check-online (needs a local lwb-worker, not run); random taps 161 and 162 clean. Not deployed.
+- All checks passed except check-online (needs a local lwb-worker, not run); random taps 161 and 162 clean. Released as main 266ddb7d, Pages succeeded.
