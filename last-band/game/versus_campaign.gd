@@ -182,7 +182,8 @@ func prepare(r,s,i):
 		for field in ["guard","shaken","down","bound","m","will","gift","boon","again"]:u[field] = a[field]
 		u.s -= a.weakness
 		u.courage -= a.dread
-		if a.gear:
+		if a.gear=="javelin":r.JAVELIN.arm(u,a.id)
+		elif a.gear:
 			for key in r.COMPANY.BASE[a.gear][0]:
 				if key!="t":u[key] = u.get(key,0)+r.COMPANY.BASE[a.gear][0][key]
 		for field in a.mods:u[field] += a.mods[field]

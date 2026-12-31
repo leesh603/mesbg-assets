@@ -18,6 +18,7 @@ const BAND = preload("res://band.png")
 const BOARD = Vector2i(17,11)
 const PITCH = Vector2(66,42)
 const ORIGIN = Vector2(95,163)
+const JAVELIN = preload("res://javelins.gd")
 const FRAME = Vector2(160,120)
 const FOOT = Vector2(80,114)
 var HEIGHTS = [75,85,70,70,65,67,87,75,96,60,75,83,95,90,80,96,84,70,75]
@@ -192,9 +193,10 @@ func _ready():
 	run.siege.g = self
 	land.siege = run.siege
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# Use Web Audio buffers so a late render frame cannot starve the mixer.
 	for i in 8:
 		var voice = AudioStreamPlayer.new()
-		voice.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+		voice.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE if OS.has_feature("web") else AudioServer.PLAYBACK_TYPE_STREAM
 		add_child(voice)
 		voices.append(voice)
 	flash.g = self
@@ -1364,6 +1366,8 @@ func sound(stream,loud=0.0,pitch=1.0,priority=1):
 	var now = Time.get_ticks_msec()
 	if now-recent_sound.get(stream,-500)<(42 if priority==3 else 85):return
 	if channel=="mix_ui":priority = 0
+	# Preserve a call or end-of-battle fanfare during a crowded charge.
+	elif file.begins_with("horn_") or file in ["war_horn.wav","victory.wav","defeat.wav"]:priority = 4
 	var voice = free_voice(priority)
 	if not voice:return
 	recent_sound[stream] = now
@@ -1380,16 +1384,8 @@ func sound(stream,loud=0.0,pitch=1.0,priority=1):
 		# A mass attack should read as one heavy contact, not a burst of clicks.
 		level -= minf(8,4*voices.filter(func(v):return v.playing and v.get_meta("rank",1)==3).size())
 		foley.duck = .18
-	var tail = 0.0
-	if channel=="mix_battle" and foley.fast():
-		if priority==3:tail = .24
-		elif priority==0 or file.begins_with("loose_"):tail = .15
-		elif file.begins_with("land_") or file.begins_with("stomp_"):tail = .21
-		elif "skill_audio/" in stream.resource_path:
-			tail = .49
-			level -= 2
-	voice.set_meta("onset",clock)
-	voice.set_meta("tail",tail)
+	# Fast combat selects fewer cues. Let their natural release play out.
+	if foley.fast() and "skill_audio/" in stream.resource_path:level -= 2
 	voice.set_meta("level",level)
 	voice.set_meta("channel",channel)
 	voice.set_meta("rank",priority)
@@ -1479,7 +1475,7 @@ func appraise(u):
 	var win = RULES.chance(current,u,0,0,0,shoot,RULES.charged(current,u))
 	var rush = not shoot and RULES.charged(current,u)
 	var bite = RULES.bite(current,u,shoot,rush)*maxi(1,profile.top("blow",current,u,shoot))
-	var swings = float(current.a if shoot else RULES.blows(current,u,rush))
+	var swings = float(RULES.shots(current) if shoot else RULES.blows(current,u,rush))
 	var dealt = win*minf(u.hp,swings*bite)
 	var kill = win*(1-pow(1-minf(bite,1),swings)) if u.hp<=1 else (win*pow(minf(bite,1),u.hp) if swings>=u.hp else 0.0)
 	var back = 0.0
@@ -2548,6 +2544,9 @@ func projectile(u,src,dst,t,missed):
 		var jaw = MOUTH.get(u.id,Vector2(45,-42))
 		var mouth = u.seen.at+jaw*Vector2(u.seen.face,1)*size_of(u)
 		STRIKES.fire(self,mouth,dst,t)
+	elif u.get("javelin",false):
+		var hand = u.seen.at+Vector2(41*u.seen.face,-HEIGHTS[u.art]*.78)*size_of(u)
+		JAVELIN.flight(self,self,hand,dst,t,missed,height(u)/102.0)
 	elif u.toss:
 		var large = u.pull>1
 		var k = (t-LOOSE)/(CONTACT-LOOSE)
@@ -2635,7 +2634,7 @@ const COSTUME_TONES = {
 const LIMBS = preload("res://limbs.gd")
 var bend = LIMBS.REST # how the figure drawn next is bent, see limbs.gd
 
-func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, shooting=false):
+func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, shooting=false,throw_time=-1.0):
 	tint *= COSTUME_TONES.get(SHOWCASE[art],Color.WHITE)
 	zoom *= GIANT.even(SHOWCASE[art],frame)
 	if breath or bend!=LIMBS.REST:
@@ -2647,6 +2646,11 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 		on.draw_set_transform_matrix(Transform2D(turn+bend[2],center.round())*form)
 	else:
 		on.draw_set_transform(center.round(),turn,Vector2(face,1)*zoom)
+	if throw_time>=0:
+		if frame in [1,7]:JAVELIN.run(on,SHOWCASE[art],HEIGHTS[art],frame,tint)
+		else:JAVELIN.draw(on,SHOWCASE[art],HEIGHTS[art],throw_time,tint)
+		on.draw_set_transform(Vector2.ZERO)
+		return
 	if SHOWCASE[art]=="uruk_sapper" and (showcase_index<0 or pose_idx<0):
 		STRIKES.embers(on,frame,clock,tint)
 	# Large flyers use the same registration on the field and in the gallery.
@@ -2704,7 +2708,11 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 var coat = "" # the strip of the horse under the fighter now drawn, if it is not the painted one
 func body(on,u,frame,at,face,tint,turn=0.0,breath=0,shooting=false):
 	coat = u.get("coat","")
-	pose(u.art,frame,at,face,tint,size_of(u),turn,breath,on,shooting)
+	var throwing = -1.0
+	if u.get("javelin",false):
+		if shooting:throwing = elapsed+(CONTACT if phase=="hit" else 0.0)
+		elif frame in [0,1,7]:throwing = 0.0
+	pose(u.art,frame,at,face,tint,size_of(u),turn,breath,on,shooting,throwing)
 	coat = ""
 
 # Hold the anticipation on a heavy weapon. Contact still lands on the

@@ -4,7 +4,7 @@ The release uses the rendered WAV and Ogg files in game/. No network calls or ex
 
 ## Listening
 
-In 설정 choose 소리 미리듣기. The 5.4 second demo follows the current environment and battle levels. Switch music off to isolate the effects. The short recordings in [the review directory](../docs/review/) use the Godot mixer with music off and no loudness normalization.
+In 설정 choose 소리 미리듣기. The 5.4 second demo starts with rain and a Rohan horn and follows the current environment and battle levels. Switch music off to isolate the effects. The short recordings in [the review directory](../docs/review/) use the Godot mixer with music off and no loudness normalization.
 
 | Time | Cue |
 | --- | --- |
@@ -27,3 +27,15 @@ This is a scripted comparison, with the same order of calls, not a live match or
 ## Verification
 
 From game/ using an isolated HOME with Godot 4.6.2, run `godot --headless --script ../check-sounds.gd`, then check-skills.gd, check-polish.gd and check-letters.gd with the same command prefix. Run check-impact.gd in a rendered window. Test the exported game at phone width with the browser audio context unlocked by touch. Verify that muting effects does not stop music and that leaving settings stops the demo.
+
+## Continuous Web playback
+
+Use browser sample playback on Web for pooled voices, weather and battlefield beds. The single-threaded export can run out of stream data when moving between scenes or drawing a slow frame. The browser can finish a scheduled buffer without the renderer. Native builds retain Godot streams. Music still has its own playback path.
+
+At 3× suppress competing minor cues and let the selected takes finish. Avoid timed stops on the main thread. Horn calls and end-of-combat cues have higher priority than contact. Muting still stops voices immediately.
+
+With a local export served on loopback, a display, Chromium and Playwright, run
+```
+timeout 90 node last-band/check-web-audio.cjs http://127.0.0.1:8931/warband/
+```
+The test taps the settings preview with music off and samples the game's output on the audio thread. Four 190 ms stalls occur in four seconds. The test rejects blank audio, clipping and sustained digital silence. It cannot check physical speaker quality or device-specific routing.

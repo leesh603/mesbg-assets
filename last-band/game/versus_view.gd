@@ -138,6 +138,9 @@ func cards(m,v,editing,gold):
 	h.outlined("선택하여 영입    ·    %d / %d"%[v.page+1,ceili(v.pool.size()/6.0)],180,668,22,m.TEXT,486)
 	m.button(Rect2(670,625,154,68),">","vs",["page",1],false,editing)
 
+func item_texture(m,item):
+	return m.texture("res://gear/"+("rohan_lance" if item=="javelin" else item)+".png")
+
 func shop(m,v):
 	var h = m.h
 	var id = v.band[v.shop]
@@ -147,6 +150,7 @@ func shop(m,v):
 	h.outlined(label,208,149,h.fit(label,610,23),m.TEXT,610)
 	for i in Rules.ITEMS.size():
 		var item = Rules.ITEMS.keys()[i]
+		if item=="arrowhead" and id in Rules.JAVELIN.MEN:item = "javelin"
 		var worn = current==item
 		var x = 26+i%3*269
 		var y = 181+int(i/3)*217
@@ -154,9 +158,9 @@ func shop(m,v):
 		var can = v.can_equip(item)
 		h.plate(box,m.GOLD if worn else m.LINE,BG)
 		if worn:h.draw_rect(box.grow(-6),m.GOLD,false,2)
-		h.draw_texture_rect(m.texture("res://gear/"+item+".png"),Rect2(x+83,y+10,94,94),false)
+		h.draw_texture_rect(item_texture(m,item),Rect2(x+83,y+10,94,94),false)
 		m.text(v.rules.costs[item][0],x,y+125,23,m.TEXT,260)
-		m.text(Rules.ITEMS[item],x,y+153,19,m.TEAL,260)
+		m.text("사거리 4 · 힘 3" if item=="javelin" else Rules.ITEMS[item],x,y+153,19,m.TEAL,260)
 		var price = "%d 골드"%v.rules.price(item)
 		var action = "장착 중 · 환불" if worn else price+(" · 교체" if current else " · 구매")
 		if not can:action = price+" · 잔액 부족" if v.rules.fits(id,item) else "사격 유닛 전용"
@@ -174,7 +178,7 @@ func selection(m,v,editing):
 		var box = Rect2(854,168+48*i,390,45)
 		h.draw_rect(box,Color("b47a344e") if v.shop==i else Color("ffffff0f"))
 		if i<v.equipment.size() and v.equipment[i]:
-			h.draw_texture_rect(m.texture("res://gear/"+v.equipment[i]+".png"),Rect2(853,box.position.y+5,35,35),false)
+			h.draw_texture_rect(item_texture(m,v.equipment[i]),Rect2(853,box.position.y+5,35,35),false)
 		else:m.text(str(i+1),862,box.position.y+30,18,m.GRAY)
 		if i>=v.band.size():continue
 		var u = m.g.roster[v.band[i]]
@@ -519,7 +523,7 @@ func battle(m,v):
 		if s.get("arena",0):
 			m.button(Rect2(805,15,249,54),"전장 보기" if v.report else "전투 통계","vs","report")
 			if v.report:summary(m,v)
-		m.text("무승부" if s.winner==2 else ("승리" if s.winner==v.side else "패배"),44,665,38,m.GOLD,270)
+		h.award("DRAW" if s.winner==2 else ("VICTORY" if s.winner==v.side else "DEFEAT"),162,664,48,244,m.GOLD)
 		var result = "전멸" if 0 in total else "20라운드 판정"
 		if s.event.kind=="giveup":result = NAME[1-int(s.winner)]+" 진영 항복"
 		m.text(result+"  ·  남은 체력  %d 대 %d"%total,298,661,22,m.TEXT,554)
@@ -541,7 +545,7 @@ func battle(m,v):
 		var shade = TEAM[int(a.side)]
 		var hp = fx.shown_hp(v,inspecting)
 		h.face({"art":m.g.SHOWCASE.find(a.id),"evil":a.side==1},Rect2(34,603,90,90),shade)
-		if gear:h.draw_texture_rect(m.texture("res://gear/"+gear+".png"),Rect2(87,653,40,40),false)
+		if gear:h.draw_texture_rect(item_texture(m,gear),Rect2(87,653,40,40),false)
 		m.text(u.name,137,630,h.fit(u.name,311,22),shade,311,HORIZONTAL_ALIGNMENT_LEFT)
 		h.bar(Rect2(138,644,182,10),hp,u.w,shade)
 		m.text("%d / %d"%[hp,u.w],325,658,18,m.TEXT,70)
@@ -678,7 +682,11 @@ func fighter(m,v,i):
 	var shift = g.LIMBS.pivot(memory,g.clock,face,v.speed,g.heavy(art) or g.mounted(art),walking,lock)
 	var base = g.LIMBS.stance(g,art,i,face,a.guard,a.hp*2<=g.roster[a.id].w) if resting else g.LIMBS.REST
 	g.bend = g.LIMBS.settled(base,shift)
-	g.pose(art,frame,pos+offset-Vector2(0,lift),face,tint,k,0,0,h,shooting)
+	var throwing = -1.0
+	if a.get("gear","")=="javelin":
+		if shooting:throwing = g.CONTACT+fx.elapsed(v)
+		elif frame in [0,1,7]:throwing = 0.0
+	g.pose(art,frame,pos+offset-Vector2(0,lift),face,tint,k,0,0,h,shooting,throwing)
 	g.bend = g.LIMBS.REST
 	return pos
 
