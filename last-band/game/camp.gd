@@ -64,7 +64,7 @@ const JAVELIN = preload("res://javelins.gd")
 func standing_art(art,dest,source,f,tint=Color.WHITE):
 	var id = g.SHOWCASE[art]
 	if id == g.GIANT.TYRANT:
-		h.draw_texture_rect_region(g.GIANT.flight_texture(id,h,f),dest,Rect2(source.position*3,source.size*3),tint)
+		g.GIANT.SEAT.draw(h,g.GIANT.flight_texture(id,h,f),0,g.GIANT.SEAT.FIELD,tint)
 	else:
 		source.position += g.region(art,0).position
 		h.draw_texture_rect_region(g.sheet(art),dest,source,tint)
@@ -91,6 +91,20 @@ func portrait(id,c,size,limit=999,coat="",armed=false):
 # Short folk are lifted a little on a card, or a hobbit would be lost in it.
 const SHORT = {"shire":1.2,"dwarf":1.08,"iron_hills":1.08,"erebor":1.08,"moria":1.08}
 
+# Height from the ground to the helmet in the rest frame. Tall flags and
+# raised weapons can leave a portrait without pushing its owner out of view.
+const RIDER_TOP = {
+	"imrahil_mounted":101,"dol_amroth_knight":104,"gamling_mounted":82,
+	"halbarad_mounted":84,"guthlaf_mounted":81,"tuor_mounted":91,
+	"khamul_mounted":95,"camel_rider":89,"gundabad_warg_rider":90,
+	"mahud_camel_raider":100,"khandish_horseman":96,"witchking_mounted_sheet":96
+}
+const RIDER_CENTER = {
+	"imrahil_mounted":-9,"dol_amroth_knight":-8,"khandish_chariot":16,
+	"halbarad_mounted":-8,"guthlaf_mounted":-5,"gamling_mounted":-5,
+	"gondor_knight":-7,"camel_rider":-6,"bolg_mounted":-6,"sharku":-4
+}
+
 func stand(id,base,k,box,cut=true,coat="",tint=Color.WHITE,armed=false):
 	var art = g.SHOWCASE.find(id)
 	if art<0:
@@ -99,15 +113,30 @@ func stand(id,base,k,box,cut=true,coat="",tint=Color.WHITE,armed=false):
 	var u = g.roster[id]
 	var f = k*g.GIANT.scale_for(g,art)
 	if g.mounted(art):
-		f = k*minf(1.0,g.GIANT.scale_for(g,art))*.9
+		# Frame the rider from the top, allowing lance tips, tails and
+		# lower legs to leave compact portraits before shrinking the face.
+		if cut:
+			var crown = RIDER_TOP.get(id,g.HEIGHTS[art])
+			base.y=maxf(base.y,box.position.y+7+f*crown)
+			if box.size.x<145:base.x+=RIDER_CENTER.get(id,0)*f
 	elif u.mm>=50 or u.role in ["monster","beast"] or g.GIANT.scale_for(g,art)>1.35:
 		f = minf(f,minf(box.size.x*1.04/g.companies.width(art),(base.y-box.position.y)*.97/g.HEIGHTS[art]))
 	else:
 		f *= SHORT.get(u.faction,1.0)
-	if g.run.screen=="hire" and u.hero:
-		f = minf(f,minf((box.size.x-4)/g.companies.width(art),(base.y-box.position.y-3)/g.HEIGHTS[art]))
+	if g.run.screen=="hire" and u.hero and not g.mounted(art):
+		# A trailing cape or level sword should not shrink a dismounted hero.
+		f = minf(f,(base.y-box.position.y-3)/g.HEIGHTS[art])
+		if id in ["dark_marshal","shadow_lord","forsaken","nazgul_sword","hera","arathorn","aragorn","tainted"]:
+			base.x -= 10*f
 	if armed:
 		JAVELIN.card(h,id,g.HEIGHTS[art]*f,base,box if cut else Rect2(),tint)
+		return
+	if id==g.GIANT.TYRANT:
+		if cut:
+			f = minf(f,minf((base.y-box.position.y)/94.0,minf(base.x-box.position.x,box.end.x-base.x)/60.0))
+		h.draw_set_transform(base.round(),0,Vector2.ONE*f)
+		standing_art(art,Rect2(),Rect2(),f,tint)
+		h.draw_set_transform(Vector2.ZERO)
 		return
 	var all = Rect2((base-g.FOOT*f).round(),g.FRAME*f)
 	var part = all.intersection(box) if cut else all
@@ -1197,6 +1226,9 @@ func loom(id,box,tall):
 	var art = g.SHOWCASE.find(id)
 	var f = tall/float(g.GIANT.display_height(g,art))
 	var base = Vector2(box.get_center().x,box.position.y+maxf(tall+6,box.size.y-8))
+	if id==g.GIANT.TYRANT:
+		stand(id,Vector2(box.get_center().x,box.end.y-6),f/g.GIANT.scale_for(g,art),box)
+		return
 	var all = Rect2((base-g.FOOT*f).round(),g.FRAME*f)
 	var cut = all.intersection(box)
 	if cut.has_area():

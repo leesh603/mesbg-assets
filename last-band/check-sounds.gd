@@ -31,8 +31,25 @@ func check():
 	assert(f.last.has("drums"))
 	f.cavalry({kit="wargRider",id="warg_rider"})
 	assert(f.last.has("howl") and not f.last.has("horse"))
+	assert(f.weapon_tail({kit="wargRider",id="warg_chieftain",weapon="axe"})=="axe")
 	f.cavalry({kit="rider",id="rohan_rider"})
 	assert(f.last.has("horse"))
+	var deadline=f.next_call.horse
+	f.footstep(g.SHOWCASE.find("theoden"),true,true)
+	assert(f.next_call.horse==deadline)
+	g.clock=deadline+.1
+	f.last.clear()
+	for id in ["warg_rider","warg_chieftain","thranduil_mounted","dain_boar","goat_rider","mahud_camel_raider","witchking_fellbeast","theoden_foot"]:
+		f.footstep(g.SHOWCASE.find(id),true,true)
+	assert(not f.last.has("horse"))
+	var original_speed=g.speed
+	g.speed=3
+	for id in ["glorfindel_mounted","rohan_rider","theoden","witchking_mounted"]:
+		g.clock+=6.0
+		f.last.clear()
+		f.footstep(g.SHOWCASE.find(id),true,true)
+		assert(f.last.has("horse") and f.last.has("canter"),id)
+	g.speed=original_speed
 	var u = {mm=25,weapon="axe",kit="axe",id="test",traits=[],d=6,serial=1,guard=false,shootRange=10}
 	var res = {missed=true,ranged=true,damage=0}
 	f.blow(u,u,res,false,false)

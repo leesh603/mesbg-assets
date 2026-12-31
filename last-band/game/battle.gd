@@ -2685,7 +2685,7 @@ const LIMBS = preload("res://limbs.gd")
 var saddle = preload("res://mounted_idle.gd").new()
 var bend = LIMBS.REST # how the figure drawn next is bent, see limbs.gd
 
-func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, shooting=false,spear_pose=-1,idle_index=-1):
+func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, shooting=false,spear_pose=-1,idle_index=-1,duel_view=false):
 	tint *= COSTUME_TONES.get(SHOWCASE[art],Color.WHITE)
 	# The block cel is a moving parry, often mid-gallop. Both sustained
 	# stances need the same grounded hoof contacts, including thrown spears.
@@ -2718,9 +2718,14 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 	if SHOWCASE[art] in GIANT.FELL:
 		var cell = GIANT.FELL_CELL
 		var offset = Vector2(frame%4, floori(frame/4.0))*cell
-		on.draw_texture_rect_region(GIANT.flight_texture(SHOWCASE[art],on,zoom),Rect2(-FOOT,FRAME),Rect2(offset,cell),tint)
-		if SHOWCASE[art]==GIANT.TYRANT and (showcase_index<0 or pose_idx<0):
-			GIANT.burn(on,clock,frame,tint)
+		var texture = GIANT.flight_texture(SHOWCASE[art],on,zoom)
+		if SHOWCASE[art]==GIANT.TYRANT:
+			var scale = GIANT.SEAT.DUEL if duel_view else GIANT.SEAT.FIELD
+			GIANT.SEAT.draw(on,texture,frame,scale,tint)
+			if (showcase_index<0 or pose_idx<0) and not (arrival.id and arrival.still):
+				GIANT.burn(on,clock+arrival.elapsed if arrival.id else clock,frame,tint,scale)
+		else:
+			on.draw_texture_rect_region(texture,Rect2(-FOOT,FRAME),Rect2(offset,cell),tint)
 		on.draw_set_transform(Vector2.ZERO)
 		return
 	# Choose the same water beat before selecting either resolution.
@@ -3487,6 +3492,8 @@ func draw_stage():
 		extent = maxf(extent,signals.top(art))
 	var zoom = minf(4.0,floorf(headroom/extent))
 	zoom = maxf(2.0,zoom)
+	# A tall lance must not cost an entire zoom step in the gallery.
+	if mounted(art):zoom = minf(3.0*actual,headroom/extent)
 	var loop = fmod(clock-showcase_start,5.65)
 	var order_time = fmod(clock-showcase_start,1.72) if special_only else loop-4.52
 	var screen = Rect2(hud.L,hud.T,hud.R-hud.L,hud.B-hud.T)

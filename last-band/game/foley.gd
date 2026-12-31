@@ -113,7 +113,7 @@ func play(kind,loud=0.0,pitch=1.0,weapon=""):
 	# Suppress crowded movement layers, never the primary strike or release.
 	var rapid = fast()
 	if rapid:
-		if kind in ["rattle","flex","horse","howl"]:return
+		if kind in ["rattle","flex","howl"]:return
 		if kind=="loose":loud -= 3
 		if kind=="land":loud -= 4
 		if kind in CALLS:loud -= 3
@@ -133,6 +133,7 @@ func play(kind,loud=0.0,pitch=1.0,weapon=""):
 	var priority = 3 if kind in CONTACT else (0 if kind in DETAIL else (2 if kind in WEAPONS or kind in ["loose","land"] else 1))
 	# The same cooldown admits both layers. Reserve the last voice for
 	# the surface, so a glancing hit still reads as a shield or parry.
+	if kind=="horse":priority=2
 	if weapon:
 		play(weapon,loud-(3 if rapid else 1),pitch)
 	g.sound(takes[i],loud,pitch,priority)
@@ -147,11 +148,21 @@ func call_once(kind,db,seconds):
 	next_call[kind] = g.clock+seconds
 	play(kind,db)
 
+# Real-time gate shared by departure, charge contact and the gallery.
+# The original Glorfindel and Rohan rider rows have no kit.
+const HORSES = ["knight","rider","steed","lancer","horseBow","blackHorse","highKing","marshal","scoutHorse","whiteHorse","cart"]
+func horse_call(kit,id):
+	if id=="thranduil_mounted":return # The elk has the generic steed kit.
+	if kit not in HORSES and id not in ["glorfindel_mounted","rohan_rider"]:return
+	if not g.mix_level("mix_battle") or g.clock<next_call.get("horse",-1.0):return
+	next_call.horse = g.clock+(5.0 if fast() else 3.8)
+	play("horse",-5 if fast() else -6,.94 if kit in ["blackHorse","knight"] else 1.0)
+
 func cavalry(u):
 	if u.kit=="wargRider" or "warg" in u.id:
 		call_once("howl",-15,7.0)
-	elif u.kit in ["knight","rider","steed","lancer","horseBow","blackHorse","highKing","marshal","scoutHorse","whiteHorse"] or (not u.kit and "mounted" in u.traits):
-		call_once("horse",-16,8.0)
+	else:
+		horse_call(u.kit,u.id)
 
 func muster():
 	waiting.clear()
@@ -170,12 +181,13 @@ func horn(u,loud=-9.0):
 	var h = HORNS[g.hud.people(u)]
 	play(h[0],loud,h[1])
 
-func footstep(art,charge=false):
+func footstep(art,charge=false,departing=false):
 	var kit = g.companies.kit(art)
-	if kit in ["wolf","wargRider","spider","bear","hare"]:
+	if departing:horse_call(kit,g.SHOWCASE[art])
+	if kit in ["wolf","wargRider","spider","bear","hare"] or g.SHOWCASE[art]=="warg_rider":
 		play("soil",-17,.84)
 	elif g.mounted(art):
-		play("canter",-13 if charge else -16,.95)
+		play("canter",-10 if charge else -12,.95)
 	elif g.heavy(art):
 		play("stomp",-13,.88)
 	else:
@@ -202,6 +214,7 @@ func release(u):
 func weapon_tail(u):
 	if u.get("javelin",false):return "lance"
 	if u.id=="witchking_foot_mace":return "maul"
+	if u.weapon=="axe":return "axe"
 	if u.weapon in ["sword","sword_shield"]:return "aircut"
 	match Strike.style(u):
 		Strike.CLEAVE:return "axe"

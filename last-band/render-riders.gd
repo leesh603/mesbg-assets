@@ -28,9 +28,11 @@ func run():
 	var strip = Strip.new()
 	strip.g=g
 	stage.add_child(strip)
-	for id in g.rider_shields.IDS:
+	var entries = g.rider_shields.IDS + [g.GIANT.TYRANT]
+	for id in entries:
 		g.showcase_index = g.SHOWCASE.find(id)
-		assert(g.showcase_index>=0 and g.sheets.closeup(id)!=null)
+		assert(g.showcase_index>=0 and (id==g.GIANT.TYRANT or g.sheets.closeup(id)!=null))
+		g.pose_idx = 0 # omit procedural embers from stills
 		strip.queue_redraw()
 		await RenderingServer.frame_post_draw
 		var output = stage.get_texture().get_image()
@@ -39,5 +41,5 @@ func run():
 			assert(output.get_region(Rect2i(320*f,0,320,240)).get_used_rect().size.y>70,id)
 		var status = output.save_webp(folder.path_join(id+".webp"),false)
 		assert(status==OK,id)
-	print("Rendered ",g.rider_shields.IDS.size()," rider strips")
+	print("Rendered ",entries.size()," rider strips")
 	quit()

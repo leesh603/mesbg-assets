@@ -9,6 +9,10 @@ func verify():
 	g.set_process(false)
 	g.run.state.sound=false
 	check_blade(g)
+	check_saddle(g.GIANT.SEAT)
+	var versus=preload("res://versus_view.gd").new()
+	for art in g.SHOWCASE.size():
+		if g.mounted(art):assert(is_equal_approx(versus.scale_for(g,art),g.GIANT.scale_for(g,art)),g.SHOWCASE[art])
 	var start=JSON.stringify(g.run.state)
 	var scout = g.SHOWCASE.find("uruk_scout")
 	var scout_bow = g.SHOWCASE.find("uruk_scout_archer")
@@ -214,3 +218,16 @@ func check_crown(g,img,cell):
 		assert(bottom>205)
 		flight.append(bottom)
 	assert(flight.max()-flight.min()<=4,"Saddle jumps in flight")
+
+func check_saddle(seat):
+	# Each pose must still cover one whole cell, without folded triangles.
+	for frame in 11:
+		for factor in [seat.FIELD,seat.DUEL]:
+			var data=seat.mesh(frame,factor)
+			var area=0.0
+			for j in range(0,data[0].size(),3):
+				var a=data[1][data[0][j]]
+				var b=data[1][data[0][j+1]]
+				var c=data[1][data[0][j+2]]
+				area+=absf((b-a).cross(c-a))*.5
+			assert(absf(area-160*120)<.1,"saddle frame %d" % frame)

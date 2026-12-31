@@ -476,7 +476,7 @@ func battle(m,v):
 			var a = s.units[v.selected]
 			var art = m.g.SHOWCASE.find(a.id)
 			var face = 1 if point(v.confirm).x>=point(path[-2]).x else -1
-			m.g.pose(art,0,point(v.confirm)+Vector2(0,4),face,Color(1,.97,.78,.48),scale_for(m.g,art),0,0,h,false,Rules.JAVELIN.READY if a.get("gear","")=="javelin" else -1)
+			m.g.pose(art,0,point(v.confirm)+Vector2(0,4),face,Color(1,.97,.78,.48),scale_for(m.g,art),0,0,h,false,Rules.JAVELIN.READY if a.get("gear","")=="javelin" else -1,-1,true)
 	var bars = []
 	for i in order:bars.append(fighter(m,v,i))
 	terrain(h,board,true)
@@ -598,6 +598,8 @@ func battle(m,v):
 func scale_for(g,art):
 	# The flight sheets have a 3x source and show both rider and mount.
 	if g.SHOWCASE[art] in g.GIANT.FELL:return 1.68
+	# Measure horses with the same yardstick as their foot form.
+	if g.mounted(art):return g.GIANT.scale_for(g,art)
 	return minf(g.GIANT.scale_for(g,art),minf(117.0/g.companies.width(art),93.0/g.HEIGHTS[art]))
 
 func fighter(m,v,i):
@@ -687,7 +689,7 @@ func fighter(m,v,i):
 	if a.get("gear","")=="javelin":
 		var cast_time = v.age if shooting and not fx.spell else -1.0
 		spear_pose = Rules.JAVELIN.pose_index(frame,cast_time)
-	g.pose(art,frame,pos+offset-Vector2(0,lift),face,tint,k,0,0,h,shooting,spear_pose,i if resting else -1)
+	g.pose(art,frame,pos+offset-Vector2(0,lift),face,tint,k,0,0,h,shooting,spear_pose,i if resting else -1,true)
 	g.bend = g.LIMBS.REST
 	return pos
 

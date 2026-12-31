@@ -89,6 +89,10 @@ func review():
 		g.make_unit("warrior_minas_tirith",Vector2i(1,1))
 		g.make_unit("orc_swordshield",Vector2i(16,10))
 		g.prepare()
+		# These are independent encounters. Never suppress a call because
+		# the previous clip used the same mount or weapon.
+		g.foley.next_call.clear()
+		g.recent_sound.clear()
 		g.auto=true
 		g.face_foes()
 		frames=[]

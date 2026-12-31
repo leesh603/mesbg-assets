@@ -8,7 +8,7 @@ const TEAL = Color("85d6cb")
 const RED = Color("f58667")
 const LINE = Color("796440")
 const INK = Color("111515f4")
-const SCREENS = ["title","map","reward","stop","perk","route"]
+const SCREENS = ["title","map","reward","stop","perk","route","signets"]
 var vistas = preload("res://vistas.gd").new()
 var began = -1.0 # when the opening of this act came up
 var peek = null # a place further on that is being looked at: [col,lane]
@@ -34,7 +34,10 @@ func draw(menu):
 		"title": title()
 		"map": map()
 		"route": routes()
-		"reward": reward()
+		"reward":
+			if s.signets.offers:signets(true)
+			else:reward()
+		"signets":signets(false)
 		"stop": stop()
 		"perk": specialty()
 
@@ -201,6 +204,11 @@ func map():
 	chart()
 	header("%s%d막   %s"%[r.chronicle.label(),j.chapter()+1,r.data.stages[s.difficulty][j.chapter()*5+4].title])
 	tidings()
+	if s.signets.held:
+		m.button(Rect2(22,607,112,72),"인장 %d"%s.signets.held.size(),"view_signets")
+	if s.signets.burden:
+		h.plate(Rect2(350,111,236,42),Color("8e2118"),Color("3b1711"))
+		m.text("다음 전투  적 %s +1"%r.SIGNS.FOES[s.signets.burden],350,140,20,Color("ffbe93"),236)
 	var sheet_end = 846
 	h.write("남은 재도전 %d"%maxi(0,r.front.tries()),sheet_end-250,140,20,Color("7c2f12"),236,HORIZONTAL_ALIGNMENT_RIGHT)
 	if s.grit:
@@ -432,7 +440,7 @@ func panel():
 		m.text(side[0],x+62,578,20,TEXT)
 		m.text("+%d금"%side[1],x+110,578,20,GOLD,252,HORIZONTAL_ALIGNMENT_RIGHT)
 	mark("gold",Vector2(x+38,594),1.2)
-	m.text("+%d"%r.pay(),x+58,601,20,GOLD)
+	m.text("+%d"%(r.pay()+15*int("coin" in s.signets.held)),x+58,601,20,GOLD)
 	m.text("전리품  유물 확정" if (here.kind in ["elite","boss"] and j.relic()!="") else "전리품  3택 1",x+140,600,19,TEXT,222,HORIZONTAL_ALIGNMENT_RIGHT)
 	var wants = r.recruits.needs()
 	m.button(Rect2(x+22,612,132,72),"작전 회의","council")
@@ -499,7 +507,63 @@ func reward():
 	var n = s.loot.size()
 	for i in n:
 		offer(Rect2(640-(n*352-24)/2.0+i*352,132,328,350),s.loot[i],"take",i)
+	var v = s.signets
+	if v.deal and not v.burden:
+		h.plate(Rect2(40,587,884,98),Color("995743"),Color("1d1114f9"))
+		h.glyph("skull",Vector2(64,620))
+		m.text("금단의 전리품",114,627,24,GOLD)
+		m.text("다음 전투에서 적 전체 %s +1"%r.SIGNS.FOES[v.deal],114,661,21,RED)
+		m.button(Rect2(558,600,348,72),"위험 감수   +%d금"%v.bonus,"bargain")
+	elif v.burden:
+		h.plate(Rect2(40,587,884,98),LINE,INK)
+		m.text("금화 +%d 획득   ·   다음 전투에서 적 전체 %s +1"%[v.bonus,r.SIGNS.FOES[v.burden]],50,646,23,GOLD,864)
 	m.button(Rect2(970,600,270,72),"건너뛰기","skip")
+
+func signets(pick):
+	var book = r.SIGNS
+	var v = s.signets
+	h.hall()
+	header("원정의 인장" if pick else "보유 인장")
+	if not pick:
+		for i in book.HOUSES.size():
+			var house = book.HOUSES.keys()[i]
+			var info = book.HOUSES[house]
+			var n = book.count(s,house)
+			var x = 32+i*306
+			var tone = Color(info[2])
+			h.plate(Rect2(x,116,294,440),tone,INK)
+			m.text("%s   %d/3"%[info[0],n],x,162,24,tone,294)
+			m.text("2종  ·  "+info[1],x,198,20,TEXT if n>=2 else GRAY,294)
+			var y = 236
+			for id in book.BOOK:
+				var row = book.BOOK[id]
+				var owned = id in v.held
+				if row[1]!=house:continue
+				h.draw_texture_rect(m.texture("res://gear/%s.png"%row[2]),Rect2(x+8,y,60,60),false,Color.WHITE if owned else Color(1,1,1,.28))
+				m.text(row[0],x+74,y+21,21,tone if owned else Color("858c8e"))
+				m.text(row[3],x+74,y+49,h.fit(row[3],210,19),TEXT if owned else Color("858c8e"))
+				y+=98
+		m.text("흐린 인장은 아직 획득하지 않았습니다.",0,597,20,GRAY,1280)
+		m.button(Rect2(458,610,364,76),"지도 보기","close_signets",null,true)
+		return
+	h.outlined("이번 원정이 끝날 때까지 유지됩니다. 같은 계열 두 개를 모으면 추가 효과가 열립니다.",0,141,22,TEXT,1280)
+	for i in v.offers.size():
+		var id = v.offers[i]
+		var row = book.BOOK[id]
+		var info = book.HOUSES[row[1]]
+		var tone = Color(info[2])
+		var x = 67+i*388
+		var n = book.count(s,row[1])
+		h.plate(Rect2(x,171,370,376),tone,INK)
+		m.text("%s   %d → %d"%[info[0],n,n+1],x,210,21,tone,370)
+		h.draw_texture_rect(m.texture("res://gear/%s.png"%row[2]),Rect2(x+127,216,116,116),false)
+		m.text(row[0],x,359,27,GOLD,370)
+		m.text(row[3],x,392,22,TEXT,370)
+		h.draw_line(Vector2(x+24,410),Vector2(x+346,410),LINE,1)
+		m.text(("조합 완성" if n==1 else ("활성 중" if n else "2종"))+"  ·  "+info[1],x,443,20,TEAL if n else GRAY,370)
+		m.button(Rect2(x+22,461,326,66),"인장 새기기","keep_signet",id,true)
+	var available = not v.changed and book.pool(s).size()>=3
+	m.button(Rect2(420,586,440,76),"후보 교체   %d금  ·  1회"%book.FEE if available else "후보 교체 불가","redraw_signets",null,false,available and s.gold>=book.FEE)
 
 # One fighter, three specialties.
 func specialty():
@@ -679,11 +743,25 @@ func handle(action,arg):
 		"node":
 			peek = null
 			j.pick(arg)
+		"view_signets": r.screen = "signets"
+		"close_signets": r.screen = "map"
+		"redraw_signets","keep_signet","bargain":
+			if r.screen!="reward":return
+			var done = false
+			match action:
+				"redraw_signets": done = r.SIGNS.redraw(s)
+				"keep_signet": done = r.SIGNS.keep(s,arg)
+				"bargain": done = r.SIGNS.bargain(s)
+			if done:
+				r.save()
+				g.sound(preload("res://reward_select.wav"))
 		"take":
+			if s.signets.offers or not s.loot:return
 			g.sound(preload("res://reward_select.wav"))
 			j.take(arg)
 			r.screen = "route" if r.front.waiting() else "map"
 		"skip":
+			if s.signets.offers:return
 			s.loot = []
 			r.save()
 			r.screen = "route" if r.front.waiting() else "map"

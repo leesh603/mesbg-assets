@@ -1007,6 +1007,47 @@ Pushed 61f8a6b3 to last-warband-sprites and published the export to main 880a889
 
 Verified Publish game site 52986835519, Pages workflow 52986832837 and GitHub Pages deployment 8987302343 all succeeded for 880a8892. The deployed tree matches index.html 90172834 and index.pck 7948f3c2. Both checks of the public URL failed at the cloud proxy with CONNECT 403. The exported build ran locally in Chromium. Next check standing cavalry, the camp tabs and skippable boss intros on a physical phone when available.
 
+## The Witch-king in the saddle
+
+[Campaign and duel at two zooms](review/warband-fell-scale.png) and [landing](review/warband-wraith.png). The 11 existing drawings now bind the rider to the saddle at 58% of previous size on the field and 86% on the smaller duel beast. Body, crown and fire move together. Leave the original cinematic in the old game. This build uses the in-battle flight atlas through landing and a still frame for reduced motion. Regenerate the roster rider via render-riders.gd.
+
+Passed the motion suite including 22 mesh areas, field, 510 gallery entries, 44 bonds, 14 lords, 172 layouts, two-client tests and five render times per intro. Next pack the cave troll and cavalry audio before publishing together.
+
+## Moria and cavalry sound
+
+[Ten new Cave Troll poses](review/warband-cave-troll.png) at field registration with a distinct roar and hammer lift, a 32-colour closeup, new face and updated board pages. The existing horse call used to require a successful mounted charge and was muted at triple speed. Use it on departure in the gallery, field and duel, with the same cooldown as contact. The call uses battle volume and stays at natural speed.
+
+Passed check-art (5100 poses), check-cutouts (10518), the native sheet render, and check-sounds including non-horse mounts, cooldown and fast movement. Next inspect axe sockets and compare battle scale before export.
+
+## Rider size and recruitment
+
+Inspected the 28 mount and 63 hero transitions in five Godot contact sheets. Adjusted 38 mounted scales, including the [Swan Knight and Imrahil](review/warband-swans.png). Duels no longer apply a second reduction based on lance height and the gallery no longer drops a zoom step on a rider. On narrow cards, frame the rider and the head of the horse instead of shrinking everything to show the whole lance. [Recruitment test lineup](review/warband-knights.png) uses controlled offers to compare the two forms.
+
+Passed check-motion, check-steeds, check-field, check-sounds, two-client duels and rendered the live hire menu. Next check axe fittings before final export.
+
+## Axe silhouettes
+
+[In-engine weapon poses](review/warband-axes.png). Refit heads on the existing handles for the 21 axe loadouts and eight more axe-bearing two-handed fighters. Six new head designs are registered on the field and detail strips. Dwalin and the Dunlending berserker have two hand positions. Wulf and Helm Hammerhand keep their sword and hammer. Rebuilt both riders with shields, the signal and fallen pages, and the browser strips. Passed 5100 distinct field cells, 467 shared palettes, 10518 cutouts, and pixel checks for 26 streamed pages. Next verify the new movement recordings, including the elk and the warg leader, and the final Web package before publication.
+
+## Cavalry recordings and Web checks
+
+Reset the cooldown between independent test encounters. Use the axe impact on the warg captain and exclude Thranduil's elk from horse calls. Export to the 448 × 288 replay viewport even on project-resolution movie recorders. Recorded 126 encounters including retakes for the elk and captain. All 87 horse cues matched their mounts. Checked the 126 changed MP4 versions and all other versioned replay entries in the 510-unit index. Legacy unversioned records were left alone.
+
+Passed the 5100 Web registrations, gallery, sound, motion, steeds, field, bonds and two-client matches. Chromium at 844 × 390 passed in-game gallery, roster and video playback for the mounted Witch-king, Cave Troll, Gimli, mounted Imrahil and Swan Knight. The Godot movie runner still warns about a GL texture and 28 resources in use at exit. Next publish the Web pack and verified browser assets together and check the Pages workflow.
+
+## Warband release db37af29
+
+Published source 30e909fd656e46d5a303ed3b60d2fe472bc6fc1d to main db37af294cff9e5378006ec571d3dee4f269cd44 at `/warband/?v=db37af29`. Both remote heads matched. All 192 changed blobs matched the GitHub tree. The staged archive with Pages exclusions measured 922,849,280 bytes. Publish game site 52992623895 and pages build and deployment 52992621768 both passed, with deployment 8988038550 successful. The cloud proxy blocked CONNECT to github.io with 403 on both attempts, so direct public HTTP verification remains unavailable here. Next check the live URL on a physical iPhone, including narrow hire cards and mounted audio.
+
+## All mounted rows on hire cards and in the field
+
+[104 pair checks](review/mounts/README.md) cover the 102 rows selected by mounted(), including the riderless rabbit sled, extra comparisons for Azog and the Witch-king, and marked comparison infantry where no separate foot drawing exists. review-riders.gd runs both drawing functions at hire and common field scale. Fixed 25 field scales and portraits where standards or horizontal weapons displaced the rider or shrank a hero. Checked all nine plates twice. Passed motion, steeds, recruitment, gallery and field. The GPU-only mounted idle test passed 416 combinations under X11 after correcting the initial headless invocation. Next verify the updated 25 encounter recordings and campaign changes.
+
+## Expedition signets and optional danger
+
+[Godot reward, map and collection captures](review/signets/README.md) use controlled holdings. Twelve run-only signets in four families, each with a two-piece bonus, ten one-time drafts over a full expedition, one paid refresh when three alternatives exist, and a voluntary gold bargain with a visible one-battle enemy stat bonus. Persisted with campaign saves. A new run and a new tour reset them. An existing run can earn the next milestone. No changes to PvP rules.
+
+Passed signet draft and migration tests, campaign routes, oaths, scars, 10 suspended battles, bonds, gear, hoard and two-client duels. The first-turn fixture now counts a consumed bond point after observing Aragorn open beside Legolas with 6 base + 2 scouting + 1 bond. No AP rule change. Re-recorded 25 cavalry clips (1087 frames) and verified all 25 file signatures against the 510-entry replay index. Next verify and publish the Web export with these replays.
 ### Cries, soldiers who matter, picked hosts, roads of the heroes, a wider market (Claude, Jan 1)
 - The user asked for more gimmicks and systems, for evolution true to the tales and for more heroes to have it, and said the early market always showed the same men. See README: Cries, Soldiers who matter, Roads of the heroes.
 - Market measured over 40 runs of 8 battles: 36% of those shown had been shown before in the run, now none.

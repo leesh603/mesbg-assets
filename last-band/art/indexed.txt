@@ -464,3 +464,4 @@ bandobras
 hobbit_militia
 lobelia
 will_whitfoot
+cave_troll

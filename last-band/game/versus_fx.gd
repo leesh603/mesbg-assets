@@ -140,7 +140,7 @@ func advance(v):
 			var beat = v.g.GIANT.route_beat(v.g,source.art,moving(v)[1],steps,cycles)
 			if beat!=foot and beat<cycles and v.age<duration:
 				if source.id==v.g.GIANT.WATCHER:v.g.sound(v.g.ambience.SPLASH,-14)
-				else:f.footstep(source.art)
+				else:f.footstep(source.art,steps>=2,foot<0)
 			foot = beat
 		if v.age>=duration:engage(v)
 	elif kind=="guard" and last<0:

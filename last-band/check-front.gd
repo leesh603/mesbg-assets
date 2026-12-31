@@ -103,7 +103,9 @@ func go():
 	assert(men(false).filter(func(u):return u.get("guest",false)).size()==3)
 	assert(g.units.all(func(u):return g.occupant(u.cell)==u))
 	r.fight()
-	assert(g.current.evil or g.ap==int(g.current.budget)+2+int(g.current.get("bond_used",false)))
+	# Aragorn can open beside Legolas. The bond adds its own point on top of scouting.
+	var bond = int(g.current.get("bond_used",false))
+	assert(g.current.evil or g.ap==int(g.current.budget)+2+bond)
 	assert(men(false).filter(func(u):return not is_same(u,g.current)).all(func(u):return u.rally==2))
 	# the scheme bites until it is foiled
 	boss_with([],false)

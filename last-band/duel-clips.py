@@ -58,6 +58,8 @@ def encode(file, row, temp):
     subprocess.run([
         'ffmpeg', '-y', '-loglevel', 'error', '-threads', '1',
         '-f', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-i', str(temp),
+        # Match the replay viewport even when the recorder uses the project resolution.
+        '-vf', 'scale=448:288:force_original_aspect_ratio=increase,crop=448:288,setsar=1',
         '-c:v', 'libx264', '-threads', '2', '-crf', '22', '-pix_fmt', 'yuv420p',
         '-preset', 'fast', '-c:a', 'aac', '-ac', '1', '-b:a', '64k',
         '-movflags', '+faststart', str(out / 'clips' / (row['id'] + '.mp4'))
