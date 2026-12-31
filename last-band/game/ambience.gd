@@ -61,7 +61,7 @@ func update(g,delta):
 				if not step:
 					g.sound(SPLASH,-14)
 			elif step<g.walk_cycles:
-				g.foley.footstep(u.art,u.charge)
+				g.foley.footstep(u.art,u.charge,step==0)
 	else:
 		last_step = -1
 
@@ -99,7 +99,7 @@ func gallery(g):
 			for i in beats:
 				var tick=.64+1.11*(i+.04)/beats
 				if previous<tick and t>=tick:
-					g.foley.footstep(art)
+					g.foley.footstep(art,false,i==0)
 		if previous<1.93 and t>=1.93:
 			if fire:
 				g.sound(FLAME,-8)

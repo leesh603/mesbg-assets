@@ -1012,3 +1012,9 @@ Verified Publish game site 52986835519, Pages workflow 52986832837 and GitHub Pa
 [Campaign and duel at two zooms](review/warband-fell-scale.png) and [landing](review/warband-wraith.png). The 11 existing drawings now bind the rider to the saddle at 58% of previous size on the field and 86% on the smaller duel beast. Body, crown and fire move together. Leave the original cinematic in the old game. This build uses the in-battle flight atlas through landing and a still frame for reduced motion. Regenerate the roster rider via render-riders.gd.
 
 Passed the motion suite including 22 mesh areas, field, 510 gallery entries, 44 bonds, 14 lords, 172 layouts, two-client tests and five render times per intro. Next pack the cave troll and cavalry audio before publishing together.
+
+## Moria and cavalry sound
+
+[Ten new Cave Troll poses](review/warband-cave-troll.png) at field registration with a distinct roar and hammer lift, a 32-colour closeup, new face and updated board pages. The existing horse call used to require a successful mounted charge and was muted at triple speed. Use it on departure in the gallery, field and duel, with the same cooldown as contact. The call uses battle volume and stays at natural speed.
+
+Passed check-art (5100 poses), check-cutouts (10518), the native sheet render, and check-sounds including non-horse mounts, cooldown and fast movement. Next inspect axe sockets and compare battle scale before export.
