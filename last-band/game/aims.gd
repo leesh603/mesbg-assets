@@ -109,6 +109,34 @@ func shelter(u):
 			safest = score
 	return best
 
+# The vanguard can pass through any open lane. Reachable goals take
+# precedence, then outriders look for a safe full stride along a flank.
+func break_line(u):
+	var path = []
+	var best = -INF
+	var finish = g.BOARD.x-1
+	var sprint = "mounted" in u.traits or "flying" in u.traits or u.budget>=7
+	var released = u.get("crossed",false)
+	if released and u.cell.x<finish:return []
+	for c in g.paths:
+		if c in g.land.fires or c in r.warning or g.omens.hot(c) or c==u.cell:continue
+		var score = -g.spent[c]*.4
+		if released:
+			# Free the gap for those behind. We can hold at the edge
+			# if leaving it would expose us to another blade.
+			if c.x!=finish-1 or at(foes,c).size()>at(foes,u.cell).size():continue
+		elif c.x==finish:
+			score += 200
+		elif sprint and c.x-u.cell.x>=3 and not u.moved:
+			if at(foes,c):continue
+			score += 4*c.x
+		else:continue
+		score -= 4*at(foes,c).size()+at(foes,c,2).size()
+		if score>best:
+			best = score
+			path = g.paths[c]
+	return path
+
 func steer(u):
 	if u.bound:
 		return []
@@ -125,14 +153,7 @@ func steer(u):
 	if task=="ward" and RULES.distance(u.cell,mark)>1:
 		var walk = secure(u)
 		if walk:return walk
-	if task=="through" and u.cell.x<16:
-		var best = []
-		var least = 999
-		for c in g.paths:
-			if c.x>=16 and g.spent[c]<least:
-				least = g.spent[c]
-				best = g.paths[c]
-		return best
+	if task=="through":return break_line(u)
 	if r.active and u.evil:
 		return r.sites.scheme(u)
 	if not r.active or r.order(u)!="free" or task in ["hold","ward","clear"]:
@@ -169,7 +190,7 @@ func lure(c,u):
 		"clear":
 			var lead = Vector2i(mini(16,mark.x+3),mark.y)
 			return -5*int(RULES.distance(c,lead)<=1)
-		"through": return -.8*c.x-(10 if c.x>=16 else 0)
+		"through": return 0 if u.get("crossed",false) else -.8*c.x-(10 if c.x>=16 else 0)
 	return 0
 
 func prize(v):
@@ -192,7 +213,7 @@ func goal(u):
 		"clear":
 			return Vector2i(mini(16,mark.x+3),mark.y)
 		"through":
-			return u.cell if u.cell.x>=16 else Vector2i(16,u.cell.y)
+			return ZERO if u.get("crossed",false) else Vector2i(g.BOARD.x-1,u.cell.y)
 		"outlast":
 			return u.cell if odds()<1.0 else ZERO
 	return ZERO

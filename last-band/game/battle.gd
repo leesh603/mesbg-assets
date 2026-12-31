@@ -3084,6 +3084,13 @@ func actor_status(u):
 	var colour = RED if u.evil else BLUE
 	var bar = Rect2(shadow.x-23,shadow.y+6,46,8)
 	hud_bar(bar,u.hp,u.w,colour,u.trail)
+	if u.get("crossed",false):
+		var p = (bar.position+Vector2(-17,0)).round()
+		for i in 5:
+			var strip = Rect2(p+Vector2((2-absi(2-i))*2,2*i),Vector2(7,2))
+			draw_rect(strip.grow(2),Color("101824"))
+		for i in 5:
+			draw_rect(Rect2(p+Vector2((2-absi(2-i))*2,2*i),Vector2(7,2)),GOLD)
 	if u.evil and profile.notable(u): # worth striking first, or last
 		var c = Vector2(bar.end.x+11,bar.get_center().y)
 		for k in [[9,Color.BLACK],[7,Color("ff9a3c")],[3,Color("fff0c8")]]:

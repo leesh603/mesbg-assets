@@ -16,7 +16,7 @@ const TASKS = {
 const GOALS = {
 	"defense":"3웨이브 방어  ·  성채 사수", "annihilation":"모든 적 처치", "hold":"거점 우세 3회",
 	"purge":"고블린 소굴 2곳 파괴", "survive":"7라운드까지 생존", "commander":"적장 전원 처치",
-	"breakthrough":"동쪽 끝에 아군 절반", "rescue":"포로 확보 후 3라운드", "escort": "수레 호위로 동진  ·  2명 3칸", "scouting":"정찰 지점 4곳 방문"
+	"breakthrough":"동쪽 끝 도달 후 생존  ·  절반", "rescue":"포로 확보 후 3라운드", "escort": "수레 호위로 동진  ·  2명 3칸", "scouting":"정찰 지점 4곳 방문"
 }
 # What stands on a marked tile: column of props.png (pack-scenery.cjs), 96x112 with the tile centre at (48,86).
 const PROPS = {"hold":0,"purge":1,"rescue":2,"scouting":3,"escort":4}
@@ -1261,6 +1261,23 @@ func alive(evil):
 func near(group,c):
 	return group.reduce(func(n,u):return n+(maxi(1,g.profile.top("mass",u)) if g.RULES.distance(u.cell,c)<=1 else 0),0)
 
+# Only eleven hexes form the eastern edge. Big parties must be able to
+# relieve the first rank and run a second wave through the same gap.
+func crossed(line):
+	return line.filter(func(u):return u.get("crossed",false) or u.cell.x==g.BOARD.x-1).size()
+
+func quota(line):
+	return mini(ceili(strength[0]*.5),line.size())
+
+func cross(line):
+	for u in line:
+		if u.cell.x!=g.BOARD.x-1 or u.get("crossed",false):continue
+		u.crossed = true
+		g.memo.clear()
+		g.say(u,"돌파",g.GOLD)
+		g.glow.at_cell(g.glow.BLESS,u.cell,.64)
+	if crossed(line)>=quota(line):finish(true)
+
 func check():
 	if siege.on:
 		siege.check()
@@ -1280,8 +1297,8 @@ func check():
 			finish(true)
 	elif boss and boss.hp>0 and boss.w>=3 and rage<2 and boss.hp*3<=boss.w*(2-rage):
 		lords.rage()
-	elif job.mission=="breakthrough" and good.filter(func(u):return u.cell.x>=16).size()>=mini(ceili(strength[0]/2.0),good.size()):
-		finish(true)
+	elif job.mission=="breakthrough":
+		cross(good)
 
 # Project a move without changing occupancy, orders or the saved battle.
 func control(preview=false):
@@ -1381,6 +1398,8 @@ func goal():
 		"purge": return "소굴 파괴  %d/2"%(2-marked.size())
 		"defense": return siege.goal()
 		"escort": return "수레 호송  %d/16"%maxi(0,cart.x)
-		"breakthrough": return "방어선 돌파  %d/%d"%[alive(false).filter(func(u):return u.cell.x>=16).size(),mini(ceili(strength[0]/2.0),alive(false).size())]
+		"breakthrough":
+			var line = alive(false)
+			return "돌파 생존  %d/%d"%[crossed(line),quota(line)]
 		"survive": return "생존  %d/%d"%[g.cycle,LAST]
 	return TASKS[job.mission]
