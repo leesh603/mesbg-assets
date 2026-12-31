@@ -101,6 +101,8 @@ func act_cleared():
 func again():
 	r.beacons.reset(s)
 	r.SIGNS.reset(s)
+	s.erase("shade")
+	r.shade.setup(r)
 	s.tour += 1
 	s.cleared = 0
 	s.morale = r.journey.MORALE

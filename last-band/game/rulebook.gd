@@ -26,7 +26,8 @@ const COMRADES = [
 	["d:combat","전우","나란히 2전 생존  ·  결투 +1"],["g:shield","생사의 전우","4전  ·  치명상 1회 무효"],["g:sword","분노","전우 전사  ·  공격 +1"],["s:dread","비탄","3전  ·  용기 -1"],["g:skull","복수","부상 1 재굴림  ·  3명 처치 시 결투 +1"]]
 const ROAD = [
 	["m:morale","군기","0이면 막 처음으로"],["g:round","재도전","소진 시 원정 종료"],["g:skull","부대 전멸","원정 종료"],["m:elite","정예","결전 효과 2배  ·  계략 해제"],
-	["g:grid","유물 세트","모으면 추가 효과"],["m:gear","장비 노획","장비 든 적 영웅 처치"],["b:0","기치","원정마다 하나"],["b:8","맹세","제약 최대 3  ·  결전 보상"]]
+	["g:grid","유물 세트","모으면 추가 효과"],["m:gear","장비 노획","장비 든 적 영웅 처치"],["b:0","기치","원정마다 하나"],["b:8","맹세","제약 최대 3  ·  결전 보상"],
+	["m:rest","그림자 감소","무사 귀환 1  ·  적장 격파 2"],["b:12","그림자 증가","영웅 전사 1  ·  악 세력 영입 1  ·  절대반지 승리마다 1"]]
 const DANGER = {"steam":["c:1","증기"],"lava":["c:2","용암"],"slide":["t:0","산사태"],"barrage":["s:flame","포격"],"gaze":["g:eye","붉은 눈"],"whisper":["s:chill","망령"],"web":["r:2","거미줄"],"fire":["r:0","봉화"],"hoard":["r:1","황금"],"heal":["r:3","치유의 나무"]}
 const TASKS = {"scouting":"p:3","purge":"p:1","hold":"p:0","rescue":"p:2","escort":"p:4","breakthrough":"d:march","survive":"g:round","commander":"m:boss","annihilation":"g:skull","defense":"g:keep"}
 const PLOTS = {"levy":"b:8","iron":"b:9","hatred":"b:15","terror":"b:12","haste":"b:13","dark":"g:eye","plunder":"b:11"}
