@@ -6,12 +6,25 @@ const FELL = [TYRANT, "nazgul_fellbeast", "fellbeast"]
 const GLIDE = 10
 const FELL_CELL = Vector2(480,360)
 static var mounts = {}
+static var reduced: CanvasTexture
 
 # Keep these large textures out of memory until the creature first appears.
 static func mount_sheet(id):
 	if not mounts.has(id):
 		mounts[id] = load("res://flight/%s.png" % id)
 	return mounts[id]
+
+# Keep the original pixel grid at 1:1 and above. When reducing the king,
+# sample the area of each screen pixel so thin steel edges survive a turn.
+static func flight_texture(id, on, zoom):
+	var sheet = mount_sheet(id)
+	if id != TYRANT or on.get_screen_transform().x.length()*zoom >= 2.94:
+		return sheet
+	if not reduced:
+		reduced = CanvasTexture.new()
+		reduced.diffuse_texture = sheet
+		reduced.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	return reduced
 
 const WATCHER = "watcher_in_the_water"
 
@@ -131,20 +144,21 @@ static func float_height(g,art,step,distance):
 
 # Flame roots are on the steel edge of each painted pose in board pixels.
 # Leave the blade and gauntlet untouched as a few hot sparks peel away.
-const EMBERS = [
-	Vector2(110,48),Vector2(98,36),Vector2(110,70),Vector2(100,56),
-	Vector2(114,66),Vector2(103,29),Vector2(117,85),Vector2(98,37),
-	Vector2(85,29),Vector2(125,93),Vector2(100,37)
+# Start and end of the burning edge in the full-size 480 x 360 cells.
+const FLAMES = [
+	Vector4(303,163,353,136),Vector4(275,119,322,96),Vector4(309,231,363,216),
+	Vector4(273,183,326,156),Vector4(305,211,356,194),Vector4(269,97,331,70),
+	Vector4(326,247,366,267),Vector4(274,123,318,104),Vector4(252,117,272,68),
+	Vector4.ZERO,Vector4(275,113,313,95)
 ]
 static func burn(on,clock,frame,tint):
 	if frame==9:return
-	var center=EMBERS[frame]-Vector2(80,114)
-	var edge=Vector2(1,-.4)
-	if frame==6:edge=Vector2(1,.6)
-	if frame==8:edge=Vector2(.26,-1)
+	var line = FLAMES[frame]
+	var start = Vector2(line.x,line.y)
+	var end = Vector2(line.z,line.w)
 	for i in 4:
 		var t=fposmod(clock*2.8+i*.39,1.0)
-		var p=center+edge*(i*3-4.5)-Vector2(t*t*3,t*7)
+		var p=start.lerp(end,(i+.5)/4.0)/3.0-Vector2(80,114)-Vector2(t*t*3,t*7)
 		var color=Color("ffdd80") if t<.35 else Color("ff852b")
 		color.a=(1.0-t)*tint.a
 		on.draw_rect(Rect2((p*2).round()*.5,Vector2(.7,1.2)),color)

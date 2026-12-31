@@ -58,6 +58,15 @@ func button(box,label,action,arg=null,highlight=false,enabled=true):
 	h.ink = paper
 
 const JAVELIN = preload("res://javelins.gd")
+# Cards, clipped portraits and battle all use the same armoured mount.
+func standing_art(art,dest,source,f,tint=Color.WHITE):
+	var id = g.SHOWCASE[art]
+	if id == g.GIANT.TYRANT:
+		h.draw_texture_rect_region(g.GIANT.flight_texture(id,h,f),dest,Rect2(source.position*3,source.size*3),tint)
+	else:
+		source.position += g.region(art,0).position
+		h.draw_texture_rect_region(g.sheet(art),dest,source,tint)
+
 func portrait(id,c,size,limit=999,coat="",armed=false):
 	var art = g.SHOWCASE.find(id)
 	var unit = g.roster[id]
@@ -71,7 +80,7 @@ func portrait(id,c,size,limit=999,coat="",armed=false):
 		elif worn:
 			h.draw_texture_rect_region(worn,Rect2(-g.FOOT,g.FRAME),Rect2(Vector2.ZERO,g.FRAME*2))
 		else:
-			h.draw_texture_rect_region(g.sheet(art),Rect2(-g.FOOT,g.FRAME),g.region(art,0))
+			standing_art(art,Rect2(-g.FOOT,g.FRAME),Rect2(Vector2.ZERO,g.FRAME),factor)
 		h.draw_set_transform(Vector2.ZERO)
 
 # Side by side everybody is drawn to one measure, as on the field: a man is a man's height whatever
@@ -102,7 +111,7 @@ func stand(id,base,k,box,cut=true,coat="",tint=Color.WHITE):
 		if worn: # twice as fine as the common sheets
 			h.draw_texture_rect_region(worn,part,Rect2((part.position-all.position)/f*2,part.size/f*2),tint)
 			return
-		h.draw_texture_rect_region(g.sheet(art),part,Rect2(g.region(art,0).position+(part.position-all.position)/f,part.size/f),tint)
+		standing_art(art,part,Rect2((part.position-all.position)/f,part.size/f),f,tint)
 
 func art_of(id):
 	var u = g.roster[id].duplicate()
@@ -112,7 +121,7 @@ func art_of(id):
 
 # Marks a fighter whose sheet is still on its way.
 func waiting(art,c,size):
-	if art<g.companies.first or g.sheets.ready_for("page%d"%int((art-g.companies.first)/8.0)):
+	if g.SHOWCASE[art]==g.GIANT.TYRANT or art<g.companies.first or g.sheets.ready_for("page%d"%int((art-g.companies.first)/8.0)):
 		return
 	for i in 3:
 		h.draw_rect(Rect2(c+Vector2(-13+i*10,-3),Vector2(6,6)),Color(TEAL,.25+.6*absf(sin(g.clock*3-i*.7))))
@@ -1157,12 +1166,11 @@ var plan_goal = 20
 func loom(id,box,tall):
 	var art = g.SHOWCASE.find(id)
 	var f = tall/float(g.GIANT.display_height(g,art))
-	var part = g.region(art,0)
 	var base = Vector2(box.get_center().x,box.position.y+maxf(tall+6,box.size.y-8))
 	var all = Rect2((base-g.FOOT*f).round(),g.FRAME*f)
 	var cut = all.intersection(box)
 	if cut.has_area():
-		h.draw_texture_rect_region(g.sheet(art),cut,Rect2(part.position+(cut.position-all.position)/f,cut.size/f))
+		standing_art(art,cut,Rect2((cut.position-all.position)/f,cut.size/f),f)
 
 # Length, level, go.
 func new_run():

@@ -8,6 +8,7 @@ func verify():
 	root.add_child(g)
 	g.set_process(false)
 	g.run.state.sound=false
+	check_blade(g)
 	var start=JSON.stringify(g.run.state)
 	var scout = g.SHOWCASE.find("uruk_scout")
 	var scout_bow = g.SHOWCASE.find("uruk_scout_archer")
@@ -151,3 +152,23 @@ func verify():
 	assert(g.HEIGHTS[g.SHOWCASE.find("gimli")]<g.HEIGHTS[7] and g.HEIGHTS[7]<g.HEIGHTS[8])
 	print("PASS ",g.SHOWCASE.size()," motion profiles, special cues, attack timing, height and gallery deep links")
 	quit()
+
+# Validate the actual painted edge, including the steep upward special.
+func check_blade(g):
+	var img = Image.load_from_file("res://flight/witchking_fellbeast.png")
+	var cell = Vector2i(g.GIANT.FELL_CELL)
+	assert(g.GIANT.FLAMES.size()==g.GIANT.GLIDE+1)
+	for frame in g.GIANT.FLAMES.size():
+		var line = g.GIANT.FLAMES[frame]
+		if frame==9:
+			assert(line==Vector4.ZERO)
+			continue
+		var base = Vector2i(frame%4,frame/4)*cell
+		for i in 4:
+			var p = Vector2(line.x,line.y).lerp(Vector2(line.z,line.w),(i+.5)/4.0)
+			var found = false
+			for dx in range(-3,4):
+				for dy in range(-3,4):
+					var c = img.get_pixelv(base+Vector2i(p.round())+Vector2i(dx,dy))
+					if c.a>.9 and c.r>.7 and c.g<.73 and c.b<.34:found=true
+			assert(found,"Detached blade embers on pose %d"%frame)

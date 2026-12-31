@@ -885,6 +885,11 @@ godot --rendering-method gl_compatibility --write-movie /tmp/tempo.avi --fixed-f
 
 Started from 8b2d41e5 and main e4ef2387. Replaced six calls with single-breath sounds. Moved the horn out of eight skill clips, shared the repeat limit across calls (2.6 s or 4 s at high speed) and added an independent saved horn setting. See last-band/AUDIO.md for review samples. Godot 4.6.2 passed check-horns, skills, sounds, tempo, gear and letters. Local Chromium at 844×390 played one western horn per preview at soft and normal and zero with horns off. Web Audio stayed continuous across four induced stalls. Real phone listening remains open. Next inspect the mounted Witch-king in source and in battle before publishing.
 
+### Armoured Fell Beast and rider, Dec 31
+
+After horn source ef3fb794, replaced the eleven Witch-king cells in game/flight/witchking_fellbeast.png. That 1920×1080 indexed master is what ships in the pack. Preserve the 480×360 cell layout, 32-colour palette and internal glide. Colossus uses a cached nearest-mipmap texture only when reducing this mount. The cards and HUD now draw from the same sheet instead of the older field strip and head crop. Sword sparks follow the edge coordinates in colossus.gd. Updated check-motion reads the actual burning edge on each active pose. No balance or size changes.
+
+Passed check-art, motion, gallery, field, lords, quartermaster, horns and the two-client online test. Reviewed a native member card, native battle, and the local exported gallery in 844×390 Chromium. docs/review/warband-witchking.mp4 is a silent 30 fps Godot combat capture from review-duels with a closer camera, isolated fighters and a 1× flight and strike. Next publish index.html and index.pck only and check both reviews and the Pages deployment.
 ### Dice of every people, and dice that are seen (Claude, Dec 31)
 - At the user's wish: a die for each people in duels, priority and over fighters' heads; Miruvor and the chances of events thrown large before the outcome is told. See README "Dice that are seen". Event chances were percentages and are now the nearest d6 (45% became 4+, 35% became 5+), so some moved by a few points.
 - Rules throw the same dice in the same order as before, the online duel included. The online duel shows no thrown dice of its own yet.
