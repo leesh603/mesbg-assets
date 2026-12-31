@@ -99,6 +99,7 @@ func act_cleared():
 
 # ---- another round with the same band against a harder enemy
 func again():
+	r.SIGNS.reset(s)
 	s.tour += 1
 	s.cleared = 0
 	s.morale = r.journey.MORALE

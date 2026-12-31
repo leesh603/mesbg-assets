@@ -1042,3 +1042,9 @@ Published source 30e909fd656e46d5a303ed3b60d2fe472bc6fc1d to main db37af294cff9e
 ## All mounted rows on hire cards and in the field
 
 [104 pair checks](review/mounts/README.md) cover the 102 rows selected by mounted(), including the riderless rabbit sled, extra comparisons for Azog and the Witch-king, and marked comparison infantry where no separate foot drawing exists. review-riders.gd runs both drawing functions at hire and common field scale. Fixed 25 field scales and portraits where standards or horizontal weapons displaced the rider or shrank a hero. Checked all nine plates twice. Passed motion, steeds, recruitment, gallery and field. The GPU-only mounted idle test passed 416 combinations under X11 after correcting the initial headless invocation. Next verify the updated 25 encounter recordings and campaign changes.
+
+## Expedition signets and optional danger
+
+[Godot reward, map and collection captures](review/signets/README.md) use controlled holdings. Twelve run-only signets in four families, each with a two-piece bonus, ten one-time drafts over a full expedition, one paid refresh when three alternatives exist, and a voluntary gold bargain with a visible one-battle enemy stat bonus. Persisted with campaign saves. A new run and a new tour reset them. An existing run can earn the next milestone. No changes to PvP rules.
+
+Passed signet draft and migration tests, campaign routes, oaths, scars, 10 suspended battles, bonds, gear, hoard and two-client duels. The first-turn fixture now counts a consumed bond point after observing Aragorn open beside Legolas with 6 base + 2 scouting + 1 bond. No AP rule change. Re-recorded 25 cavalry clips (1087 frames) and verified all 25 file signatures against the 510-entry replay index. Next verify and publish the Web export with these replays.

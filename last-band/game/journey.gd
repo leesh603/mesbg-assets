@@ -310,7 +310,9 @@ func advance():
 func won():
 	var last = r.job
 	s.cleared += 1
+	s.signets.burden = ""
 	settle_injuries()
+	cure(int("herb" in s.signets.held)+int(r.SIGNS.count(s,"fire")>=2))
 	r.front.won(last)
 	r.oaths.won(last)
 	if last.boss:
@@ -323,6 +325,7 @@ func won():
 	if s.cleared>=r.front.last():
 		s.loot = []
 		return
+	r.SIGNS.won(s)
 	s.loot = spoils(last.get("elite",false) or last.boss!=null)
 	# After a lord or a picked host a lost companion may be found alive.
 	if s.graves and (last.boss or last.get("elite",false) and randf()<.6):
@@ -338,6 +341,7 @@ func lost():
 	return lose_flag()
 
 func lose_flag():
+	s.signets.burden = ""
 	s.morale = int(s.morale)-1
 	if s.morale<=0:
 		s.cleared = chapter()*5

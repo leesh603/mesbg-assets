@@ -143,7 +143,10 @@ func fresh():
 	chronicle.setup(self)
 	chronicle.carry(before)
 
+const SIGNS = preload("res://signets.gd")
+
 func refresh():
+	if not state.has("signets"):SIGNS.reset(state)
 	depot.setup(self)
 	recruits.setup(self)
 	company.setup(self)
@@ -858,6 +861,7 @@ func field_member(m,c):
 		u.d += 1
 	if "mithril" in state.relics and u.hero:
 		u.w += 1
+	if active:SIGNS.friend(g,state,u)
 	hoard.friend(u)
 	front.friend(u)
 	oaths.friend(u)
@@ -948,6 +952,8 @@ func muster(c):
 	if job.has("host"):
 		hosts.dress([u])
 	oaths.enemy(u)
+	if active and state.signets.burden in SIGNS.FOES:
+		u[state.signets.burden] += 1
 	return u
 
 func order(u):
@@ -1057,7 +1063,9 @@ func finish(win,withdrew=false):
 				continue
 			u.member.battles+=1
 			u.member.xp+=xp.participation+2*int("red_book" in state.relics)+(xp.survival if u.hp>0 else 0)+mini(u.kills*xp.kill,xp.killCapPerBattle)
+			if "banner" in state.signets.held:u.member.xp += 2
 		last_reward = pay()
+		if "coin" in state.signets.held:last_reward += 15
 		goal_met = job.get("goal","") and company.met(job.goal)
 		if goal_met:
 			last_reward += company.GOALS[job.goal][1]
