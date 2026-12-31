@@ -2673,7 +2673,7 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 	if SHOWCASE[art] in GIANT.FELL:
 		var cell = GIANT.FELL_CELL
 		var offset = Vector2(frame%4, floori(frame/4.0))*cell
-		on.draw_texture_rect_region(GIANT.mount_sheet(SHOWCASE[art]),Rect2(-FOOT,FRAME),Rect2(offset,cell),tint)
+		on.draw_texture_rect_region(GIANT.flight_texture(SHOWCASE[art],on,zoom),Rect2(-FOOT,FRAME),Rect2(offset,cell),tint)
 		if SHOWCASE[art]==GIANT.TYRANT and (showcase_index<0 or pose_idx<0):
 			GIANT.burn(on,clock,frame,tint)
 		on.draw_set_transform(Vector2.ZERO)
