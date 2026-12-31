@@ -610,7 +610,7 @@ func face(u,r,edge):
 	# heads.png is cut from the sheets by faces.py, so a portrait is there before its sheet is.
 	var tone = g.COSTUME_TONES.get(g.SHOWCASE[u.art],Color.WHITE)
 	if g.SHOWCASE[u.art]==g.GIANT.TYRANT:
-		var bust = Rect2(244,76,76,76)
+		var bust = Rect2(238,62,80,80)
 		var sheet = g.GIANT.flight_texture(g.GIANT.TYRANT,self,(r.size.x-8)*3.0/bust.size.x)
 		draw_texture_rect_region(sheet,r.grow(-4),bust,tone)
 	else:

@@ -190,10 +190,10 @@ func check_blade(g):
 # of each complete pose and measure the saddle chain across the wing beat.
 func check_crown(g,img,cell):
 	var brow = [
-		Vector2i(282,111),Vector2i(294,124),Vector2i(294,175),
-		Vector2i(196,123),Vector2i(320,197),Vector2i(237,104),
-		Vector2i(311,148),Vector2i(291,126),Vector2i(241,137),
-		Vector2i(310,222),Vector2i(291,126)
+		Vector2i(278,109),Vector2i(289,124),Vector2i(292,175),
+		Vector2i(216,132),Vector2i(304,201),Vector2i(236,109),
+		Vector2i(310,146),Vector2i(277,124),Vector2i(246,136),
+		Vector2i(298,214),Vector2i(282,124)
 	]
 	assert(brow.size()==g.GIANT.GLIDE+1)
 	var flight = []

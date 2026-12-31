@@ -113,17 +113,66 @@ for(const form of ['foot','foot_mace','mounted','mounted_sheet','fellbeast']){
   const id='witchking_'+form, n=order.indexOf(id), src=read('details/'+id)
   const [sx,sy,size]=faces[id]
   assert.equal(size,30)
+  // Sample the central 15 pixels so the flaming blade beside the rider
+  // cannot be mistaken for the tall front spike. Leave room above its tip.
+  const crownWidth = new Uint8Array(60)
   let silver=0, shadow=0, shoulder=0
   for(let y=0;y<60;y++)for(let x=0;x<60;x++){
     const i=((2*sy+y)*src.width+2*sx+x)*4
     const j=((Math.floor(n/26)*60+y)*heads.width+n%26*60+x)*4
     assert.equal(src.data.readUInt32BE(i),heads.data.readUInt32BE(j),id+' stale portrait')
     if(!src.data[i+3])continue
+    if(x>=23 && x<=37)crownWidth[y]++
     if(x>18 && x<46 && y<32 && src.data[i+1]>155)silver++
     if(x>18 && x<46 && y>=30 && y<53 && src.data[i+1]<45)shadow++
     if(y>=53)shoulder++
   }
+  assert(!crownWidth[0],id+' clipped crown tip')
+  for(const y of [6,10,14]){
+    assert(crownWidth[y]>0 && crownWidth[y]<=7,id+' missing or broad front spike')
+  }
+  assert(crownWidth[32]>=12,id+' missing circlet')
   assert(silver>10 && shadow>65 && shoulder>120,id+' portrait framing '+[silver,shadow,shoulder])
+}
+
+// The unmounted swordsman leads with his burning blade at contact.
+// A fist thrust with the sword hanging by his knee must fail this check.
+{
+  const id='witchking_foot', strip=read(detailPath(id))
+  const cell=width*density(id), start=slots.indexOf('attack')*cell
+  let litColumns=0
+  for(let x=Math.floor(cell*.70);x<cell;x++){
+    for(let y=120;y<165;y++){
+      const i=((y*strip.width)+start+x)*4
+      const [r,g,b,a]=strip.data.subarray(i,i+4)
+      if(a && r>178 && g<186 && b<87){
+        litColumns++
+        break
+      }
+    }
+  }
+  assert(litColumns>=50,id+' sword no longer projects forward on contact')
+}
+
+// The original matte was quantized into each unit's own palette. These
+// colours are legitimate armour and skin inside the silhouette. Check only
+// exposed pixels, separately for every pose of the two corrected strips.
+for(const [id,colours] of Object.entries({
+  morgul_knight:[0x756d6e,0x938075,0x746256,0x5e514b,0x4c4346],
+  goblin_king:[0xb29380,0x977a6b,0x775e47]
+})){
+  const strip=read(detailPath(id)), cell=width*density(id)
+  const offsets=[-4,4,-4*strip.width,4*strip.width]
+  const {data}=strip
+  for(let f=0;f<10;f++){
+    let fringe=0
+    for(let y=0;y<strip.height;y++)for(let x=0;x<cell;x++){
+      const i=4*(y*strip.width+f*cell+x)
+      if(!data[i+3] || !colours.includes(data.readUIntBE(i,3)))continue
+      if(offsets.some(d=>!data[i+d+3]))fringe++
+    }
+    assert(fringe<8,id+' pose '+f+' exposed matte pixels '+fringe)
+  }
 }
 
 // Flight sheets include the ten gallery poses plus one glide. Check the

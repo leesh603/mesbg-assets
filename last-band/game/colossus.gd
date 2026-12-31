@@ -171,10 +171,10 @@ static func float_height(g,art,step,distance):
 
 # Start and end of the burning edge in the full-size 480 x 360 cells.
 const FLAMES = [
-	Vector4(292,141,363,76),Vector4(306,129,367,84),Vector4(363,185,443,183),
-	Vector4(261,147,328,112),Vector4(311,237,386,214),Vector4(188,76,284,43),
-	Vector4(341,197,418,260),Vector4(305,132,360,90),Vector4(222,85,290,43),
-	Vector4.ZERO,Vector4(304,134,362,88)
+	Vector4(292,139,363,73),Vector4(306,134,367,89),Vector4(363,185,443,184),
+	Vector4(261,145,328,110),Vector4(311,236,386,213),Vector4(188,76,284,45),
+	Vector4(341,198,418,257),Vector4(305,132,360,92),Vector4(222,84,290,44),
+	Vector4.ZERO,Vector4(304,136,362,92)
 ]
 
 const FIRE_EDGE = [Color("ffef97"),Color("ffbc35"),Color("fe7218"),Color("e44713")]

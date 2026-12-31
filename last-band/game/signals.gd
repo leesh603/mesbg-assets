@@ -137,11 +137,11 @@ static func accent(g,art,at,face,h,t):
 			g.pixel_streak(p,p+Vector2(2*sin(i),q*11),Color(c,alpha*sin(PI*q)),2+i%4)
 	elif kind in ["wraith","wyvern","blackHorse"] or "witchking" in id or "nazgul" in id:
 		if id=="witchking_foot_mace" and frame(g,art,t)==8:
-			# The raised blade runs from (-20,-91) to (-5,-107) in the command cell.
+			# The raised blade runs from (-21,-84) to (-4,-105) in the command cell.
 			var factor=float(h)/g.HEIGHTS[art]
 			for i in 14:
 				var q=fposmod(t*3+i*.366,1)
-				var p=at+Vector2(face*(lerpf(-20,-5,i/13.0)+sin(i+q*7)*(1+4*q)),lerpf(-91,-107,i/13.0)-q*10)*factor
+				var p=at+Vector2(face*(lerpf(-21,-4,i/13.0)+sin(i+q*7)*(1+4*q)),lerpf(-84,-105,i/13.0)-q*10)*factor
 				var hot=Color("ffe8a0") if q<.39 else Color("ff5b22")
 				g.pixel_streak(p,p+Vector2(face*2,4+q*3),Color(hot,(1-q)*alpha),1+i%3)
 		# Strips of smoke rushing in from the outer edge.
