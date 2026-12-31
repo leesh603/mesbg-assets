@@ -2664,22 +2664,28 @@ const COSTUME_TONES = {
 }
 
 const LIMBS = preload("res://limbs.gd")
+var saddle = preload("res://mounted_idle.gd").new()
 var bend = LIMBS.REST # how the figure drawn next is bent, see limbs.gd
 
-func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, shooting=false,spear_pose=-1):
+func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, shooting=false,spear_pose=-1,idle_index=-1):
 	tint *= COSTUME_TONES.get(SHOWCASE[art],Color.WHITE)
 	zoom *= GIANT.even(SHOWCASE[art],frame)
+	var ride = Vector3.ZERO
+	var origin = center.round()
+	if idle_index>=0 and frame in [0,4] and mounted(art):
+		ride = saddle.motion(clock,idle_index,art,companies.kit(art),frame==4)
+		origin.y -= ride.x*zoom
 	if breath or bend!=LIMBS.REST:
 		# Pivot at the feet, never split the weapon at waist level.
 		var weight = (.48 if mounted(art) or heavy(art) else 1.0)*float(breath!=0)
 		var lean = sin(breath)*.027*weight+bend[0]
 		var rise = (1.0+sin(breath+.93)*.019*weight)*bend[1]
 		var form = Transform2D(Vector2(face*bend[3],0)*zoom,Vector2(face*lean,rise)*zoom,Vector2.ZERO)
-		on.draw_set_transform_matrix(Transform2D(turn+bend[2],center.round())*form)
+		on.draw_set_transform_matrix(Transform2D(turn+bend[2],origin)*form)
 	else:
-		on.draw_set_transform(center.round(),turn,Vector2(face,1)*zoom)
+		on.draw_set_transform(origin,turn,Vector2(face,1)*zoom)
 	if spear_pose>=0:
-		JAVELIN.draw(on,SHOWCASE[art],HEIGHTS[art],spear_pose,tint)
+		JAVELIN.draw(on,SHOWCASE[art],HEIGHTS[art],spear_pose,tint,saddle,ride)
 		on.draw_set_transform(Vector2.ZERO)
 		return
 	if SHOWCASE[art]=="uruk_sapper" and (showcase_index<0 or pose_idx<0):
@@ -2706,7 +2712,7 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 	if detail != null:
 		var cell_size = FRAME * 2
 		var source = Rect2(Vector2(frame * cell_size.x, 0), cell_size)
-		on.draw_texture_rect_region(detail, Rect2(-FOOT, FRAME), source, tint)
+		saddle.draw(on,detail,Rect2(-FOOT,FRAME),source,tint,ride,SHOWCASE[art],companies.kit(art),frame==4,false)
 		rider_shields.draw(self,on,art,frame,tint,detail)
 		on.draw_set_transform(Vector2.ZERO)
 		return
@@ -2732,12 +2738,12 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 		return
 	var cell = region(art,frame).position
 	var atlas = sheet(art)
-	on.draw_texture_rect_region(atlas,Rect2(-FOOT,FRAME),Rect2(cell,FRAME),tint)
+	saddle.draw(on,atlas,Rect2(-FOOT,FRAME),Rect2(cell,FRAME),tint,ride,SHOWCASE[art],companies.kit(art),frame==4,false)
 	rider_shields.draw(self,on,art,frame,tint)
 	on.draw_set_transform(Vector2.ZERO)
 
 var coat = "" # the strip of the horse under the fighter now drawn, if it is not the painted one
-func body(on,u,frame,at,face,tint,turn=0.0,breath=0,shooting=false):
+func body(on,u,frame,at,face,tint,turn=0.0,breath=0,shooting=false,idle_index=-1):
 	coat = u.get("coat","")
 	var spear_pose = -1
 	if u.get("javelin",false):
@@ -2746,7 +2752,7 @@ func body(on,u,frame,at,face,tint,turn=0.0,breath=0,shooting=false):
 			if phase=="ready":cast_time = .13 # hold the spear until a shot is committed
 			else:cast_time = elapsed+(CONTACT if phase=="hit" else 0.0)
 		spear_pose = JAVELIN.pose_index(frame,cast_time)
-	pose(u.art,frame,at,face,tint,size_of(u),turn,breath,on,shooting,spear_pose)
+	pose(u.art,frame,at,face,tint,size_of(u),turn,breath,on,shooting,spear_pose,idle_index)
 	coat = ""
 
 # Hold the anticipation on a heavy weapon. Contact still lands on the
@@ -2995,7 +3001,7 @@ func actor(u):
 		or (phase=="art" and u==arts.sentry)
 		or (frame==5 and taking_aim(u)))
 	bend = form
-	body(self,u,frame,center,face,tint,turn,breath,shooting)
+	body(self,u,frame,center,face,tint,turn,breath,shooting,u.serial if way.kind=="rest" else -1)
 	bend = LIMBS.REST
 	if fallen and clock-u.down_at<.8:
 		STRIKES.frame(self,STRIKES.FALL,int((clock-u.down_at-.3)/.05),shadow-Vector2(0,26),0,1,.87)
@@ -3531,7 +3537,7 @@ func draw_stage():
 	draw_circle(Vector2.ZERO,(111 if art==MOUNTED else 102)*(1.0-above*.48),Color(0,0,0,.68-above*.34))
 	draw_set_transform(Vector2.ZERO)
 	var shooting = bow and pose_idx<0 and not special_only and order_time<0 and t>=0 and t<1.48
-	pose(art,frame,v,1,Color.WHITE,zoom,0,0,self,shooting)
+	pose(art,frame,v,1,Color.WHITE,zoom,0,0,self,shooting,-1,0 if pose_idx<0 and state in ["대기","방어"] else -1)
 	if pose_idx<0 and order_time>=0:
 		base = Transform2D(0,Vector2(zoom,zoom),0,v)
 		draw_set_transform_matrix(base)

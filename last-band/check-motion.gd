@@ -157,6 +157,7 @@ func verify():
 func check_blade(g):
 	var img = Image.load_from_file("res://flight/witchking_fellbeast.png")
 	var cell = Vector2i(g.GIANT.FELL_CELL)
+	check_crown(g,img,cell)
 	assert(g.GIANT.FLAMES.size()==g.GIANT.GLIDE+1)
 	for frame in g.GIANT.FLAMES.size():
 		var line = g.GIANT.FLAMES[frame]
@@ -172,3 +173,28 @@ func check_blade(g):
 					var c = img.get_pixelv(base+Vector2i(p.round())+Vector2i(dx,dy))
 					if c.a>.9 and c.r>.7 and c.g<.73 and c.b<.34:found=true
 			assert(found,"Detached blade embers on pose %d"%frame)
+
+# Register to the brow in each 480×360 pose, including the glide. The
+# upper wing passes behind the crown in the diving pose, so sample only
+# the unobscured right side there. Keep the silver tip within 22–24 px.
+func check_crown(g,img,cell):
+	var brow = [
+		Vector2i(289,129),Vector2i(260,91),Vector2i(297,203),
+		Vector2i(258,154),Vector2i(294,175),Vector2i(291,151),
+		Vector2i(302,199),Vector2i(260,95),Vector2i(230,135),
+		Vector2i(325,226),Vector2i(258,93)
+	]
+	assert(brow.size()==g.GIANT.GLIDE+1)
+	var flight = []
+	for f in brow.size():
+		var base = Vector2i(f%4,f/4)*cell
+		var spike = 0
+		for y in range(8,31):
+			for x in range(3 if f==2 else -7,8):
+				var c = img.get_pixelv(base+brow[f]+Vector2i(x,-y))
+				if c.a>.9 and c.g>.45:
+					spike=y
+					break
+		assert(spike>=22 and spike<=24,"Crown height changed on pose %d"%f)
+		if f in [1,7,g.GIANT.GLIDE]:flight.append(brow[f].y-spike)
+	assert(flight.max()-flight.min()<=4,"Crown jumps in flight")

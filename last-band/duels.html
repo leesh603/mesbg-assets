@@ -120,7 +120,8 @@ async function show(row,play){
   video.pause();
   $('#status').textContent='불러오는 중';
   try{
-    const response=await fetch('clips/'+row.id+'.mp4',{signal:controller.signal});
+    const version=row.version?'?v='+row.version:'';
+    const response=await fetch('clips/'+row.id+'.mp4'+version,{signal:controller.signal});
     if(!response.ok)throw new Error(response.status);
     const blob=await response.blob();
     if(controller.signal.aborted)return;

@@ -68,6 +68,16 @@ async function proof(name,pose){
    .webp({lossless:true,effort:4}).toFile(path.join(target,file))
  console.log(file,out.width,out.height,out.size)
 }
+// The board uses the armoured flight atlas, not the legacy ten-pose strip.
+// The eleventh cell is an in-between glide, not a roster action.
+async function flightStrip(id){
+ const sprite=read('flight/'+id),w=width*3,h=height*3
+ if(sprite.width!==4*w||sprite.height!==3*h)throw Error('Flight dimensions: '+id)
+ const strip=new PNG({width:10*w,height:h})
+ for(let f=0;f<10;f++)PNG.bitblt(sprite,strip,f%4*w,Math.floor(f/4)*h,w,h,f*w,0)
+ return sharp(strip.data,{raw:{channels:4,width:strip.width,height:h}})
+   .resize(width*20,height*2).webp({lossless:true,effort:3}).toBuffer()
+}
 async function build(){
  if(!target)throw Error('Usage: node last-band/roster.cjs /path/to/export')
  if(new Set(ids).size!==ids.length||ids.length!==Object.keys(roster).length)throw Error('Roster order does not match field')
@@ -77,14 +87,16 @@ async function build(){
  // Keep moves/ untouched: Godot uses those textures to draw the layers.
  const riders={}
  fs.mkdirSync(path.join(target,'riders'),{recursive:true})
- for(const file of fs.readdirSync(path.join(__dirname,'riders'))){
-   if(!file.endsWith('.webp'))continue
-   const id=path.basename(file,'.webp')
+ function saveRider(id,pixels){
    if(!ids.includes(id))throw Error('Unknown mounted preview '+id)
-   const pixels=fs.readFileSync(path.join(__dirname,'riders',file))
    riders[id]=require('node:crypto').createHash('sha256').update(pixels).digest('hex').slice(0,12)
-   fs.writeFileSync(path.join(target,'riders',file),pixels)
+   fs.writeFileSync(path.join(target,'riders',id+'.webp'),pixels)
  }
+ for(const file of fs.readdirSync(path.join(__dirname,'riders'))){
+   if(file.endsWith('.webp'))saveRider(path.basename(file,'.webp'),fs.readFileSync(path.join(__dirname,'riders',file)))
+ }
+ const king='witchking_fellbeast'
+ saveRider(king,await flightStrip(king))
  const manifest={riders,details:require("./game/details.json"),originalCount:original.length,width,height,cols,rows,names,units:ids.map(descriptor)}
  for(let i=0;i<names.length;i++)await proof(names[i],[0,2,slots.length][i])
  manifest.pages=names.map(name=>require('node:crypto').createHash('sha256')

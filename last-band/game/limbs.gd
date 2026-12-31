@@ -28,9 +28,9 @@ static func stride(step,cells):
 # planted. Positive shear moves the head BACK on Godot's downward Y axis.
 static func stance(g,art,index,face,guard,wounded):
 	if g.GIANT.flies(g,art) or g.SHOWCASE[art]==g.GIANT.WATCHER:return REST
-	var horse = g.mounted(art)
+	if g.mounted(art):return REST # mounted_idle.gd keeps legs and weapons registered
 	var large = g.heavy(art)
-	var cycle = (1.72 if horse else (1.38 if large else 2.12))+.066*(index%7)
+	var cycle = (1.38 if large else 2.12)+.066*(index%7)
 	var t = g.clock*cycle+index*2.39996
 	var inhale = sin(t)+.19*sin(2*t-.56)
 	var ready = smoothstep(.52,.98,sin(t*.37+index))
@@ -38,7 +38,6 @@ static func stance(g,art,index,face,guard,wounded):
 	var rise = .008*inhale-.007*ready
 	if wounded:reach += .013
 	if guard:reach += .013
-	if horse:return [-.004-.005*inhale,1+.005*inhale,face*.004*ready,1.0]
 	if large:return [-.013-.006*ready,1+.006*inhale,face*.005*sin(t-.7),1.0]
 	return [-reach,1+rise,face*(.009*sin(t-.55)+.007*ready),1.0]
 
