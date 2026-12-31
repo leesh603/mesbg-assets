@@ -476,7 +476,7 @@ func battle(m,v):
 			var a = s.units[v.selected]
 			var art = m.g.SHOWCASE.find(a.id)
 			var face = 1 if point(v.confirm).x>=point(path[-2]).x else -1
-			m.g.pose(art,0,point(v.confirm)+Vector2(0,4),face,Color(1,.97,.78,.48),scale_for(m.g,art),0,0,h)
+			m.g.pose(art,0,point(v.confirm)+Vector2(0,4),face,Color(1,.97,.78,.48),scale_for(m.g,art),0,0,h,false,Rules.JAVELIN.READY if a.get("gear","")=="javelin" else -1)
 	var bars = []
 	for i in order:bars.append(fighter(m,v,i))
 	terrain(h,board,true)
@@ -682,11 +682,11 @@ func fighter(m,v,i):
 	var shift = g.LIMBS.pivot(memory,g.clock,face,v.speed,g.heavy(art) or g.mounted(art),walking,lock)
 	var base = g.LIMBS.stance(g,art,i,face,a.guard,a.hp*2<=g.roster[a.id].w) if resting else g.LIMBS.REST
 	g.bend = g.LIMBS.settled(base,shift)
-	var throwing = -1.0
+	var spear_pose = -1
 	if a.get("gear","")=="javelin":
-		if shooting:throwing = g.CONTACT+fx.elapsed(v)
-		elif frame in [0,1,7]:throwing = 0.0
-	g.pose(art,frame,pos+offset-Vector2(0,lift),face,tint,k,0,0,h,shooting,throwing)
+		var cast_time = v.age if shooting and not fx.spell else -1.0
+		spear_pose = Rules.JAVELIN.pose_index(frame,cast_time)
+	g.pose(art,frame,pos+offset-Vector2(0,lift),face,tint,k,0,0,h,shooting,spear_pose)
 	g.bend = g.LIMBS.REST
 	return pos
 

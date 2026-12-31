@@ -22,6 +22,7 @@ static func close_weapon(u):
 	return u.get("weapon","") in ["bow","crossbow","blowpipe"]
 
 static func style(u):
+	if u.get("javelin",false):return SPEAR
 	if close_weapon(u):return CHECK
 	match u.id:
 		"warg_rider": return CLAW

@@ -450,13 +450,13 @@ func offer(box,item,action,arg,state=""):
 		"relic": h.draw_texture_rect(m.texture("res://relics/relic_%s.png"%item.id),Rect2(c-Vector2(62,76),Vector2(124,124)),false)
 		"troop": m.stand(item.id,c+Vector2(0,74),1.75,Rect2(box.position+Vector2(14,14),Vector2(box.size.x-28,166)))
 		"drill":
-			m.stand(s.army[int(item.who)].id,c+Vector2(-34,74),1.65,Rect2(box.position+Vector2(14,14),Vector2(box.size.x-28,166)),true,r.depot.coat(s.army[int(item.who)]))
+			m.stand(s.army[int(item.who)].id,c+Vector2(-34,74),1.65,Rect2(box.position+Vector2(14,14),Vector2(box.size.x-28,166)),true,r.depot.coat(s.army[int(item.who)]),Color.WHITE,m.JAVELIN.active(s.army[int(item.who)]))
 			mark("drill",c+Vector2(66,24),2.5)
 		"fire":
 			for k in 2:
 				var who = r.fellows.find(int([item.a,item.b][k]),s.army)
 				if who:
-					m.stand(who.id,c+Vector2(-72+k*144,74),1.5,Rect2(box.position+Vector2(14,14),Vector2(box.size.x-28,166)),true,r.depot.coat(who))
+					m.stand(who.id,c+Vector2(-72+k*144,74),1.5,Rect2(box.position+Vector2(14,14),Vector2(box.size.x-28,166)),true,r.depot.coat(who),Color.WHITE,m.JAVELIN.active(who))
 			mark("rest",c+Vector2(0,36),2.5+.12*sin(g.clock*9))
 			if r.fellows.find(int(item.a),s.army): m.text("전우",box.position.x,box.position.y+40,20,GOLD,box.size.x)
 		"wake": h.draw_texture_rect_region(h.LORE,Rect2(c-Vector2(60,60),Vector2(120,120)),Rect2(8*24,0,24,24))

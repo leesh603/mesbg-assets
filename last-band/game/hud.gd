@@ -1265,7 +1265,7 @@ func draw_sheet():
 		draw_set_transform(Vector2(217,514),0,Vector2(1,.22))
 		draw_circle(Vector2.ZERO,clampf(scale*g.companies.width(form)*.42,60,112),Color(0,0,0,.45))
 		draw_set_transform(Vector2.ZERO)
-	menu.portrait(u.id,Vector2(217,516-tall*.48),340,216,u.get("coat",""))
+	menu.portrait(u.id,Vector2(217,516-tall*.48),340,216,u.get("coat",""),u.get("javelin",false))
 	if u.serial!=-9 or u.get("member") is Dictionary:
 		slot(Rect2(104,602,226,50),Color("3d372d"),Color("16161a"))
 		glyph("skull",Vector2(118,615))

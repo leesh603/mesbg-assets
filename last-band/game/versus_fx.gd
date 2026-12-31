@@ -199,7 +199,7 @@ func draw(v,h):
 	var from = src-Vector2(0,chest(v,source.art))
 	var hit = dst-Vector2(0,chest(v,receiver.art))
 	var life = elapsed(v)
-	var t = g.CONTACT+life
+	var t = v.age if result.ranged and not spell else g.CONTACT+life
 	var dir = from.direction_to(hit)
 	if spell:
 		if life<0:return
@@ -209,8 +209,8 @@ func draw(v,h):
 		elif source.get("javelin",false):
 			var k = v.view.scale_for(g,source.art)
 			var height = g.HEIGHTS[source.art]
-			var hand = src+Vector2(0,4)+Vector2(41*looks[attacker].direction,-height*.78)*k
-			Rules.JAVELIN.flight(g,h,hand,hit,t,result.missed,height*k/102.0)
+			var hand = Rules.JAVELIN.hand(source.id,src+Vector2(0,4),looks[attacker].direction,height*k)
+			Rules.JAVELIN.flight(g,h,source.id,hand,hit,t,result.missed,height*k)
 		else:
 			g.shot(from+dir*24,hit,t,false,result.missed,h)
 			if power and power.effect in ["volley","triple"]:

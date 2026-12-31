@@ -83,7 +83,10 @@ static func flex(g,u,face,way):
 		lean -= .029*ring(now-u.get("went_at",-9.0),14,20)
 	if way.kind=="blow":
 		var t = way.t
-		if way.far:
+		if way.far and u.get("javelin",false):
+			# Weight back on the draw, planted as the new release cel takes over.
+			lean += .045*bell(t,.01,.11,.14,g.LOOSE)
+		elif way.far:
 			lean -= .055*bell(t,.02,g.LOOSE,g.LOOSE+.01,g.LOOSE+.05)
 			lean -= .09*ring(t-g.LOOSE,9.0,17.0)
 		else:

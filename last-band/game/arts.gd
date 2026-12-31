@@ -395,7 +395,7 @@ func settle(elapsed):
 	g.foley.blow(archer,u,{missed=archer.shot_miss,ranged=true,damage=n},false,false)
 	if archer.shot_miss:
 		g.say(u,"빗나감",g.PALE)
-		if not archer.toss and not g.STRIKES.breath(archer):g.glow.scar(u.cell,"arrow")
+		if not archer.get("javelin",false) and not archer.toss and not g.STRIKES.breath(archer):g.glow.scar(u.cell,"arrow")
 		return
 	if n:
 		g.hurt(u,archer,n)
