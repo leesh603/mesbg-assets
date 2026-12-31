@@ -91,6 +91,20 @@ func portrait(id,c,size,limit=999,coat="",armed=false):
 # Short folk are lifted a little on a card, or a hobbit would be lost in it.
 const SHORT = {"shire":1.2,"dwarf":1.08,"iron_hills":1.08,"erebor":1.08,"moria":1.08}
 
+# Height from the ground to the helmet in the rest frame. Tall flags and
+# raised weapons can leave a portrait without pushing its owner out of view.
+const RIDER_TOP = {
+	"imrahil_mounted":101,"dol_amroth_knight":104,"gamling_mounted":82,
+	"halbarad_mounted":84,"guthlaf_mounted":81,"tuor_mounted":91,
+	"khamul_mounted":95,"camel_rider":89,"gundabad_warg_rider":90,
+	"mahud_camel_raider":100,"khandish_horseman":96,"witchking_mounted_sheet":96
+}
+const RIDER_CENTER = {
+	"imrahil_mounted":-9,"dol_amroth_knight":-8,"khandish_chariot":16,
+	"halbarad_mounted":-8,"guthlaf_mounted":-5,"gamling_mounted":-5,
+	"gondor_knight":-7,"camel_rider":-6,"bolg_mounted":-6,"sharku":-4
+}
+
 func stand(id,base,k,box,cut=true,coat="",tint=Color.WHITE,armed=false):
 	var art = g.SHOWCASE.find(id)
 	if art<0:
@@ -102,15 +116,18 @@ func stand(id,base,k,box,cut=true,coat="",tint=Color.WHITE,armed=false):
 		# Frame the rider from the top, allowing lance tips, tails and
 		# lower legs to leave compact portraits before shrinking the face.
 		if cut:
-			var crown = {"imrahil_mounted":101,"dol_amroth_knight":104}.get(id,g.HEIGHTS[art])
+			var crown = RIDER_TOP.get(id,g.HEIGHTS[art])
 			base.y=maxf(base.y,box.position.y+7+f*crown)
-			if box.size.x<145 and id in ["imrahil_mounted","dol_amroth_knight"]:base.x-=box.size.x*.13
+			if box.size.x<145:base.x+=RIDER_CENTER.get(id,0)*f
 	elif u.mm>=50 or u.role in ["monster","beast"] or g.GIANT.scale_for(g,art)>1.35:
 		f = minf(f,minf(box.size.x*1.04/g.companies.width(art),(base.y-box.position.y)*.97/g.HEIGHTS[art]))
 	else:
 		f *= SHORT.get(u.faction,1.0)
 	if g.run.screen=="hire" and u.hero and not g.mounted(art):
-		f = minf(f,minf((box.size.x-4)/g.companies.width(art),(base.y-box.position.y-3)/g.HEIGHTS[art]))
+		# A trailing cape or level sword should not shrink a dismounted hero.
+		f = minf(f,(base.y-box.position.y-3)/g.HEIGHTS[art])
+		if id in ["dark_marshal","shadow_lord","forsaken","nazgul_sword","hera","arathorn","aragorn","tainted"]:
+			base.x -= 10*f
 	if armed:
 		JAVELIN.card(h,id,g.HEIGHTS[art]*f,base,box if cut else Rect2(),tint)
 		return

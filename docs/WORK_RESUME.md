@@ -1038,3 +1038,7 @@ Passed the 5100 Web registrations, gallery, sound, motion, steeds, field, bonds 
 ## Warband release db37af29
 
 Published source 30e909fd656e46d5a303ed3b60d2fe472bc6fc1d to main db37af294cff9e5378006ec571d3dee4f269cd44 at `/warband/?v=db37af29`. Both remote heads matched. All 192 changed blobs matched the GitHub tree. The staged archive with Pages exclusions measured 922,849,280 bytes. Publish game site 52992623895 and pages build and deployment 52992621768 both passed, with deployment 8988038550 successful. The cloud proxy blocked CONNECT to github.io with 403 on both attempts, so direct public HTTP verification remains unavailable here. Next check the live URL on a physical iPhone, including narrow hire cards and mounted audio.
+
+## All mounted rows on hire cards and in the field
+
+[104 pair checks](review/mounts/README.md) cover the 102 rows selected by mounted(), including the riderless rabbit sled, extra comparisons for Azog and the Witch-king, and marked comparison infantry where no separate foot drawing exists. review-riders.gd runs both drawing functions at hire and common field scale. Fixed 25 field scales and portraits where standards or horizontal weapons displaced the rider or shrank a hero. Checked all nine plates twice. Passed motion, steeds, recruitment, gallery and field. The GPU-only mounted idle test passed 416 combinations under X11 after correcting the initial headless invocation. Next verify the updated 25 encounter recordings and campaign changes.
