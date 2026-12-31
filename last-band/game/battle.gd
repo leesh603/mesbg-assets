@@ -1464,6 +1464,16 @@ func warband_score():
 		# Use the active map, including story, skirmish, siege and boss versions.
 		var arena = run.job.get("map","") if run.active and run.job else land.arena_id
 		if arena in ["helms_deep","hornburg"]:return "08-refuge"
+		# Use the stage number, not a random roll on every frame or a live unit count.
+		# The middle fight of each five-stage chapter keeps the regional theme.
+		if run.active and run.job and run.job.has("n"):
+			match int(run.job.n)%5:
+				1,4: return "08-refuge"
+				2,0: return "10-khazad-dum"
+		if run.trial>=0:
+			match arena:
+				"amon_sul","dale","lothlorien","erebor": return "08-refuge"
+				"black_gate","gondolin","isengard","mirkwood": return "10-khazad-dum"
 		if run.trial>=0 and land.arena_id in ["barad_dur","pelennor"]:
 			return "07-muster"
 		if run.trial>=0 or (run.active and run.boss):
@@ -1480,11 +1490,11 @@ func warband_score():
 			return "02-riders" if run.faction<=1 else "03-iron"
 	match run.screen:
 		"title","settings": return "08-refuge"
-		"new","hire","camp","member","bonds": return "09-bag-end"
+		"new","hire","camp","member","bonds","gear","council","oaths","relics","plays", \
+		"map","route","stop","perk","signets": return "09-bag-end"
 		"online":
-			if online.phase=="battle":return "07-muster"
-		"gear": return "06-basalt"
-		"map","route": return "05-silver"
+			if online.phase!="battle":return "09-bag-end"
+			return "08-refuge" if online.rules.arena==2 else "10-khazad-dum"
 		"reward","finale","over","rally": return "04-ashes"
 		"trial_menu","saga_menu": return "03-iron"
 	return "01-embers"

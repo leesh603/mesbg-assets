@@ -1136,3 +1136,8 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 
 ### The Bridge of Khazad-dûm / published
 - Source 9e76cc0ca680a195ea53ae622f80c47799d32ee6, [warband](https://leesh603.github.io/mesbg-assets/warband/?v=bdfea39d) main bdfea39d040f5e1bf1e1d539bdc0a15f039626f9. Matched all three changed blobs against the remote tree. Site archive 936,693,760 bytes. Actions 53049567879 and 53049567030 and Pages deployment 8994884122 succeeded. Proxy returned 403 on both public HEAD checks. Next verify playback on physical iOS Safari via 역사 전투 → 크하잣둠의 다리.
+
+### More frequent music / release candidate
+- Reuse the three supplied recordings, no additional audio. Normal chapter sequence is Refuge, Bridge, regional, Refuge, Bridge with Helm's Deep and Balrog overrides. Bag End follows planning, stores, road and online drafting. Online fights use Refuge at the ruins and Bridge elsewhere. Some additional trials, forts and historical encounters use these recordings. The web player remembers three offsets per page while keeping only two decoded cues. Result music keeps priority.
+- Verified all 280 difficulty/stage combinations in Godot 4.6.2 including pause, log, sheet, result and 510 gallery choices. Each 70-stage table has 31 Refuge cues and 27 Bridge cues (28 for despair, including Balrog at 68). In local Chromium 844×390 the same Bag End source continued through setup and map. Refuge resumed 4.38 s into the cue at deployment, continuing through the first round without a second fetch. Also passed Bridge combat and 4,003 ms Web Audio stall checks.
+- Next publish only warband/index.html and warband/index.pck from this verified build to main and verify both hashes and Pages status.

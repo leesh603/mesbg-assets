@@ -36,6 +36,8 @@ html,body{margin:0;height:100%;background:#120e0b;overflow:hidden;touch-action:n
 // Music through Web Audio only, so the phone's own player keeps going. Decoded at 24 kHz to stay small.
 (()=>{
 const base='score/',kept=new Map();let ctx,gain,node,want='',level=.24;
+// Keep only playback positions across evictions, not a third decoded orchestral track.
+const positions=new Map([['08-refuge',0],['09-bag-end',0],['10-khazad-dum',0]]);
 async function load(name){
   if(!kept.has(name)){
     kept.set(name,fetch(base+name+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new OfflineAudioContext(1,1,24000).decodeAudioData(b)).catch(()=>{kept.delete(name);return null;}));
@@ -46,6 +48,7 @@ async function load(name){
 function fadeOut(){
   if(!node)return;
   const old=node,previous=gain;
+  if(old.resumeKey)positions.set(old.resumeKey,(ctx.currentTime-old.origin)%old.buffer.duration);
   node=null;
   previous.gain.setTargetAtTime(0,ctx.currentTime,.22);
   setTimeout(()=>{old.stop();old.disconnect();previous.disconnect();},1200);
@@ -58,11 +61,16 @@ async function play(){
   // Keep the current track audible while a long cue downloads. Multiple
   // pointer events may await the same decode, so only swap once.
   let data=await load(name);
-  if(!data&&['08-refuge','09-bag-end','10-khazad-dum'].includes(name)&&want===name)data=await load('01-embers');
+  const resumeKey=data&&positions.has(name)?name:null;
+  if(!data&&positions.has(name)&&want===name)data=await load('01-embers');
   if(!data||want!==name||node?.tune===name||ctx.state!=='running')return;
   fadeOut();
   gain=ctx.createGain();gain.gain.value=0;gain.connect(ctx.destination);
-  node=ctx.createBufferSource();node.buffer=data;node.loop=name!=='04-ashes';node.tune=name;node.connect(gain);node.start();
+  node=ctx.createBufferSource();node.buffer=data;node.loop=name!=='04-ashes';node.tune=name;
+  // AudioContext time freezes while the tab is suspended. A fallback never changes the bookmark.
+  const offset=positions.get(resumeKey)||0;
+  node.resumeKey=resumeKey;node.origin=ctx.currentTime-offset;
+  node.connect(gain);node.start(0,offset);
   gain.gain.setTargetAtTime(level,ctx.currentTime,.6);
 }
 window.bandMusic=(name,volume)=>{want=name;level=volume===1?.105:.24;if(node&&name)gain.gain.setTargetAtTime(level,ctx.currentTime,.25);play();};
