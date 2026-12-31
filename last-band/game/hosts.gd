@@ -37,6 +37,11 @@ const KINDS = {
 	"wolves":["외톨이 사냥","2칸 내 동료 없는 적 상대 결투 +1 · 부상 +1",false],
 	"spiders":["천장의 거미","표시 칸 거미 강하  ·  점유 시 차단",true]
 }
+# A picked host carries something in its blood.
+const BLIGHTS = {
+	"bloodoath":["피의 맹세","적 전사 시 인접 동료 다음 행동점 +2"],"rot":["썩은 피","적 전사 시 4+ 주변 1칸 힘 4 폭발"],"regrow":["재생","라운드마다 다친 적 상처 1 회복"],
+	"thirst":["피의 갈증","피해를 준 적 상처 1 회복"],"gloom":["어둠의 장막","적 피사격 명중 -1"],"thorns":["가시 갑주","근접 피격 적 4+ 힘 3 반격"],"twins":["두 대장","적 영웅 상처 +2  ·  한 명 전사 시 나머지 공격 +1"]
+}
 # What each fighter of that people brings on his own, whoever leads the host.
 const OWN = {"moria":"skitter","mordor":"","easterling":"goldwall","rhun":"goldwall"}
 var r
@@ -103,11 +108,18 @@ func lay():
 		g.sheets.ask(g.companies.names(["moria_goblin","goblin_spear","goblin_bow"] if kind()=="moria" else ["mirkwood_spider"],g,false),true)
 	dress(men(true))
 
+func blight(): return r.job.get("blight","") if r.active else ""
+
 # Rules of the people, for those on the field and for those who come later.
 func dress(list):
 	for u in list:
 		if OWN.get(u.faction,""):
 			g.profile.grant(u,OWN[u.faction])
+		if g.profile.RULES.has(blight()) and u.mm<60:
+			g.profile.grant(u,blight())
+		elif blight()=="twins" and u.hero:
+			u.w += 2
+			u.hp = int(u.w)
 		if kind()=="wolves" and u.id in PACKS.wolves:
 			g.profile.grant(u,"pack")
 		if kind()=="mordor" and u.hero and u.faction=="mordor":
@@ -127,6 +139,11 @@ func hunted(u): return int(r.job.get("host",{}).get("prey",-1))==u.serial and no
 
 # At the start of a round, after omens and the land have spoken.
 func turn():
+	if blight()=="regrow":
+		for u in men(true):
+			if u.hp<u.w and not u.has("floor"):
+				u.hp += 1
+				g.say(u,"+1",g.RED)
 	if not on():
 		return
 	match kind():
@@ -237,6 +254,15 @@ func strike():
 	g.foley.play("rockfall" if k=="isengard" else "pierce" if k=="harad" else "howl",-6)
 	if k=="isengard":
 		g.omens.jolt(8.0)
+
+# The death of one captain maddens the others.
+func felled(u):
+	if blight()=="twins" and u.evil and u.hero:
+		for v in men(true):
+			if v.hero:
+				v.a += 1
+				g.say(v,"공격 +1",g.RED)
+				g.glow.burn(v,1.0)
 
 func ground():
 	if not on() or r.screen!="":

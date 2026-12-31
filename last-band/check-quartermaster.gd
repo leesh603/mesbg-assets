@@ -25,16 +25,17 @@ func verify():
 	d.buy("horse")
 	d.switch_mount(a,"aragorn_mounted")
 	assert(a.id=="aragorn_mounted" and s.stable.horse==0)
-	a.kills=99
+	a.kills=500
 	d.evolve(a)
-	assert(a.id=="aragorn_mounted")
-	a.kills=100
+	assert(a.id=="aragorn_mounted") # numbers alone make no king
+	s.relics=["narsil"]
+	a.path={lords=["war_troll","saruman"],with={}}
 	d.evolve(a)
 	assert(a.id=="aragorn_blackgate_mounted" and a.gear==["plate"] and a.drills==["f"] and r.owns("aragorn"))
 	d.switch_mount(a,"aragorn_blackgate")
 	assert(s.stable.horse==1)
-	s.army[1].kills=100
-	s.army[2].kills=100
+	s.army[1].path={lords=[],with={gondor=4}}
+	s.army[2].id="gandalf_white"
 	d.purchase_steed(s.army[2],"shadowfax")
 	r.refresh()
 	assert(s.army[1].id=="pippin_citadel" and s.army[2].id=="gandalf_white_mounted")
@@ -123,18 +124,5 @@ func verify():
 	d.promote(goat,"goat_rider")
 	assert(goat.id=="goat_rider" and not goat.has("lost_mount"))
 	r.camp()
-	s.army[2].kills=99
-	s.army[2].id="gandalf_mounted"
-	# Isolate the wizard scenario from the riders above and their points.
-	for i in s.army.size():s.army[i].field=(i==2)
-	assert(r.points()<=r.limit_points())
-	r.start()
-	var wizard=g.units.filter(func(u):return u.id=="gandalf_mounted")[0]
-	wizard.hp=1
-	wizard.m=0
-	wizard.kills=1
-	var defence=wizard.d
-	d.on_kill(wizard)
-	assert(wizard.id=="gandalf_white_mounted" and wizard.hp==1 and wizard.m==0 and wizard.d==defence+1)
 	print("PASS hero evolution, riding, promotion, support, devices and remount")
 	quit()

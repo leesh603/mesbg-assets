@@ -196,6 +196,11 @@ func draw(hud):
 			if rule and not (evil and r.hosts.on()):
 				h.outlined(rule,h.L+18,y,20,h.RED if evil else TEAL)
 				y += 28
+		if r.hosts.blight():
+			var ill = r.hosts.BLIGHTS[r.hosts.blight()]
+			h.outlined(ill[0],h.L+18,y+6,20,Color("e58bff"))
+			h.outlined(ill[1],h.L+18,y+30,19,TEXT)
+			y += 60
 		if r.hosts.on():
 			var tie = g.legion.words(true)
 			h.outlined(r.hosts.title()+("  ·  "+tie.split("   ")[1] if tie else ""),h.L+18,y+6,20,h.RED)
@@ -709,13 +714,12 @@ func member():
 	button(Rect2(196,110,118,48),"프로필","profile",[u.id,u])
 	if u.id in JAVELIN.MEN:
 		throw_option(u,Rect2(44,172,260,49))
-	var evo=r.depot.evolution(u)
+	var evo = r.destiny.road(u) if not r.destiny.done(u) else {}
 	if evo:
-		var title=g.roster[evo.target].name+" 진화"
-		text(title,37,492,h.fit(title,274,20),GOLD,274)
-		h.draw_rect(Rect2(51,503,246,7),INK)
-		h.draw_rect(Rect2(51,503,246*minf(1,float(u.kills)/evo.required),7),GOLD)
-		text("개인 처치  %d / %d"%[u.kills,evo.required],45,536,19,TEXT,258)
+		text("운명  ·  "+evo.name,37,484,h.fit("운명  ·  "+evo.name,274,20),GOLD,274)
+		var told = r.destiny.lines(u)
+		for i in told.size():
+			text(told[i][0],37,510+i*25,h.fit(told[i][0],274,19),TEAL if told[i][1] else TEXT,274)
 	elif u.has("steed"):
 		text(r.depot.db.steeds[u.steed].label,45,493,20,GOLD,258)
 	var tied = r.fellows.word(u)

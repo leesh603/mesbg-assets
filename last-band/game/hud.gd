@@ -131,7 +131,7 @@ func cell(i):
 	var gap = 5.0
 	var unit = minf((stage().end.x-6-422-(n-1)*gap)/(n-1+own),84 if book=="deeds" else 150)
 	return Rect2(roundf(422+(0 if i==0 else unit*(own+i-1)+gap*i)),B-105,floorf(unit*(own if i==0 else 1.0)),98)
-func pages(): return (["own"]+g.current.menu if g.current.hero else []) if book=="deeds" else (g.current.spells if book=="magic" else (g.current.powers if book=="powers" else []))
+func pages(): return (["own"]+(["cry"] if g.cries.known(g.current) else [])+g.current.menu if g.current.hero else []) if book=="deeds" else (g.current.spells if book=="magic" else (g.current.powers if book=="powers" else []))
 func dice_button(i): return Rect2(confirm_box().position.x-218+i*156,B-103,52,50)
 func might_button(i):
 	var w = R-176-868
@@ -1564,6 +1564,14 @@ func draw_list():
 			write(e[0],r.position.x,r.end.y-28+8,fit(e[0],r.size.x-10,20),PALE if on else Color("8f8676"),r.size.x)
 		else:
 			var own = id=="own"
+			if id=="cry":
+				var ready_ = g.cries.can(g.current)
+				r = knob(r,GOLD if ready_ else EDGE,Color("3a1b12") if ready_ else Color("10131c"),ready_)
+				draw_texture_rect_region(g.arts.SHEET,Rect2(c-24,r.position.y+7,48,48),Rect2(g.arts.ORDER.find("horn")*24,0,24,24),Color.WHITE if ready_ else Color(.42,.42,.46,.8))
+				write("함성",r.position.x,r.position.y+76,20,GOLD if ready_ else Color("8f8676"),r.size.x)
+				for k in g.cries.PRICE:
+					gem(Vector2(c+(k-(g.cries.PRICE-1)*.5)*15,r.end.y-11),7,Color("ff9b4a"),ready_)
+				continue
 			var on = g.feat_ready(g.current) if own else g.deeds.can(g.current,id)
 			var name = g.current.act.name if own else g.deeds.LIST[id][0].trim_prefix("영웅적 ")
 			r = knob(r,GOLD if own and on else EDGE,(Color("3a2a16") if own else Color("1d1a18")) if on else Color("10131c"),on)
@@ -1664,12 +1672,18 @@ func draw_aim():
 			write(gain,mid,B-46,fit(gain,216,27),tint,216)
 	else:
 		var own = deed=="own"
-		on = g.feat_ready(u) if own else g.deeds.can(u,deed)
-		name = u.act.name if own else g.deeds.LIST[deed][0]
-		words = g.valor.describe(u.act) if own else g.deeds.LIST[deed][1]
-		icon(DEEDS,DEED.find(deed),Rect2(box.position+Vector2(8,8),Vector2(72,72)))
+		var cry = deed=="cry"
+		on = g.cries.can(u) if cry else g.feat_ready(u) if own else g.deeds.can(u,deed)
+		name = g.cries.info(u)[0] if cry else u.act.name if own else g.deeds.LIST[deed][0]
+		words = g.cries.info(u)[1] if cry else g.valor.describe(u.act) if own else g.deeds.LIST[deed][1]
+		if cry:
+			draw_texture_rect_region(g.arts.SHEET,Rect2(box.position+Vector2(8,8),Vector2(72,72)),Rect2(g.arts.ORDER.find("horn")*24,0,24,24))
+			gain = "%d명"%g.cries.touched(u)
+			write(gain,mid,B-46,27,GREEN,216)
+		else:
+			icon(DEEDS,DEED.find(deed),Rect2(box.position+Vector2(8,8),Vector2(72,72)))
 		label = "발동"
-		why = g.deeds.why(u,deed)
+		why = g.cries.why(u) if cry else g.deeds.why(u,deed)
 		if own:
 			why = "사용 완료" if not u.feat else (("권능 부족" if u.act.resource=="might" else "의지 부족") if not g.valor.can_act(u) else "대상 없음")
 	var width = (confirm_box().position.x-14 if not gain else mid-10)-x
@@ -1686,7 +1700,7 @@ func draw_aim():
 	if price:
 		cost(price,c+(price-1)*8,b.end.y-22,GREEN)
 	else:
-		var n = int(u.act.cost) if deed=="own" else g.deeds.cost(u)
+		var n = g.cries.PRICE if deed=="cry" else int(u.act.cost) if deed=="own" else g.deeds.cost(u)
 		for k in n:
 			gem(Vector2(c+(k-(n-1)*.5)*18,b.end.y-22),9,WILL if deed=="own" and u.act.resource!="might" else Color("fff2c4"))
 
@@ -2371,6 +2385,11 @@ func perform():
 			book = ""
 			deed = ""
 			g.use_feat()
+	elif deed=="cry":
+		if g.cries.can(g.current):
+			book = ""
+			deed = ""
+			g.cries.raise(g.current)
 	elif g.deeds.can(g.current,deed):
 		var id = deed
 		book = ""

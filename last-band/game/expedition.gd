@@ -76,6 +76,7 @@ var sites = preload("res://sites.gd").new()
 var lords = preload("res://lords.gd").new()
 var realms = preload("res://realms.gd").new()
 var hosts = preload("res://hosts.gd").new()
+var destiny = preload("res://destiny.gd").new()
 var fates = [] # great throws of the reckoning, shown one by one before it
 var dead_now = [] # [name, how, id] of those a battle has cost
 var chronicle = preload("res://chronicle.gd").new()
@@ -156,6 +157,7 @@ func refresh():
 	lords.setup(self)
 	realms.setup(self)
 	hosts.setup(self)
+	destiny.setup(self)
 	chronicle.setup(self)
 	oaths.setup(self)
 	fellows.setup(self)
@@ -166,6 +168,8 @@ func refresh():
 	siege.r = self
 	siege.g = g
 	perks.r = self
+	for m in state.army:
+		depot.evolve(m)
 	job = journey.job()
 	map = battlefield(job.map)
 
@@ -353,7 +357,7 @@ func slain(id):
 	if not g.roster[id].hero:
 		return false
 	var key = family(id)
-	return key in state.get("lost",[]) or state.get("graves",[]).any(func(m):return family(m.id)==key)
+	return key in state.get("lost",[]) or state.get("graves",[]).any(func(m):return family(m.id)==key) or state.get("away",[]).any(func(a):return family(a.m.id)==key)
 
 func enlist(id):
 	var field = points()+g.roster[id].points<=limit_points() and field_count()<MAX_ARMY
@@ -765,7 +769,7 @@ func start():
 	if walled:
 		siege.prepare()
 	g.spirit[0] += g.units.filter(func(u):return "zeal" in u.perks).size()
-	var evolving=allies.map(func(m):return depot.evolution(m)).filter(func(e):return not e.is_empty()).map(func(e):return e.target)
+	var evolving = ["beorn_bear"] if allies.any(func(m):return m.id in ["beorn","grimbeorn"]) else [] # who may change on the field
 	g.expect(g.units.map(func(u):return u.id)+job.ids+evolving)
 	save()
 
@@ -960,7 +964,6 @@ func broken(evil):
 	return left*(3 if evil else 2)<=strength[int(evil)]
 
 func felled(killer,victim,res):
-	depot.on_kill(killer)
 	company.felled(killer,victim,res)
 	fellows.felled(killer,victim)
 	hoard.felled(killer,victim,res)
@@ -1087,6 +1090,8 @@ func finish(win,withdrew=false):
 	if active:
 		annals.battle(win,dead_now)
 		front.note(win)
+	if active:
+		destiny.march(win)
 	for name in chronicle.battle(win):
 		notes.push_front(["업적   "+name,true])
 	for u in g.units:

@@ -1006,3 +1006,9 @@ Passed 416 ready/guard render cases with 17 time samples each, 25 shield strips,
 Pushed 61f8a6b3 to last-warband-sprites and published the export to main 880a8892. Both Git tree blobs match the verified export. Both cavalry and all three campaign review images returned HTTP 200 with identical bytes. Extended check-bonds to test all 44 combinations from the actual camp list at four hexes, three hexes and after a casualty. The test also verifies that action points do not repeat and courage returns to baseline. Passed on the published code. No further game files changed. Next confirm the Pages deployment for 880a8892.
 
 Verified Publish game site 52986835519, Pages workflow 52986832837 and GitHub Pages deployment 8987302343 all succeeded for 880a8892. The deployed tree matches index.html 90172834 and index.pck 7948f3c2. Both checks of the public URL failed at the cloud proxy with CONNECT 403. The exported build ran locally in Chromium. Next check standing cavalry, the camp tabs and skippable boss intros on a physical phone when available.
+
+### Cries, soldiers who matter, picked hosts, roads of the heroes, a wider market (Claude, Jan 1)
+- The user asked for more gimmicks and systems, for evolution true to the tales and for more heroes to have it, and said the early market always showed the same men. See README: Cries, Soldiers who matter, Roads of the heroes.
+- Market measured over 40 runs of 8 battles: 36% of those shown had been shown before in the run, now none.
+- Difficulty on normal, three saved bands: 58% before cries, notable soldiers and blights, 62% after (105 battles each).
+- Suite passed except check-online and check-mounted-idle (not run here). check-front now allows for the bond's extra action point. Not deployed.
