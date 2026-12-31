@@ -745,7 +745,7 @@ func handle(action,arg):
 	if r.screen=="reward" and r.beacons.watch() and action!="call_escort":return
 	match action:
 		"remuster":
-			if r.rally(arg):g.sound(preload("res://reward_select.wav"))
+			if r.rally(arg):g.sound(g.foley.BANNER,-5)
 		"leave_banner":
 			if r.screen=="rally":r.screen = "over"
 		"opened":

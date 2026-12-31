@@ -659,6 +659,8 @@ func weigh(u,rival):
 					worth += g.appraise(v).value+.6
 					u.rip = false
 				"charge": worth += e.value+2.2
+			if g.run.active and g.auto and g.run.job.has("priority") and worth>0 and c not in g.run.warning and c not in g.land.fires and not g.omens.hot(c):
+				worth += .25*g.run.aims.order_bonus(u,v)
 			if worth>out.value+.8:
 				out = {value=worth,cell=v.cell,stand=c}
 	return out

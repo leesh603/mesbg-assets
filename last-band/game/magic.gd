@@ -289,6 +289,8 @@ func think(u):
 				"sap": worth = 3.0 if v.will>=3 else 1.0
 				"curse": worth = 3.0 if v.t>=2 else 1.0
 				"wither": worth = 1.8*rank*int(v.hero)
+			if not u.evil and v.evil and g.run.order(u)=="free" and is_same(v,g.run.aims.priority()) and not g.run.lords.sealed(v):
+				worth *= 1.6
 			worth *= success(id,2 if u.will>=4 else 1)*hold
 			if worth>top:
 				top = worth

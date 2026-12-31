@@ -1977,7 +1977,17 @@ func draw_events():
 	draw_news()
 
 # What just happened, newest first.
+func focus_key():return Rect2(R-167,B-105,156,96)
+
 func draw_news():
+	if g.run.aims.commandable():
+		var enemy = g.run.aims.priority()
+		var box = focus_key()
+		var x0 = box.position.x+4
+		knob(box,GOLD if enemy else EDGE,Color("422816") if enemy else FILL)
+		var title = enemy.name if enemy else "집중 공격"
+		outlined(title,x0,B-65,fit(title,148,22),GOLD,148)
+		outlined("눌러서 해제" if enemy else "적 직접 선택",x0,B-31,19,PALE,148)
 	var x = 880.0
 	var w = R-196-x
 	if w<200:
@@ -2274,6 +2284,7 @@ func press(p):
 				g.run.save()
 			else:
 				g.auto = not g.auto
+				if not g.auto:g.run.aims.clear_priority()
 				if g.phase=="ready":
 					g.clear_selection()
 			return true
@@ -2299,6 +2310,14 @@ func press(p):
 		sheet = g.inspect if g.inspect else g.current
 		g.run.screen = "sheet"
 		return true
+	if g.run.aims.commandable():
+		if focus_key().has_point(p):
+			g.run.aims.target_button()
+			return true
+		if p.y<T+74:
+			for entry in order():
+				if hit(entry.rect,p,2):g.run.aims.signal_foe(entry.unit)
+			return true
 	if not playable():
 		return hit(card(),p) or hit(mission(),p)
 	for e in order():

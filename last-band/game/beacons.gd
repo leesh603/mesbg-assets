@@ -63,7 +63,8 @@ func visit(e,u):
 	var line = "봉화 점화" if e.lit else "봉화 파괴"
 	g.say(u,line,g.GOLD if e.lit else g.RED)
 	g.glow.at_cell(g.glow.BLESS if e.lit else g.glow.SMOKE,u.cell,1.15)
-	g.foley.play("seal" if e.lit else "rattle",-10,1.04 if e.lit else .78)
+	if e.lit:g.sound(g.foley.PYRE,-3,1.0,1)
+	else:g.foley.play("rattle",-10,.78)
 	g.history.push_front("%s   %s"%[line,u.name])
 	g.history = g.history.slice(0,10)
 	if e.lit:r.annals.add(line+"  ·  "+u.name.split("(")[0],"승리하면 동맹이 응답한다.","road",[u.id])

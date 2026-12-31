@@ -196,3 +196,51 @@ func goal(u):
 		"outlast":
 			return u.cell if odds()<1.0 else ZERO
 	return ZERO
+
+# A player may point out one foe while the company acts automatically.
+# Keep only the serial in the suspended battle. No order survives a new field.
+func commandable():
+	return r.active and g.auto and r.screen=="" and not g.outcome and g.showcase_index<0 and g.phase not in ["dare","shield","might"]
+
+func priority():
+	if not r.active or not g.auto or not r.job.has("priority"):return null
+	if r.siege.on and int(r.job.get("priority_wave",-1))!=r.siege.wave:return null
+	var serial = int(r.job.priority)
+	for u in g.units:
+		if u.serial==serial and u.evil and u.hp>0:return u
+	return null
+
+func clear_priority():
+	if r.active:
+		r.job.erase("priority")
+		r.job.erase("priority_wave")
+
+func signal_foe(u):
+	if not commandable() or not u or u.hp<=0 or not u.evil:return
+	if is_same(priority(),u):
+		clear_priority()
+		g.note("집중 공격 해제")
+	else:
+		r.job.priority = int(u.serial)
+		r.job.priority_wave = int(r.siege.wave)
+		g.note("집중 공격  ·  "+u.name)
+	g.sound(preload("res://ui_select.wav"),-11)
+	g.ground.queue_redraw()
+
+func target_button():
+	var who = priority()
+	if who:
+		signal_foe(who)
+		return
+	var best = null
+	for u in r.alive(true):
+		if not best or score(u)>score(best):best = u
+	signal_foe(best)
+
+func score(u):
+	return 10000*int(u.leader)+1000*int(u.hero)+int(u.points)-u.hp
+
+func order_bonus(u,enemy):
+	if u.evil or not r.active or not g.auto or r.order(u)!="free" or task in ["hold","ward","visit","through","outlast"]:return 0
+	if not is_same(priority(),enemy) or r.lords.sealed(enemy):return 0
+	return 32

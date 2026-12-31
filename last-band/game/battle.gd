@@ -1385,6 +1385,7 @@ func sound(stream,loud=0.0,pitch=1.0,priority=1):
 	var file = stream.resource_path.get_file()
 	var horn = file=="war_horn.wav" or file.begins_with("horn_")
 	var channel = "mix_horn" if horn else ("mix_ui" if file in UI_CLIPS else "mix_battle")
+	if "watch_audio/" in stream.resource_path:channel = "mix_world"
 	if not mix_level(channel):return
 	# Suppress repeats without interrupting an audible tail. A new preview
 	# may start sooner than a field call, but never on top of one.
@@ -1471,7 +1472,7 @@ func warband_score():
 			if online.phase=="battle":return "07-muster"
 		"gear": return "06-basalt"
 		"map","route": return "05-silver"
-		"reward","finale","over": return "04-ashes"
+		"reward","finale","over","rally": return "04-ashes"
 		"trial_menu","saga_menu": return "03-iron"
 	return "01-embers"
 
@@ -1556,6 +1557,7 @@ func single_out(order,nerve,foes):
 		var worth = appraise(u) if near else null
 		var q = u.cell.x-(u.cell.y-(u.cell.y&1))/2
 		var y = u.cell.y
+		var commanded = run.aims.order_bonus(current,u)
 		var low = siege and not run.siege.high(u.cell)
 		var flat = u.cell not in land.hills
 		for e in stands:
@@ -1569,6 +1571,10 @@ func single_out(order,nerve,foes):
 			if e[5] and worth and d<=far:
 				var c = e[0]
 				score -= worth.value
+				# Prioritise a legal attack, never chase an unreachable mark
+				# or trade a safe tile for a lethal boss telegraph.
+				if commanded and c not in run.warning and c not in land.fires and not omens.hot(c) and (d==1 or sees(c,u)):
+					score -= commanded
 				if d==1:
 					# A stand that closes the ring doubles every blow.
 					if not u.caught and exits(u.cell,c,current).is_empty():
@@ -1685,6 +1691,7 @@ func decide():
 		return
 	# A weapon art when it promises more than the plain blow.
 	var blow = appraise(target).value if ready else 0.0
+	if ready:blow += .25*run.aims.order_bonus(current,target)
 	var art = arts.best(current,blow) if order!="hold" or ready else {cell=ZERO}
 	if art.cell!=ZERO:
 		target = null
@@ -2316,6 +2323,8 @@ func paint_tiles():
 		run.realms.ground()
 		run.hosts.ground()
 		run.lords.ground()
+		var priority = run.aims.priority()
+		if priority:hex(priority.cell,Color("ffad40"),.28+.08*sin(clock*5),1,3)
 	if run.sagas.now() and run.screen=="":
 		for w in run.sagas.coming():
 			for c in run.sagas.doors(w):
@@ -3076,6 +3085,12 @@ func actor_status(u):
 		var w = (bar.size.x-(u.w-1)*2)/u.w
 		for j in range(maxi(0,u.hp-loss),u.hp):
 			draw_rect(Rect2(bar.position.x+j*(w+2),bar.position.y,w,bar.size.y),Color("fff3d0") if fmod(clock,.5)<.25 else Color("7a2f22"))
+	if u.evil and run.active and auto and u.hp>0 and u.serial==int(run.job.get("priority",-1)) and run.aims.priority():
+		var x = roundf(shadow.x)
+		var y = roundf(center.y-height(u)-35+sin(clock*4)*2)
+		for i in 4:
+			draw_rect(Rect2(x-14+i*3,y+i*3,28-i*6,6),Color("30171a"))
+			draw_rect(Rect2(x-11+i*3,y+i*3+1,22-i*6,3),Color("ffcf61"))
 	if run.lords.sealed(u):
 		label("굳건",shadow.x-41,center.y-height(u)-5,18,Color.BLACK,84)
 		label("굳건",shadow.x-42,center.y-height(u)-7,18,BLUE,84)
@@ -3274,7 +3289,11 @@ func tap(p):
 				team[side] = choices[k]
 				side = -1
 		return
-	if hud.press(p) or phase!="ready" or current.evil or hands_off():
+	if hud.press(p):return
+	if run.aims.commandable():
+		if not hud.covers(p):run.aims.signal_foe(pick_fighter(field.board_point(p)))
+		return
+	if phase!="ready" or current.evil or hands_off():
 		return
 	p = field.board_point(p)
 	var nearest = cell_at(p)
@@ -3316,12 +3335,7 @@ func tap(p):
 			using = ""
 			clear_selection()
 		return
-	var picked = occupant(nearest)
-	if not picked and nearest!=focus and (nearest==ZERO or pos(nearest).distance_to(p)>13):
-		for u in units:
-			var extent = Vector2(32,height(u)) if mounted(u.art) or height(u)>80 else Vector2(18,60)
-			if u.hp>0 and Rect2(pos(u.cell)-extent,Vector2(extent.x*2,extent.y+2)).has_point(p):
-				picked = u
+	var picked = pick_fighter(p)
 	if picked:
 		select_unit(picked)
 	elif nearest==focus and focus!=ZERO:
@@ -3333,6 +3347,16 @@ func tap(p):
 			route = paths[nearest]
 		else:
 			note("막힌 지형" if nearest in land.blocks else "이동 불가")
+
+func pick_fighter(p):
+	var nearest = cell_at(p)
+	var picked = occupant(nearest)
+	if not picked and nearest!=focus and (nearest==ZERO or pos(nearest).distance_to(p)>13):
+		for u in units:
+			var extent = Vector2(32,height(u)) if mounted(u.art) or height(u)>80 else Vector2(18,60)
+			if u.hp>0 and Rect2(pos(u.cell)-extent,Vector2(extent.x*2,extent.y+2)).has_point(p):
+				picked = u
+	return picked
 
 # Normalized hex coordinates keep touch selection aligned with the sloped edges.
 func cell_at(point):

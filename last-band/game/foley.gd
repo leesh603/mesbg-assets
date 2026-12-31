@@ -45,6 +45,9 @@ const TAKES = {
 }
 const HORNS = {"men":["west",1.0],"stone":["west",.89],"elf":["elven",1.0],"dwarf":["deep",1.0],"shire":["west",1.08],"iron":["black",1.0],"sun":["south",1.0]}
 const BEDS = {"wind":preload("res://fx/wind.ogg"),"cave":preload("res://fx/cave.ogg"),"leaves":preload("res://fx/leaves.ogg"),"fray":preload("res://fx/fray.ogg")}
+const PYRE = preload("res://watch_audio/pitchwood.wav")
+const BANNER = preload("res://watch_audio/standard.wav")
+const VAULT = preload("res://watch_audio/vault.wav")
 const HALLS = ["erebor_hall","moria","khazad_dum","goblin_town"]
 const WOODS = ["mirkwood","lothlorien","fangorn","amon_hen","shire","rivendell"]
 var g
@@ -268,10 +271,18 @@ func blow(striker,victim,res,big,dead):
 		play(surface,-4,pitch,weapon_tail(striker))
 	if not fast() and not res.ranged and (big or striker.mm>=50 or res.damage>1):
 		play("stomp",-13 if res.damage else -17,.88)
+	# The soft reflection is the first layer to go when voices are busy.
+	if (big or striker.mm>=50 or res.damage>1) and not res.ranged:reflection()
 	if dead and victim.kit in ["wyvern","dragon"]:
 		call_once("beast",-11,2.5)
 	elif dead and victim.mm>=50 and ("monster" in victim.traits or victim.kit in ["giant","troll"]):
 		call_once("giant",-12,2.5)
+
+func reflection():
+	if g.run.screen!="" or g.showcase_index>=0 or fast() or g.land.arena_id not in HALLS:return
+	if not g.mix_level("mix_world") or not g.mix_level("mix_battle") or g.clock<next_call.get("vault",-1):return
+	next_call.vault = g.clock+1.44
+	g.sound(VAULT,-11 if g.mix_level("mix_battle")==2 else -20,.92,0)
 
 # Contact freeze, fling distance and flight change when the body settles.
 # Consume the cue exactly once on the first grounded drawing, even if muted.
