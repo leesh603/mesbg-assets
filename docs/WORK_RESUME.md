@@ -1210,3 +1210,8 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 - Replaced all ten poses of each unarmoured troll with a continuous hide across shoulders, arms and back. Kept each original indexed palette, individual weapons, body heights and registration. Rebuilt board, signal, defeat, details, versions, album and move strips. Removed a duplicate scale override in stature.cjs which would have undone Azog's published warg rider size on repack.
 - 510 distinct silhouettes and 5100 unique board cells. check-art and check-web-art passed, including the 467 indexed strips. Eight changed field pages round-tripped losslessly. In Chromium, traversed all ten positions for each and opened the actual Godot comparison with Dáin for [동굴 트롤](review/ogres/cave-web.png), [산악 트롤](review/ogres/mountain-web.png), [돌 트롤](review/ogres/stone-web.png).
 - Next publish only the 17 verified warband files from this export and check the remote tree and deployment.
+
+### 2027-01-01 — 트롤 배포 확인
+
+- Published 669c49be4303178f0d5ad153bfad5da6c05b793b to main a5d051044054b0dbb0ce4c94ec1f8b83cc8ec749 above the Smaug release. All 17 remote blobs matched the local build. The site archive measured 945192960 bytes. Pages deployment 8997450251 and both runs 53072385200 and 53072383337 succeeded.
+- The public URL returned HTTP 403 from this environment. Chromium tested the loopback export. Next verify physical phone framing and audio at [Erebor](https://leesh603.github.io/mesbg-assets/warband/?raid=smaug&v=a5d05104) and compare the [cave troll](https://leesh603.github.io/mesbg-assets/warband/?unit=cave_troll&compare=dain&v=a5d05104) at device scale.
