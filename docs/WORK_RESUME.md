@@ -1178,3 +1178,9 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 - `feats.gd` (83 heroes), `mounts.gd` (unhorsing), two more soldier ranks. Dain is S5 with a two-handed hammer as his drawing shows; his name is 다인 everywhere.
 - Win rate on normal with the deeds, before unhorsing and ranks: 64 % against 66 % before, within noise. Not measured again with the last two.
 - Full suite passed but check-online and check-mounted-idle, which cannot run here. Not deployed; waits for the user's word.
+
+### 2027-01-01 — 원작에 맞춘 비기, 영입 비중 (Claude)
+
+- All 83 great deeds renamed and re-cast after events of the tales, each with its place (유래) on the profile; new ways `bridge` and `jail`.
+- Hire weights by fame: main heroes about 63 % of hero offers, wizards other than Gandalf under 1 %.
+- Not deployed; waits for the user's word.

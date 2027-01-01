@@ -1419,11 +1419,11 @@ func draw_sheet():
 	var rules = g.profile.lines(u)
 	var tale = g.feats.info(u.id)
 	if tale:
-		rules = [["비기  "+tale[0],g.feats.say_what(tale)],["충전",g.feats.how(tale)]]+rules
+		rules = [["비기  "+tale[0],g.feats.say_what(tale)],["충전",g.feats.how(tale)],["유래",g.feats.from(tale)]]+rules
 	var step = minf(62,496.0/maxi(1,rules.size()))
 	for i in rules.size():
 		var at = 114+i*step
-		write(rules[i][0],left,at,21 if step>50 else 18,GOLD if i<u.rules.size()+(2 if tale else 0) else TEAL)
+		write(rules[i][0],left,at,21 if step>50 else 18,GOLD if i<u.rules.size()+(3 if tale else 0) else TEAL)
 		write(rules[i][1],left,at+(25 if step>50 else step*.46),fit(rules[i][1],wide,19 if step>50 else 17),PALE)
 	ink = false
 	for b in [[close_box(),"닫기"],[book_box(),"도감"]]:

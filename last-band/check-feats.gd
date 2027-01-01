@@ -45,7 +45,7 @@ func go():
 			"host","charm","revive": ok = now.n>was.n
 			"rain","blades","flood","quake","fly": ok = now.hp<was.hp or g.floats.any(func(f):return f.text=="막음")
 			"dash": ok = u.cell!=was.cells[g.units.find(u)]
-			"bolt","snipe": ok = now.hp<was.hp
+			"bridge","snipe": ok = now.hp<was.hp
 			"gold": ok = r.state.gold==was.gold+e[4]
 			"again": ok = g.ap==was.ap+e[4]
 			"drum": ok = g.ap==was.ap+e[4] and mate.rally>=e[4]
@@ -58,6 +58,7 @@ func go():
 			"heal": ok = mate.hp>1
 			"veil": ok = mate.sly
 			"light": ok = g.units.filter(func(v):return v.evil and (v.bound or v.stun)).size()>was.held
+			"jail": ok = g.units.any(func(v):return v.evil and v.bound)
 			"roll": ok = range(was.cells.size()).any(func(i):return g.units[i].cell!=was.cells[i] or g.units[i].down)
 		assert(ok,k+" "+e[3])
 		var at = {}; for v in g.units: if v.hp>0: assert(not at.has(v.cell),k+" two on one tile"); at[v.cell] = 1
@@ -67,6 +68,7 @@ func go():
 		r.state.legacy.erase("led")
 	# never again a first time
 	r.state.legacy.led = {"legolas":1}; r.state.erase("debut"); assert(F.led("legolas") and not F.fresh("legolas") and F.fresh("gimli"))
+	for k in F.LIST: for t in [F.say_what(F.LIST[k]),F.how(F.LIST[k]),F.from(F.LIST[k])]: assert(g.hud.span(t,19)<=388,"%s %d %s"%[k,g.hud.span(t,19),t])
 	# ordinary people and small heroes have none
 	assert(F.info("mt_spear").is_empty() and F.info("beregond").is_empty())
 	print("PASS feats: %d heroes, %d ways to let loose, %d to gather"%[F.LIST.size(),seen.size(),F.GATHER.size()]); quit()

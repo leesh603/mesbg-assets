@@ -386,7 +386,7 @@ Hope and shadow: `shade.gd`, one scale from 0 (bright) to 10 (dark) for a whole 
 
 Order of the band: `lineup.gd`, eight ways on the 부대 편성 page (joined, in the field, heroes, points, people, arm, kills, wounds), the same way again turns it round. Only the view is sorted; `state.army` keeps its order, because its first fighter commands and a suspended battle finds its people by place. The equipment page follows the chosen order. `check-lineup.gd`.
 
-Great deeds (비기): `feats.gd`. Every hero of 100 points and more has one in `LIST`: a name, one of 13 ways to gather, one of 27 ways to let it loose. Battles begin half gathered, in the first expedition of a hero nobody has led before (`state.legacy.led`, `state.debut`) fully. It takes no Might and no action points and can be gathered again. Only in expeditions; online duels keep their own rules. `check-feats.gd`.
+Great deeds (비기): `feats.gd`. Every hero of 100 points and more has one in `LIST`: a name, one of 13 ways to gather, one of 28 ways to let it loose, and the place in the tales it comes from. Battles begin half gathered, in the first expedition of a hero nobody has led before (`state.legacy.led`, `state.debut`) fully. It takes no Might and no action points and can be gathered again. Only in expeditions; online duels keep their own rules. `check-feats.gd`.
 
 Horses: `mounts.gd`. A won duel or a hit may go into the mount instead of the rider; he then goes on with his foot form, falls on 1-5 and is struck on 1, and has his horse again in the next battle. The enemy weighs it (`wiser`, `CRAFT` by difficulty), the player points at it with the button over the order. Bosses and riders without a foot form stay up. `check-mounts.gd`.
 
@@ -394,3 +394,5 @@ Soldiers climb five steps (`veterancy` in campaign.json), each with a specialty;
 
 Speed in the browser: `sheets.packed()` remembers its answer, since a look for a missing file costs an exception there; `shell.html` stops at about 900 lines and lowers that only while it helps, draws every second frame on 120 Hz screens and answers the engine's scissor query itself.
 
+
+Who is for hire: `fame()` in `recruitment.gd`. `MAIN` heroes of the tales weigh 8 and return after two markets, `KNOWN` 2.5, `WIZARDS` other than Gandalf .15, the rest 1; the forms of one hero share his weight. About three in five heroes on offer are main ones. `check-fame.gd`.

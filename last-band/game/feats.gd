@@ -4,44 +4,44 @@ extends RefCounted
 # u.epic counts what is gathered; it is an ordinary number on the fighter, so a battle put aside keeps it.
 const RULES = preload("res://rules.gd")
 const WARD = 7 # how far most of them carry
-# hero (by family) -> [name, how it is gathered, how much, what it does, how much, who comes]
+# hero (by family) -> [name, how it is gathered, how much, what it does, how much, who comes, where the tale tells of it]
 const LIST = {
-	"aragorn":["북방의 호령","near",3,"drum",3], "aragorn_blackgate":["망자의 길","near",3,"host",3,"dead_soldier"],
-	"boromir":["마지막 뿔나팔","crowd",2,"guard",2], "legolas":["셈하는 화살","shot",3,"rain",6], "gimli":["도끼의 합창","kill",2,"blades",3],
-	"gandalf":["다리 위의 지팡이","cast",2,"roll",2], "gandalf_white":["닷새째의 빛","round",3,"light",4],
-	"glorfindel":["빛의 기수","big",2,"terror",5], "elrond":["브루이넨의 물살","round",3,"flood",3], "galadriel":["황금 숲의 등불","cast",2,"heal",2],
-	"gil_galad":["서리의 창","big",2,"stall",3], "thranduil":["겨울 왕의 춤","duel",3,"blades",3], "celeborn":["말로른의 화살","round",3,"rain",5],
-	"theoden":["왕의 부름","deed",2,"host",2,"rohan_rider"], "eomer":["에오레드 돌파","ride",2,"dash",6], "theodred":["여울목의 버팀","crowd",2,"roll",2],
-	"dunhere":["마지막 질주","loss",1,"dash",5], "eorl_the_young":["북방의 질풍","ride",2,"drum",3], "helm_hammerhand":["눈보라의 유령","kill",2,"terror",5],
-	"frealaf":["산성의 역습","wound",1,"again",4], "eomund":["국경 추격","ride",2,"hook",3], "faramir":["이실리엔의 매복","shot",2,"veil",0],
-	"imrahil":["백조의 쐐기","ride",2,"host",2,"dol_amroth_knight"], "isildur":["반지를 벤 칼","big",2,"doom",3], "elendil":["서쪽의 맹세","deed",2,"vow",1],
-	"earnur":["왕의 도전","duel",2,"hook",3], "arvedui":["북방의 마지막 왕","loss",1,"revive",2], "arathorn":["레인저의 덫","kill",2,"rain",4], "halbarad":["접힌 군기","near",3,"heal",2],
-	"beorn":["곰의 분노","wound",2,"quake",1], "beorn_bear":["곰의 분노","wound",2,"quake",2], "grimbeorn":["산길의 주인","kill",2,"roll",2],
-	"radagast":["하늘의 벗","cast",2,"host",1,"great_eagle"], "tom_bombadil":["노래하는 숲","round",2,"roll",3], "pallando":["푸른 속삭임","cast",2,"charm",1], "alatar":["푸른 번개","cast",2,"bolt",5],
-	"king_of_the_dead":["깨어난 맹세","kill",2,"host",2,"dead_soldier"],
-	"thorin":["원정대여 일어서라","loss",1,"revive",2], "dain":["철산의 증원","kill",2,"host",2,"iron_guard"], "dain_boar":["멧돼지 돌파","ride",2,"dash",5], "durin_vi":["크하잣둠의 망치","hold",2,"quake",2],
-	"azaghal":["용을 물린 칼","big",2,"doom",4], "nain":["동문의 돌격","kill",2,"dash",4], "thrain":["일곱 반지의 하나","kill",2,"gold",20], "thror":["산 아래의 황금","round",3,"gold",25], "bard":["마지막 한 발","shot",2,"snipe",3],
-	"gwaihir":["바람의 군주","kill",2,"fly",3], "landroval":["하늘의 구조","loss",1,"guard",2], "meneldor":["젊은 날개","round",2,"fly",4], "thorondor":["왕의 강하","big",2,"fly",2],
-	"feanor":["꺼지지 않는 불","kill",2,"fire",1], "fingolfin":["별 아래의 결투","deed",2,"hook",4], "fingon":["벗을 찾는 하프","loss",1,"heal",3], "turgon":["숨은 도시의 성벽","hold",2,"shield",3],
-	"ecthelion":["분수의 영주","wound",2,"flood",3], "maedhros":["왼손의 맹세","wound",2,"vow",1], "finrod_felagund":["대신 받은 상처","wound",1,"shield",4], "celegorm":["사냥개의 주인","kill",2,"host",2,"war_hound"],
-	"maglor":["바다의 애가","near",3,"heal",2], "gwindor":["눈물의 돌격","loss",1,"dash",6], "celebrimbor":["반지 장인","deed",2,"fate",1], "earendil":["새벽별의 뱃길","round",3,"light",5],
-	"maeglin":["숨은 길","duel",2,"veil",0], "eol":["난 엘모스의 그늘","hold",2,"stall",2], "galdor":["나무 문의 주인","hold",2,"rain",5], "thingol":["회색 망토의 왕","near",3,"shield",3], "melian":["안개의 장막","cast",2,"stall",4],
-	"luthien":["잠의 노래","cast",2,"charm",2], "beren":["외팔의 약탈자","duel",2,"fly",3], "turin":["그늘진 운명","loss",1,"vow",2], "tuor":["바다의 부름","round",3,"flood",3],
-	"hurin_thalion":["일흔 번의 도끼","crowd",2,"again",5], "huor":["끝까지 선 자","crowd",2,"shield",3],
-	"thrydan":["산사람의 봉기","kill",3,"drum",3], "bolg":["북방의 공포","kill",3,"terror",5], "khamul":["동방의 그림자","kill",2,"doom",3], "dark_marshal":["무너진 전열","big",2,"terror",5], "dwimmerlaik":["마른 의지","round",3,"stall",3],
-	"shadow_lord":["밤의 장막","round",3,"veil",0], "forsaken":["버려진 자의 손","duel",2,"hook",3], "tainted":["썩은 땅","wound",2,"quake",2], "undying":["죽음 너머","loss",1,"revive",2], "betrayer":["배신의 속삭임","kill",3,"charm",1]
+	"aragorn":["왕의 손","near",2,"heal",2,"","치유의 집"], "aragorn_blackgate":["맹세를 부르는 왕","near",3,"host",3,"dead_soldier","에레크의 돌"],
+	"boromir":["곤도르의 뿔나팔","crowd",2,"guard",2,"","아몬 헨의 숲"], "legolas":["나팔산성의 셈","shot",3,"rain",6,"","헬름 협곡의 밤"], "gimli":["마흔둘의 도끼","kill",2,"blades",3,"","헬름 협곡의 둑길"],
+	"gandalf":["두린의 다리","cast",2,"bridge",2,"","크하잣둠의 다리"], "gandalf_white":["닷새째 새벽","round",3,"light",4,"","헬름 협곡의 동쪽 비탈"],
+	"glorfindel":["드러난 군주의 진노","big",2,"terror",5,"","브루이넨 여울목"], "elrond":["브루이넨의 물살","round",3,"flood",3,"","깊은골의 여울목"], "galadriel":["에아렌딜의 별빛","cast",2,"light",4,"","갈라드리엘의 유리병"],
+	"gil_galad":["눈송이 창 아이글로스","big",2,"stall",3,"","최후의 동맹"], "thranduil":["요정왕의 포로","duel",2,"jail",1,"","숲속 왕의 지하 감옥"], "celeborn":["로리엔의 반격","round",3,"rain",5,"","안두인을 건넌 날"],
+	"theoden":["새벽의 뿔나팔","deed",2,"host",2,"rohan_rider","펠렌노르의 새벽"], "eomer":["펠렌노르의 통곡","loss",1,"dash",6,"","왕이 쓰러진 들판"], "theodred":["여울목의 버팀","crowd",2,"roll",2,"","아이센 여울목"],
+	"dunhere":["하로우데일의 질주","ride",2,"dash",5,"","던하로우 골짜기"], "eorl_the_young":["켈레브란트의 질주","ride",2,"drum",3,"","켈레브란트 평원"], "helm_hammerhand":["눈보라의 유령","kill",2,"terror",5,"","긴 겨울의 헬름 협곡"],
+	"frealaf":["던하로우의 기습","wound",1,"again",4,"","에도라스 탈환"], "eomund":["에뮌 무일 추격","ride",2,"hook",3,"","동마크의 경계"], "faramir":["이실리엔의 매복","shot",2,"veil",0,"","헨네스 안눈"],
+	"imrahil":["백조 기사단","ride",2,"host",2,"dol_amroth_knight","돌 암로스의 깃발"], "isildur":["반지를 벤 나르실","big",2,"doom",3,"","오로드루인의 비탈"], "elendil":["엘렌딜의 맹세","deed",2,"vow",1,"","바다를 건넌 날"],
+	"earnur":["마술사왕과의 결투","duel",2,"hook",3,"","미나스 모르굴의 문"], "arvedui":["포로켈의 얼음","loss",1,"stall",3,"","북방의 얼음만"], "arathorn":["두네다인의 추적","kill",2,"rain",4,"","에리아도르의 들길"], "halbarad":["아르웬의 군기","near",2,"drum",3,"","펠라르기르의 배"],
+	"beorn":["베오른의 진노","wound",2,"quake",1,"","다섯 군대의 전투"], "beorn_bear":["베오른의 진노","wound",2,"quake",2,"","다섯 군대의 전투"], "grimbeorn":["카로크의 주인","kill",2,"roll",2,"","높은 고개와 카로크"],
+	"radagast":["새들의 전갈","cast",2,"host",1,"great_eagle","로스고벨"], "tom_bombadil":["옛숲의 노래","round",2,"roll",3,"","버들 영감의 강가"], "pallando":["동방의 밀사","cast",2,"charm",1,"","사라진 푸른 마법사"], "alatar":["오로메의 사냥꾼","cast",2,"snipe",2,"","동쪽으로 간 마법사"],
+	"king_of_the_dead":["깨어진 맹세","kill",2,"host",2,"dead_soldier","망자의 길"],
+	"thorin":["에레보르의 돌격","loss",1,"drum",3,"","무너진 정문"], "dain":["철산의 증원","kill",2,"host",2,"iron_guard","다섯 군대의 전투"], "dain_boar":["철산의 돌파","ride",2,"dash",5,"","에레보르 골짜기"], "durin_vi":["두린의 재앙","hold",2,"fire",2,"","미스릴 광맥의 바닥"],
+	"azaghal":["글라우룽을 찌른 칼","big",2,"doom",4,"","한없는 눈물의 전투"], "nain":["동문의 결투","kill",2,"hook",4,"","아자눌비자르"], "thrain":["복수의 격문","loss",1,"host",2,"dwarf_guardian","드워프와 오크의 전쟁"], "thror":["산 아래의 왕","round",3,"gold",25,"","에레보르의 황금"],
+	"bard":["검은 화살","shot",2,"snipe",3,"","불타는 에스가로스"], "gwaihir":["바람의 군주","kill",2,"fly",3,"","오르상크 꼭대기"], "landroval":["독수리가 온다","loss",1,"guard",2,"","모란논의 하늘"], "meneldor":["빠른 날개","round",2,"fly",4,"","불의 산의 구조"], "thorondor":["모르고스의 얼굴","big",2,"fly",2,"","앙그반드의 문 앞"],
+	"feanor":["꺼지지 않는 불","kill",2,"fire",1,"","별빛 아래의 전투"], "fingolfin":["앙그반드의 도전","deed",2,"hook",4,"","불꽃이 꺼진 벌판"], "fingon":["상고로드림의 하프","loss",1,"guard",3,"","절벽에 매인 벗"], "turgon":["열리는 곤돌린","hold",2,"host",3,"gondolin_guard","한없는 눈물의 전투"],
+	"ecthelion":["왕의 분수","wound",2,"flood",3,"","곤돌린 함락"], "maedhros":["페아노르의 맹세","wound",2,"vow",1,"","힘링 언덕"], "finrod_felagund":["늑대를 막은 손","wound",1,"shield",4,"","늑대인간의 섬"], "celegorm":["사냥개의 주인","kill",2,"host",2,"war_hound","오로메의 숲"],
+	"maglor":["놀돌란테","near",3,"heal",2,"","바닷가의 노래"], "gwindor":["앙그반드의 계단","loss",1,"dash",6,"","한없는 눈물의 전투"], "celebrimbor":["세 반지","deed",2,"fate",1,"","에레기온의 대장간"], "earendil":["빙길롯의 강하","round",3,"fly",2,"","앙칼라곤을 떨군 날"],
+	"maeglin":["두더지 가문의 길","duel",2,"veil",0,"","곤돌린의 땅굴"], "eol":["난 엘모스의 미혹","hold",2,"stall",2,"","햇빛 없는 숲"], "galdor":["나무 가문의 후위","hold",2,"shield",3,"","독수리 틈"], "thingol":["회색 망토의 왕","near",3,"shield",3,"","메네그로스"], "melian":["멜리안의 장막","cast",2,"stall",4,"","도리아스의 경계"],
+	"luthien":["모르고스를 재운 노래","cast",2,"light",5,"","앙그반드의 옥좌"], "beren":["앙그리스트","duel",2,"doom",4,"","무쇠 왕관의 보석"], "turin":["투람바르","loss",1,"vow",2,"","브레실의 숲"], "tuor":["울모의 사자","round",3,"flood",3,"","비냐마르의 바닷가"],
+	"hurin_thalion":["일흔 번의 외침","crowd",2,"again",5,"","세레크 늪"], "huor":["마지막 후위","crowd",2,"shield",3,"","세레크 늪"],
+	"thrydan":["던랜드의 봉기","kill",3,"drum",3,"","아이센 강변"], "bolg":["아조그의 아들","kill",3,"terror",5,"","군다바드의 군세"], "khamul":["검은 동방인","kill",2,"doom",3,"","샤이어의 길"], "dark_marshal":["무너진 전열","big",2,"terror",5,"","아홉 반지"], "dwimmerlaik":["마른 의지","round",3,"stall",3,"","아홉 반지"],
+	"shadow_lord":["밤의 장막","round",3,"veil",0,"","아홉 반지"], "forsaken":["버려진 자의 손","duel",2,"hook",3,"","아홉 반지"], "tainted":["시드는 땅","wound",2,"quake",2,"","아홉 반지"], "undying":["죽지 않는 자","loss",1,"revive",2,"","아홉 반지"], "betrayer":["배신의 속삭임","kill",3,"charm",1,"","아홉 반지"]
 }
 const GATHER = {"near":"3칸 내 아군 처치 %d","crowd":"적 2명 교전 %d라운드","shot":"사격 피해 %d회","kill":"처치 %d","cast":"마법 시전 %d회","round":"%d라운드 경과","big":"영웅 · 괴수 타격 %d회",
 	"duel":"결투 승리 %d회","deed":"영웅적 행동 %d회","ride":"기마 돌격 %d회","loss":"아군 전사 %d","wound":"받은 상처 %d","hold":"제자리 %d차례"}
-const WORK = {"drum":"아군 전원 다음 행동점 +%d","host":"%s %d명 참전","guard":"위급한 아군 곁으로 도약  ·  주변 적 밀침","rain":"7칸 내 적 %d명 사격  ·  부상 4+","blades":"인접한 적 전원 2회 타격  ·  부상 %d+",
+const WORK = {"drum":"아군 전원 다음 행동점 +%d","host":"%s %d명 참전","guard":"위급한 아군 곁으로 도약  ·  적 밀침","rain":"7칸 내 적 %d명 사격  ·  부상 4+","blades":"인접한 적 전원 2회 타격  ·  부상 %d+",
 	"roll":"3칸 내 적 전원 %d칸 밀침  ·  프론","light":"%d칸 내 적 전원 1턴 마비","terror":"%d칸 내 적 용기 판정  ·  실패 시 마비","flood":"전방 5칸 물살  ·  부상 %d+ · 프론","heal":"4칸 내 아군 상처 +%d  ·  공포 해제",
 	"stall":"적 전원 다음 행동점 -%d","dash":"%d칸 돌파  ·  경로의 적 부상 4+ · 프론","again":"행동점 +%d  ·  결투 주사위 +1","hook":"7칸 내 적 영웅을 끌어와 결투 +%d","veil":"아군 전원 은폐  ·  다음 공격 협공",
-	"doom":"7칸 내 가장 강한 적 방어 -%d","vow":"전투 종료까지 결투 · 힘 · 공격 +%d  ·  중첩","revive":"전사한 아군 %d명 상처 1로 복귀","quake":"%d칸 내 적 전원 부상 4+  ·  프론","charm":"7칸 내 적 병사 %d명 전향",
-	"bolt":"번개 %d연쇄  ·  피해 1","gold":"금화 +%d","snipe":"가장 강한 적 저격  ·  피해 %d","fly":"가장 강한 적 곁으로 강하  ·  2회 타격  ·  부상 %d+","fire":"가까운 적 주변 %d칸 불길  ·  부상 4+","shield":"%d칸 내 아군 피격 부상 6+","fate":"아군 전원 운명 +%d"}
+	"doom":"7칸 내 가장 강한 적 방어 -%d","vow":"전투 종료까지 결투 · 힘 · 공격 +%d  ·  중첩","jail":"7칸 내 가장 강한 적 %d턴 마비","revive":"전사한 아군 %d명 상처 1로 복귀","quake":"%d칸 내 적 전원 부상 4+  ·  프론","charm":"7칸 내 적 병사 %d명 전향",
+	"bridge":"3칸 내 강적 추락  ·  피해 %d  ·  주변 밀침","gold":"금화 +%d","snipe":"가장 강한 적 저격  ·  피해 %d","fly":"강적에게 강하  ·  2회 타격  ·  부상 %d+","fire":"가까운 적 주변 %d칸 불길  ·  부상 4+","shield":"%d칸 내 아군 피격 부상 6+","fate":"아군 전원 운명 +%d"}
 const SHORT = {"drum":"전군 가속","host":"원군 %d명","guard":"아군 구출","rain":"화살비 %d발","blades":"칼바람","roll":"밀쳐내기","light":"마비의 빛","terror":"공포의 함성","flood":"물살","heal":"전군 회복","stall":"적 전체 둔화",
-	"dash":"돌파","again":"행동점 +%d","hook":"적장 도발","veil":"전군 은폐","doom":"방어 -%d","vow":"끝없는 강화","revive":"전사자 복귀","quake":"대지 강타","charm":"적병 전향","bolt":"연쇄 번개","gold":"금화 +%d","snipe":"저격","fly":"강하","fire":"불길","shield":"전군 방벽","fate":"운명 +%d"}
+	"dash":"돌파","again":"행동점 +%d","hook":"적장 도발","veil":"전군 은폐","doom":"방어 -%d","vow":"끝없는 강화","jail":"적장 포박","revive":"전사자 복귀","quake":"대지 강타","charm":"적병 전향","bridge":"다리 붕괴","gold":"금화 +%d","snipe":"저격","fly":"강하","fire":"불길","shield":"전군 방벽","fate":"운명 +%d"}
 const FACE = {"drum":"cheer","host":"horn","guard":"brace","rain":"pin","blades":"sweep","roll":"blast","light":"light","terror":"horn","flood":"blast","heal":"cheer","stall":"stun","dash":"charge","again":"flurry","hook":"pierce","veil":"slip",
-	"doom":"rend","vow":"seven","revive":"cheer","quake":"quake","charm":"foresee","bolt":"light","gold":"foresee","snipe":"fatal","fly":"leap","fire":"blast","shield":"bash","fate":"foresee"}
+	"doom":"rend","vow":"seven","jail":"stun","revive":"cheer","quake":"quake","charm":"foresee","bridge":"quake","gold":"foresee","snipe":"fatal","fly":"leap","fire":"blast","shield":"bash","fate":"foresee"}
 const LOUD = Color("ffcb54")
 var g
 
@@ -56,6 +56,7 @@ func key(id): # of a roster entry
 func info(id): return LIST.get(key(id),[])
 func say_what(e): return WORK[e[3]]%[g.roster[e[5]].name,e[4]] if e[3]=="host" else (WORK[e[3]]%e[4] if "%d" in WORK[e[3]] else WORK[e[3]])
 func brief(e): return SHORT[e[3]]%e[4] if "%d" in SHORT[e[3]] else SHORT[e[3]]
+func from(e): return e[6]
 func how(e): return GATHER[e[1]]%e[2]
 
 func known(u): return g.run.active and u.hero and not u.evil and not u.get("guest",false) and not info(u.id).is_empty()
@@ -188,7 +189,8 @@ func targets(u):
 		"doom","snipe": return strong(u).slice(0,1)
 		"fly": return strong(u,99).filter(func(w):return not beside(w.cell).is_empty()).slice(0,1)
 		"fire": return closest(u,near(u.cell,WARD)).slice(0,1)
-		"bolt": return closest(u,near(u.cell,WARD).filter(func(w):return not sealed(w))).slice(0,1)
+		"bridge": return strong(u,3)+near(u.cell,3).filter(sealed)
+		"jail": return strong(u).filter(func(w):return w.mm<100 and w.bound==0).slice(0,1)
 		"charm": return willing(u).slice(0,e[4])
 		"guard": return hurt_mate(u).slice(0,1)
 		"heal": return mates(u,4).filter(func(v):return v.hp<v.w or v.shaken)
@@ -379,17 +381,28 @@ func perform(u):
 				F.at_unit(F.SNARE,w,1.2)
 				g.say(w,"전향",g.GREEN)
 			g.legion.form(false)
-		"bolt":
+		"bridge": # the floor goes from under the greatest, the rest are driven back
 			var w = list[0]
-			var been = []
-			for i in n:
-				been.append(w)
-				F.at_unit(F.BOLT,w,1.1,i*.09)
-				g.hurt(w,u,1)
-				var next = closest(w,near(w.cell,3).filter(func(v):return v not in been and not sealed(v)))
-				if not next:
-					break
-				w = next[0]
+			F.at_cell(F.QUAKE,w.cell,2.2,0,Color(1,1,1,.9))
+			F.at_cell(F.BLAST,w.cell,1.2)
+			F.scar(w.cell,"crack")
+			g.foley.play("stomp",-6,.6)
+			jolt = 14.0
+			if not sealed(w):
+				g.hurt(w,u,mini(n,int(w.hp)-int(w.floor) if w.has("floor") and w.floor>0 else n))
+			if w.hp>0:
+				w.stun = true
+				g.topple(w,true)
+			for v in list.slice(1):
+				if v.mm<60:
+					g.shove(v,u,2)
+					g.topple(v)
+		"jail":
+			var w = list[0]
+			w.bound = 1
+			w.guard = false
+			F.at_unit(F.SNARE,w,1.6)
+			g.say(w,"포박",g.PALE)
 		"gold":
 			jolt = 0
 			g.run.state.gold += n
