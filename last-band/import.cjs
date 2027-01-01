@@ -39,6 +39,15 @@ for(const suffix of ['', '2','3']){
   for(const {meta,profile} of extra) add(meta,profile)
 }
 for(const {meta,profile} of JSON.parse(read('data/troop-new-units.json'))) add(meta,profile)
+// The legacy game sets the rider's courage after loading every mount.
+// Keep the Godot combat balance for the remaining profile fields.
+const lore2 = literal(src.split('const LORE_FIX2=')[1].split(';')[0])
+for (const [id,unit] of Object.entries(roster)) {
+  if (unit.unique !== 'witchking') continue
+  const courage = lore2[id]?.courage
+  if (!Number.isInteger(courage)) throw Error('Missing Witch-king courage for '+id)
+  unit.courage = courage
+}
 const missing = [...catalog].filter(([id,u])=>u.enabled&&!roster[id])
 if(missing.length) throw Error(missing.map(([id])=>id))
 const array = name => JSON.parse(src.split(name+': [')[1].split(']')[0].replaceAll("'",'"').replace(/^/,'[')+']')

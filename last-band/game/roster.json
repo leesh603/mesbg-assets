@@ -183,7 +183,7 @@
       "wizard",
       "boss"
     ],
-    "courage": 3,
+    "courage": 8,
     "will": 3,
     "hero": true,
     "unique": "witchking",
@@ -1630,7 +1630,7 @@
       "terror",
       "wizard"
     ],
-    "courage": 7,
+    "courage": 8,
     "will": 20,
     "hero": true,
     "unique": "witchking",
@@ -1664,7 +1664,7 @@
       "terror",
       "wizard"
     ],
-    "courage": 7,
+    "courage": 8,
     "will": 20,
     "hero": true,
     "unique": "witchking",
@@ -1698,7 +1698,7 @@
       "terror",
       "wizard"
     ],
-    "courage": 7,
+    "courage": 8,
     "will": 20,
     "hero": true,
     "unique": "witchking",
@@ -1731,7 +1731,7 @@
       "terror",
       "wizard"
     ],
-    "courage": 7,
+    "courage": 8,
     "will": 20,
     "hero": true,
     "unique": "witchking",

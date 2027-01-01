@@ -89,7 +89,7 @@ func keep():
 	var dice = randi()
 	seed(dice)
 	var army = r.state.army
-	var page = {form=FORM,dice=dice,omen_state=g.omens.dice.state,at=int(r.state.cleared),battle=seal(pick(g,BATTLE),3),run=seal(pick(r,RUN)),land=pick(g.land,LAND),fort=seal(pick(r.siege,FORT)),
+	var page = {form=FORM,king_courage=true,dice=dice,omen_state=g.omens.dice.state,at=int(r.state.cleared),battle=seal(pick(g,BATTLE),3),run=seal(pick(r,RUN)),land=pick(g.land,LAND),fort=seal(pick(r.siege,FORT)),
 		tally=seal(r.company.tally),fled=seal(r.company.fled),traps=seal(r.depot.traps),boss=place(r.boss),van=place(g.van),
 		members=g.units.map(func(u):return army.find_custom(func(m):return is_same(m,u.get("member")))),
 		allies=r.allies.map(func(a):return army.find_custom(func(m):return is_same(m,a))),
@@ -141,8 +141,19 @@ func title():
 		name = kept.fort.fort.name
 	return "%s    ·    %d라운드"%[name,kept.battle.cycle]
 
+# Old mid-battle saves include active buffs and curses. Add only the
+# difference in the rider's base profile, once, before the next save.
+func restore_courage(page):
+	if page.get("king_courage",false):return
+	for u in page.battle.units:
+		if u.id in g.run.RIDES:
+			var previous=3 if u.id=="witchking_fellbeast" else 7
+			u.courage+=int(g.roster[u.id].courage)-previous
+	page.king_courage=true
+
 func resume():
 	var page = kept
+	restore_courage(page)
 	kept = {}
 	var r = g.run
 	r.screen = ""
