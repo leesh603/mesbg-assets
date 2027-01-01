@@ -264,6 +264,12 @@ func expect(ids):
 	needed = companies.names(ids,self,false)
 	sheets.ask(needed,true)
 	sheets.ask(companies.names(ids,self))
+	if OS.has_feature("web"):
+		var large=[]
+		for id in ids:
+			var art=SHOWCASE.find(id)
+			if art>=0 and large_detail(art) and id not in large:large.append(id)
+		sheets.prepare_details(large)
 
 func gathered():
 	var p = sheets.progress(needed)
@@ -356,6 +362,7 @@ func make_unit(id,cell):
 	return u
 
 func reset():
+	sheets.priority.clear()
 	run.active = false
 	run.faction = -1
 	run.trial = -1
@@ -2795,6 +2802,11 @@ func region(art,frame):
 func mounted(art):
 	return art in [MOUNTED,11,15] or companies.kit(art) in companies.RIDERS
 
+# At normal camera distance some fighters already occupy 2–3 atlas cells.
+# The dedicated 3x flight renderer has its own artwork and registration.
+func large_detail(art):
+	return SHOWCASE[art] not in GIANT.FELL and (heavy(art) or GIANT.scale_for(self,art)>=1.5) and SHOWCASE[art] in sheets.details
+
 func heavy(art):
 	return art in [12,13] or companies.kit(art) in companies.HEAVY
 
@@ -2868,7 +2880,7 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 		ride = Vector3(ride.x,0,0)
 	if detail == null:
 		detail = DETAILED_POSES.get(SHOWCASE[art])
-	if detail == null and (zoom>1.0 if showcase_index>=0 else field.magnification>1.05):
+	if detail == null and (large_detail(art) or (zoom>1.0 if showcase_index>=0 else field.magnification>1.05)):
 		if not (shooting and SHOWCASE[art] in BOW_POSES):
 			detail = sheets.closeup(SHOWCASE[art])
 	if detail != null:
@@ -3568,6 +3580,7 @@ var special_only = false
 var stage_state = "" # what the fighter on the stage is doing, for the frame around him (gallery.gd)
 
 func open_stage(art,picking,home=false):
+	sheets.priority.clear()
 	directory = false
 	special_only = false
 	gallery_home = home

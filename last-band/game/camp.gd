@@ -66,6 +66,13 @@ func standing_art(art,dest,source,f,tint=Color.WHITE):
 	if id in g.GIANT.RIDERS:
 		g.GIANT.seated(id,h,g.GIANT.flight_texture(id,h,f),0,tint)
 	else:
+		# A boss reveal can be over four times the size of a roster pose.
+		# Clip in logical coordinates before switching to the 2x strip.
+		if f>1.0 and g.large_detail(art):
+			var detailed=g.sheets.closeup(id)
+			if detailed:
+				h.draw_texture_rect_region(detailed,dest,Rect2(source.position*2,source.size*2),tint)
+				return
 		source.position += g.region(art,0).position
 		h.draw_texture_rect_region(g.sheet(art),dest,source,tint)
 

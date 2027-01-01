@@ -1320,3 +1320,7 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 ### 에오메르 낙마 무장
 - Replaced all ten foot poses with sword and shield, including both resolutions and the defeat. Corrected the imported default profile and sword impact. Reapply the equipped throwing spear after unhorsing for the marshal and Royal Guard. Restore old saved foot loadouts on resume.
 - Passed check-art, check-cutouts, check-web-art, check-javelins including four dismount cases, check-mounts, check-steeds and check-suspend. Re-recorded the foot duel. Next verify the export with the large creature detail change and publish over 9d08a474.
+
+### 대형 유닛 기본 배율
+- [전후 비교](review/emberjaw/giants.png) 위가 기존 전장, 아래가 기본 배율에서 고해상도 원화를 쓴 결과. 39종 적용, 별도 3배율 펠비스트 유지. On Web warm at most four large strips within the existing eight slots. Fall back to the field while streaming. Updated 39 duel clips in the release checkout.
+- Passed check-motion, check-gallery and check-lords. Next finish both mounted shields, test their named mounts and ship with the dismount changes.
