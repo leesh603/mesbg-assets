@@ -164,6 +164,11 @@ func resume():
 	for u in page.battle.units:
 		for key in u:
 			u[key] = unseal(u[key],crew)
+		if u.id=="eomer_foot" and u.weapon=="spear":
+			u.weapon=g.roster[u.id].weapon
+			u.traits=u.traits.filter(func(t):return t!="spear")
+		if u.get("unseated",false) and g.JAVELIN.active(u) and not u.bow:
+			g.JAVELIN.arm(u,u.id)
 	for key in ["run","fort","tally","fled","traps"]:
 		page[key] = unseal(page[key],crew)
 	for n in RUN:

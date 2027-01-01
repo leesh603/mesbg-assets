@@ -662,10 +662,10 @@
  {
   "id": "eomer_foot",
   "kit": "king",
-  "width": 80,
+  "width": 70,
   "height": 87,
-  "reach": 146,
-  "extent": 94,
+  "reach": 144,
+  "extent": 87,
   "scale": 0.95,
   "trail": "266744"
  },

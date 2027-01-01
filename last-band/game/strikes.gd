@@ -29,7 +29,7 @@ static func style(u):
 		"rohan_rider","imrahil": return SPEAR if u.id=="rohan_rider" else STEEL
 		"witchking_foot_mace","witchking_foot": return FIRE
 		"uruk_sapper": return IGNITE
-		"glorfindel_foot","glorfindel_mounted","theoden_foot": return GOLD
+		"glorfindel_foot","glorfindel_mounted","theoden_foot","eomer","eomer_foot": return GOLD
 		"saruman": return NOVA
 	if u.get("kit","") in KITS:
 		return KITS[u.kit]

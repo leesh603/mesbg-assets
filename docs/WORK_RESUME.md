@@ -1313,3 +1313,10 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 - Passed check-ring-road including blocked reinforcement, check-sagas, check-suspend, check-wyrm, check-motion and check-gallery. Next check the head framing in wide view, touch interaction and Morgoth duel on the final export.
 
 - The eye pins all four head cels. During a counter the nose covers the grid and the jaw clears the order panel. Inspected at 1280×720 and 1560×720. The 844×390 Chromium touch run moved into shelter and survived the inferno before switching to auto. Verified the [telegraph](review/emberjaw/web-blast.png), [next round](review/emberjaw/web-recover.png), [Morgoth](review/emberjaw/play_morgoth.png), roster and replacement duel clip. The Weathertop round-boundary probe held the army still to show all [nine arrivals](review/emberjaw/hill2.png) together. Next publish 12 verified files over e00fd653 and confirm Pages.
+
+### Pages delivery · 9d08a474
+- Published source 3759bb7b on main 9d08a474. Both workflows and Pages deployment 9002512270 succeeded. Verified the twelve release blobs. Site archive 952,944,640 bytes.
+
+### 에오메르 낙마 무장
+- Replaced all ten foot poses with sword and shield, including both resolutions and the defeat. Corrected the imported default profile and sword impact. Reapply the equipped throwing spear after unhorsing for the marshal and Royal Guard. Restore old saved foot loadouts on resume.
+- Passed check-art, check-cutouts, check-web-art, check-javelins including four dismount cases, check-mounts, check-steeds and check-suspend. Re-recorded the foot duel. Next verify the export with the large creature detail change and publish over 9d08a474.
