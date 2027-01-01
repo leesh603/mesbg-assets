@@ -1215,3 +1215,7 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 
 - Published 669c49be4303178f0d5ad153bfad5da6c05b793b to main a5d051044054b0dbb0ce4c94ec1f8b83cc8ec749 above the Smaug release. All 17 remote blobs matched the local build. The site archive measured 945192960 bytes. Pages deployment 8997450251 and both runs 53072385200 and 53072383337 succeeded.
 - The public URL returned HTTP 403 from this environment. Chromium tested the loopback export. Next verify physical phone framing and audio at [Erebor](https://leesh603.github.io/mesbg-assets/warband/?raid=smaug&v=a5d05104) and compare the [cave troll](https://leesh603.github.io/mesbg-assets/warband/?unit=cave_troll&compare=dain&v=a5d05104) at device scale.
+
+### 2027-01-01 — 배포 (Claude)
+
+- main 1f23dc49 from cde31428; its Pages run was replaced within two minutes by a7282b99 and then a5d05104, both built from sources that contain cde31428. The live build therefore has all of it.
