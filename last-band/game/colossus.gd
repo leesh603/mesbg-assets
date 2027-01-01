@@ -3,7 +3,16 @@ extends RefCounted
 # Scale belongs to the combatant, not to the board or the HUD viewport.
 const SEAT = preload("res://fell_seat.gd")
 const TYRANT = "witchking_fellbeast"
-const FELL = [TYRANT, "nazgul_fellbeast", "fellbeast"]
+const HOOD = "nazgul_fellbeast"
+const RIDERS = [TYRANT,HOOD]
+const FELL = [TYRANT,HOOD,"fellbeast"]
+
+static func seated(id,on,texture,frame,tint,duel=false):
+	var hood = id==HOOD
+	var scale = SEAT.DUEL if duel else SEAT.FIELD
+	if hood:scale=SEAT.HOOD_DUEL if duel else SEAT.HOOD_FIELD
+	SEAT.draw(on,texture,SEAT.stance(frame),scale,tint,hood)
+
 const GLIDE = 10
 const FELL_CELL = Vector2(480,360)
 static var mounts = {}
@@ -73,9 +82,9 @@ const EAGLE_LIFT = {
 	"meneldor":[-15,1,17], "great_eagle":[-16,0,15]
 }
 
-# The birds and the armoured mount stand on their talons between flights.
+# The birds and the ridden mounts stand on their talons between flights.
 static func grounded_flyer(g,art):
-	return g.SHOWCASE[art] in EAGLE_LIFT or g.SHOWCASE[art]==TYRANT
+	return g.SHOWCASE[art] in EAGLE_LIFT or g.SHOWCASE[art] in RIDERS
 
 static func hovers(g,art):
 	return flies(g,art) and not grounded_flyer(g,art)

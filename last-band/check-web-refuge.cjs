@@ -86,6 +86,23 @@ async function check(browser) {
   assert.deepEqual(songs,[['08-refuge.mp3',200],['09-bag-end.mp3',200]])
   assert.deepEqual(errors,[])
   console.log('PASS Bag End on map, Refuge resumes in battle', offsets)
+  // Hold the result screen, then fail the first late battle music request.
+  await page.evaluate(()=>window.bandMusic('04-ashes',2))
+  await page.waitForFunction(()=>starts.at(-1)?.tune==='04-ashes')
+  assert(await page.evaluate(()=>starts.at(-1).loop))
+  let attempts=0
+  await page.route('**/score/06-basalt.mp3',route=>++attempts===1
+    ? route.fulfill({status:503,body:''}) : route.continue())
+  await page.evaluate(()=>window.bandMusic('06-basalt',2))
+  await page.waitForFunction(()=>starts.at(-1)?.tune==='06-basalt'&&!starts.at(-1).fallback,null,{timeout:18000})
+  assert(attempts>=2)
+  await page.evaluate(async()=>{
+    await starts.at(-1).context.suspend()
+    window.dispatchEvent(new Event('pageshow'))
+  })
+  await page.waitForFunction(()=>starts.at(-1).context.state==='running')
+  assert.deepEqual(errors,[])
+  console.log('PASS result loop, late battle retry and pageshow recovery')
 }
 ;(async () => {
   const browser = await chromium.launch({headless:false, executablePath:process.env.CHROMIUM || '/usr/bin/chromium',

@@ -10,6 +10,7 @@ func verify():
 	g.run.state.sound=false
 	check_blade(g)
 	check_saddle(g.GIANT.SEAT)
+	check_saddle(g.GIANT.SEAT,true)
 	var versus=preload("res://versus_view.gd").new()
 	for art in g.SHOWCASE.size():
 		if g.mounted(art):assert(is_equal_approx(versus.scale_for(g,art),g.GIANT.scale_for(g,art)),g.SHOWCASE[art])
@@ -239,11 +240,11 @@ func check_crown(g,img,cell):
 		flight.append(bottom)
 	assert(flight.max()-flight.min()<=4,"Saddle jumps in flight")
 
-func check_saddle(seat):
+func check_saddle(seat,hood=false):
 	# Each pose must still cover one whole cell, without folded triangles.
 	for frame in 11:
-		for factor in [seat.FIELD,seat.DUEL]:
-			var data=seat.mesh(frame,factor)
+		for factor in ([seat.HOOD_FIELD,seat.HOOD_DUEL] if hood else [seat.FIELD,seat.DUEL]):
+			var data=seat.mesh(frame,factor,hood)
 			var area=0.0
 			for j in range(0,data[0].size(),3):
 				var a=data[1][data[0][j]]

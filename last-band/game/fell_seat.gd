@@ -9,6 +9,8 @@ static func stance(frame):
 
 const FIELD = .58
 const DUEL = .86
+const HOOD_FIELD = .65
+const HOOD_DUEL = .76
 const HIPS = [
 	Vector2(263,182),Vector2(286,163),Vector2(264,217),Vector2(241,183),
 	Vector2(272,239),Vector2(244,173),Vector2(263,176),Vector2(254,167),
@@ -48,10 +50,28 @@ const BLEND = [
 static func rider(frame,p,scale):
 	return HIPS[frame].lerp(p,scale)
 
-static func mesh(frame,scale):
-	var key = Vector2i(frame,int(scale*100))
+# Hooded riders have their own saddle, sword and wing landmarks.
+# Each row gives the hip pivot, outer boundary and inner blend percentages.
+const WRAITH = [
+	[Vector2(261,227),[310,128, 370,137, 309,218, 302,227, 285,245, 261,257, 230,249, 218,227, 224,203, 221,178, 230,152, 252,137],[79,99,96,81,64,52,57,48,61,55,73,89]],
+	[Vector2(256,165),[285,70, 333,90, 355,108, 287,154, 273,165, 257,183, 227,188, 211,159, 211,131, 211,112, 231,95, 241,78],[87,99,99,99,80,58,54,61,65,60,74,93]],
+	[Vector2(261,249),[323,163, 382,189, 384,209, 315,250, 282,270, 248,283, 228,259, 221,236, 194,211, 199,185, 234,182, 265,172],[88,99,99,94,57,54,47,55,48,52,69,90]],
+	[Vector2(248,221),[293,132, 336,143, 360,153, 291,216, 275,235, 237,252, 215,229, 184,226, 158,207, 183,181, 219,160, 236,131],[90,99,99,96,62,48,56,59,53,57,61,78]],
+	[Vector2(265,222),[312,150, 366,179, 312,228, 300,246, 262,269, 264,235, 234,224, 190,219, 186,141, 214,121],[99,99,96,65,53,40,70,65,68,99]],
+	[Vector2(276,212),[367,40, 369,89, 316,162, 311,209, 294,230, 269,251, 237,244, 256,216, 224,197, 209,178, 215,143, 225,112, 229,50],[99,99,95,65,63,54,62,69,65,79,56,78,99]],
+	[Vector2(279,204),[354,130, 376,199, 376,276, 366,275, 359,274, 334,258, 320,246, 306,246, 274,272, 239,280, 252,247, 225,228, 221,202, 186,164, 191,106],[99,99,99,99,99,99,99,76,58,53,64,65,66,78,99]],
+	[Vector2(239,151),[339,56, 332,109, 286,153, 266,169, 238,190, 210,195, 223,160, 172,173, 133,136, 147,88, 178,34],[99,99,93,68,51,64,60,62,69,78,99]],
+	[Vector2(218,172),[281,30, 262,96, 254,140, 273,163, 249,173, 232,216, 197,192, 177,172, 173,136, 192,87, 208,36],[99,99,70,73,55,59,54,67,67,99,99]],
+	[Vector2(277,260),[368,196, 397,303, 308,289, 281,289, 263,272, 227,257, 178,235, 192,187],[99,99,91,65,58,67,62,99]],
+	[Vector2(231,162),[313,59, 327,88, 274,157, 265,171, 239,184, 212,191, 191,175, 217,152, 196,122, 186,100, 200,52],[99,99,95,75,62,54,58,62,48,61,99]],
+]
+
+static func mesh(frame,scale,hood=false):
+	var key = Vector3i(frame,roundi(scale*100),int(hood))
 	if meshes.has(key):return meshes[key]
-	var path = PATHS[frame]
+	var path = WRAITH[frame][1] if hood else PATHS[frame]
+	var anchor = WRAITH[frame][0] if hood else HIPS[frame]
+	var blend = WRAITH[frame][2] if hood else BLEND[frame]
 	var border = PackedVector2Array()
 	var inside = PackedVector2Array()
 	var points = PackedVector2Array()
@@ -62,15 +82,18 @@ static func mesh(frame,scale):
 	for j in count:
 		var p = Vector2(path[j*2],path[j*2+1])
 		border.append(p)
-		inside.append(rider(frame,p,BLEND[frame][j]*.01))
+		inside.append(anchor.lerp(p,blend[j]*.01))
 	# Fixed ring, including the corners of the atlas cell.
 	border.append_array(PackedVector2Array([Vector2.ZERO,Vector2(0,360),Vector2(480,360),Vector2(480,0)]))
 	points.append_array(border)
 	coords.append_array(border)
 	tri.append_array(Geometry2D.triangulate_polygon(border))
+	if hood:
+		# Close the top of the hood without dragging the far wing into the saddle.
+		tri.append_array(PackedInt32Array([count,count-1,0,count,0,count+3]))
 	var offset = points.size()
 	for j in count:
-		points.append(rider(frame,inside[j],scale))
+		points.append(anchor.lerp(inside[j],scale))
 		coords.append(inside[j])
 		var k = (j+1)%count
 		tri.append_array(PackedInt32Array([j,k,k+offset,j,k+offset,j+offset]))
@@ -140,7 +163,7 @@ static func drape(frame,scale):
 	draped[key]=[indices,vertices,uv]
 	return draped[key]
 
-static func draw(on,texture,frame,scale,tint):
-	var data = drape(frame,scale)
+static func draw(on,texture,frame,scale,tint,hood=false):
+	var data = mesh(frame,scale,true) if hood else drape(frame,scale)
 	RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(),data[0],data[1],
 		PackedColorArray([tint]),data[2],PackedInt32Array(),PackedFloat32Array(),texture.get_rid())

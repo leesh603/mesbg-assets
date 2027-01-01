@@ -1254,3 +1254,11 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 
 - The saddle mesh now tucks the trailing cloth behind the near wing for each of eleven poses, at both rider scales. Swapped the low ready stance and upright lift-off in camp and play. Flame anchors follow the actual pose. [Native render](review/mantle/poses.png).
 - Refreshed the rider WebP and recorded the duel. Passed check-motion, check-gallery and check-field. Next combine the new intro campaign and music fixes with these four web assets, then verify in Chromium before publishing.
+
+### 아몬 술에서 검은 문까지 · 새 원정
+
+- Ring Road starts at Bree for new expeditions, including unstarted drafts with an empty party. Existing companies retain their saved chapter order and the 20/40/70 goals. The new goals are 40/60/90. The eight Ring acts use existing scenery with new introductions, leg text, encounter tables and boss moves. Amon Sûl requires the whole Nine on foot in groups of three. The eight lesser shadows have one wound in tour zero.
+- The Web score loops the results cue, keeps the current track during slow downloads, retries failed decodes and wakes after page restoration. Chromium on loopback passed the title, volume, map, combat, loop, HTTP 503 retry and audio-context resume checks. No new music files.
+- The hooded Nazgûl has a separate saddle boundary in all eleven poses. Field and duel rider factors are 0.65 and 0.76. Both ridden beasts use their low drawing at rest. The riderless beast retains its original animation. [Same scale](review/mantle/scale.png) · [Opening](review/mantle/nine.png).
+- Godot 4.6.2 passed check-ring-road (360 stage generations, six fights and legacy path), check-hosts, check-lords, check-suspend and check-score. These are targeted checks, not a complete 90-fight device playthrough.
+- Passed check-motion (both seat meshes and both rider scales), check-gallery and check-field. The Web export passed loopback checks for both rider gallery paths, pose strip hashes and recorded duel hashes. Verified the final opening composition in Godot after spacing the Nine. Next export the adjusted composition and publish only the eight warband files on Pages.
