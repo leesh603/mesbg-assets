@@ -1332,3 +1332,7 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 ### 로한 기마궁수
 - [로한 기마궁수](review/emberjaw/outrider.png) 열 자세. 로한 기병의 투구, 녹색 망토와 흰말 문장. New shot origin (40,-82). Checked the draw, loose and arrow in the recorded duel. Preserved the palomino mount.
 - Passed 416 mounted guard and rest cases in both directions at 1×/3×, check-art, 10518 cutouts, 5100 browser cells, check-motion and 844×390 Chromium on six units. Next publish rider, dismount and giant changes over 9d08a474.
+
+### Pages delivery · e7b8270e
+- Source b9c831bd published on main e7b8270e over 9d08a474. Verified 64 remote blobs and the removal of the obsolete riders/theoden.webp. Publish game site 53119934723, Pages 53119933198 and deployment 9002777213 succeeded. Archive 949,841,920 bytes.
+- Direct GET from this environment still returned 403 on both attempts. Verified the exact export in local Chromium. Next device check is the rohan_outrider shot, both mounted shields and the large enemy detail on iPhone.
