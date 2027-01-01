@@ -1328,3 +1328,7 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 ### 세오덴과 에오메르 기마 방패
 - Repainted both complete sword riders, retargeted five named mounts and removed the obsolete Theoden arm patch and preview. [Godot poses](review/emberjaw/riders.png) include Brego and Firefoot. Kept the separate throwing artwork.
 - Passed 30 rendered rider strips, 10518 cutouts, check-art, check-web-art, dismount, mount, steed, suspend and motion checks. Verified both mounted heroes, foot Eomer, Balrog and Ancalagon on Chromium at 844×390 including gallery, web roster and recorded duel. The unrelated historic review hashes beginning at mt_captain still differ. Next include the Rohan Outrider update before publishing over 9d08a474.
+
+### 로한 기마궁수
+- [로한 기마궁수](review/emberjaw/outrider.png) 열 자세. 로한 기병의 투구, 녹색 망토와 흰말 문장. New shot origin (40,-82). Checked the draw, loose and arrow in the recorded duel. Preserved the palomino mount.
+- Passed 416 mounted guard and rest cases in both directions at 1×/3×, check-art, 10518 cutouts, 5100 browser cells, check-motion and 844×390 Chromium on six units. Next publish rider, dismount and giant changes over 9d08a474.

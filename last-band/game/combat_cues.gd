@@ -76,7 +76,7 @@ const ARROW_TIP = {
 	"uruk_crossbow": Vector2(39,-54),
 	"haradrim_bow": Vector2(50,-51),
 	"rohan_archer": Vector2(44,-52),
-	"rohan_outrider": Vector2(38,-76),
+	"rohan_outrider": Vector2(40,-82),
 	"goblin_bow": Vector2(43,-33),
 	"uruk_scout_archer": Vector2(43,-51),
 	"hobbit_bounder": Vector2(34,-30),

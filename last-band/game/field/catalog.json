@@ -612,10 +612,10 @@
  {
   "id": "rohan_outrider",
   "kit": "horseBow",
-  "width": 92,
-  "height": 95,
-  "reach": 110,
-  "extent": 100,
+  "width": 96,
+  "height": 99,
+  "reach": 114,
+  "extent": 107,
   "scale": 1.02,
   "trail": "266744"
  },
