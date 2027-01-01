@@ -8,7 +8,8 @@ const EVENTS = ["wood","stones","road","peak","wood","camp","ruin","road","wood"
 	"hall","camp","wood","camp","plain","ruin","peak","stones","peak","hall","plain","ruin","wood","peak","wood","camp","hall","peak","ruin","wood",
 	"plain","road","camp","road","ruin","camp","hall","camp","peak","shore"]
 const TALES = {"smeagol":["camp","hall","peak"],"moria":["peak","hall","hall"],"dead":["stones","peak","shore"],"rohan":["road","plain","plain"],"ents":["wood","wood","wood"],"ithilien":["camp","wood","field"],
-	"mountain":["camp","hall","peak"],"trolls":["wood","hall","camp"],"necromancer":["wood","ruin","ruin"],"luthien":["wood","hall","hall"],"gondolin":["shore","peak","plain"],"turin":["stones","shore","peak"]}
+	"mountain":["camp","hall","peak"],"trolls":["wood","hall","camp"],"necromancer":["wood","ruin","ruin"],"luthien":["wood","hall","hall"],"gondolin":["shore","peak","plain"],"turin":["stones","shore","peak"],
+	"ferryman":["shore"],"fireside":["camp"],"barrow":["stones"],"pedlar":["road"],"raven":["ruin"],"goblins":["hall"],"wyrm":["hoard"],"stone_face":["peak"],"star_lake":["camp"],"sentinel":["ruin"]}
 # The land each act opens on, and one line for it.
 const ACTS = [["hall","광산의 어둠이 발소리를 세다."],["tower","흰 손이 숲을 베어 용광로를 먹이다."],["field","해 없는 아침, 성벽 앞에 검은 깃발이 서다."],["gate","문이 열리다.  돌아갈 길은 세지 않다."],
 	["wood","산 밑에서 천 개의 눈이 켜지다."],["peak","다섯 깃발이 한 골짜기에 모이다."],["hoard","금 더미가 숨을 쉬다."],["ruin","버려진 요새의 주인이 이름을 되찾다."],["fire","겨울밤, 북쪽 산이 불을 토하다."],

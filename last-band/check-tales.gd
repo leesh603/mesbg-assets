@@ -65,6 +65,42 @@ func go():
 				count += 1
 				J.leave()
 			assert(r.state.tale.is_empty() and r.state.annals.size()>=parts)
+	# ---- riddles: one answer each, none twice, and all of it fits the scroll and its three buttons
+	var H = g.hud
+	var road = H.menu.road
+	H.menu.h = H; road.h = H
+	var asked = {}
+	var replies = {}
+	for bank in [T.RIDDLES,T.DOOR,T.TROLL]:
+		for q in bank:
+			assert(q.size()==4 and not asked.has(q[0]),q[0])
+			asked[q[0]] = true
+			for i in range(1,4):
+				assert(q[i] and q.slice(1).count(q[i])==1,q[0])
+			assert(road.lines(q[0],25,692).size()<=3,q[0])
+	for q in T.RIDDLES:
+		assert(not replies.has(q[1]),q[1])
+		replies[q[1]] = true
+		for i in range(1,4):
+			assert(H.royal_size(H.RING,q[i],22,220)>=24,q[i])
+	# all of them are heard before one returns, over several expeditions and through a save
+	fresh(["aragorn"])
+	r.state.legacy.erase("riddles")
+	var heard = []
+	while heard.size()+3<=T.RIDDLES.size():
+		r.state.stop = {}
+		T.ask(r.state.stop,["riddle",3,[],[]])
+		for turn in r.state.stop.riddle.turns:
+			assert(int(turn[0]) not in heard)
+			heard.append(int(turn[0]))
+		r.fresh(); r.refresh()
+		r.state = JSON.parse_string(JSON.stringify(r.state)); r.refresh()
+	for k in 3: # past the end a new round begins
+		r.state.stop = {}
+		T.ask(r.state.stop,["riddle",3,[],[]])
+		var last = r.state.stop.riddle.turns.map(func(v):return int(v[0]))
+		assert(last.size()==3 and last.all(func(v):return last.count(v)==1))
+		if k==0: assert(range(T.RIDDLES.size()).all(func(v):return v in heard or v in last))
 	# ---- a companion opens the third way, his absence shuts it
 	fresh(["aragorn","warrior_minas_tirith"])
 	r.state.stop = {kind="event",done=[],text="",event=1}

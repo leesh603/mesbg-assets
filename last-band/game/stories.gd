@@ -1,5 +1,5 @@
 extends RefCounted
-# Tales in several parts that remember what was chosen, companions who know a third way, and riddles.
+# Tales in several parts that remember what was chosen, companions who know a third way, and riddles (riddles.gd).
 # An act is {a=name, c=gold, e=effects, p=chance, f=effects when it fails, n=who must be in the band, t=what came of it, x=when it failed}.
 # A part may ask `when`: {flag: value} for acts that only open after an earlier choice.
 var r
@@ -39,6 +39,7 @@ const LIST = {
 			{a="꽃을 놓고 떠남",e=[["xp",3]],t="맹세는 아직 풀리지 않았다."}]},
 		{text="산 밑의 문. 차가운 숨이 새어 나온다. 길은 막혔고, 막은 자들은 그림자가 없다.",acts=[
 			{a="들어감",e=[["flag","dead","sworn"],["ally","dead_soldier",3]],p=.5,odds={"king":1.0,"called":.7},f=[["hurt",2]],t="녹슨 창들이 일제히 고개를 숙였다.",x="차가운 손이 어깨를 짚었다. 두 사람이 다시 일어나지 못했다."},
+			{a="망자의 물음에 답함",e=[["riddle",2,[["flag","dead","sworn"],["ally","dead_soldier",3]],[["hurt",2]]]],t="산 밑에서 오래 묵은 한숨이 흘러나왔다."},
 			{a="돌아섬",e=[["gold",25]],t="문은 닫히지 않은 채 남았다."}]},
 		{text="강가에 검은 돛의 배들이 묶여 있다. 죽은 자들이 물 위에 서서 마지막 말을 기다린다.",acts=[
 			{a="맹세를 풀어 줌",e=[["morale",2],["raise",1],["stat","hero","t",1]],t="긴 한숨이 강을 건넜다. 물 위에는 아무도 없었다."},
@@ -64,6 +65,7 @@ const LIST = {
 			{a="어린 나무를 심음",n="shire|elf",e=[["flag","ents","friend"],["stat","any","t",1]],t="흙을 다독이는 손을 누군가 높은 곳에서 내려다보았다."}]},
 		{text="사흘째 이어지는 낮은 울림. 늙은 나무들은 인사말만 하루가 걸린다.",acts=[
 			{a="기다림",e=[["cure",99],["flag","ents","patient"]],t="샘물에서 흙과 햇빛 맛이 났다."},
+			{a="나무들의 수수께끼에 답함",e=[["riddle",2,[["flag","ents","roused"],["xp",3]],[["flag","ents","patient"],["morale",-1]]]],t="나무들은 답을 듣고 한나절을 더 생각했다."},
 			{a="베인 숲을 보여 줌",e=[["flag","ents","roused"]],p=.5,odds={"mercy":.8,"friend":1.0,"axe":.15},f=[["gold",15]],t="회의가 멎었다. 그리고 땅이 흔들렸다.",x="늙은 나무는 고개를 젓고 다시 느리게 말했다."}]},
 		{text="숲이 걷는다. 돌담과 쇠수레가 뿌리 아래에서 부서진다.",acts=[
 			{a="함께 나아감",e=[["ally","ent",1]],p=.45,odds={"roused":1.0,"patient":.7},f=[["next","evil","f",-1]],t="나무목자 하나가 대열 곁에서 걸음을 맞췄다.",x="숲은 제 길로 갔다. 적은 그 길 위에 있었다."},
@@ -135,6 +137,7 @@ const LIST = {
 	"gondolin":{name="숨은 도시",ages=[2],parts=[
 		{text="폭풍의 해안. 물이 사람의 형상으로 일어서 낡은 갑옷을 가리킨다.",acts=[
 			{a="갑옷을 입음",e=[["flag","gondolin","herald"],["stat","hero","d",1]],t="오래전에 맞춰 둔 것처럼 꼭 맞았다."},
+			{a="파도의 물음에 답함",e=[["riddle",2,[["flag","gondolin","herald"],["stat","hero","will",1],["xp",3]],[["hurt",1]]]],t="물의 형상이 허물어져 바다로 돌아갔다."},
 			{a="파도에 절함",e=[["raise",1],["morale",1]],t="물러가는 파도가 한 사람을 모래 위에 내려놓았다."}]},
 		{text="산속의 일곱 문. 나무, 돌, 청동, 쇠, 은, 금, 강철. 문마다 창이 기다린다.",acts=[
 			{a="전갈을 외침",e=[["flag","gondolin","inside"],["ally","gondolin_guard",3]],p=.5,odds={"herald":1.0},f=[["gold",20]],t="일곱 번째 문이 열리자 하얀 탑이 눈에 들어왔다.",x="첫 문에서 돌려보내졌다. 눈은 가려진 채였다."},
@@ -154,7 +157,59 @@ const LIST = {
 			{a="다리에서 맞섬",e=[["xp",8],["gold",30]],p=.55,odds={"friend":.75},f=[["hurt",2]],t="좁은 돌 위에서 수가 뜻을 잃었다.",x="용이 먼저 건너왔다."}]},
 		{text="골짜기에 엎드린 용. 눈꺼풀 없는 눈이 이름을 부른다.",acts=[
 			{a="눈을 피하고 찌름",e=[["treasure","smaug_scale"]],p=.4,odds={"friend":.7,"broken":.6},f=[["hurt",3]],t="검은 피가 돌을 녹였다. 그는 살아서 골짜기를 나왔다.",x="거짓이 칼보다 깊이 들어왔다."},
-			{a="귀를 막고 물러남",e=[["cure",3],["stat","hero","will",1]],t="들리지 않는 말은 힘이 없었다."}]}]}
+			{a="용의 물음에 답함",e=[["riddle",3,[["treasure","smaug_scale"]],[["hurt",3]]]],t="용의 웃음에 골짜기의 돌이 흔들렸다."},
+			{a="귀를 막고 물러남",e=[["cure",3],["stat","hero","will",1]],t="들리지 않는 말은 힘이 없었다."}]}]},
+	# Riddle games, told in one part. What is said afterwards has to fit a right answer and a wrong one.
+	"ferryman":{name="외나무다리 위의 노인",ages=[0],parts=[
+		{text="좁은 다리 한가운데 노인이 앉아 있다. 통행료는 금화가 아니라 대답이라고 한다. 틀리면 지갑을 털린다.",acts=[
+			{a="두 문제에 답함",e=[["riddle",2,[["gold",55],["next","good","budget",1]],[["gold",-20]]]],t="노인은 지팡이를 거두고 강물로 눈을 돌렸다."},
+			{a="금화로 치름",c=15,e=[["next","good","budget",1]],t="노인은 금화를 물에 던지고 입맛을 다셨다."},
+			{a="여울을 걸어서 건넘",e=[["xp",3]],t="물은 허리까지 찼고, 뒤에서 혀 차는 소리가 들렸다."}]}]},
+	"fireside":{name="모닥불 수수께끼",ages=[0,2],parts=[
+		{text="잠이 오지 않는 밤. 병사들이 모닥불에 둘러앉아 돌아가며 수수께끼를 낸다. 진 사람은 야식을 산다.",acts=[
+			{a="판에 끼어듦",e=[["riddle",3,[["morale",1],["xp",5]],[["gold",-10],["xp",1]]]],t="웃음소리가 모닥불보다 오래 남았다."},
+			{a="문제 내기를 맡김",n="shire",e=[["morale",1],["stat","any","t",1]],t="호빗이 낸 문제는 답이 모두 먹을 것이었다."},
+			{a="일찍 재움",e=[["cure",2]],t="모닥불이 꺼지고 코 고는 소리만 남았다."}]}]},
+	"barrow":{name="고분의 목소리",ages=[0],parts=[
+		{text="안개 낀 고분. 돌문 안쪽에서 차가운 목소리가 묻는다. 맞히면 검을 내주고, 틀리면 온기를 가져간다.",acts=[
+			{a="목소리에 답함",e=[["riddle",2,[["arms","barrow_blade"],["xp",3]],[["hurt",2]]]],t="돌문 안쪽이 다시 조용해졌다."},
+			{a="노래로 맞섬",n="shire|elf",e=[["stat","hero","will",1],["cure",2]],t="노래가 끝나자 안개 사이로 해가 들었다."},
+			{a="뒤돌아보지 않고 떠남",e=[["xp",2]],t="안개 속에서 같은 질문이 한참을 따라왔다."}]}]},
+	"pedlar":{name="수수께끼 장수",ages=[0,2],parts=[
+		{text="빈 수레를 끄는 장수. 파는 것은 수수께끼뿐이고, 모두 맞히면 값을 몇 배로 돌려준다고 한다.",acts=[
+			{a="한 문제를 삼",c=10,e=[["riddle",1,[["gold",35]],[["xp",1]]]],t="장수는 수레 손잡이를 고쳐 쥐었다."},
+			{a="세 문제를 삼",c=25,e=[["riddle",3,[["gold",50],["relic"]],[["xp",2]]]],t="장수는 모자를 눌러쓰고 다시 길에 올랐다."},
+			{a="길동무가 되어 줌",e=[["next","good","budget",1]],t="갈림길에서 장수가 지름길을 일러 주었다."}]}]},
+	"raven":{name="늙은 까마귀의 내기",ages=[1],parts=[
+		{text="비석 위의 늙은 까마귀가 사람의 말로 내기를 건다. 발밑에 반짝이는 것을 감추고 있다.",acts=[
+			{a="반짝이는 것을 걺",c=10,e=[["riddle",2,[["relic"]],[["gold",-15]]]],t="까마귀는 한쪽 눈으로 이쪽을 오래 보다가 날아올랐다."},
+			{a="적의 소식을 걺",e=[["riddle",1,[["next","evil","budget",-1],["next","evil","d",-1]],[["morale",-1]]]],t="검은 깃털 하나가 비석 위에 남았다."},
+			{a="빵을 나눠 줌",c=10,e=[["next","evil","courage",-2]],t="까마귀 떼가 밤새 적진 위를 맴돌았다."}]}]},
+	"goblins":{name="고블린 왕의 심심풀이",ages=[1],parts=[
+		{text="갱도가 막혔다. 왕좌의 뚱뚱한 고블린이 하품하며 수수께끼를 낸다. 맞히면 보내 주고 틀리면 매를 치겠단다.",acts=[
+			{a="왕의 수수께끼에 답함",e=[["riddle",3,[["gold",70],["next","evil","courage",-2]],[["hurt",2]]]],t="왕이 손뼉을 치자 갱도 문이 삐걱거리며 열렸다."},
+			{a="횃불을 던지고 달림",e=[["xp",7]],p=.6,f=[["hurt",1],["xp",2]],t="어둠에 익은 눈들이 비명을 지르며 흩어졌다.",x="좁은 굴에서 횃불이 먼저 꺼졌다."},
+			{a="눈부신 빛을 터뜨림",n="wizard",e=[["next","evil","f",-1],["gold",30]],t="빛이 가시자 왕좌는 비어 있었다."}]}]},
+	"wyrm":{name="잠을 설친 용",ages=[1],parts=[
+		{text="금 더미 위에서 용이 한쪽 눈을 뜬다. 수수께끼를 좋아하는 눈이다. 지루해지면 불을 뿜을 것이다.",acts=[
+			{a="용과 수수께끼를 겨룸",e=[["riddle",3,[["relic"],["gold",60]],[["hurt",3]]]],t="눈꺼풀이 내려오고, 금화가 짤랑거리며 흘러내렸다."},
+			{a="치켜세우며 물러남",e=[["gold",25]],t="용은 칭찬을 들으며 다시 잠들었다. 주머니가 조금 무거워졌다."},
+			{a="비늘이 빈 곳을 살핌",n="shire|ranger",e=[["next","good","f",1],["xp",4]],t="왼쪽 가슴에 손바닥만 한 빈틈이 있었다."}]}]},
+	"stone_face":{name="돌문의 얼굴",ages=[1],parts=[
+		{text="절벽에 새긴 얼굴이 문을 물고 있다. 답을 아는 자에게는 입을 벌리고, 모르는 자의 손은 문다고 한다.",acts=[
+			{a="얼굴의 물음에 답함",e=[["riddle",2,[["gear",1]],[["hurt",1]]]],t="돌가루가 떨어지고 얼굴이 도로 굳었다."},
+			{a="돌의 결을 찾음",n="dwarf",e=[["gear",0],["stat","any","d",1]],t="망치질 세 번에 얼굴이 머쓱하게 비켜났다."},
+			{a="그냥 지나감",e=[["xp",3]],t="등 뒤에서 돌 씹는 소리가 났다."}]}]},
+	"star_lake":{name="별을 비추는 호수",ages=[2],parts=[
+		{text="물결 하나 없는 호수. 물에 비친 별들이 자리를 옮겨 물음을 적고, 답을 기다린다.",acts=[
+			{a="별의 물음에 답함",e=[["riddle",3,[["relic"],["stat","hero","will",1]],[["morale",-1]]]],t="별들이 제자리로 돌아갔다."},
+			{a="별의 옛 이름을 부름",n="elf",e=[["stat","hero","t",1],["cure",99]],t="호수 전체가 한 번 반짝였다."},
+			{a="물을 떠 마심",e=[["cure",3]],t="이가 시리도록 차고 달았다."}]}]},
+	"sentinel":{name="교대를 기다리는 파수병",ages=[2],parts=[
+		{text="무너진 성문 앞. 눈먼 파수병이 아직 교대를 기다린다. 암호를 잊었으니 수수께끼로 대신하겠다고 한다.",acts=[
+			{a="파수병의 물음에 답함",e=[["riddle",2,[["troop",1],["next","good","d",1]],[["gold",-20]]]],t="그는 창을 고쳐 잡고 길을 비켰다."},
+			{a="오늘 밤을 대신 지킴",e=[["morale",1],["next","good","budget",-1]],t="그는 창을 쥔 채 처음으로 잠들었다."},
+			{a="무너진 벽을 넘음",e=[["gold",25]],t="벽 안쪽에 오래된 급료 주머니가 남아 있었다."}]}]}
 }
 
 # Third ways for the single events of tales.gd, by title. {n, a, e, t}
@@ -211,27 +266,14 @@ const THIRD = {
 	"회색 항구":{n="elf",a="배 만드는 이를 찾음",e=[["raise",1],["stat","any","t",1]],t="수염 흰 요정이 말없이 밧줄을 풀었다."}
 }
 
-# question, answer, two others. All written for this game.
-const RIDDLES = [
-	["입이 없어도 온 산을 울리고, 발이 없어도 고개를 넘는다.","바람","메아리","천둥"],
-	["주인이 서 있으면 발밑에 눕고, 해가 누우면 산만큼 자란다.","그림자","나무","안개"],
-	["보름을 굶어 사라지고, 보름을 먹어 둥글어진다.","달","늑대","밀물"],
-	["먹일수록 커지는데, 물 한 모금에 죽는다.","불","용","강"],
-	["줄 때는 가볍고 지킬 때는 무겁다. 깨져도 소리가 없다.","맹세","방패","왕관"],
-	["많이 걸을수록 많이 두고 간다.","발자국","재산","친구"],
-	["주인은 꼼짝하지 않는데, 침대는 하루도 쉬지 않고 바다로 간다.","강바닥","배","별"],
-	["하나가 품으면 지켜지고, 셋이 나누면 이미 없다.","비밀","황금","불씨"],
-	["하늘에서 소리 없이 태어나, 발밑에서만 운다.","눈","비","깃털"],
-	["혀가 있어도 말하지 못하고, 매달려야 노래한다.","종","검","거미"],
-	["모두가 기다리지만 닿는 순간 이름이 바뀐다.","내일","봄","적"],
-	["이가 하나뿐인데 천 명을 물었다.","검","뱀","도끼 자루"],
-	["살아서는 산에 서고, 죽어서는 바다를 달린다.","배의 돛대","돌고래","구름"],
-	["왕도 그 앞에서는 투구를 벗고, 거지도 그 안에서는 왕이 된다.","잠","무덤","술집"],
-	["부르면 대답하지만 먼저 말하는 법이 없다.","메아리","그림자","망자"],
-	["아침에 옷을 벗고 겨울에 벌거벗는다. 새들이 세 들어 산다.","나무","탑","곰"]
-]
+const RIDDLES = preload("res://riddles.gd").LIST
 const DOOR = [["문은 벗에게만 열린다. 문양 아래의 글은 벗에게 한 마디를 청한다.","친구","열쇠","두린"]]
-const TROLL = [["첫째 트롤이 침을 삼킨다. \"구워 먹자.\" 셋을 다시 다투게 할 말은.","저번에는 삶아야 맛있다더니","좋은 생각이다","빨리 먹어라"],["둘째 트롤이 솥을 건다. 셋을 다시 다투게 할 말은.","막내가 제일 큰 것을 숨겼다","솥이 참 크다","불을 더 때라"],["셋째 트롤이 하늘을 본다. 셋을 다시 다투게 할 말은.","누가 너더러 대장이라 했나","동이 트는 것 같다","이제 조용히 자라"]]
+const TROLL = [["첫째 트롤이 침을 삼킨다. \"구워 먹자.\" 셋을 다시 다투게 할 말은.","저번에는 삶아야 맛있다더니","좋은 생각이다","빨리 먹어라"],["둘째 트롤이 솥을 건다. 셋을 다시 다투게 할 말은.","막내가 제일 큰 것을 숨겼다","솥이 참 크다","불을 더 때라"],["셋째 트롤이 하늘을 본다. 셋을 다시 다투게 할 말은.","누가 너더러 대장이라 했나","동이 트는 것 같다","이제 조용히 자라"],
+	["첫째 트롤이 소금을 찾는다. 셋을 다시 다투게 할 말은.","둘째가 다 핥았다","왼쪽 자루에 있다","없어도 맛있다"],
+	["둘째 트롤이 고기를 셋으로 나눈다. 셋을 다시 다투게 할 말은.","네 몫만 크구나","고르게 나눴다","식기 전에 먹자"],
+	["셋째 트롤이 하품을 한다. 셋을 다시 다투게 할 말은.","자면 네 몫은 없다","망은 내가 본다","푹 자거라"],
+	["첫째 트롤이 국자를 든다. 셋을 다시 다투게 할 말은.","셋째 국이 낫더라","냄새가 좋구나","한 그릇 더 다오"],
+	["둘째 트롤이 콧노래를 부른다. 셋을 다시 다투게 할 말은.","첫째가 비웃더라","목소리가 좋구나","한 곡 더 불러라"]]
 
 func setup(run):
 	r = run
@@ -457,12 +499,24 @@ func ask(stop,e):
 	var bank = {"door":DOOR,"troll":TROLL}.get(e[3+1] if e.size()>4 else "",RIDDLES)
 	var order = range(bank.size())
 	order.shuffle()
+	if is_same(bank,RIDDLES):
+		order = unheard(order,int(e[1]))
 	var turns = []
 	for k in order.slice(0,int(e[1])):
 		var seats = [1,2,3]
 		seats.shuffle()
 		turns.append([k,seats])
 	stop.riddle = {bank=e[4] if e.size()>4 else "",turns=turns,at=0,good=e[2],bad=e[3]}
+
+# None is asked again before all of them have been, not even on the next expedition.
+func unheard(order,n):
+	var old = s.legacy.get("riddles",[]).map(func(v):return int(v))
+	var out = order.filter(func(k):return k not in old)
+	if out.size()<n: # the last ones left, then a new round
+		out += order.filter(func(k):return k in old)
+		old = []
+	s.legacy.riddles = old+out.slice(0,n)
+	return out
 
 func riddle():
 	var q = s.stop.riddle

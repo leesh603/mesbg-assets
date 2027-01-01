@@ -34,7 +34,7 @@ func go():
 				if long>wide: tight.append(["row",row[0],long,wide])
 				x += long+26
 			if rows>(3 if view[2].size()<4 else 1): tight.append(["rows",act.a,rows])
-	assert(used.size()==10,str(used))
+	assert(used.size()==11,str(used))
 	print("tight ",tight)
 	assert(tight.is_empty())
 	# every act opens on its own land, once
