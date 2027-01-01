@@ -1302,3 +1302,7 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 
 - Source cd4328c3, main 347459cb on e17c4fb2. Verified six release blobs, workflows 53113958811 and 53113957570 and Pages deployment 9002100171. Archive 951,521,280 bytes. Direct Pages GET from this cloud returned 403 on both attempts. Next device check is the hooded rider at normal and 3× speed on iPhone.
 - Until the separate war_audio work is approved, build the public game from bdb90c12 with the game changes from 8d9b8212..306be270 and the fell_seat.gd change from 3fc2f03e. Include the refreshed hooded rider strip from cd4328c3.
+
+### 모르고스 · 철관과 그론드
+- Public sound release e00fd653 (source c34e0147) supersedes the older hold above. Build the complete current branch for the next delivery.
+- New ten poses for Morgoth. Repacked field, command, fall and detail. Passed pack-field, check-art, check-cutouts and check-web-art (5,100 display cells). Confirmed the Morgoth WebP SHA against all three ledgers. Full historical redraw-ledger --verify stops at a pre-existing mt_captain hash mismatch. Leave unrelated reviews as-is. Next render his duel and verify the combined export with the new raid and hill battle.
