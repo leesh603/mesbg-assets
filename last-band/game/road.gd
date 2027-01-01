@@ -51,10 +51,14 @@ func mark(kind,c,size=2,tint=Color.WHITE):
 	h.draw_texture_rect_region(MARK,Rect2((c-Vector2.ONE*w/2).round(),Vector2.ONE*w),Rect2(j.MARKS[kind]*24,0,24,24),tint)
 
 # When the great deeds at the end of each chapter came to pass.
+func year(now):
+	if r.expanded() and now==0:return "제3시대 3018년"
+	return YEARS[r.threat(now*5)/5]
+
 const YEARS = ["제3시대 3019년","제3시대 3019년","제3시대 3019년","제3시대 3019년","제3시대 2941년","제3시대 2941년","제3시대 2941년","","제1시대 455년","제1시대 466년","제1시대 472년","제1시대 510년","제1시대 545년",""]
 
 func header(name):
-	m.topbar(name,"camp" if r.screen in ["map","route"] else "close_signets" if r.screen=="shade" else "",true,YEARS[j.chapter()] if r.screen=="map" and j.chapter()<YEARS.size() else "")
+	m.topbar(name,"camp" if r.screen in ["map","route"] else "close_signets" if r.screen=="shade" else "",true,year(j.chapter()) if r.screen=="map" else "")
 
 func purse():
 	var gold = m.chip(h.R-16,134)
@@ -110,7 +114,7 @@ func survey():
 	drawn_land = key
 	var rng = RandomNumberGenerator.new()
 	rng.seed = hash(key)
-	var kinds = LANDS.get(r.data.stages[s.difficulty][j.chapter()*5+4].map,["range","peak","hills","wood","firs","ruin"])
+	var kinds = LANDS.get(r.stage_at(j.chapter()*5+4).map,["range","peak","hills","wood","firs","ruin"])
 	river = []
 	var x = rng.randf_range(230,620)
 	var bend = rng.randf()*TAU
@@ -165,10 +169,13 @@ func chart():
 	h.ink = false
 
 # ---- the opening of an act: the land, the band coming in, and who waits at its end
+func boss_label(last):
+	return r.RING.HOST_NAME if last.get("nine",false) else g.roster[last.boss].name
+
 func opening():
 	var now = j.chapter()
-	var last = r.data.stages[s.difficulty][now*5+4]
-	var act = vistas.ACTS[now%vistas.ACTS.size()]
+	var last = r.stage_at(now*5+4)
+	var act = r.RING.ACTS[now].slice(1,3) if r.expanded() and now<8 else vistas.ACTS[r.threat(now*5)/5]
 	if began<0:
 		began = g.clock
 	var t = g.clock-began
@@ -179,6 +186,18 @@ func opening():
 	var great = u.mm>=50 or u.role in ["monster","beast"]
 	var box = Rect2(790,206,460,464) if great else Rect2(870,250,320,420)
 	var lit = ease.call(1.7,2.7)
+	if last.get("nine",false):
+		box.position.x -= 94
+		# The other eight climb the ridge before their captain steps into the light.
+		for i in 8:
+			var x = [571,651,731,811,1018,1083,1148,1213][i]
+			var y = [578,560,548,542,542,548,560,578][i]
+			var delay = .18*mini(i,7-i)
+			var tint = Color(.46,.51,.64,.96*ease.call(.55+delay,1.9+delay))
+			h.draw_set_transform(Vector2(x,y),0,Vector2(1,.2))
+			h.draw_circle(Vector2.ZERO,46,Color(0,0,0,.6*tint.a))
+			h.draw_set_transform(Vector2(2*x,0),0,Vector2(-1,1))
+			m.stand(r.RING.NINE[i+1],Vector2(x,y),1.65,Rect2(x-79,y-175,158,180),false,"",tint)
 	h.draw_set_transform(Vector2(box.get_center().x,vistas.FEET),0,Vector2(1,.2))
 	h.draw_circle(Vector2.ZERO,190 if great else 86,Color(0,0,0,.5))
 	h.draw_set_transform(Vector2(box.get_center().x*2,0),0,Vector2(-1,1)) # he looks at those who come
@@ -194,9 +213,9 @@ func opening():
 	h.outlined("%s%d막"%[r.chronicle.label(),now+1],0,96-10*(1-a),27,Color(GOLD,a),1280)
 	h.outlined(last.title,0,154,h.fit(last.title,900,52),Color(TEXT,ease.call(.6,1.2)),1280)
 	if t>.9: h.herald.divider(h,Vector2(640,176),250*ease.call(.9,1.4))
-	if YEARS[now%YEARS.size()]: h.outlined(YEARS[now%YEARS.size()],0,208,20,Color(GRAY,ease.call(1.1,1.6)),1280)
-	h.outlined(act[1],0,246 if YEARS[now%YEARS.size()] else 214,22,Color(TEXT,ease.call(1.4,2.0)),1280)
-	if lit>0: h.outlined(u.name,box.position.x-60,h.B-11,h.fit(u.name,box.size.x+120,25),Color(RED,lit),box.size.x+120)
+	if year(now): h.outlined(year(now),0,208,20,Color(GRAY,ease.call(1.1,1.6)),1280)
+	h.outlined(act[1],0,246 if year(now) else 214,22,Color(TEXT,ease.call(1.4,2.0)),1280)
+	if lit>0: h.outlined(boss_label(last),box.position.x-60,h.B-11,h.fit(boss_label(last),box.size.x+120,25),Color(RED,lit),box.size.x+120)
 	m.button(Rect2(536,h.B-116,230,70),"원정 지도","opened",null,true)
 
 func map():
@@ -207,7 +226,7 @@ func map():
 	var now = int(road.col)
 	h.hall()
 	chart()
-	header("%s%d막   %s"%[r.chronicle.label(),j.chapter()+1,r.data.stages[s.difficulty][j.chapter()*5+4].title])
+	header("%s%d막   %s"%[r.chronicle.label(),j.chapter()+1,r.stage_at(j.chapter()*5+4).title])
 	tidings()
 	r.shade.badge(m,h)
 	if s.signets.held:
@@ -250,7 +269,7 @@ func map():
 			h.plate(box,edge,Color("3a2a14f5") if chosen else (Color("3a1b17f0") if here.kind in ["boss","elite"] else INK))
 			var tint = Color.WHITE if not passed and (ready or here.kind=="boss") else Color(.52,.50,.48)
 			if here.kind=="boss":
-				m.portrait(r.data.stages[s.difficulty][j.chapter()*5+4].boss,c,90,94)
+				m.portrait(r.stage_at(j.chapter()*5+4).boss,c,90,94)
 			else:
 				if here.get("rival") and not passed:
 					m.portrait(here.rival.id,c-Vector2(0,9),50,60)
@@ -301,7 +320,7 @@ func ahead(here):
 	var x = 872
 	h.sheet_of(Rect2(x-8,96,402,604))
 	var boss = here.kind=="boss"
-	var last = r.data.stages[s.difficulty][j.chapter()*5+4]
+	var last = r.stage_at(j.chapter()*5+4)
 	if here.kind in j.STOPS:
 		mark(here.kind,Vector2(x+193,230),5)
 		h.royal(j.NAMES[here.kind],x,352,36,GOLD,386)
@@ -310,7 +329,7 @@ func ahead(here):
 		h.plate(Rect2(x+22,116,342,232),RED,Color("291b18"))
 		m.portrait(last.boss,Vector2(x+193,236),230,160)
 		h.royal(last.title,x+10,392,28,GOLD,366)
-		m.text(g.roster[last.boss].name,x,422,h.fit(g.roster[last.boss].name,360,20),RED,386)
+		m.text(boss_label(last),x,422,h.fit(boss_label(last),360,20),RED,386)
 		m.text("결전 효과",x+24,464,20,GRAY)
 		var won = F.lines()
 		for i in mini(won.size(),4):
@@ -338,7 +357,7 @@ func ahead(here):
 # ---- a new chapter: what the last one brought, and three roads to choose from
 func routes():
 	var F = r.front
-	var last = r.data.stages[s.difficulty][j.chapter()*5+4]
+	var last = r.stage_at(j.chapter()*5+4)
 	vistas.draw("peak",.45)
 	header("%s%d막   %s"%[r.chronicle.label(),j.chapter()+1,"후퇴 후 재집결" if s.grit else "행로 선택"])
 	var old = s.get("act",{}) if s.grit else s.get("recap",{})
@@ -359,7 +378,7 @@ func routes():
 	m.portrait(last.boss,Vector2(106,492),80,94)
 	m.text("다음 결전",166,464,20,RED)
 	m.text(last.title,166,494,h.fit(last.title,188,22),TEXT)
-	m.text(g.roster[last.boss].name,166,522,h.fit(g.roster[last.boss].name,188,20),GRAY)
+	m.text(boss_label(last),166,522,h.fit(boss_label(last),188,20),GRAY)
 	var plot = s.road.get("scheme","")
 	if plot:
 		m.text("계략   "+F.SCHEMES[plot][0],60,580,h.fit("계략   "+F.SCHEMES[plot][0],290,21),RED)
@@ -412,8 +431,12 @@ func panel():
 		where = ill[1]
 	m.text(where,x+92,176,h.fit(where,280,20),RED if ill else GRAY)
 	h.draw_line(Vector2(x+20,200),Vector2(x+366,200),LINE,1)
-	m.text(r.TASKS[job.mission],x+24,230,25,TEXT)
-	m.text(r.GOALS[job.mission],x+24,257,h.fit(r.GOALS[job.mission],292,20),GRAY)
+	if job.get("story") and not job.has("raid"):
+		m.text(job.story,x+24,227,h.fit(job.story,340,21),GOLD)
+	else:
+		m.text(r.TASKS[job.mission],x+24,230,25,TEXT)
+	var task="나즈굴 9기 격퇴  ·  세 기씩 합류" if job.get("nine",false) else r.GOALS[job.mission]
+	m.text(task,x+24,257,h.fit(task,340,20),GRAY)
 	var sky = g.land.WEATHER.get(job.modifier,null)
 	var omen = g.land.HORDES.get(job.modifier,"")
 	if sky or omen:
@@ -432,7 +455,7 @@ func panel():
 		m.text(name,x+130,355,h.fit(name,232,19),GOLD,232,HORIZONTAL_ALIGNMENT_RIGHT)
 	var ids = {}
 	if job.boss:
-		ids[job.boss] = 1
+		ids[job.boss] = maxi(1,job.ids.count(job.boss))
 	for id in job.ids:
 		if id!=job.boss:
 			ids[id] = ids.get(id,0)+1

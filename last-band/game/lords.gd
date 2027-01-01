@@ -18,6 +18,12 @@ const LORDS = {
 	"ancalagon":{moves=["화염","강하","꼬리"],weak="사격에 방어 -1  ·  죽을 때 추락",soft=1,rage=[["용들의 하늘",[["call",["cave_drake","cave_drake"]]]],["산을 가리는 날개",[["a",1],["quake",3]]]]},
 	"morgoth":{moves=["파동","그론드","비명"],weak="그론드를 모두 피하면 방어 -4",rage=[["강철 왕관",[["dread"],["adds",1]]],["절뚝이는 왕",[["budget",-2],["a",1],["quake",3]]]]}
 }
+const RING_LORDS = {
+	"nazgul_sword":{moves=["비명","눈길"],weak="영웅 곁에서 비명 저항  ·  바위 뒤로 엄폐",rage=[["검은 칼날",[["s",1]]],["새벽의 첫빛",[["soft",2]]]]},
+	"balrog":{moves=["채찍","화염"],later=["강타","채찍","화염"],weak="바위 뒤에서 채찍을 피해라",rage=[["두린의 재앙",[["fire",2]]],["무너지는 다리",[["quake",2],["soft",2]]]]},
+	"lurtz":{moves=["처형","돌진"],weak="표적 곁에 아군 둘을 모아 처형 저지",rage=[["흰 손의 추격",[["budget",1]]],["최후의 화살",[["a",1]]]]},
+	"shelob":{moves=["거미줄","독무"],later=["거미줄","강하"],weak="거미줄에서 벗어나 급습에 대비",rage=[["어둠 속의 매복",[["budget",2]]],["별빛에 물러서다",[["soft",2]]]]}
+}
 const PLAIN = {moves=["강타"],weak="",rage=[["격노",[["a",1],["adds",1]]],["격노",[["a",1],["adds",1]]]]}
 # kind: [how to answer it, does it mark tiles to leave]
 const KINDS = {
@@ -34,6 +40,8 @@ func setup(run):
 	g = run.g
 
 func table(id):
+	if id=="witchking_foot":return RING_LORDS["nazgul_sword"] # suspended games from the first Ring build
+	if id in RING_LORDS:return RING_LORDS[id]
 	for key in LORDS:
 		if id==key:
 			return LORDS[key]

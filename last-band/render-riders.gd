@@ -28,10 +28,10 @@ func run():
 	var strip = Strip.new()
 	strip.g=g
 	stage.add_child(strip)
-	var entries = g.rider_shields.IDS + [g.GIANT.TYRANT]
+	var entries = g.rider_shields.IDS + g.GIANT.RIDERS
 	for id in entries:
 		g.showcase_index = g.SHOWCASE.find(id)
-		assert(g.showcase_index>=0 and (id==g.GIANT.TYRANT or g.sheets.closeup(id)!=null))
+		assert(g.showcase_index>=0 and (id in g.GIANT.RIDERS or g.sheets.closeup(id)!=null))
 		g.pose_idx = 0 # omit procedural embers from stills
 		strip.queue_redraw()
 		await RenderingServer.frame_post_draw

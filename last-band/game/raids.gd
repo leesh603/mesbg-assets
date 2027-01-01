@@ -35,7 +35,7 @@ func setup(run):
 	r = run
 	s = run.state
 
-func stage(): return mini(int(s.cleared),69)
+func stage(): return mini(r.threat(int(s.cleared)),69)
 func raid(): return s.get("raid",{})
 func here(): return not raid().is_empty() and int(raid().seed)==int(s.road.seed) and int(raid().col)==int(s.road.col)
 func met(): return here() and raid().state!="fight"
@@ -89,7 +89,8 @@ func draw():
 func bars():
 	if met() or not fighting() and falls():
 		r.screen = "raid"
-		r.g.foley.play({"riders":"screech","wings":"screech","wargs":"howl","drums":"drums","flame":"drums","trolls":"stomp"}.get(raid().id,"draw"),-3)
+		r.g.foley.play({"riders":"screech","wings":"screech","wargs":"howl","drums":"drums","flame":"quake","trolls":"quake","wights":"ghosts","uruks":"host","corsairs":"gust","spiders":"creak","snow":"gust","crows":"dread","stone":"dread","marsh":"ghosts","hunger":"creak"}.get(raid().id,"dread"),-2)
+		r.g.foley.next_beat = 1.4
 		r.g.omens.jolt(6.0)
 		return true
 	return false
@@ -114,7 +115,7 @@ func job():
 	var j = r.journey
 	var at = stage()
 	var e = LIST[raid().id]
-	var out = r.data.stages[s.difficulty][at].duplicate()
+	var out = r.stage_at(mini(int(s.cleared),r.full_length()-1)).duplicate()
 	var dice = RandomNumberGenerator.new() # the same host however often it is looked at
 	dice.seed = hash([raid().seed,raid().col,raid().id])
 	out.boss = null
@@ -267,7 +268,7 @@ func page(road):
 	var e = info()
 	var beat = .5+.5*sin(g.clock*2.2)
 	h.draw_rect(Rect2(h.L,h.T,h.R-h.L,h.B-h.T),Color("0a0608"))
-	var art = r.battlefield(r.data.stages[s.difficulty][stage()].map)
+	var art = r.battlefield(r.stage_at(mini(int(s.cleared),r.full_length()-1)).map)
 	if art:
 		var wide = h.R-h.L
 		h.draw_texture_rect(art,Rect2(h.L,h.T-40,wide,wide*art.get_height()/art.get_width()),false,Color(.30,.20,.24))

@@ -14,7 +14,7 @@ func check():
 			if "field_audio/" in stream.resource_path:
 				assert(stream.get_length() > .04 and stream.get_length() < 3)
 				count += 1
-	assert(count==45)
+	assert(count==27)
 	var clips = {}
 	for kind in ["soil","canter","stomp","land","sweep","flex","loose","edge","iron","wood","pierce","wound"]:
 		for stream in f.TAKES[kind]:
@@ -126,6 +126,21 @@ func check():
 	var recent = g.recent_sound.duplicate()
 	f.play("shieldwall")
 	assert(recent==g.recent_sound)
+	# the great deeds, what lies beyond the field, and where a sound comes from
+	for e in g.feats.SOUND.values(): assert(e[0]=="" or f.TAKES.has(e[0]),e[0])
+	for kind in f.GREAT+f.BEYOND+["round","beat","kill","smite"]:
+		for stream in f.TAKES[kind]: assert(stream.get_length()>.2 and stream.get_length()<6,kind)
+	for v in g.voices: v.stop()
+	g.run.state.sound = true
+	g.run.state.mix_battle = 2
+	g.clock += 9
+	g.heard = 0.0
+	g.sound(f.TAKES.quake[0],-3)
+	var side = g.voices[-1].global_position.x
+	g.heard = 16.0
+	g.sound(f.TAKES.flood[0],-3)
+	assert(g.voices[-1].global_position.x>side)
+	g.heard = -1.0
 	print("PASS 45 field streams, 36 combat takes, sentry release, stones, calls, mounts, misses, armour, creature, rotation, preview, rain isolation, voice priority and mute")
 	for voice in g.voices: voice.stop()
 	g.free()

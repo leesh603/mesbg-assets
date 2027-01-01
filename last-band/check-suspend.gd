@@ -30,11 +30,23 @@ func finish(g):
 			break
 	return [g.outcome,g.cycle,g.units.filter(func(u):return u.hp>0).map(func(u):return [u.serial,u.hp])]
 
+func check_king(g):
+	var page={battle={units=[]}}
+	for id in g.run.RIDES:
+		assert(g.roster[id].courage==8)
+		page.battle.units.append({id=id,courage=2 if id=="witchking_fellbeast" else 6})
+	page.battle.units.append({id="orc_sword",courage=3})
+	g.suspend.restore_courage(page)
+	g.suspend.restore_courage(page)
+	for u in page.battle.units:
+		assert(u.courage==(3 if u.id=="orc_sword" else 7))
+
 func go():
 	var done = 0
 	var same = 0
 	for plan in ["saga","saga2","faction","stage","stage2","wings","escort","ambush","defense","fort"]:
 		var g = open()
+		if plan=="saga":check_king(g)
 		var r = g.run
 		r.fresh()
 		seed(hash("defense" if plan=="ambush" else plan))

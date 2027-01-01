@@ -8,6 +8,7 @@ const SEAL=preload("res://arrivals/boss_ring_seal.wav")
 const LANDING=1.46
 const DRAGONS=["smaug","ancalagon","glaurung"]
 const TITLES={
+	"nazgul_sword":"THE NINE","witchking_foot":"THE NINE","lurtz":"LURTZ","shelob":"SHELOB","balrog":"BALROG",
 	"sauron":"SAURON","witchking_fellbeast":"THE WITCH KING","smaug":"SMAUG",
 	"war_troll":"WAR TROLL","saruman":"SARUMAN","mouth_of_sauron":"MOUTH OF SAURON",
 	"goblin_king":"THE GOBLIN KING","azog":"AZOG","glaurung":"GLAURUNG",
@@ -30,6 +31,7 @@ func start(g):
 	duration=3.1
 	cues=[[0,OMEN,-8]]
 	match id:
+		"nazgul_sword","witchking_foot":cues.append([.64,SHRIEK,-9])
 		"sauron":
 			duration=4.15
 			cues.append([1.24,SEAL,-5])
@@ -153,9 +155,10 @@ func draw(h):
 	var info=g.valor.lore.intro.get(id,["적장",""])
 	h.write("결전    /    "+info[0],x,161,23,Color(color,open),w)
 	h.royal(TITLES.get(id,id.to_upper()),x,228,48,Color("f7e5bd",open),w)
-	h.write(boss.name,x,278,31,Color("fff6e3",open),w)
+	h.write(r.RING.HOST_NAME if r.job.get("nine",false) else boss.name,x,278,31,Color("fff6e3",open),w)
 	h.herald.divider(h,Vector2(x+w/2,308),214*open)
-	var line={"witchking_fellbeast":"살아 있는 그 어떤 인간도 나를 막을 수 없다!","sauron":"절대반지의 주인이 돌아왔다.","smaug":"나는 불이요, 나는 죽음이다!"}.get(id,info[1])
+	var line={"witchking_foot":"불을 꺼라. 아홉이 언덕을 오른다.","balrog":"돌다리가 흔들리고 불길이 심연에서 솟는다.","lurtz":"흰 손의 사냥꾼이 활시위를 당긴다.","shelob":"빛을 들어라. 그물 너머에 두 눈이 있다.","witchking_fellbeast":"살아 있는 그 어떤 인간도 나를 막을 수 없다!","sauron":"절대반지의 주인이 돌아왔다.","smaug":"나는 불이요, 나는 죽음이다!"}.get(id,info[1])
+	if r.job.get("nine",false):line="불빛 너머로 검은 두건 아홉이 언덕을 오른다."
 	var alpha=show*smoothstep(.35,.73,t)
 	h.write(line,x,366,h.fit(line,w,25),Color("fff4db",alpha),w)
 	var plan=r.lords.book()
