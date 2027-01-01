@@ -145,9 +145,28 @@ window.requestAnimationFrame=cb=>raf(t=>{
 });
 })();
 </script>
+<script>
+// Every voice of the field runs through one soft ceiling, so that a charge of thirty is loud and not torn.
+(()=>{
+const N=window.AudioNode;if(!N)return;
+const connect=N.prototype.connect,roofs=new WeakMap();
+N.prototype.connect=function(to,...rest){
+  if(!(to instanceof AudioDestinationNode)||this.__roof)return connect.call(this,to,...rest);
+  let roof=roofs.get(to);
+  if(!roof){
+    try{
+      roof=this.context.createDynamicsCompressor();roof.__roof=true;
+      for(const [k,v] of [['threshold',-9],['knee',6],['ratio',14],['attack',.002],['release',.14]])roof[k].value=v;
+      connect.call(roof,to);roofs.set(to,roof);
+    }catch(e){return connect.call(this,to,...rest);}
+  }
+  connect.call(this,roof);return to;
+};
+})();
+</script>
 <script src="index.js"></script>
 <script>
-const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":41408624,"index.wasm":37695054},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4},L=document.getElementById('load'),B=document.querySelector('#bar i'),M=document.getElementById('msg');
+const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":42852568,"index.wasm":37695054},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4},L=document.getElementById('load'),B=document.querySelector('#bar i'),M=document.getElementById('msg');
 const total=Object.values(cfg.fileSizes||{}).reduce((a,b)=>a+b,0)||1;
 new Engine(cfg).startGame({onProgress:(c,t)=>{B.style.width=Math.min(100,100*c/(t||total))+'%';if(c>=(t||total))M.textContent='불러오는 중'}}).then(()=>L.remove(),e=>{M.textContent='실행 불가: '+(e&&e.message||e)});
 </script>
