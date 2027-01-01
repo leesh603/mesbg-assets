@@ -301,17 +301,18 @@ func verify_journey(g):
 	var j = r.journey
 	legacy_party(r)
 	r.state.sound = false
+	r.state.goal = r.full_length()
 	r.refresh()
 	var seen = {}
 	var step = 0
-	while r.state.cleared<70:
+	while r.state.cleared<r.full_length():
 		r.later = true
 		r.open_map()
 		if r.screen=="route":
 			r.front.take(r.front.choose_from().pick_random())
 			r.open_map()
 		step += 1
-		assert(step<400 and r.screen=="map")
+		assert(step<520 and r.screen=="map")
 		var ways = j.open()
 		assert(ways)
 		j.pick(ways.pick_random())
@@ -346,7 +347,7 @@ func verify_journey(g):
 		r.fight()
 		g.outcome = ""
 		r.finish(true)
-		if r.state.cleared<70:
+		if r.state.cleared<r.full_length():
 			assert(r.state.loot.size()==3)
 			for item in r.state.loot:
 				assert(j.describe(item)[0])
