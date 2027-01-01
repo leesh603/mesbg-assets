@@ -2,6 +2,10 @@ extends RefCounted
 
 # A saved six-card market, renewed after a victory or a paid reroll.
 const WEIGHT = {"normal":1.0,"elite":.7,"rare":.5,"epic":.35,"legendary":.3}
+# How readily a hero answers the call. Those the tales turn on come often, the wizards of the far lands hardly ever.
+const MAIN = ["aragorn","legolas","gimli","gandalf","boromir","frodo","samwise","merry","pippin","bilbo","theoden","eomer","eowyn","faramir","elrond","arwen","galadriel","glorfindel","thorin","fili","kili","bard","thranduil"]
+const KNOWN = ["celeborn","haldir","gil_galad","elendil","isildur","halbarad","imrahil","denethor","beregond","theodred","gamling","dain","dwalin","balin","beorn","tauriel","gwaihir","helm_hammerhand","king_of_the_dead","treebeard"]
+const WIZARDS = ["radagast","pallando","alatar","saruman"]
 const EVOLVED = ["aragorn_blackgate","aragorn_blackgate_mounted","gandalf_white","gandalf_white_mounted","pippin_citadel"]
 const FAMILY = {"gwaihir":"eagle","thorondor":"eagle","landroval":"eagle","meneldor":"eagle","beorn":"bear","beorn_bear":"bear","beorning":"bear","grimbeorn":"bear"}
 const MASTERS = ["sauron","sauron_wolf","annatar","necromancer","morgoth","melkor"] # they want the Ring, not its bearer
@@ -44,11 +48,28 @@ func pick(pool,weights):
 		if roll<=0:return pool[i]
 	return pool.back()
 
+var roots = {}
+func root(id):
+	if not roots.has(id):
+		roots[id] = str(r.family(id)) if r.family(id) else id
+	return roots[id]
+func fame(id):
+	var k = root(id)
+	return 8.0 if k in MAIN else (2.5 if k in KNOWN else (.15 if k in WIZARDS else 1.0))
+
 func draw(pool,roles):
 	# Whoever stood in the last markets stays away while there is anybody else.
 	var old = s.get("history",[])
-	var unseen = pool.filter(func(id):return id not in old)
+	var late = old.slice(0,12) # two markets are enough for those everybody waits for
+	var unseen = pool.filter(func(id):return id not in (late if fame(id)>=5 else old))
 	if unseen:pool = unseen
+	if roster[pool[0]].hero:
+		var own = s.army.map(func(m):return roster[m.id].faction)
+		var forms = {} # on foot and mounted he is still one man
+		for id in pool:
+			forms[root(id)] = forms.get(root(id),0)+1
+		var here = r.data.local.get(r.job.map,[])
+		return pick(pool,pool.map(func(id):return fame(id)/forms[root(id)]*(1+.3*minf(3,sqrt(own.count(roster[id].faction))))*(1.15 if roster[id].faction in here else 1.0)))
 	if s.get("draft",false):return pool.pick_random()
 	var armies = {}
 	for id in pool:
@@ -141,6 +162,9 @@ func roll():
 			var fit = choices.filter(func(id):return role(roster[id])==like or like=="foot" and role(roster[id])=="pole")
 			if fit:choices=fit
 		if s.get("draft",false):choices = opening_pool(choices,offers,roles,i,like)
+		if i==1: # the second place belongs to those who have never led
+			var new = choices.filter(func(id):return r.g.feats.fresh(id))
+			if new and (s.get("draft",false) or randf()<.5):choices = new
 		var id = draw(choices,[] if like else roles)
 		offers.append(id)
 		families.append(family(id))
@@ -295,6 +319,7 @@ func confirm():
 		if roster[id].hero:heroes+=1
 	if s.get("draft",false) and heroes>1:return
 	s.gold-=bill
+	r.shade.hired(q.keys())
 	for id in shop.ids.duplicate():
 		if id not in q:continue
 		for i in int(q[id]):r.enlist(id)

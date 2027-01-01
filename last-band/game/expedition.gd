@@ -16,7 +16,7 @@ const TASKS = {
 const GOALS = {
 	"defense":"3웨이브 방어  ·  성채 사수", "annihilation":"모든 적 처치", "hold":"거점 우세 3회",
 	"purge":"고블린 소굴 2곳 파괴", "survive":"7라운드까지 생존", "commander":"적장 전원 처치",
-	"breakthrough":"동쪽 끝에 아군 절반", "rescue":"포로 확보 후 3라운드", "escort": "수레 호위로 동진  ·  2명 3칸", "scouting":"정찰 지점 4곳 방문"
+	"breakthrough":"동쪽 끝 도달 후 생존  ·  절반", "rescue":"포로 확보 후 3라운드", "escort": "수레 호위로 동진  ·  2명 3칸", "scouting":"정찰 지점 4곳 방문"
 }
 # What stands on a marked tile: column of props.png (pack-scenery.cjs), 96x112 with the tile centre at (48,86).
 const PROPS = {"hold":0,"purge":1,"rescue":2,"scouting":3,"escort":4}
@@ -72,11 +72,15 @@ var hoard = preload("res://hoard.gd").new()
 var stories = preload("res://stories.gd").new()
 var annals = preload("res://annals.gd").new()
 var feuds = preload("res://feuds.gd").new()
+const RESCUE = preload("res://rescue.gd")
+var beacons = preload("res://beacons.gd").new()
 var sites = preload("res://sites.gd").new()
 var lords = preload("res://lords.gd").new()
 var realms = preload("res://realms.gd").new()
 var hosts = preload("res://hosts.gd").new()
 var destiny = preload("res://destiny.gd").new()
+var shade = preload("res://shade.gd").new()
+var raids = preload("res://raids.gd").new()
 var fates = [] # great throws of the reckoning, shown one by one before it
 var dead_now = [] # [name, how, id] of those a battle has cost
 var chronicle = preload("res://chronicle.gd").new()
@@ -157,10 +161,13 @@ func refresh():
 	annals.setup(self)
 	feuds.setup(self)
 	sites.setup(self)
+	beacons.setup(self)
 	lords.setup(self)
 	realms.setup(self)
 	hosts.setup(self)
 	destiny.setup(self)
+	shade.setup(self)
+	raids.setup(self)
 	chronicle.setup(self)
 	oaths.setup(self)
 	fellows.setup(self)
@@ -181,12 +188,12 @@ func open_map():
 	if state.get("spent",false):
 		screen = "over"
 		return
-	screen = "finale" if state.cleared>=front.last() else ("reward" if state.loot else ("perk" if perks.waiting()>=0 and not later else ("stop" if state.stop else ("route" if front.waiting() else "map"))))
+	screen = "finale" if state.cleared>=front.last() else "raid" if raids.met() and not state.loot else ("reward" if state.loot else ("perk" if perks.waiting()>=0 and not later else ("stop" if state.stop else ("route" if front.waiting() else "map"))))
 
 func effect(id): return EFFECTS.get(id,hoard.effect(id))
 
 func pay():
-	return int(job.reward)+10*int("numenor_map" in state.relics)+10*int("palantir" in state.relics)+hoard.pay()
+	return shade.gold(int(job.reward)+10*int("numenor_map" in state.relics)+10*int("palantir" in state.relics)+hoard.pay())
 
 # Buttons under the result: left goes on, right returns to camp.
 func after_battle(onward):
@@ -548,6 +555,8 @@ func can_undo_pick():
 	return not picked.is_empty() and picked.army.size()==state.army.size() and range(state.army.size()).all(func(i):return state.army[i]==picked.army[i] and state.army[i].field==(state.army[i] in picked.now))
 
 func auto_pick():
+	if state.army.is_empty(): # nobody left to choose from
+		return
 	if can_undo_pick():
 		for m in state.army:
 			m.field = among(m,picked.was)
@@ -581,6 +590,21 @@ func rank_of(member):
 		if member.xp>=v.xp and member.battles>=v.battles:
 			rank = maxi(rank,v.rank)
 	return rank
+
+# What he still needs for the next step: [name, experience, needed, battles, needed]. Nothing at the top.
+func climb(member):
+	var rank = rank_of(member)
+	if g.roster[member.id].hero or rank>=data.veterancy.size():
+		return []
+	var v = data.veterancy[rank]
+	return [v.name,int(member.xp),int(v.xp),int(member.battles),int(v.battles)]
+# How far along he is, 0 to 1.
+func climbed(member):
+	var e = climb(member)
+	if not e:
+		return 1.0
+	var v = data.veterancy[rank_of(member)-1] if rank_of(member) else {xp=0,battles=0}
+	return clampf(minf((e[1]-v.xp)/maxf(1,e[2]-v.xp),(e[3]-v.battles)/maxf(1,e[4]-v.battles)),0,1)
 
 func can_promote(member):
 	var e = depot.promotion(member)
@@ -619,7 +643,7 @@ func start():
 	if points()>limit_points():
 		alert = "편성 한도 초과"
 		return
-	if journey.at_stop():
+	if journey.at_stop() and not raids.fighting():
 		journey.advance()
 	state.stop = {}
 	refresh()
@@ -760,6 +784,7 @@ func start():
 				eagle.guest = true
 				eagle.member = {tactic="free"}
 				break
+	beacons.deploy()
 	front.open()
 	lords.ready()
 	sites.lay()
@@ -769,10 +794,12 @@ func start():
 	if walled:
 		siege.arrange(g.units.duplicate())
 	g.prepare()
+	g.feats.open()
 	if walled:
 		siege.prepare()
 	g.spirit[0] += g.units.filter(func(u):return "zeal" in u.perks).size()
 	var evolving = ["beorn_bear"] if allies.any(func(m):return m.id in ["beorn","grimbeorn"]) else [] # who may change on the field
+	evolving += g.units.filter(func(u):return not u.evil and g.steeds.rides(u)).map(func(u):return g.steeds.foot(u.id)) # or be thrown
 	g.expect(g.units.map(func(u):return u.id)+job.ids+evolving)
 	save()
 
@@ -829,6 +856,8 @@ func field_member(m,c):
 	var u = g.make_unit(m.id,c)
 	u.member = m
 	company.dress(m)
+	if m.has("livery") and g.RANKS.eligible(m.id,u):
+		u.livery = posmod(int(m.livery),g.RANKS.CUTS.size())
 	u.name = company.called(m)
 	m.erase("auto") # older saves kept a lasting switch
 	u.evil = false
@@ -840,7 +869,7 @@ func field_member(m,c):
 	company.outfit(u,u.member)
 	perks.apply(u,u.member)
 	company.bind(u,allies)
-	u.coat = depot.coat(u.member,u.id)
+	u.coat = depot.appearance(u.member,u.id)
 	if u.coat:
 		g.sheets.ask([u.coat])
 	company.add(u,{f=int(state.grit),courage=int(state.grit),d=int(state.grit>1)})
@@ -865,7 +894,9 @@ func field_member(m,c):
 		u.d += 1
 	if "mithril" in state.relics and u.hero:
 		u.w += 1
-	if active:SIGNS.friend(g,state,u)
+	if active:
+		SIGNS.friend(g,state,u)
+		shade.friend(u)
 	hoard.friend(u)
 	front.friend(u)
 	oaths.friend(u)
@@ -886,6 +917,14 @@ func field_member(m,c):
 		u.w+=1
 		u.hp+=1
 		u.a+=int(not u.bow or u.get("javelin",false))
+	if u.rank>=4:
+		u.s+=1
+		u.t+=1
+	if u.rank>=5:
+		u.f+=1
+		u.w+=1
+		u.hp+=1
+		u.calm+=1
 	u.hp = maxi(1,int(u.w)-int(m.get("scar",0))) # he comes as he left the last field
 	g.valor.caps(u)
 	return u
@@ -955,6 +994,8 @@ func muster(c):
 	front.enemy(u)
 	if job.has("host"):
 		hosts.dress([u])
+	if active:
+		shade.foe(u)
 	oaths.enemy(u)
 	if active and state.signets.burden in SIGNS.FOES:
 		u[state.signets.burden] += 1
@@ -973,6 +1014,7 @@ func felled(killer,victim,res):
 	company.felled(killer,victim,res)
 	fellows.felled(killer,victim)
 	hoard.felled(killer,victim,res)
+	g.feats.felled(killer,victim)
 	plays.felled(killer,victim,res)
 	if victim.evil and victim.hero and not killer.evil and company.escape(victim,killer):
 		victim.fled = true
@@ -1009,7 +1051,7 @@ func starts_auto():
 
 func fight():
 	# Apply once on deployment. A manual override survives later siege waves.
-	if active and (not siege.on or siege.wave==1) and int(state.get("auto_start",0))!=0:
+	if active and not g.raiding() and (not siege.on or siege.wave==1) and int(state.get("auto_start",0))!=0:
 		g.auto = starts_auto()
 	if siege.on:
 		if active and siege.wave==1:
@@ -1026,6 +1068,10 @@ func fight():
 			u.member.y = u.cell.y
 	g.index = 0
 	screen = ""
+	if g.raiding():
+		g.raid.launch(g)
+		save()
+		return
 	front.strike_first()
 	if active and boss:
 		lords.threaten(alive(false))
@@ -1057,6 +1103,7 @@ func finish(win,withdrew=false):
 	dead_now = []
 	fates = []
 	if active:
+		state.watch.escort = ""
 		toll(not win and not withdrew)
 		fellows.settle()
 	if win:
@@ -1064,9 +1111,12 @@ func finish(win,withdrew=false):
 		for u in g.units:
 			if u.evil or u.get("guest",false):
 				continue
+			var stood = rank_of(u.member)
 			u.member.battles+=1
 			u.member.xp+=xp.participation+2*int("red_book" in state.relics)+(xp.survival if u.hp>0 else 0)+mini(u.kills*xp.kill,xp.killCapPerBattle)
 			if "banner" in state.signets.held:u.member.xp += 2
+			if u.hp>0 and rank_of(u.member)>stood:
+				notes.push_front(["%s  %s 진급"%[company.called(u.member),data.veterancy[rank_of(u.member)-1].name],true])
 		last_reward = pay()
 		if "coin" in state.signets.held:last_reward += 15
 		goal_met = job.get("goal","") and company.met(job.goal)
@@ -1087,6 +1137,7 @@ func finish(win,withdrew=false):
 		journey.won()
 		hoard.won()
 		sites.won()
+		beacons.won()
 		if job.boss:
 			chronicle.act_cleared()
 	else:
@@ -1183,6 +1234,31 @@ func withdraw():
 # Nobody left. With coin enough a new band is raised, otherwise the road ends here.
 const LEVY = 120
 
+# If the last company is gone, a chapter retry is still worth something.
+# Existing solvent bands can keep their place and hire normally.
+func can_rally():
+	return not state.army and state.get("graves",[]).size()>0 and not state.get("spent",false) and state.gold<LEVY and front.tries()>0 and not state.get("draft",false)
+
+func muster_terms():
+	var n = journey.chapter()
+	var line = mini(9,5+n) if state.difficulty in ["easy","normal"] else 4+n/4
+	return [line,90+30*n,110+mini(90,n*10)]
+
+func rally(plan):
+	if screen!="rally" or not can_rally() or plan not in ["line","captain"]:return false
+	var terms = muster_terms()
+	# Retreat exactly once through the usual path (chapter reset, grit, costs).
+	state.morale = 1
+	notes = []
+	journey.lose_flag(plan)
+	state.erase("market_units")
+	state.draft = plan=="captain"
+	var words = "예비병 %d명 합류"%terms[0] if plan=="line" else "새 대장의 군자금 +%d금"%terms[2]
+	annals.add("다시 세운 깃발",words+"  ·  남은 재도전 %d회"%front.tries())
+	camp()
+	save()
+	return true
+
 func fold():
 	if state.gold>=LEVY and not state.get("spent",false):
 		state.draft = true
@@ -1192,7 +1268,7 @@ func fold():
 	else:
 		active = false
 		g.suspend.clear()
-		screen = "over"
+		screen = "rally" if can_rally() else "over"
 
 func judge():
 	var men = g.units.filter(func(u):return not u.evil and not u.get("guest",false))
@@ -1230,6 +1306,23 @@ func alive(evil):
 func near(group,c):
 	return group.reduce(func(n,u):return n+(maxi(1,g.profile.top("mass",u)) if g.RULES.distance(u.cell,c)<=1 else 0),0)
 
+# Only eleven hexes form the eastern edge. Big parties must be able to
+# relieve the first rank and run a second wave through the same gap.
+func crossed(line):
+	return line.filter(func(u):return u.get("crossed",false) or u.cell.x==g.BOARD.x-1).size()
+
+func quota(line):
+	return mini(ceili(strength[0]*.5),line.size())
+
+func cross(line):
+	for u in line:
+		if u.cell.x!=g.BOARD.x-1 or u.get("crossed",false):continue
+		u.crossed = true
+		g.memo.clear()
+		g.say(u,"돌파",g.GOLD)
+		g.glow.at_cell(g.glow.BLESS,u.cell,.64)
+	if crossed(line)>=quota(line):finish(true)
+
 func check():
 	if siege.on:
 		siege.check()
@@ -1249,8 +1342,8 @@ func check():
 			finish(true)
 	elif boss and boss.hp>0 and boss.w>=3 and rage<2 and boss.hp*3<=boss.w*(2-rage):
 		lords.rage()
-	elif job.mission=="breakthrough" and good.filter(func(u):return u.cell.x>=16).size()>=mini(ceili(strength[0]/2.0),good.size()):
-		finish(true)
+	elif job.mission=="breakthrough":
+		cross(good)
 
 # Project a move without changing occupancy, orders or the saved battle.
 func control(preview=false):
@@ -1281,6 +1374,7 @@ func round_end():
 	check()
 	if g.halted():
 		return
+	if active:beacons.expire()
 	fellows.round_end()
 	var good = alive(false)
 	match job.mission:
@@ -1349,6 +1443,8 @@ func goal():
 		"purge": return "소굴 파괴  %d/2"%(2-marked.size())
 		"defense": return siege.goal()
 		"escort": return "수레 호송  %d/16"%maxi(0,cart.x)
-		"breakthrough": return "방어선 돌파  %d/%d"%[alive(false).filter(func(u):return u.cell.x>=16).size(),mini(ceili(strength[0]/2.0),alive(false).size())]
+		"breakthrough":
+			var line = alive(false)
+			return "돌파 생존  %d/%d"%[crossed(line),quota(line)]
 		"survive": return "생존  %d/%d"%[g.cycle,LAST]
 	return TASKS[job.mission]

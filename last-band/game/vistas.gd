@@ -103,4 +103,4 @@ func band(spots,size=1.55,shift=0.0):
 		h.draw_set_transform(at,0,Vector2(1,.26))
 		h.draw_circle(Vector2.ZERO,38*k/1.55*(1.5 if g.mounted(g.SHOWCASE.find(e[0].id)) else 1.0),Color(0,0,0,.42))
 		h.draw_set_transform(Vector2.ZERO)
-		m.stand(e[0].id,at,k,Rect2(at-Vector2(150,240),Vector2(300,250)),false,r.depot.coat(e[0]),Color.WHITE,m.JAVELIN.active(e[0]))
+		m.stand(e[0].id,at,k,Rect2(at-Vector2(150,240),Vector2(300,250)),false,r.depot.appearance(e[0]),Color.WHITE,m.JAVELIN.active(e[0]))

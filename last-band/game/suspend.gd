@@ -32,6 +32,9 @@ func desert():
 			m.full = int(u.w)
 			if u.hp>0:
 				m.scar = maxi(0,int(u.w)-int(u.hp))
+			elif u.get("borne",false) or u.safe:
+				m.hurt = m.get("hurt",false) or u.get("borne",false)
+				m.scar = maxi(0,int(u.w)-1)
 			elif not u.fled and not (m.id in r.depot.db.mounts and not g.roster[m.id].hero):
 				r.journey.bury(m)
 			else:
@@ -184,6 +187,14 @@ func resume():
 		var u = g.units[i]
 		if page.members[i]>=0:
 			u.member = r.state.army[page.members[i]]
+		if g.RANKS.eligible(u.id,u):
+			if page.members[i]>=0:
+				u.livery = posmod(int(u.member.get("livery",0)),g.RANKS.CUTS.size())
+				u.coat = r.depot.appearance(u.member,u.id)
+			elif not u.has("livery"):
+				u.livery = g.RANKS.assign(g.units,u.id)
+			else:
+				u.livery = posmod(int(u.livery),g.RANKS.CUTS.size())
 		# Times are measured on a clock that has started again.
 		for key in u:
 			if u[key] is float and (key.ends_with("_at") or key=="died"):
@@ -203,4 +214,9 @@ func resume():
 	if page.has("omen_state"):g.omens.dice.state = page.omen_state
 	else:g.omens.dice.seed = page.dice
 	seed(page.dice)
+	for u in g.units:
+		if u.id=="smaug" and u.has("wyrm"):
+			g.raid=g.WYRM.new()
+			g.raid.setup(g,u,true)
+			break
 	last = g.clock

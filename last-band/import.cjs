@@ -16,12 +16,12 @@ const roster = {}
 const NAMES = {
   thranduil:'스란두일',erkenbrand:'에르켄브란드',dark_marshal_mounted:'어둠의 장군(기마)',shadow_lord_mounted:'그림자 군주(기마)',
   tainted_mounted:'타락한 자(기마)',undying_mounted:'죽지 않는 자(기마)',forsaken_mounted:'버려진 자(기마)',gandalf_white_mounted:'간달프(백색·기마)',
-  thrydan_mounted:'트리단 울프스베인(기마)',dain_boar:'데인(멧돼지)',angbor:'두려움 없는 앙보르',elven_lancer:'엘프 창기병',
+  thrydan_mounted:'트리단 울프스베인(기마)',dain:'다인',dain_boar:'다인(멧돼지)',angbor:'두려움 없는 앙보르',elven_lancer:'엘프 창기병',
   rohan_yeoman:'로한 향사',uruk_captain:'우르크하이 대장',isengard_troll:'아이센가드 트롤',corsair_captain:'움바르 선장',
   vault_warden:'철산 방벽병',iron_hills_captain:'철산 대장',dead_spearman:'망자 창병',
   thorondor:'소론도르',ithilien_ranger:'이실리엔 레인저',shelob:'쉴로브',balrog:'발로그',
   gothmog_balrog:'고스모그(발로그 군주)',carcharoth:'카르카로스',variag_horseman:'바리아그 기수',variag_warrior:'바리아그 전사',
-  watcher_in_the_water:'물속의 감시자',black_guard:'바랏두르 흑근위',rohan_helmingas:'헬밍가스 전사'
+  watcher_in_the_water:'물속의 감시자',black_guard:'바랏두르 흑근위',rohan_helmingas:'헬밍가스 전사',crebain_swarm:'크레바인 까마귀 떼'
 }
 const elders = new Set(src.split('const SILMARIL_HEROES=new Set("')[1].split('"')[0].split(' '))
 const local = vm.runInNewContext('('+src.split('const FACTION_BY_MAP=')[1].split(';')[0]+')',{}, {timeout:500})

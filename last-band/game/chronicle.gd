@@ -99,7 +99,10 @@ func act_cleared():
 
 # ---- another round with the same band against a harder enemy
 func again():
+	r.beacons.reset(s)
 	r.SIGNS.reset(s)
+	s.erase("shade")
+	r.shade.setup(r)
 	s.tour += 1
 	s.cleared = 0
 	s.morale = r.journey.MORALE
@@ -272,7 +275,7 @@ func graves(m):
 		var box = Rect2(32+(i%4)*306,162+int(i/4)*254,298,246)
 		h.plate(box,m.LINE,m.INK)
 		h.draw_rect(Rect2(box.position+Vector2(8,8),Vector2(112,230)),Color("0b0e12"))
-		m.stand(u.id,box.position+Vector2(64,176),1.35,Rect2(box.position+Vector2(8,8),Vector2(112,190)),true,r.depot.coat(u),Color.WHITE,m.JAVELIN.active(u))
+		m.stand(u.id,box.position+Vector2(64,176),1.35,Rect2(box.position+Vector2(8,8),Vector2(112,190)),true,r.depot.appearance(u),Color.WHITE,m.JAVELIN.active(u))
 		var x = box.position.x+130
 		var y = box.position.y
 		var name = g.roster[u.id].name
@@ -295,6 +298,15 @@ func graves(m):
 		for k in ceili(all.size()/8.0):
 			m.button(Rect2(1010+k*78-(ceili(all.size()/8.0)-3)*78,100,70,50),str(k+1),"grave_page",k,k==leaf)
 
+# The whole expedition weighed as one battle is: how far, how surely and at what price.
+func rank(over):
+	var t = s.tally
+	var way = float(s.cleared)/maxf(1,r.front.last())
+	var sure = float(t.won)/maxf(1,t.fights)
+	var price = clampf(float(t.lost)/maxf(1,t.fights*2.0),0,1)
+	var score = 50*way+30*sure+20*(1-price)
+	return "S" if score>=90 and not over else ("A" if score>=74 else ("B" if score>=50 else "C"))
+
 func finale(m,over=false):
 	var h = m.h
 	var g = r.g
@@ -305,9 +317,12 @@ func finale(m,over=false):
 	if m.recalled!="%d/%d"%[int(s.cleared),int(s.tally.fights)]:
 		r.memory.draw(m,over)
 		return
-	h.outlined("원정 종료" if over else "원정 완수",240,118,58,h.RED if over else m.GOLD,800)
+	h.royal("원정 종료" if over else "원정 완수",240,116,56,h.RED if over else m.GOLD,800)
+	if int(s.tally.fights)>0:
+		h.award("RANK",130,112,48,190,m.GOLD)
+		h.seal_of(Vector2(284,96),rank(over),1.0)
 	h.herald.divider(h,Vector2(640,146),250)
-	h.outlined("%s%s%s"%[label(),r.TITLES[r.LEVELS.find(s.difficulty)],"  ·  "+r.oaths.title() if r.oaths.title() else ""],240,184,22,m.TEXT,800)
+	h.royal("%s%s%s"%[label(),r.TITLES[r.LEVELS.find(s.difficulty)],"  ·  "+r.oaths.title() if r.oaths.title() else ""],240,184,22,m.TEXT,800)
 	var line = s.graves+s.army if over else s.army.duplicate()
 	line.sort_custom(func(a,b):return int(a.get("kills",0))>int(b.get("kills",0)))
 	var n = mini(line.size(),8)
@@ -317,7 +332,7 @@ func finale(m,over=false):
 		h.draw_set_transform(Vector2(x,436),0,Vector2(1,.2))
 		h.draw_circle(Vector2.ZERO,50,Color(0,0,0,.5))
 		h.draw_set_transform(Vector2.ZERO)
-		m.stand(line[i].id,c+Vector2(0,64),1.6,Rect2(c-Vector2(70,86),Vector2(140,160)),false,r.depot.coat(line[i]),Color.WHITE,m.JAVELIN.active(line[i]))
+		m.stand(line[i].id,c+Vector2(0,64),1.6,Rect2(c-Vector2(70,86),Vector2(140,160)),false,r.depot.appearance(line[i]),Color.WHITE,m.JAVELIN.active(line[i]))
 		h.outlined(r.company.called(line[i]),x-70,474,h.fit(r.company.called(line[i]),138,20),m.GOLD if i==0 else m.TEXT,140)
 		var named = r.perks.title_name(line[i])
 		h.outlined("%s%d 처치"%[named+"  " if named else "",int(line[i].get("kills",0))],x-72,499,h.fit("%s%d 처치"%[named+"  " if named else "",int(line[i].get("kills",0))],144,20),m.TEAL,144)

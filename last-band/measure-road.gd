@@ -50,6 +50,9 @@ func choose_signet():
 func prepare():
 	r.camp()
 	if s.loot:
+		if r.beacons.watch():
+			r.beacons.choose(int(r.field_count()<10))
+			buys.append("beacon."+s.watch.escort)
 		choose_signet()
 		var choice = 0
 		for kind in ["raise","room","relic","troop","gold"]:
@@ -115,8 +118,11 @@ func run_seed(n,goal):
 		if s.cleared>=goal or s.get("spent",false):break
 		if not s.army:
 			r.fold()
-			if r.screen!="hire":break
-			hire()
+			if r.screen=="rally":
+				r.rally("line")
+				buys.append("rally.line")
+			elif r.screen=="hire":hire()
+			else:break
 			if not s.army:break
 		prepare()
 		r.start()
@@ -133,6 +139,11 @@ func run_seed(n,goal):
 		assert(s.gold>=0)
 		if s.army and not r.field_count():r.auto_pick()
 		row.append_array([g.outcome,g.cycle,s.army.size(),s.gold,s.cleared])
+		# Read the actual soldiers left on the board. The next route and the
+		# ledger may already contain reinforcements, burials and injuries.
+		var carried = g.units.filter(func(u):return u.get("borne",false))
+		var standing = g.units.filter(func(u):return u.hp>0 and not u.evil and not u.get("guest",false))
+		row.append_array([standing.size(),carried[0].id if carried else "-",s.beaten if s.has("beaten") else 0])
 		logbook.store_line("\t".join(row.map(func(x):return str(x))))
 		logbook.flush()
 	print(n," reached ",s.cleared," losses ",losses)
@@ -140,7 +151,7 @@ func run_seed(n,goal):
 func play():
 	var args = OS.get_cmdline_user_args()
 	logbook = FileAccess.open(args[0],FileAccess.WRITE)
-	logbook.store_line("seed\tattempt\tstage\tmission\tpoints\tenemy\tfield\tgold\tpurchases\tresult\trounds\tarmy\tafter\tcleared")
+	logbook.store_line("seed\tattempt\tstage\tmission\tpoints\tenemy\tfield\tgold\tpurchases\tresult\trounds\tarmy\tafter\tcleared\tstanding\tcarried\tretreats")
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
 	g.set_process(false)

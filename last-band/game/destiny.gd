@@ -24,7 +24,7 @@ const LIST = {
 	"bilbo":{to="gift",name="수수께끼꾼 빌보",need=[[["own",["sting","mithril_shirt_eq","riddle_box","one_ring"],1,"스팅 · 미스릴 · 수수께끼 상자"]],[["live","",4,"전투 생존"]]],mods={t=2,rule="stalk ghost"},say="주머니에 무엇이 들었는지는 말하지 않았다."},
 	"turin":{to="gift",name="운명의 주인 투린",need=[[["own",["gurthang","dragon_helm"],1,"구르상 · 용투구"]],[["tale","monster",2,"괴수 처치"]]],mods={a=1,s=1},say="검은 검이 대답했다."},
 	"isildur":{to="gift",name="반지를 벤 자 이실두르",need=[[["own",["narsil"],1,"나르실"],["beat",["sauron"],1,"사우론 격파"]]],mods={a=1,m=1},say="부러진 날이 손가락을 스쳤다."},
-	"dain":{to="gift",name="무쇠발 데인",need=[[["beat",["azog"],1,"아조그 격파"],["lost",["thorin"],1,"토린 전사"]]],mods={w=1,rule="iron_lord"},say="산은 다시 왕을 얻었다."}
+	"dain":{to="gift",name="무쇠발 다인",need=[[["beat",["azog"],1,"아조그 격파"],["lost",["thorin"],1,"토린 전사"]]],mods={w=1,rule="iron_lord"},say="산은 다시 왕을 얻었다."}
 }
 var r
 var s

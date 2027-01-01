@@ -69,7 +69,7 @@ func title(h,m,g,s):
 		h.draw_set_transform(at,0,Vector2(1,.18))
 		h.draw_circle(Vector2.ZERO,52*scale*.58,Color("05060ad9"))
 		h.draw_set_transform(Vector2.ZERO)
-		g.coat = m.r.depot.coat(field[i]) if m.r.depot.g else ""
+		g.coat = m.r.depot.appearance(field[i]) if m.r.depot.g else ""
 		g.pose(a,0,at,1,Color.WHITE,scale,0,0,h)
 		g.coat = ""
 	h.draw_texture_rect(LOGO,Rect2(30,26,472,224),false)
@@ -78,7 +78,7 @@ func title(h,m,g,s):
 	for x in [70,368]:
 		h.draw_rect(Rect2(x,263,96,2),AMBER)
 		h.gem(Vector2(x+(96 if x<200 else 0),264),5,SUN)
-	var fresh = s.get("draft",false)
+	var fresh = s.get("draft",false) and not s.get("graves",[]) and not s.get("tally",{}).get("fights",0)
 	var held = g.suspend.waiting()
 	m.button(Rect2(700,64,320,70),"온라인 대전   1 vs 1","online")
 	if held:

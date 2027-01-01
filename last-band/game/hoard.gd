@@ -287,6 +287,8 @@ func turn():
 			ride("rohan_rider",2,false)
 		if has("one_ring"):
 			ride("nazgul_mounted",1,true)
+	if g.cycle==3:
+		r.shade.third()
 	if has("morgul_shard") and ours:
 		for u in side(true):
 			if u.hp<u.w and randi_range(1,3)==1:
@@ -357,6 +359,8 @@ func visitors():
 	for e in [["beacon","rohan_rider"],["one_ring","nazgul_mounted"],["erech_stone","dead_soldier"],["dead_crown","dead_soldier"]]:
 		if e[0] in r.state.relics:
 			out.append(e[1])
+	if r.shade.riders():
+		out.append("nazgul_mounted")
 	return out
 
 func guest(id,c,evil):
@@ -382,7 +386,7 @@ func ride(id,n,evil):
 		if came<n and c in g.cells and not g.occupant(c) and c not in g.land.blocks and c not in g.land.fires and not (r.siege.on and r.siege.solid(c)):
 			var u = guest(id,c,evil)
 			g.glow.at_cell(g.glow.SMOKE,c,1.2)
-			g.say(u,"나즈굴 습격" if evil else "봉화 지원",g.RED if evil else g.GREEN)
+			g.say(u,"검은 기수" if evil else "봉화 지원",g.RED if evil else g.GREEN)
 			came += 1
 	if came:
 		g.foley.play("screech" if evil else g.foley.HORNS.get("rohan",g.foley.HORNS.values()[0])[0],-3)

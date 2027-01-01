@@ -21,6 +21,26 @@ func verify():
 	assert(g.attack_frame(scout_bow,g.LOOSE-.001,true)==5)
 	assert(g.attack_frame(scout_bow,g.LOOSE,true)==2)
 	assert(g.attack_frame(scout_bow,.35,true)==6)
+	# The release should match the hand on both sides, including riders and
+	# short archers. Never leave the nocked cel up once the missile moves.
+	assert(g.CUES.ARROW_TIP.size()==50)
+	for name in g.CUES.ARROW_TIP:
+		var archer = g.SHOWCASE.find(name)
+		assert(archer>=0 and g.roster[name].shootRange>0,name)
+		var feet = Vector2(100,133)
+		var right = g.CUES.arrow_origin(name,feet,1,1.5)-feet
+		assert(g.CUES.arrow_origin(name,feet,-1,1.5)==feet+Vector2(-right.x,right.y))
+		assert(right.x>0 and right.y<0)
+		var nocked = 5 if name=="uruk_scout_archer" else 2
+		assert(g.attack_frame(archer,g.LOOSE-.005,true)==nocked,name)
+		assert(g.attack_frame(archer,g.LOOSE+.005,true)!=nocked,name)
+		var tex = load("res://details/%s.png"%name).get_image()
+		var point = Vector2i((g.FOOT+g.CUES.ARROW_TIP[name])*2)+Vector2i(320*nocked,0)
+		var found = false
+		for y in range(point.y-3,point.y+4):
+			for x in range(point.x-3,point.x+4):
+				if tex.get_pixel(x,y).a>.5:found = true
+		assert(found,"Arrow tip fell outside drawing of "+name)
 	for tick in 81:
 		assert(g.attack_frame(scout_bow,tick*.01,false)!=5)
 	assert(g.attack_frame(scout,.27,false)==2 and g.attack_frame(berserker,.27,false)==5)

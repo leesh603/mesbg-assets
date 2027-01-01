@@ -23,7 +23,7 @@ https://kenney.nl/assets/impact-sounds  https://kenney.nl/assets/rpg-audio -->
   #load{transform:rotate(90deg)}
 }
 html,body{margin:0;height:100%;background:#120e0b;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
-#canvas{display:block;outline:none;image-rendering:pixelated}
+#canvas{display:block;outline:none}
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;color:#f0e4c8;font:15px/1.5 system-ui,sans-serif;background:#120e0b;padding:24px}
 #load b{color:#ffd98a;font-size:22px;letter-spacing:.04em}#bar{width:min(240px,70vw);height:10px;border:2px solid #7d5a24;margin:auto}#bar i{display:block;height:100%;width:0;background:#d9a441}
 #msg{word-break:keep-all}
@@ -36,6 +36,8 @@ html,body{margin:0;height:100%;background:#120e0b;overflow:hidden;touch-action:n
 // Music through Web Audio only, so the phone's own player keeps going. Decoded at 24 kHz to stay small.
 (()=>{
 const base='score/',kept=new Map();let ctx,gain,node,want='',level=.24;
+// Keep only playback positions across evictions, not a third decoded orchestral track.
+const positions=new Map([['08-refuge',0],['09-bag-end',0],['10-khazad-dum',0]]);
 async function load(name){
   if(!kept.has(name)){
     kept.set(name,fetch(base+name+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new OfflineAudioContext(1,1,24000).decodeAudioData(b)).catch(()=>{kept.delete(name);return null;}));
@@ -43,21 +45,75 @@ async function load(name){
   }
   return kept.get(name);
 }
+function fadeOut(){
+  if(!node)return;
+  const old=node,previous=gain;
+  if(old.resumeKey)positions.set(old.resumeKey,(ctx.currentTime-old.origin)%old.buffer.duration);
+  node=null;
+  previous.gain.setTargetAtTime(0,ctx.currentTime,.22);
+  setTimeout(()=>{old.stop();old.disconnect();previous.disconnect();},1200);
+}
 async function play(){
   const name=want;
   if(node&&node.tune===name)return;
-  if(node){const old=node,previous=gain;node=null;gain.gain.setTargetAtTime(0,ctx.currentTime,.25);setTimeout(()=>{old.stop();old.disconnect();previous.disconnect();},900);}
-  if(!name||!ctx||ctx.state!=='running')return;
-  const data=await load(name);
-  if(!data||want!==name||node||ctx.state!=='running')return;
+  if(!name){fadeOut();return;}
+  if(!ctx||ctx.state!=='running')return;
+  // Keep the current track audible while a long cue downloads. Multiple
+  // pointer events may await the same decode, so only swap once.
+  let data=await load(name);
+  const resumeKey=data&&positions.has(name)?name:null;
+  if(!data&&positions.has(name)&&want===name)data=await load('01-embers');
+  if(!data||want!==name||node?.tune===name||ctx.state!=='running')return;
+  fadeOut();
   gain=ctx.createGain();gain.gain.value=0;gain.connect(ctx.destination);
-  node=ctx.createBufferSource();node.buffer=data;node.loop=name!=='04-ashes';node.tune=name;node.connect(gain);node.start();
+  node=ctx.createBufferSource();node.buffer=data;node.loop=name!=='04-ashes';node.tune=name;
+  // AudioContext time freezes while the tab is suspended. A fallback never changes the bookmark.
+  const offset=positions.get(resumeKey)||0;
+  node.resumeKey=resumeKey;node.origin=ctx.currentTime-offset;
+  node.connect(gain);node.start(0,offset);
   gain.gain.setTargetAtTime(level,ctx.currentTime,.6);
 }
-window.bandMusic=(name,volume)=>{want=name;level=volume===1?.105:.24;if(node&&node.tune===name)gain.gain.setTargetAtTime(level,ctx.currentTime,.25);play();};
+window.bandMusic=(name,volume)=>{want=name;level=volume===1?.105:.24;if(node&&name)gain.gain.setTargetAtTime(level,ctx.currentTime,.25);play();};
 const wake=()=>{ctx=ctx||new (window.AudioContext||webkitAudioContext)();if(ctx.state==='running')play();else ctx.resume().then(play);};
 addEventListener('pointerup',wake);addEventListener('keydown',wake);
 document.addEventListener('visibilitychange',()=>{if(ctx)document.hidden?ctx.suspend():ctx.resume().then(play);});
+})();
+</script>
+<script>
+// Phones report up to 3.5 pixels to a point, and every one of them is filled anew in each frame.
+// The art is pixel work for 1280 x 720, so nothing is lost by stopping near 900 lines; a phone that
+// still cannot keep up gets fewer. Screens of 120 Hz are drawn every second time.
+(()=>{
+const real=window.devicePixelRatio||1,raf=window.requestAnimationFrame.bind(window);
+const short=()=>Math.min(innerWidth,innerHeight)||400;
+let lines=900,last=0,step=16.7,seen=0,count=0,sum=0,before=0,fixed=false;
+Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:()=>Math.min(real,Math.max(1,lines/short()))});
+// Fewer lines only for as long as that really helps: where the time goes elsewhere the picture stays sharp.
+function weigh(gap){
+  sum+=gap;
+  if(++count<150)return;
+  const mean=sum/count;count=sum=0;
+  if(before&&mean>before*.88){lines=Math.min(900,lines+180);before=0;fixed=true;}
+  else if(mean>25&&lines>540&&real*short()>lines-180){before=mean;lines-=180;}
+  else before=0;
+  dispatchEvent(new Event('resize'));
+}
+// The engine asks the context for its scissor state in every frame, and each answer waits for the whole
+// queue of drawing. The page keeps the answer itself.
+const gl=window.WebGL2RenderingContext&&WebGL2RenderingContext.prototype;
+if(gl){
+  const {enable,disable,getParameter}=gl;
+  gl.enable=function(k){if(k===3089)this.cut=true;enable.call(this,k);};
+  gl.disable=function(k){if(k===3089)this.cut=false;disable.call(this,k);};
+  gl.getParameter=function(k){return k===3089?!!this.cut:getParameter.call(this,k);};
+}
+window.requestAnimationFrame=cb=>raf(t=>{
+  const gap=t-last;last=t;
+  if(gap>2&&gap<200)step+=(gap-step)*.05;
+  if(step<10){raf(u=>{last=u;cb(u);});return;}
+  if(!fixed&&gap<200&&!document.hidden&&++seen>300)weigh(gap); // the first seconds are loading
+  cb(t);
+});
 })();
 </script>
 <script src="$GODOT_URL"></script>

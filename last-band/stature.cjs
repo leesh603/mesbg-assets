@@ -77,6 +77,7 @@ Object.assign(scale,{duinhir:1.08,eomer:0.96,eomer_foot:0.95,helm_hammerhand:0.9
 Object.assign(scale,{morgoth:2.45,melkor:2.25,sauron:1.6,goblin_king:1.6,ungoliant:2.4,shelob:2.0,spider_queen:1.55,carcharoth:2.1,huan:1.55,draugluin:1.7,sauron_wolf:1.65,werewolf:1.25,glaurung:2.85,gothmog_balrog:2.4})
 Object.assign(scale,{warg:1.31,wild_warg:1.29,wild_warg_alpha:1.39,warg_alpha:1.46,mirkwood_spider:1.4,cave_drake:2.09,huorn:1.89,scatha:2.42,ghan_buri_ghan:0.92,hurin_thalion:1.1,elendur:1.03,dunlending_warrior:1.07,beorn:1.08,radagast:1.07,rumil:0.92,orophin:0.95,thingol:1.08,necromancer:1.18,arvedui:0.93,azog_foot:1.08,halbarad_mounted:1.15,guthlaf_mounted:1.27,gamling_mounted:1.26,camel_rider:1.16,mahud_camel_raider:1.05,tuor_mounted:1.08,undying_mounted:1.06,khandish_horseman:1.05,thrydan_mounted:0.94,warg_rider_bow:1.07,hera_mounted:1.05})
 Object.assign(scale,{uruk_berserker2:1.1,witchking_mounted_sheet:1.07})
+Object.assign(scale,{azog:1.34,azog_warg_rider:1.37,azog_foot:1.3,bolg:1.14,bolg_mounted:1.24})
 // Remeasure the full painted height where the weapon is carried upright.
 // Otherwise the spear tip silently takes height away from the rider.
 const raisedWeapons={
@@ -101,7 +102,7 @@ Object.assign(scale,{
   thrydan_mounted:1.09,boromir_mounted:1.07,gandalf_mounted:1.1,elrond_mounted:1.1,
   turgon_mounted:1.05,fingon_mounted:1.08,ecthelion_mounted:1.08,
   hurin_thalion_mounted:1.07,witchking_mounted:1.07,dwimmerlaik_mounted:1.08,
-  elendil_mounted:1.08,turin_mounted:1.08,azog_warg_rider:1.05,dark_marshal_mounted:1.1,
+  elendil_mounted:1.08,turin_mounted:1.08,dark_marshal_mounted:1.1,
   isildur_mounted:1.14,theoden:1.06,eomer:1.04,deorwine_mounted:1.07,
   arvedui_mounted:1.06,arathorn_mounted:1.08,anarion_mounted:1.09,
   easterling_mounted_archer:1.06,camel_rider:1.21,aragorn_mounted:1.07,maedhros_mounted:1.06,

@@ -163,6 +163,7 @@ func perform(u):
 	if not list:
 		return false
 	u.feat = false
+	if "feats" in g: g.feats.add(u,"deed")
 	if not (g.cycle==1 and "horn" in u.relics):
 		if u.act.resource=="might":
 			g.profile.pay(u,int(u.act.cost))

@@ -472,7 +472,7 @@
    "cost": 1
   },
   "theodred": {
-   "name": "이센 여울의 돌파",
+   "name": "아이센 여울의 돌파",
    "select": "contact:any",
    "actions": [
     "self.combat",
@@ -538,7 +538,7 @@
    "cost": 1
   },
   "dunhere": {
-   "name": "해로우데일의 사냥",
+   "name": "하로우데일의 사냥",
    "select": "contact:alone",
    "actions": [
     "self.mark.woundBonus.1",

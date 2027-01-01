@@ -130,6 +130,8 @@ func at_stop():
 
 # The stage table supplies enemies and pay. The chosen road decides task, weather and strength.
 func job():
+	if r.raids.r and r.raids.fighting():
+		return r.raids.job()
 	var way = s.road
 	var stage = mini(chapter()*5+int(s.cleared)%5,69)
 	var out = r.data.stages[s.difficulty][stage].duplicate()
@@ -314,11 +316,15 @@ func advance():
 # ---- result of a battle
 func won():
 	var last = r.job
+	if last.has("raid"):
+		r.raids.won(last)
+		return
 	s.cleared += 1
 	s.signets.burden = ""
 	settle_injuries()
 	cure(int("herb" in s.signets.held)+int(r.SIGNS.count(s,"fire")>=2))
 	r.front.won(last)
+	r.shade.won(last)
 	r.oaths.won(last)
 	if last.boss:
 		s.morale = mini(MORALE,int(s.morale)+1)
@@ -334,7 +340,7 @@ func won():
 	s.loot = spoils(last.get("elite",false) or last.boss!=null)
 	# After a lord or a picked host a lost companion may be found alive.
 	if s.graves and (last.boss or last.get("elite",false) and randf()<.6):
-		s.loot[-1] = {kind="raise",n=1}
+		s.loot[-1] = {kind="raise",n=1,missing=int(dearest().no)}
 	advance()
 	if int(s.road.col)>6:
 		generate()
@@ -345,7 +351,8 @@ func lost():
 	settle_injuries()
 	return lose_flag()
 
-func lose_flag():
+func lose_flag(remuster=""):
+	r.shade.lost()
 	s.signets.burden = ""
 	s.morale = int(s.morale)-1
 	if s.morale<=0:
@@ -366,6 +373,12 @@ func lose_flag():
 		var amount = 2+chapter()/2 if s.army else 0
 		# Re-form a depleted line on chapter retreat, never on an ordinary retry.
 		if muster:amount = maxi(amount,mini(9,5+chapter())-s.army.size())
+		if remuster=="line":
+			muster = true
+			amount = r.muster_terms()[0]
+		elif remuster=="captain":
+			amount = 0
+			s.gold += r.muster_terms()[2]
 		var joined = 0
 		for i in amount:
 			if s.army.size()>=24:break
@@ -393,7 +406,7 @@ func settle_injuries():
 		var m = u.member
 		m.full = int(u.w)
 		if u.hp<=0 and not u.fled:
-			m.hurt = m.get("hurt",false) or not u.safe
+			m.hurt = m.get("hurt",false) or not u.safe or u.get("borne",false)
 			m.scar = maxi(0,int(u.w)-1)
 		else:
 			m.scar = maxi(0,int(u.w)-int(u.hp)-mend)
@@ -420,8 +433,23 @@ func dearest():
 	list.sort_custom(func(a,b):return r.worth(a)>r.worth(b))
 	return list[0] if list else null
 
-func raise_dead():
-	var m = dearest()
+# Keep the roll number on the offer. Names, art and even ranks may be
+# identical for two soldiers; old offers without a number retain their pick.
+func returning(item):
+	if not item.has("missing"):return dearest()
+	return r.fellows.find(int(item.missing),s.graves)
+
+func seek(i,number):
+	if r.screen!="reward" or not s.signets.offers.is_empty() or r.beacons.watch():return false
+	if i<0 or i>=s.loot.size() or s.loot[i].kind!="raise":return false
+	var target = r.fellows.find(int(number),s.graves)
+	if not target or r.owns(target.id):return false
+	s.loot[i].missing = int(number)
+	r.save()
+	return true
+
+func raise_dead(item={}):
+	var m = returning(item)
 	if not m:
 		return ""
 	s.graves.remove_at(s.graves.find_custom(func(x):return is_same(x,m)))
@@ -433,7 +461,14 @@ func raise_dead():
 	s.army.append(m)
 	m.field = false
 	m.field = r.field_count()<r.MAX_ARMY and r.points()+r.depot.points(m)<=r.limit_points()
-	return r.company.called(m)
+	# A survivor no longer needs to avenge someone who has returned.
+	r.fellows.setup(r)
+	var person = r.company.called(m)
+	var friend = r.fellows.mate(m)
+	var story = "%d전 만에 부상으로 귀환"%maxi(1,int(s.cleared)-int(m.get("fell",s.cleared)))
+	if friend:story = r.company.called(friend)+" 곁으로 돌아오다"
+	r.annals.add(person+" 귀환",story,"hero",[m.id,friend.id] if friend else [m.id])
+	return person
 
 func scars(m): return int(m.get("scar",0))
 
@@ -498,8 +533,18 @@ func offer(kind,find=""):
 			return {kind=kind,id=id} if id else null
 	return {kind=kind,n=1}
 
+func treasures(at,blind=false):
+	return r.data.relics.keys().filter(func(id):return id not in s.relics and r.data.relics[id].unlock<=at and not (blind and id in r.hoard.CURSED))
+
 func relic(blind=false):
-	return r.hoard.seek(r.data.relics.keys().filter(func(id):return id not in s.relics and r.data.relics[id].unlock<=s.cleared and not (blind and id in r.hoard.CURSED)))
+	return r.hoard.seek(treasures(s.cleared,blind))
+
+# Spoils are rolled after the stage counter advances. Drawing the map
+# must never advance those dice, even on a 120 Hz display.
+func prize_label(kind):
+	if s.cleared+1>=r.front.last():return "원정 결산"
+	if kind in ["elite","boss"] and treasures(s.cleared+1):return "전리품  유물 확정"
+	return "전리품  3택 1"
 
 func relief(index):
 	var pool = r.g.SHOWCASE.filter(func(id):
@@ -527,7 +572,9 @@ func describe(item):
 		"item": return ["보급품","  ·  ".join(item.ids.map(func(id):return r.g.supplies.ITEMS[id][0]))]
 		"gear": return [r.company.label(item.id),r.company.effect(item.id)]
 		"heal": return ["치료","부상 전원 회복"]
-		"raise": return ["전사자 귀환",r.g.roster[dearest().id].name if s.graves else "대상 없음"]
+		"raise":
+			var who = returning(item)
+			return ["전사자 귀환",r.company.called(who) if who else "대상 없음"]
 		"morale": return ["군기 회복","군기 +1"]
 		"fire": return ["모닥불","  ·  ".join([item.a,item.b].map(func(n):
 			var m = r.fellows.find(int(n),s.army)
@@ -551,7 +598,7 @@ func grant(item):
 					s.gold += 15 # a full bag turns the rest into coin
 		"drill": s.army[int(item.who)].drills.append(item.stat)
 		"heal": cure(99)
-		"raise": raise_dead()
+		"raise": raise_dead(item)
 		"fire":
 			var pair = [item.a,item.b].map(func(n):return r.fellows.find(int(n),s.army))
 			if pair[0] and pair[1]:
@@ -565,9 +612,14 @@ func grant(item):
 		"room": s.bought += 1
 
 func take(i):
+	if i<0 or i>=s.loot.size():return false
+	if s.loot[i].kind=="raise":
+		var who = returning(s.loot[i])
+		if not who or r.owns(who.id):return false
 	grant(s.loot[i])
 	s.loot = []
 	r.save()
+	return true
 
 # ---- stops
 # What the merchant has. Relics are won in battle or found on the road, never sold.

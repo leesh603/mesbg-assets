@@ -252,7 +252,7 @@ static func bite(a,b,shoot,charge):
 static func finish(a,b,r):
 	var striker = a if r.wins else b
 	var victim = b if r.wins else a
-	var damage = r.hits
+	var damage = 0 if r.get("steed",false) else r.hits # the blow went into the horse
 	var prevented = 0
 	r.tells = [] # [unit, word] for every rule that shows
 	r.throws = [] # [unit, dice, need, word, won] for every die that decided something
