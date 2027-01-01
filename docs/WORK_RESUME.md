@@ -1239,3 +1239,8 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 - The company still lands its first hit at 0.24 s on 3×. Integrating real time across cue boundaries gives about 1.30 s per ground action and 1.93 s for inferno, excluding orders. No change to 1× action lengths, damage, attack order, or shelter rules. Added wing, intake, fire and impact WAVs with natural tails from local effects and synthesized noise.
 - Godot 4.6.2 passed check-wyrm (15/30/60/120 Hz, speed change, four manual wins and four automatic losses), check-trials (36), check-lords and check-suspend (10). Repeated check-wyrm after the final aiming adjustments. Captured [3× play](review/gravity/smaug-3x.mp4) at 24 fps in Godot, silent, and checked [fire](review/gravity/flank.jpg) and [flight](review/gravity/inferno.jpg).
 - Exported Web touch test passed at 844×390 on Chromium, including troop selection, movement, 3×, all bearings, shelter detection and auto resolution. [Web entry](review/gravity/web-head.png). Next publish warband/index.html and warband/index.pck only, verify deployed objects and Pages status.
+
+### 스마우그 3배속 배포 확인
+
+- Source 96d4358d3d0ac826c0268973f29322ef187b251d published on main fafc01a4fb11667719370da7eaabc2c4905ca539. Both remote files matched the export. Archive 951521280 bytes. Pages deployment 8999369578 and workflows 53089494192 and 53089493097 succeeded.
+- This environment returned HTTP 403 for the public URL. Browser gameplay was verified against the local export. Next check audio and safe framing on a physical phone at [Erebor](https://leesh603.github.io/mesbg-assets/warband/?raid=smaug&v=fafc01a4).
