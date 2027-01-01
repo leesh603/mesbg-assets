@@ -4,6 +4,8 @@ extends RefCounted
 const PACKS = {
 	"goblins":["moria_goblin","goblin_spear","goblin_shield","goblin_bow","goblin_prowler","goblin_mercenary","goblin_shaman","goblin_drummer","durburz","zagdush","golfimbul","cave_troll"],
 	"wolves":["wild_warg","wild_warg_alpha","warg","warg_alpha","werewolf","warg_rider","warg_rider_spear","warg_rider_bow","gundabad_warg_rider","warg_chieftain","targsh","sharku"],
+	"scouts":["uruk_scout","uruk_scout_archer","uruk_captain","ugluk","mauhur","vrasku"],
+	"trackers":["orc_tracker","orc_archer","orc_sword","snaga","grishnakh"],
 	"spiders":["mirkwood_spider","spider_queen","ashrak"],
 	"trolls":["hill_troll","stone_troll","cave_troll","mountain_troll","war_troll","olog_hai","half_troll","troll_shaman"]
 }
@@ -35,6 +37,7 @@ const KINDS = {
 	"easterling":["황금 방진","동료 2명 인접 시 방어 +1 · 밀림 4+ 무시",false],
 	"dunland":["횃불","표시 칸 불길",true],
 	"wolves":["외톨이 사냥","2칸 내 동료 없는 적 상대 결투 +1 · 부상 +1",false],
+	"scouts":["흩어진 원정대","2칸 내 동료 없는 적 상대 결투 +1 · 부상 +1",false],
 	"spiders":["천장의 거미","표시 칸 거미 강하  ·  점유 시 차단",true]
 }
 # A picked host carries something in its blood.
@@ -68,10 +71,13 @@ func folk(keys):
 	var all = r.g.roster
 	return all.keys().filter(func(id):return all[id].side=="evil" and among(id,keys))
 
+# Werewolves belong to the First Age, the last stretch of every road, and the riders of Gundabad to the years of the Mountain. Shelob leaves her lair for nobody.
+func due_in(id,stage): return stage>={"werewolf":40,"gundabad_warg_rider":20,"shelob":999}.get(id,0)
+
 # Strangers in the line change places with somebody of like worth from the people whose host it is.
-func sort(ids,who,dice,finest):
+func sort(ids,who,dice,finest,stage=99):
 	var J = r.journey
-	var men = folk(who[0]).filter(func(id):return not r.g.roster[id].hero and id not in J.ODD and J.cost(id)>0 and J.cost(id)<=finest)
+	var men = folk(who[0]).filter(func(id):return not r.g.roster[id].hero and id not in J.ODD and J.cost(id)>0 and J.cost(id)<=finest and due_in(id,stage))
 	if not men:
 		return ids
 	var out = []
@@ -121,7 +127,7 @@ func dress(list):
 		elif blight()=="twins" and u.hero:
 			u.w += 2
 			u.hp = int(u.w)
-		if kind()=="wolves" and u.id in PACKS.wolves:
+		if kind() in ["wolves","scouts"] and u.id in PACKS[kind()]:
 			g.profile.grant(u,"pack")
 		if kind()=="mordor" and u.hero and u.faction=="mordor":
 			g.profile.grant(u,"lashed")

@@ -51,6 +51,9 @@ func go():
 			"drum": ok = g.ap==was.ap+e[4] and mate.rally>=e[4]
 			"stall": ok = g.units.any(func(v):return v.evil and v.rally<0)
 			"fire": ok = g.land.fires.size()>was.fires
+			"call":
+				ok = range(was.rally.size()).any(func(i):return not g.units[i].evil and g.units[i].rally>was.rally[i])
+				assert(g.voices.any(func(v):return v.stream and v.stream.resource_path.ends_with("horn_gondor.wav")) or not r.state.get("sound",true))
 			"doom": ok = range(was.d.size()).any(func(i):return g.units[i].d<was.d[i])
 			"fate": ok = u.t==was.t[g.units.find(u)]+1
 			"vow","hook": ok = u.f>was.f or u.f==10

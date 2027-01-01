@@ -224,7 +224,7 @@ func raise(out,stage):
 	out.folk = who[0][0]
 	var goblins = out.folk=="goblins"
 	var finest = 15 if stage<4 else (46 if stage<8 else 100)
-	var ids = r.hosts.sort(out.ids.filter(func(id):return id not in lords),who,dice,finest)
+	var ids = r.hosts.sort(out.ids.filter(func(id):return id not in lords and r.hosts.due_in(id,stage)),who,dice,finest,stage)
 	var most = r.hosts.swarm(who)+mini(22,11+stage/2)+int(out.get("elite",false))*2
 	most += {"easy":-2,"normal":0,"hard":2,"despair":3}[s.difficulty]
 	most = mini(most,30)
@@ -243,8 +243,8 @@ func raise(out,stage):
 		ids.erase(ids.reduce(func(a,b):return a if cost(a)<=cost(b) else b))
 	while worth(ids)>goal*1.1 and ids.size()>4:
 		ids.erase(ids.reduce(func(a,b):return a if cost(a)>=cost(b) else b))
-	var all = r.hosts.folk(who[0]).filter(func(id):return id not in ODD and cost(id)>0)
-	var others = r.hosts.folk(who[1]).filter(func(id):return id not in ODD and cost(id)>0 and id not in all)
+	var all = r.hosts.folk(who[0]).filter(func(id):return r.hosts.due_in(id,stage) and id not in ODD and cost(id)>0)
+	var others = r.hosts.folk(who[1]).filter(func(id):return r.hosts.due_in(id,stage) and id not in ODD and cost(id)>0 and id not in all)
 	# Captains first: they bring Might and heroic actions.
 	var leaders = all+others
 	for f in ([] if stage<20 else (["gundabad","dol_guldur"] if stage<40 else ["angband"])): # the masters of that age lend their own

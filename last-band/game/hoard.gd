@@ -389,7 +389,12 @@ func ride(id,n,evil):
 			g.say(u,"검은 기수" if evil else "봉화 지원",g.RED if evil else g.GREEN)
 			came += 1
 	if came:
-		g.foley.play("screech" if evil else g.foley.HORNS.get("rohan",g.foley.HORNS.values()[0])[0],-3)
+		if evil:
+			g.foley.play("screech",-3)
+		elif "rohan" in id:
+			g.foley.great_horn("rohan")
+		else:
+			g.foley.play(g.foley.HORNS.men[0],-3)
 
 # ---- in the fight
 # Somebody has been struck down; the older rules have already been told.

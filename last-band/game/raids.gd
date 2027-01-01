@@ -101,7 +101,7 @@ func crew(id,at):
 	match id:
 		"riders": return [many.call("nazgul_mounted",1+int(at>=8)+int(at>=14)),["orc_tracker","wild_warg"]]
 		"wings": return [many.call("nazgul_fellbeast",1+int(at>=35)+int(at>=55)),["orc_tracker","warg_rider_bow","warg_rider"]]
-		"wargs": return [["warg_chieftain"] if at>=12 else [],["wild_warg","warg"]+(["wild_warg_alpha","warg_rider"] if at>=5 else [])+(["werewolf"] if at>=20 else [])]
+		"wargs": return [["warg_chieftain"] if at>=12 else [],["wild_warg","warg"]+(["wild_warg_alpha","warg_rider"] if at>=5 else [])+(["werewolf"] if at>=40 else [])]
 		"wights": return [many.call("barrow_wight",1+mini(4,at/8)),["barrow_wight"] if at>=10 else ["orc_tracker"]]
 		"uruks": return [["uruk_captain"] if at>=7 else [],["uruk_scout","uruk_scout_archer"]+(["uruk_berserker"] if at>=8 else [])]
 		"drums": return [["cave_troll"] if at>=8 else [],["moria_goblin","goblin_spear","goblin_bow"]]

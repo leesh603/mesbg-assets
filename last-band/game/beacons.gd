@@ -34,13 +34,15 @@ func available():
 func lay(spots):
 	if not available():return
 	var candidates = []
-	for c in spots:
-		if c.x<6 or c.x>8 or c in g.land.spans or c in g.land.pits or c in g.land.river:continue
-		if r.job.mission=="escort" and c.y==5:continue
-		if r.marked.any(func(q):return g.RULES.distance(c,q)<2):continue
-		if r.sites.list().any(func(e):return g.RULES.distance(c,r.sites.cell(e))<3):continue
-		if g.RULES.neighbours(c).filter(func(q):return q in g.cells and q not in g.land.blocks and q not in g.land.pits and q not in g.land.fires).size()>=4:
-			candidates.append(c)
+	for near in [3,2]: # a river with its crossings leaves little room: then a step nearer to the next landmark will do
+		for c in spots:
+			if c.x<3+near or c.x>11-near or c in g.land.spans or c in g.land.pits or c in g.land.river:continue
+			if r.job.mission=="escort" and c.y==5:continue
+			if r.marked.any(func(q):return g.RULES.distance(c,q)<2):continue
+			if r.sites.list().any(func(e):return g.RULES.distance(c,r.sites.cell(e))<near):continue
+			if g.RULES.neighbours(c).filter(func(q):return q in g.cells and q not in g.land.blocks and q not in g.land.pits and q not in g.land.fires).size()>=4:
+				candidates.append(c)
+		if candidates:break
 	if not candidates:return
 	# Lane-specific, so returning to deployment doesn't move the objective.
 	var key = r.job.get("twist","")

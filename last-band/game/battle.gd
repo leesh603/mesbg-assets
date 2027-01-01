@@ -1976,7 +1976,7 @@ func repaint():
 	var lively = hud.touch!=null or clock-stirred<.8 or clock-hud.wiped<2.6 or outcome!="" or run.screen=="online"
 	if menu and clock-hud.menu.road.began<4.2:
 		lively = true # an act is opening
-	var calm = phase=="ready" and not lively and floats.is_empty() and dice.live.is_empty() and freeze<=0 and glow.live.is_empty() and glow.blink<=0
+	var calm = phase=="ready" and not lively and floats.is_empty() and dice.live.is_empty() and freeze<=0 and glow.live.is_empty() and glow.rings.is_empty() and glow.blink<=0
 	# Counted in frames, so that a slow phone gains as much as a fast one; after a long gap everything is due.
 	beat += 1
 	var due = func(layer,every,turn):return fresh or clock-painted[layer]>.13 or beat%every==turn
@@ -3080,8 +3080,8 @@ func actor(u):
 		var k = (clock-tremor.at-.04*d)/.17
 		if d<=2 and k>0 and k<1:
 			center.y -= (7-2*d)*tremor.size*sin(PI*k)*(.4 if u.mm>=50 else 1.0)
-	if u.slide and u!=victim and clock-u.slide.at<.3:
-		var k = smoothstep(0,.28,clock-u.slide.at)
+	if u.slide and u!=victim and clock-u.slide.at<u.slide.get("span",.3):
+		var k = smoothstep(0,u.slide.get("span",.3)-.02,clock-u.slide.at)
 		center = u.slide.from.lerp(center,k)-Vector2(0,sin(PI*k)*(34 if u==current or current.skill=="hurl" else 4))
 		shadow = u.slide.from.lerp(shadow,k)
 		if u!=current:

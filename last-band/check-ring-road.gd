@@ -27,6 +27,9 @@ func verify():
 			assert(job.n==stage+1)
 			assert(job.ids.all(func(id):return id in g.roster))
 			if stage<40:assert(job.story and job.map in r.GROUNDS)
+			if stage==14:assert(job.ids.all(func(id):return id=="lurtz" or id in r.hosts.PACKS.scouts))
+			assert(r.threat(stage)>=40 or "werewolf" not in job.ids)
+			assert(job.boss=="shelob" or "shelob" not in job.ids)
 			if stage%5==4:
 				assert(job.boss==bosses[stage/5])
 				assert(job.boss in job.ids)

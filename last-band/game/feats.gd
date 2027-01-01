@@ -7,7 +7,7 @@ const WARD = 7 # how far most of them carry
 # hero (by family) -> [name, how it is gathered, how much, what it does, how much, who comes, where the tale tells of it]
 const LIST = {
 	"aragorn":["왕의 손","near",2,"heal",2,"","치유의 집"], "aragorn_blackgate":["맹세를 부르는 왕","near",3,"host",3,"dead_soldier","에레크의 돌"],
-	"boromir":["곤도르의 뿔나팔","crowd",2,"guard",2,"","아몬 헨의 숲"], "legolas":["나팔산성의 셈","shot",3,"rain",6,"","헬름 협곡의 밤"], "gimli":["마흔둘의 도끼","kill",2,"blades",3,"","헬름 협곡의 둑길"],
+	"boromir":["곤도르의 뿔나팔","crowd",2,"call",5,"","아몬 헨의 숲"], "legolas":["나팔산성의 셈","shot",3,"rain",6,"","헬름 협곡의 밤"], "gimli":["마흔둘의 도끼","kill",2,"blades",3,"","헬름 협곡의 둑길"],
 	"gandalf":["두린의 다리","cast",2,"bridge",2,"","크하잣둠의 다리"], "gandalf_white":["닷새째 새벽","round",3,"light",4,"","헬름 협곡의 동쪽 비탈"],
 	"glorfindel":["드러난 군주의 진노","big",2,"terror",5,"","브루이넨 여울목"], "elrond":["브루이넨의 물살","round",3,"flood",3,"","깊은골의 여울목"], "galadriel":["에아렌딜의 별빛","cast",2,"light",4,"","갈라드리엘의 유리병"],
 	"gil_galad":["눈송이 창 아이글로스","big",2,"stall",3,"","최후의 동맹"], "thranduil":["요정왕의 포로","duel",2,"jail",1,"","숲속 왕의 지하 감옥"], "celeborn":["로리엔의 반격","round",3,"rain",5,"","안두인을 건넌 날"],
@@ -33,16 +33,16 @@ const LIST = {
 }
 const GATHER = {"near":"3칸 내 아군 처치 %d","crowd":"적 2명 교전 %d라운드","shot":"사격 피해 %d회","kill":"처치 %d","cast":"마법 시전 %d회","round":"%d라운드 경과","big":"영웅 · 괴수 타격 %d회",
 	"duel":"결투 승리 %d회","deed":"영웅적 행동 %d회","ride":"기마 돌격 %d회","loss":"아군 전사 %d","wound":"받은 상처 %d","hold":"제자리 %d차례"}
-const WORK = {"drum":"아군 전원 다음 행동점 +%d","host":"%s %d명 참전","guard":"위급한 아군 곁으로 도약  ·  적 밀침","rain":"7칸 내 적 %d명 사격  ·  부상 4+","blades":"인접한 적 전원 2회 타격  ·  부상 %d+",
+const WORK = {"call":"%d칸 행동점 적 -2 아군 +1  ·  공포 시 프론","drum":"아군 전원 다음 행동점 +%d","host":"%s %d명 참전","guard":"위급한 아군 곁으로 도약  ·  적 밀침","rain":"7칸 내 적 %d명 사격  ·  부상 4+","blades":"인접한 적 전원 2회 타격  ·  부상 %d+",
 	"roll":"3칸 내 적 전원 %d칸 밀침  ·  프론","light":"%d칸 내 적 전원 1턴 마비","terror":"%d칸 내 적 용기 판정  ·  실패 시 마비","flood":"전방 5칸 물살  ·  부상 %d+ · 프론","heal":"4칸 내 아군 상처 +%d  ·  공포 해제",
 	"stall":"적 전원 다음 행동점 -%d","dash":"%d칸 돌파  ·  경로의 적 부상 4+ · 프론","again":"행동점 +%d  ·  결투 주사위 +1","hook":"7칸 내 적 영웅을 끌어와 결투 +%d","veil":"아군 전원 은폐  ·  다음 공격 협공",
 	"doom":"7칸 내 가장 강한 적 방어 -%d","vow":"전투 종료까지 결투 · 힘 · 공격 +%d  ·  중첩","jail":"7칸 내 가장 강한 적 %d턴 마비","revive":"전사한 아군 %d명 상처 1로 복귀","quake":"%d칸 내 적 전원 부상 4+  ·  프론","charm":"7칸 내 적 병사 %d명 전향",
 	"bridge":"3칸 내 강적 추락  ·  피해 %d  ·  주변 밀침","gold":"금화 +%d","snipe":"가장 강한 적 저격  ·  피해 %d","fly":"강적에게 강하  ·  2회 타격  ·  부상 %d+","fire":"가까운 적 주변 %d칸 불길  ·  부상 4+","shield":"%d칸 내 아군 피격 부상 6+","fate":"아군 전원 운명 +%d"}
-const SHORT = {"drum":"전군 가속","host":"원군 %d명","guard":"아군 구출","rain":"화살비 %d발","blades":"칼바람","roll":"밀쳐내기","light":"마비의 빛","terror":"공포의 함성","flood":"물살","heal":"전군 회복","stall":"적 전체 둔화",
+const SHORT = {"call":"뿔나팔의 울림","drum":"전군 가속","host":"원군 %d명","guard":"아군 구출","rain":"화살비 %d발","blades":"칼바람","roll":"밀쳐내기","light":"마비의 빛","terror":"공포의 함성","flood":"물살","heal":"전군 회복","stall":"적 전체 둔화",
 	"dash":"돌파","again":"행동점 +%d","hook":"적장 도발","veil":"전군 은폐","doom":"방어 -%d","vow":"끝없는 강화","jail":"적장 포박","revive":"전사자 복귀","quake":"대지 강타","charm":"적병 전향","bridge":"다리 붕괴","gold":"금화 +%d","snipe":"저격","fly":"강하","fire":"불길","shield":"전군 방벽","fate":"운명 +%d"}
-const FACE = {"drum":"cheer","host":"horn","guard":"brace","rain":"pin","blades":"sweep","roll":"blast","light":"light","terror":"horn","flood":"blast","heal":"cheer","stall":"stun","dash":"charge","again":"flurry","hook":"pierce","veil":"slip",
+const FACE = {"call":"horn","drum":"cheer","host":"horn","guard":"brace","rain":"pin","blades":"sweep","roll":"blast","light":"light","terror":"horn","flood":"blast","heal":"cheer","stall":"stun","dash":"charge","again":"flurry","hook":"pierce","veil":"slip",
 	"doom":"rend","vow":"seven","jail":"stun","revive":"cheer","quake":"quake","charm":"foresee","bridge":"quake","gold":"foresee","snipe":"fatal","fly":"leap","fire":"blast","shield":"bash","fate":"foresee"}
-const SOUND = {"drum":["drums",1.0],"host":["host",1.0],"guard":["wall",1.0],"rain":["volley",1.0],"blades":["smite",1.0],"roll":["surge",.85],"light":["radiance",1.0],"terror":["dread",1.0],"flood":["flood",1.0],"heal":["radiance",1.15],
+const SOUND = {"call":["gondor",1.0],"drum":["drums",1.0],"host":["host",1.0],"guard":["wall",1.0],"rain":["volley",1.0],"blades":["smite",1.0],"roll":["surge",.85],"light":["radiance",1.0],"terror":["dread",1.0],"flood":["flood",1.0],"heal":["radiance",1.15],
 	"stall":["dread",1.2],"dash":["gallop",1.0],"again":["surge",1.1],"hook":["bind",1.0],"veil":["ghosts",1.3],"doom":["bind",.85],"vow":["promote",.9],"revive":["ghosts",1.0],"quake":["quake",1.0],"bridge":["collapse",1.0],
 	"jail":["bind",1.1],"charm":["ghosts",1.45],"gold":["",1.0],"snipe":["longshot",1.0],"fly":["dive",1.0],"fire":["blaze",1.0],"shield":["wall",.92],"fate":["radiance",1.25]}
 const LOUD = Color("ffcb54")
@@ -180,6 +180,7 @@ func willing(u): return closest(u,near(u.cell,WARD).filter(func(w):return not w.
 func targets(u):
 	var e = info(u.id)
 	match e[3]:
+		"call": return near(u.cell,e[4])
 		"rain": return closest(u,near(u.cell,WARD).filter(func(w):return not sealed(w))).slice(0,e[4])
 		"blades": return near(u.cell,1).filter(func(w):return not sealed(w))
 		"roll": return near(u.cell,3).filter(func(w):return w.mm<60)
@@ -234,7 +235,10 @@ func perform(u):
 		noise = ["ghosts",1.0]
 	elif e[3]=="dash" and "mounted" not in u.traits:
 		noise = ["surge",1.0]
-	if noise[0]:
+	var riders = e[3]=="host" and "rohan" in e[5]
+	if riders or e[3]=="call": # these two are horns before anything else
+		g.foley.great_horn("rohan" if riders else "gondor")
+	elif noise[0]:
 		g.foley.play(noise[0],-3,noise[1])
 	F.burn(u,1.6)
 	F.flash(Color("ffe6a8"),.22)
@@ -248,12 +252,32 @@ func perform(u):
 			var came = 0
 			var ring = g.cells.filter(good)
 			ring.sort_custom(func(a,b):return RULES.distance(a,u.cell)*100+a.y<RULES.distance(b,u.cell)*100+b.y)
+			if riders: # the sun comes up behind them
+				F.flash(Color("ffdf8c"),.5)
 			for c in ring.slice(0,n):
 				var v = g.run.hoard.guest(e[5],c,false)
-				F.at_cell(F.SMOKE,c,1.3)
+				if riders: # out of the west at a gallop, lance down
+					v.slide = {from=Vector2(-90-110*came,g.pos(c).y),at=g.clock+.35+.22*came,span=.95}
+					g.valor.lend(u,v,"rush",1)
+					F.at_cell(F.RUSH,c,1.3,1.1+.22*came)
+				F.at_cell(F.SMOKE,c,1.3,1.1+.22*came if riders else 0.0)
 				g.say(v,"참전",g.GREEN)
 				came += 1
 			g.legion.form(false)
+		"call":
+			F.ring(u.cell,n)
+			g.say(u,"적 행동점 -2",LOUD)
+			for w in list:
+				if sealed(w):
+					continue
+				w.rally -= 2
+				if w.mm<60 and not g.valor.steady(w):
+					g.topple(w)
+			for v in mates(u,n):
+				v.shaken = false
+				if v!=u:
+					g.cries.gain(u,v,1)
+					F.at_unit(F.BLESS,v,.9)
 		"guard":
 			var v = list[0]
 			var room = beside(v.cell)

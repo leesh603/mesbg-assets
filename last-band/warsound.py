@@ -158,6 +158,25 @@ def main():
     save("creak", room(creak, .6, .3), .6)
     save("gust", rush(3.0, 260, 900, .5, .24) + .25 * fit(rush(2.0, 1200, 2600, .6, .2), 3 * SR), .6, .3)
     save("stones", far(rocks(1.3, 12, 500, 3200, (.008, .03), 1.3), 1.2, 4200), .6)
+    # The riders' horns: one calls, others take it up a fifth above and below, and the hooves come in under them.
+    def blown(name, k, hold=1.0):  # drawn out by looping the steady middle, not by slowing it
+        x = pitch(load(name), k); a, b = int(len(x) * .30), int(len(x) * .52); mid = x[a:b]; f = int(.06 * SR)
+        y = x[:b].copy()
+        while len(y) < b + int(hold * SR):
+            ramp = np.linspace(0, 1, f); y[-f:] = y[-f:] * np.sqrt(1 - ramp) + mid[:f] * np.sqrt(ramp); y = np.concatenate([y, mid[f:]])
+        ramp = np.linspace(0, 1, f); tail = x[a:][int(.0 * SR):]; y[-f:] = y[-f:] * np.sqrt(1 - ramp) + tail[:f] * np.sqrt(ramp)
+        return np.concatenate([y, tail[f:]])
+    def brass(x, k=2.2): return .55 * x / abs(x).max() + .45 * band(drive(x, k), 420, 5200)
+    r = mix(5.2, (brass(blown("fx/horn_west", 1.0, .35)), 0, 1.0),
+        (brass(blown("fx/horn_west", 1.498, .55)), .92, .62), (brass(blown("fx/horn_west", 1.006, .6)), 1.02, .7),
+        (brass(blown("fx/horn_west", 1.49, .9)), 2.02, .55), (brass(blown("fx/horn_west", .997, .9)), 2.08, .7), (brass(blown("fx/horn_west", .751, .9)), 2.16, .6))
+    hoof = fit(load("war_audio/gallop"), int(3.2 * SR)); hoof = hoof * np.linspace(.25, 1, len(hoof))
+    save("../fx/horn_rohan", mix(5.2, (room(r, 1.1, .26, 3400, False), 0, 1), (hoof, 1.7, .5)), .86, .25)
+    # The great horn of the White City: two long low blasts, and the hills give them back.
+    b = mix(5.0, (brass(blown("war_horn", .74, .25), 3.0), 0, .9), (brass(blown("war_horn", .74, 1.15), 3.0), 1.15, 1.0),
+        (brass(blown("fx/horn_west", 1.033, 1.05), 2.4), 1.2, .38))
+    back = band(b, 260, 1700)
+    save("../fx/horn_gondor", mix(5.6, (room(b, 1.5, .3, 2600, False), 0, 1), (back, .62, .22), (back, 1.24, .12)), .88, .4)
 
 def report():
     import glob
