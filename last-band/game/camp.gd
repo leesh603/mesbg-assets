@@ -64,7 +64,7 @@ const JAVELIN = preload("res://javelins.gd")
 func standing_art(art,dest,source,f,tint=Color.WHITE):
 	var id = g.SHOWCASE[art]
 	if id == g.GIANT.TYRANT:
-		g.GIANT.SEAT.draw(h,g.GIANT.flight_texture(id,h,f),0,g.GIANT.SEAT.FIELD,tint)
+		g.GIANT.SEAT.draw(h,g.GIANT.flight_texture(id,h,f),g.GIANT.SEAT.REST,g.GIANT.SEAT.FIELD,tint)
 	else:
 		source.position += g.region(art,0).position
 		h.draw_texture_rect_region(g.sheet(art),dest,source,tint)

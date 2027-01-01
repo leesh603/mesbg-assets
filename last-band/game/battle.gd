@@ -2834,6 +2834,7 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 		var offset = Vector2(frame%4, floori(frame/4.0))*cell
 		var texture = GIANT.flight_texture(SHOWCASE[art],on,zoom)
 		if SHOWCASE[art]==GIANT.TYRANT:
+			frame = GIANT.SEAT.stance(frame)
 			var scale = GIANT.SEAT.DUEL if duel_view else GIANT.SEAT.FIELD
 			GIANT.SEAT.draw(on,texture,frame,scale,tint)
 			if (showcase_index<0 or pose_idx<0) and not (arrival.id and arrival.still):

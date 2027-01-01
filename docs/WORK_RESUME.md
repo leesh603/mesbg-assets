@@ -1249,3 +1249,8 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 
 - 2aee7186 fixed a missing LORE_FIX2 courage override from the original game. Imported courage 8 for all five Witch-king forms only. Preserved the current campaign, progression and other unit stats. For old mid-turn saves, add the missing base difference once and keep active modifiers. Godot check-suspend and check-lords passed.
 - Next adjust the trailing cloak in the eleven saddle poses, refresh the roster strip and replay, then publish the combined Web export over fafc01a4.
+
+### 펠비스트 대기 자세
+
+- The saddle mesh now tucks the trailing cloth behind the near wing for each of eleven poses, at both rider scales. Swapped the low ready stance and upright lift-off in camp and play. Flame anchors follow the actual pose. [Native render](review/mantle/poses.png).
+- Refreshed the rider WebP and recorded the duel. Passed check-motion, check-gallery and check-field. Next combine the new intro campaign and music fixes with these four web assets, then verify in Chromium before publishing.
