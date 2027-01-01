@@ -125,15 +125,67 @@ const UNDER = {
 	0:[64,165, 97,143, 118,138, 102,155, 112,154, 89,187, 61,193],
 	1:[36,112, 53,109, 64,114, 60,126, 54,138, 33,149]
 }
+# The unarmoured saddle sits lower. Its hood and reins are fixed in the
+# atlas, with only the free edge of the cloak exposed between wing and tail.
+# Keys are original cells, before the standing/crouching swap.
+const HOOD_HEMS = {
+	0:[88,141, 103,141, 114,135, 135,136, 155,144, 163,150, 145,163, 133,178, 114,188, 87,190],
+	1:[88,85, 98,74, 111,70, 134,74, 148,83, 122,100, 108,110, 88,112],
+	2:[79,161, 94,154, 106,155, 124,166, 117,169, 91,175, 78,180],
+	3:[81,131, 102,130, 114,125, 141,129, 154,134, 141,146, 120,153, 94,158, 81,156],
+	4:[115,85, 192,85, 192,123, 178,131, 161,143, 144,148, 119,149],
+	5:[141,73, 178,72, 182,97, 191,112, 166,121, 150,119, 141,116],
+	6:[122,77, 213,77, 212,115, 185,127, 161,133, 149,121, 122,111],
+	7:[53,16, 164,16, 159,46, 136,60, 124,76, 108,87, 90,103, 53,100],
+	8:[102,59, 117,52, 131,68, 121,80, 102,89],
+	9:[101,149, 218,141, 212,163, 194,173, 172,179, 126,179, 112,181],
+	10:[97,95, 108,90, 122,85, 142,91, 133,99, 119,106, 97,110]
+}
+const HOOD_CLOSE_HEMS = {
+	4:[115,84, 192,84, 192,116, 178,124, 161,140, 144,148, 119,149],
+	5:[141,73, 175,72, 179,95, 188,108, 166,121, 150,119, 141,116],
+	6:[122,77, 213,77, 212,109, 185,120, 161,130, 149,119, 122,111],
+	7:[53,10, 164,10, 159,41, 136,55, 124,73, 108,87, 90,103, 53,100],
+	9:[101,149, 218,141, 212,160, 194,170, 172,179, 126,179, 112,181]
+}
+# Tuck the loose sections behind the far wing on the upstroke. On
+# recovery the bottom fold settles on the saddle just above the tail.
+const HOOD_FOLDS = {
+	0:[[104,179, 124,165, 132,175, 171,146, 19],[99,160, 122,150, 146,171, 171,146, 15],[125,146, 139,134, 149,155, 167,145, 12]],
+	1:[[99,99, 116,79, 128,94, 154,79, 18],[106,80, 123,70, 133,88, 151,81, 14]],
+	2:[[84,174, 99,155, 109,164, 133,166, 15],[100,157, 111,155, 120,161, 129,166, 9]],
+	3:[[99,155, 124,149, 130,153, 164,126, 19],[87,131, 111,128, 146,151, 166,126, 17],[117,127, 136,120, 142,135, 164,125, 11]],
+	4:[[135,149, 151,139, 171,146, 194,125, 17],[130,142, 150,121, 171,144, 196,124, 13],[152,128, 168,121, 176,129, 197,121, 10]],
+	5:[[141,116, 162,116, 171,126, 197,105, 18],[150,99, 164,99, 170,112, 191,106, 15],[160,92, 171,92, 178,103, 187,104, 8]],
+	6:[[145,129, 169,111, 188,137, 219,114, 20],[126,111, 159,104, 181,129, 218,114, 15],[171,107, 183,101, 197,116, 218,112, 12]],
+	7:[[98,89, 121,80, 123,69, 165,49, 18],[65,74, 103,69, 118,81, 164,48, 20],[75,48, 106,63, 119,66, 167,47, 15],[121,49, 132,48, 143,58, 168,45, 12]],
+	8:[[102,84, 113,73, 125,86, 138,70, 17],[101,68, 113,61, 125,77, 135,69, 12]],
+	9:[[129,180, 156,168, 188,187, 215,164, 13],[164,173, 180,163, 200,174, 216,163, 11]],
+	10:[[100,105, 116,87, 129,103, 151,87, 14],[111,91, 120,83, 135,96, 149,86, 10]]
+}
+const HOOD_CLOSE_FOLDS = {
+	4:[[130,149, 152,134, 168,146, 195,120, 19],[126,136, 145,117, 166,141, 195,119, 16],[147,121, 164,116, 179,124, 197,114, 11]],
+	5:[[141,116, 162,114, 171,122, 196,101, 20],[150,96, 164,96, 170,109, 191,101, 17],[159,88, 171,87, 177,100, 188,101, 9]],
+	6:[[145,128, 169,110, 193,133, 219,109, 21],[124,110, 159,100, 187,125, 217,109, 17],[168,103, 181,97, 196,113, 220,108, 12]],
+	7:[[98,89, 121,80, 123,64, 165,45, 18],[64,74, 101,67, 118,79, 164,43, 21],[73,44, 106,58, 119,62, 167,42, 17],[117,43, 132,44, 146,51, 167,39, 14]],
+	9:[[129,180, 156,168, 187,185, 216,161, 14],[160,170, 180,160, 200,171, 216,160, 11]]
+}
+const HOOD_WOOL = [Color("020003"),Color("0c060c"),Color("190f16"),Color("271b25"),Color("30232e"),Color("483847"),Color("564251")]
+
 static var draped = {}
 
-static func drape(frame,scale):
-	var close = scale==DUEL
-	var key=Vector2i(frame,int(close))
+static func drape(frame,scale,hood=false):
+	var close = scale==(HOOD_DUEL if hood else DUEL)
+	var key=Vector3i(frame,int(close),int(hood))
 	if draped.has(key):return draped[key]
-	var data=mesh(frame,scale)
+	var data=mesh(frame,scale,hood)
+	var outlines=[]
+	if hood:
+		outlines=[HOOD_CLOSE_HEMS.get(frame,HOOD_HEMS[frame]) if close else HOOD_HEMS[frame]]
+	else:
+		outlines=[(CLOSE_HEMS if close else HEMS).get(frame,[]),UNDER.get(frame,[])]
 	var cuts=[]
-	for line in [(CLOSE_HEMS if close else HEMS).get(frame,[]),UNDER.get(frame,[])]:
+	for line in outlines:
 		if not line:continue
 		var cut=PackedVector2Array()
 		for k in range(0,line.size(),2):cut.append(CLOTH_ORIGIN+Vector2(line[k],line[k+1]))
@@ -184,24 +236,38 @@ const WOOL = [Color("070208"),Color("161017"),Color("211a22"),Color("2b252f"),Co
 const PHASES = 16
 static var hems = {}
 
-static func fabric(frame,close,beat):
-	var key=Vector3i(frame,int(close),beat)
+static func fabric(frame,close,beat,hood=false):
+	var key=Vector4i(frame,int(close),beat,int(hood))
 	if hems.has(key):return hems[key]
-	var folds=(CLOSE_FOLDS if close else FOLDS)[frame]
+	var folds
+	if hood:
+		folds=HOOD_CLOSE_FOLDS.get(frame,HOOD_FOLDS[frame]) if close else HOOD_FOLDS[frame]
+	else:
+		folds=(CLOSE_FOLDS if close else FOLDS)[frame]
+	var palette=HOOD_WOOL if hood else WOOL
 	var phase=TAU*beat/PHASES
-	var pixels=Image.create_empty(216,184,false,Image.FORMAT_RGBA8)
+	var pixels=Image.create_empty(224,208,false,Image.FORMAT_RGBA8)
 	for n in folds.size():
 		var f=folds[n]
 		var start=Vector2(f[0],f[1])
 		var end=Vector2(f[6],f[7])
 		var count=f[6]-f[0]
+		var wind=1.5 if frame==REST else 3.25
+		if hood and frame in [0,1,2,8,10]:wind=1.7
+		if frame==9:wind=.7
 		for x in range(f[0],f[6]+1):
 			var t=float(x-f[0])/count
 			var p=start.bezier_interpolate(Vector2(f[2],f[3]),Vector2(f[4],f[5]),end,t)
-			var wind=1.5 if frame==REST else 3.25
 			var wave=phase+t*5.1+.58*n
 			var y=p.y+wind*pow(1-t,1.4)*(sin(wave)+.28*sin(2*wave))
 			var width=1+roundi(f[8]*pow(maxf(0,sin(PI*t)),.68))
+			if hood:
+				# Keep the cloth broad towards the collar. Stagger the worn
+				# tips and carry a shallow ripple across adjacent folds.
+				var ripple=sin(9*t+n*1.8)
+				var fullness=clampf(1.36*sin(PI*pow(t,1.25)),0,1)
+				width=1+roundi(f[8]*pow(fullness,.56)*(1.12+.10*ripple))
+				y+=minf(2.6,count*.04)*ripple*(1-t)
 			var crest=roundi(y-width*.45)
 			var ridge=.28+.11*sin(t*6+n)
 			var light=.54*cos(t*9+2*n)+.38*sin(x*.26)
@@ -212,7 +278,7 @@ static func fabric(frame,close,beat):
 				var value=roundi(2.7+2.3*exp(-36*(d-ridge)*(d-ridge))-1.6*d+tooth+light)
 				var shade=0 if j==0 or j==width-1 else clampi(value,1,6)
 				if edge<.12 and shade>1:shade-=1
-				pixels.set_pixel(x,crest+j,WOOL[shade])
+				pixels.set_pixel(x,crest+j,palette[shade])
 	# The atlas mesh draws the armoured shoulder and near wing over this strip.
 	var area=pixels.get_used_rect()
 	var offset=(CLOTH_ORIGIN+Vector2(area.position))/3-Vector2(80,114)
@@ -220,10 +286,10 @@ static func fabric(frame,close,beat):
 	return hems[key]
 
 static func draw(on,texture,frame,scale,tint,hood=false,clock=0.0):
-	if not hood and frame in FOLDS:
+	if frame in (HOOD_FOLDS if hood else FOLDS):
 		var beat=floori(clock*(7.0 if frame==REST else 12.0))%PHASES
-		var hem=fabric(frame,scale==DUEL,beat)
+		var hem=fabric(frame,scale==(HOOD_DUEL if hood else DUEL),beat,hood)
 		on.draw_texture_rect(hem[0],hem[1],false,tint)
-	var data = mesh(frame,scale,true) if hood else drape(frame,scale)
+	var data = drape(frame,scale,hood)
 	RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(),data[0],data[1],
 		PackedColorArray([tint]),data[2],PackedInt32Array(),PackedFloat32Array(),texture.get_rid())

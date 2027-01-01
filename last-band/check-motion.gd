@@ -255,16 +255,22 @@ func check_saddle(seat,hood=false):
 			assert(absf(area-160*120)<.1,"saddle frame %d" % frame)
 
 func check_cloak(seat):
-	assert(seat.REST in seat.FOLDS)
-	for close in [false,true]:
-		var scale=seat.DUEL if close else seat.FIELD
-		for frame in 11:
-			var mesh=seat.drape(frame,scale)
-			assert(mesh[0].size()>0 and mesh[1].size()==mesh[2].size())
-			if frame not in seat.FOLDS:continue
-			for i in seat.PHASES:
-				var hem=seat.fabric(frame,close,i)
-				assert(hem[0].get_size()==hem[1].size*3)
-				assert(Rect2(-80,-114,160,120).encloses(hem[1]))
-				assert(seat.fabric(frame,close,i)[0]==hem[0])
-	assert(seat.hems.size()==2*seat.FOLDS.size()*seat.PHASES)
+	assert(seat.HOOD_FOLDS.size()==11)
+	for hood in [false,true]:
+		var folds=seat.HOOD_FOLDS if hood else seat.FOLDS
+		assert(seat.REST in folds)
+		for close in [false,true]:
+			var scale=seat.DUEL if close else seat.FIELD
+			if hood:scale=seat.HOOD_DUEL if close else seat.HOOD_FIELD
+			for frame in 11:
+				if hood:assert(frame in folds)
+				var mesh=seat.drape(frame,scale,hood)
+				assert(mesh[0].size()>0 and mesh[1].size()==mesh[2].size())
+				for index in mesh[0]:assert(index>=0 and index<mesh[1].size())
+				if frame not in folds:continue
+				for i in seat.PHASES:
+					var hem=seat.fabric(frame,close,i,hood)
+					assert(hem[0].get_size().is_equal_approx(hem[1].size*3))
+					assert(Rect2(-80,-114,160,120).encloses(hem[1]))
+					assert(seat.fabric(frame,close,i,hood)[0]==hem[0])
+	assert(seat.hems.size()==2*(seat.FOLDS.size()+seat.HOOD_FOLDS.size())*seat.PHASES)
