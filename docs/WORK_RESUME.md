@@ -1284,3 +1284,8 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 - Passed check-motion (including 128 cached hem states), check-gallery and check-field. Checked both scales of all eleven drawings and four phases of idle and dive. The separate war_audio batch is still pending. Publish bdb90c12 plus the game changes after 8d9b8212 until it is approved. Next verify the isolated export, rider strip and duel playback.
 
 - Isolated Pages candidate built against bdb90c12 with the game diff 8d9b8212..306be270. Passed check-ring-road, check-motion, check-sagas and check-suspend there. Chromium touch at 844×390 verified both flying riders, recorded duels, gallery hashes, score loops and interrupted audio recovery. New Witch-king proof and clip rendered from the candidate. Next confirm the six-file Pages delivery and tree hashes.
+
+### Pages delivery · e17c4fb2
+
+- Source 03900889, game delta 8d9b8212..306be270 applied to the previous public source bdb90c12. The new war_audio batch is still pending, so keep using that base plus the changes after 8d9b8212 until approved.
+- main e17c4fb2 on 41c366d2. Verified all six Git blobs. The site archive is 951,521,280 bytes. Both workflows (53109189450 and 53109188152) and Pages deployment 9001557744 succeeded. Direct GET from this cloud still returned 403 after retry. Next device check is the cloak at normal and 3× speed on iPhone and the Nine's arrival in Act I.
