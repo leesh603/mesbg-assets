@@ -37,7 +37,7 @@ func hot(c): return danger() and [c.x,c.y] in page().cells
 func due(): return danger() and not page().cells.is_empty()
 
 func bare():
-	return g.cells.filter(func(c):return c.x>=4 and c.x<=13 and c not in g.land.blocks and c not in g.land.fires and c not in r.marked and c!=r.cart and not g.occupant(c) and r.sites.list().all(func(e):return g.RULES.distance(r.sites.cell(e),c)>1))
+	return g.cells.filter(func(c):return c.x>=4 and c.x<=13 and c not in g.land.blocks and c not in g.land.spans and c not in g.land.fires and c not in r.marked and c!=r.cart and not g.occupant(c) and r.sites.list().all(func(e):return g.RULES.distance(r.sites.cell(e),c)>1))
 
 func lay():
 	r.job.realm = {cells=[],at=3}

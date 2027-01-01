@@ -120,6 +120,8 @@ func check():
 		g.outcome = "승리"
 
 func doors(w):
+	if now().get("nine",false):
+		return RING.flank(r.g,w[0]==now().waves[1][0],w[2].size())
 	var out = []
 	var x = (w[3] if w.size()>3 else 16) if w[1] else 0
 	for y in r.DOORS:

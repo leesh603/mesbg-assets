@@ -27,6 +27,9 @@ func verify():
 			assert(job.n==stage+1)
 			assert(job.ids.all(func(id):return id in g.roster))
 			if stage<40:assert(job.story and job.map in r.GROUNDS)
+			if stage==14:assert(job.ids.all(func(id):return id=="lurtz" or id in r.hosts.PACKS.scouts))
+			assert(r.threat(stage)>=40 or "werewolf" not in job.ids)
+			assert(job.boss=="shelob" or "shelob" not in job.ids)
 			if stage%5==4:
 				assert(job.boss==bosses[stage/5])
 				assert(job.boss in job.ids)
@@ -54,6 +57,19 @@ func verify():
 		r.start()
 		assert(r.boss and r.boss.id==bosses[stage/5])
 		if stage==4:
+			assert(r.alive(true).all(func(u):return u.cell.x>8))
+			var west=r.arrivals()
+			assert(west.size()==3 and west.all(func(c):return c.x==0))
+			var friend=r.alive(false)[0]
+			var old_cell=friend.cell
+			friend.cell=west[0]
+			assert(r.arrivals().size()==3 and friend.cell not in r.arrivals())
+			friend.cell=old_cell
+			var queue=r.pending
+			r.pending=queue.slice(3)
+			var north=r.arrivals()
+			assert(north.size()==3 and north.all(func(c):return c.y==0))
+			r.pending=queue
 			assert(r.pending.size()==6 and r.job.waiting_chiefs==6)
 			assert(r.alive(true).map(func(u):return u.id)+r.pending==r.RING.NINE)
 			assert(r.alive(true).all(func(u):return u.leader))
@@ -64,6 +80,8 @@ func verify():
 		for i in 2500:
 			g._process(.65)
 			if g.outcome:break
+		if stage==4 and g.outcome=="승리":
+			assert(r.pending.is_empty() and r.job.waiting_chiefs==0)
 		print("Stage ",stage+1," ",r.job.boss," ",g.outcome," left ",r.pending.size())
 		assert(g.outcome)
 	r.fresh(false)

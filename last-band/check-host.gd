@@ -15,6 +15,7 @@ func go():
 	r.refresh()
 	r.state.draft = false
 	r.state.sound = false
+	r.state.goal = r.full_length()
 	for id in ["glorfindel_mounted","warrior_minas_tirith","gondor_archer","warrior_minas_tirith","gondor_archer","warrior_minas_tirith"]:r.enlist(id)
 	var mean = {}
 	for level in r.LEVELS:
@@ -34,7 +35,7 @@ func go():
 			var e = J.worth(ids)
 			sum += e
 			if level!="easy":
-				assert(ids.any(func(id):return g.roster[id].hero) or r.job.boss)
+				assert(ids.any(func(id):return g.roster[id].hero) or r.job.boss,"%s %d %s %s %s"%[level,stage,r.job.get("folk"),J.target(r.threat(stage)),ids])
 				assert(r.threat(stage)<8 or e>200,"%s %d %d"%[level,stage,e])
 		mean[level] = sum/70
 	assert(mean.easy<mean.normal and mean.normal<mean.hard and mean.hard<mean.despair)

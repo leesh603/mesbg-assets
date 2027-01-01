@@ -24,6 +24,7 @@ var blink_color = Color.WHITE
 func clear():
 	sign_cue = {}
 	live = []
+	rings = []
 	scars = []
 	blink = 0.0
 
@@ -32,6 +33,29 @@ func at_unit(row,u,size=1.0,wait=0.0,tint=Color.WHITE):
 
 func at_cell(row,c,size=1.0,wait=0.0,tint=Color.WHITE):
 	live.append({row=row,point=g.pos(c),at=g.clock+wait,size=size,tint=tint,loop=0.0})
+
+# A sound going out over the ground: three waves, tile by tile, under everybody's feet.
+var rings = []
+func ring(c,far): rings.append({cell=c,far=far,at=g.clock})
+func waves():
+	rings = rings.filter(func(e):return g.clock-e.at<2.0)
+	for e in rings:
+		for c in g.cells:
+			var d = g.RULES.distance(c,e.cell)
+			if d<1 or d>e.far or g.land.drops(c):
+				continue
+			var glow_ = 0.0
+			for k in 3:
+				var t = g.clock-e.at-.42*k-.085*d
+				if t>0 and t<.3:
+					glow_ = maxf(glow_,(1-t/.3)*(1-.22*k)*(1-.09*d))
+			if glow_>.03:
+				var at = g.pos(c)
+				var poly = PackedVector2Array()
+				for j in 7:
+					poly.append(at+Vector2(31*cos(PI/6+j*PI/3)/cos(PI/6),26*sin(PI/6+j*PI/3)))
+				g.draw_colored_polygon(poly.slice(0,6),Color(1,.84,.45,.20*glow_))
+				g.draw_polyline(poly,Color(1,.88,.55,.85*glow_),2)
 
 func burn(u,seconds):
 	live.append({row=MIGHT,unit=u,at=g.clock,size=1.35 if u.mm>=50 else 1.0,tint=Color.WHITE,loop=seconds})
@@ -70,6 +94,8 @@ func frame(row,index,at,size=1.0,tint=Color.WHITE,flip=1):
 
 # Rings and flames lie behind the fighters, bursts in front.
 func draw(front):
+	if not front and rings:
+		waves()
 	if front and sign_cue:
 		var age = g.clock-sign_cue.at
 		if age>=.48:

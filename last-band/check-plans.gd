@@ -9,6 +9,21 @@ func open_way():
 		for n in g.RULES.neighbours(todo.pop_back()):
 			if g.land.inside(n) and not seen.has(n) and n not in g.land.blocks: seen[n] = true; todo.append(n)
 	return seen.size()+g.land.blocks.size()==g.cells.size()
+# Five abreast can cross: no row of hexes shorter than that closes the field.
+func breadth():
+	var least = 99
+	var far = {}
+	for c in g.cells: if c.y==0 and c.x in range(3,14): far[c] = int(c not in g.land.blocks)
+	var todo = far.keys()
+	while todo:
+		todo.sort_custom(func(a,b):return far[a]<far[b])
+		var c = todo.pop_front()
+		if c.y==10: return far[c]
+		for n in g.RULES.neighbours(c):
+			if g.land.inside(n) and n.x in range(3,14):
+				var d = far[c]+int(n not in g.land.blocks)
+				if d<far.get(n,99): far[n] = d; if n not in todo: todo.append(n)
+	return least
 func go():
 	g = load("res://main.tscn").instantiate(); root.add_child(g); g.set_process(false)
 	r = g.run; r.file = "user://plans.json"
@@ -20,6 +35,7 @@ func go():
 			for k in 12:
 				g.land.build("%s%d"%[plan,k],map,keep,["clear","frost"][k%2],plan)
 				assert(open_way() and keep.all(func(c):return c not in g.land.blocks),"%s %s %d"%[plan,map,k])
+				if k<4: assert(breadth()>=4,"%s %s %d narrow"%[plan,map,k])
 				for c in g.land.river: assert(g.land.blocks[c]==-1 and c not in g.land.spans)
 				for c in g.land.spans: assert(c not in g.land.blocks and c not in g.land.woods and c not in g.land.fires)
 				if g.land.plan==plan: kinds += 1

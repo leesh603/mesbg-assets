@@ -13,7 +13,7 @@ const HOST_NAME = "아홉 나즈굴"
 const ACTS = [
 	["아몬 술의 아홉 그림자","ruin","브리의 마구간으로 주인 잃은 말 아홉 필이 돌아왔다.",NINE[0],"mordor","wolves",""],
 	["크하잣둠의 다리","hall","발린의 무덤 아래서 북이 울렸다. 이번에는 더 가까웠다.","balrog","goblins","goblins","iron"],
-	["아몬 헨의 뿔나팔","wood","강가에 작은 발자국 두 쌍과 부러진 검은 화살이 남았다.","lurtz","isengard","wolves","haste"],
+	["아몬 헨의 뿔나팔","wood","강가에 작은 발자국 두 쌍과 부러진 검은 화살이 남았다.","lurtz","scouts","trackers","haste"],
 	["아이센가드의 배신","tower","팡고른의 나무들이 오르상크로 뿌리를 옮긴다.","saruman","isengard","dunland","iron"],
 	["무너지는 성문","field","봉화에 답한 기병들이 닿기 전에 성문이 먼저 흔들린다.","war_troll","mordor","trolls","levy"],
 	["펠렌노르의 새벽","plain","성벽 위의 파수꾼이 북쪽 들판에서 첫 뿔나팔을 들었다.","witchking_fellbeast","mordor","harad","terror"],
@@ -35,13 +35,27 @@ const LEGS = [
 const MEN = [
 	["orc_sword","orc_spearman","orc_archer","wild_warg"],
 	["moria_goblin","goblin_spear","goblin_shield","goblin_bow"],
-	["uruk_scout","uruk_scout_archer","uruk_scout","warg"],
+	["uruk_scout","uruk_scout_archer","uruk_scout","uruk_scout_archer"],
 	["uruk_swordshield","uruk_pike","uruk_crossbow","uruk_berserker"],
 	["orc_sword","morannon_orc","orc_archer","orc_spearman"],
 	["morannon_orc","haradrim_bow","orc_archer","haradrim_raider"],
 	["mirkwood_spider","morgul_orc","mirkwood_spider","orc_archer"],
 	["morannon_orc","orc_archer","orc_spearman","morgul_orc"]
 ]
+
+# The first three hold the eastern slope. The next companies close
+# the western escape and the northern ridge, in that order. Search the
+# same flank first when the party has occupied the intended entry.
+static func flank(g,north,count):
+	var out=[]
+	var lanes=[8,4,12,6,10,2,14,7,9,5,11,3,13,1,15,0,16] if north else [5,2,8,4,6,1,9,3,7,0,10]
+	for depth in 4:
+		for lane in lanes:
+			if out.size()>=count:return out
+			var c=Vector2i(lane,depth) if north else Vector2i(depth,lane)
+			if c in g.land.blocks or c in g.land.pits or c in g.land.fires or g.occupant(c):continue
+			out.append(c)
+	return out
 
 static func stage(source,index):
 	if index>=40:
@@ -59,6 +73,7 @@ static func stage(source,index):
 	out.story=place[2]
 	out.people=[[row[4]],[row[5]]]
 	out.ids=MEN[act].duplicate()
+	if act==2 and leg==4:out.people=[["scouts"],["scouts"]] # Lurtz runs with his own and nobody else
 	if act==1 and leg==3:out.ids.append("cave_troll")
 	if leg==4:
 		out.title=row[0]

@@ -49,7 +49,7 @@ func lay():
 	r.job.sites = engines.lay() # what belongs to the shape of the ground comes first
 	var kinds = OLD.keys().filter(fits)
 	kinds.shuffle()
-	var spots = g.cells.filter(func(c):return c.x>=5 and c.x<=12 and c.y>=1 and c.y<=9 and c not in g.land.blocks and c not in g.land.fires and c not in g.land.hills and c not in g.land.woods and c not in r.marked and c!=r.cart and not g.occupant(c))
+	var spots = g.cells.filter(func(c):return c.x>=5 and c.x<=12 and c.y>=1 and c.y<=9 and c not in g.land.blocks and c not in g.land.spans and c not in g.land.fires and c not in g.land.hills and c not in g.land.woods and c not in r.marked and c!=r.cart and not g.occupant(c))
 	r.beacons.lay(spots)
 	spots.shuffle()
 	for k in kinds.slice(0,1+int(randf()<.45) if not g.land.plan else int(randf()<.6)):

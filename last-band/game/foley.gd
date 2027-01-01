@@ -71,6 +71,7 @@ const TAKES = {
 	"west":[preload("res://fx/horn_west.wav")],"elven":[preload("res://fx/horn_elf.wav")],"deep":[preload("res://fx/horn_deep.wav")],"black":[preload("res://fx/horn_black.wav")],"south":[preload("res://fx/horn_sun.wav")],
 	"drums":[preload("res://war_audio/drums.wav")],"screech":[preload("res://fx/screech.wav")],"eagle":[preload("res://fx/eagle.wav")],"howl":[preload("res://fx/howl.wav")],"rockfall":[preload("res://war_audio/rockfall.wav")],"seal":[preload("res://fx/seal.wav")]
 }
+const GREAT_HORNS = {"rohan":preload("res://fx/horn_rohan.wav"),"gondor":preload("res://fx/horn_gondor.wav")}
 const HORNS = {"men":["west",1.0],"stone":["west",.89],"elf":["elven",1.0],"dwarf":["deep",1.0],"shire":["west",1.08],"iron":["black",1.0],"sun":["south",1.0]}
 const BEDS = {"wind":preload("res://fx/wind.ogg"),"cave":preload("res://fx/cave.ogg"),"leaves":preload("res://fx/leaves.ogg"),"fray":preload("res://fx/fray.ogg")}
 const PYRE = preload("res://watch_audio/pitchwood.wav")
@@ -210,6 +211,14 @@ func muster():
 	if ours:
 		var h = HORNS[g.hud.people(ours[0])]
 		later(.35,h[0],-9,h[1])
+
+# Blown over everything else: a smaller call still sounding gives way.
+func great_horn(which):
+	for v in g.voices:
+		if v.playing and v.get_meta("channel","")=="mix_horn":
+			v.stop()
+	g.next_horn = 0.0
+	g.sound(GREAT_HORNS[which],-7)
 
 func horn(u,loud=-9.0):
 	var h = HORNS[g.hud.people(u)]

@@ -55,6 +55,26 @@ func test():
 		assert(s.event.shot)
 		verify_cast(g,a,s)
 		g.units.clear()
+	# A fall replaces the base unit. It must preserve the optional spear,
+	# including its range, without giving one to a sword-armed marshal.
+	for equipped in [false,true]:
+		for id in ["eomer","rohan_royal_guard_mounted"]:
+			var rider=g.make_unit(id,Vector2i(5,6))
+			var foe=g.make_unit("orc_sword",Vector2i(6,6))
+			if equipped:J.arm(rider,id)
+			if id=="eomer":assert(g.STRIKES.style(rider)==(g.STRIKES.SPEAR if equipped else g.STRIKES.GOLD))
+			g.steeds.unhorse(rider,foe)
+			assert(rider.id==g.steeds.foot(id) and rider.art==g.SHOWCASE.find(rider.id))
+			assert(J.active(rider)==equipped)
+			if equipped:
+				assert(rider.bow and rider.reach==4 and rider.shootRange==480)
+				assert(rider.shootValue==(3 if id=="eomer" else 4))
+				assert(g.STRIKES.style(rider)==g.STRIKES.SPEAR)
+			elif id=="eomer":
+				assert(not rider.bow and "spear" not in rider.traits and rider.weapon=="sword_shield")
+				assert(g.STRIKES.style(rider)==g.STRIKES.GOLD)
+			g.units.clear()
+	print("PASS dismounted marshal and royal guard with and without throwing spears")
 	print("PASS Rohan javelins: four forms, payment, re-equip, melee, range, duel snapshots, all poses, both facings, launch and 1×/3× flight")
 	g.free()
 	quit()

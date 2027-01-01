@@ -124,6 +124,43 @@ func build(key,map,keep,modifier="clear",form=""):
 		var c = Vector2i(rng.randi_range(4,12),rng.randi_range(0,size.y-1))
 		if c not in keep and c not in blocks and c not in woods and c not in hills and spare(c):
 			fires[c] = true
+	widen()
+
+# No battle hangs on one gap: LANES ways lead across that share no tile.
+# Each takes the open ground first and clears a rock, wall or pool only where it must.
+const LANES = 5
+func widen():
+	var taken = {}
+	for lane in LANES:
+		var far = {}
+		var from = {}
+		var open = []
+		for y in size.y:
+			var c = Vector2i(2,y)
+			if c not in taken and c not in blocks:
+				far[c] = 0
+				open.append(c)
+		var last = null
+		while open:
+			var best = 0
+			for i in open.size():
+				if far[open[i]]<far[open[best]]:best = i
+			var c = open.pop_at(best)
+			if c.x>=14:
+				last = c
+				break
+			for n in RULES.neighbours(c):
+				if not inside(n) or n.x<2 or n in taken or n in river and plan in ["river","rift"]:continue
+				var d = far[c]+(40 if n in blocks else 1)
+				if d<far.get(n,99999):
+					far[n] = d
+					from[n] = c
+					if n not in open:open.append(n)
+		if last==null:return
+		while last!=null:
+			taken[last] = true
+			for what in [blocks,pits,river]:what.erase(last)
+			last = from.get(last)
 
 # Bridges and the ground right before them stay clear.
 func spare(c): return c not in spans and not RULES.neighbours(c).any(func(n):return n in spans)
@@ -142,7 +179,10 @@ func lay(rng,look,map,keep):
 			stuff = (1 if map in ["angband","gorgoroth","barad_dur"] else 2) if plan=="rift" else (3 if sky in ["frost","snow"] else 0)
 			var x = 8
 			var bed = []
-			var ways = [rng.randi_range(1,2),5,rng.randi_range(8,9)]
+			# Two abreast at every crossing.
+			var top = rng.randi_range(0,1)
+			var low = rng.randi_range(8,9)
+			var ways = [top,top+1,4,5,low,low+1]
 			for y in size.y:
 				var d = rng.randi_range(-1,1) if y not in ways and y-1 not in ways and y>0 else 0
 				if x+d not in range(7,10):

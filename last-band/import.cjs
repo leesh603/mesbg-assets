@@ -51,6 +51,9 @@ for(const suffix of ['', '2','3']){
   for(const {meta,profile} of extra) add(meta,profile)
 }
 for(const {meta,profile} of JSON.parse(read('data/troop-new-units.json'))) add(meta,profile)
+// Guthwine stays with the marshal on foot. Throwing spears are inventory.
+roster.eomer_foot.weapon='sword_shield'
+roster.eomer_foot.traits=roster.eomer_foot.traits.filter(t=>t!=='spear')
 // The legacy game sets the rider's courage after loading every mount.
 // Keep the Godot combat balance for the remaining profile fields.
 const lore2 = literal(src.split('const LORE_FIX2=')[1].split(';')[0])

@@ -1271,7 +1271,8 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 
 - User: the sound is dull. Measured: blows and drums sat below what a phone plays, and the field was silent between blows. `warsound.py` bakes `game/war_audio` (62 clips), see AUDIO.md. New cues for the 28 great deeds, raids, unhorsing, promotion, round start, killing blows, distant sounds, heartbeat; left/right by column; soft ceiling in shell.html.
 - Web probe with a meter on each side: no silent block in 40 s, peak .83, 24 % of blocks off centre. Full suite 76 passed; check-online, check-mounted-idle not run. Nobody has listened on a phone.
-- Not deployed; waits for the user's word.
+- Ring Road fault found by check-host: battles 6 to 9 (Moria) had no enemy captain and half of the intended worth (109 of 202), because the halved growth stops at the cap on bodies. 자그두쉬 or 두르부르즈 now lead there (journey.raise).
+- Published with the user's yes: source c34e0147, main e00fd653, deployment 9002179048 success. Only warband/index.html and index.pck changed; the exact published folder loaded in Chromium without errors.
 
 ### 아몬 술 · 두건 쓴 나즈굴
 
@@ -1289,3 +1290,56 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 
 - Source 03900889, game delta 8d9b8212..306be270 applied to the previous public source bdb90c12. The new war_audio batch is still pending, so keep using that base plus the changes after 8d9b8212 until approved.
 - main e17c4fb2 on 41c366d2. Verified all six Git blobs. The site archive is 951,521,280 bytes. Both workflows (53109189450 and 53109188152) and Pages deployment 9001557744 succeeded. Direct GET from this cloud still returned 403 after retry. Next device check is the cloak at normal and 3× speed on iPhone and the Nine's arrival in Act I.
+
+### 일반 펠비스트 나즈굴 · 망토
+
+- Fitted the cloak behind the near wing in all eleven hooded poses. The shoulder stays anchored and the loose folds move on the battle clock. Separate seams at duel scale preserve the hood, reins and saddle. [Field poses](review/mantle/hooded.png).
+- Inspected both Godot render sizes. Passed check-motion (352 hooded states and 128 armoured states), check-gallery and check-field. Next rebuild the Pages candidate, rider strip and duel clip from the previous public game plus the fell_seat.gd delta. Keep the pending war_audio change separate.
+
+- Candidate built from the e17c4fb2 release sources (bdb90c12 plus game diff 8d9b8212..306be270) and the fell_seat.gd change at 3fc2f03e. Passed check-ring-road, check-motion, check-sagas and check-suspend. Chromium touch at 844×390 verified the two mounted riders in game, in the roster and in the duel viewer, plus music loops and return from suspension. Next verify Pages deployment and the six Git blobs.
+
+### Pages delivery · 347459cb
+
+- Source cd4328c3, main 347459cb on e17c4fb2. Verified six release blobs, workflows 53113958811 and 53113957570 and Pages deployment 9002100171. Archive 951,521,280 bytes. Direct Pages GET from this cloud returned 403 on both attempts. Next device check is the hooded rider at normal and 3× speed on iPhone.
+- Until the separate war_audio work is approved, build the public game from bdb90c12 with the game changes from 8d9b8212..306be270 and the fell_seat.gd change from 3fc2f03e. Include the refreshed hooded rider strip from cd4328c3.
+
+### 모르고스 · 철관과 그론드
+- Public sound release e00fd653 (source c34e0147) supersedes the older hold above. Build the complete current branch for the next delivery.
+- New ten poses for Morgoth. Repacked field, command, fall and detail. Passed pack-field, check-art, check-cutouts and check-web-art (5,100 display cells). Confirmed the Morgoth WebP SHA against all three ledgers. Full historical redraw-ledger --verify stops at a pre-existing mt_captain hash mismatch. Leave unrelated reviews as-is. Next render his duel and verify the combined export with the new raid and hill battle.
+
+### 아몬 술과 에레보르
+- Both versions of Weathertop now begin in the east, reinforce from the west and finish on the north ridge. Occupied or unsafe entrances are skipped. The campaign queue determines the flank even after a delay. The board marks the actual entry direction.
+- Smaug stays at the right of a fixed board. Fire, bite, roar and inferno attack from the same head. The three old armour slots now track the throat, fangs and brow. A break deals 10 extra damage and opens the neck. Trial HP 310. Four fixed starts gave 4 manual dodge wins and 1 automatic win at both speeds.
+- Passed check-ring-road including blocked reinforcement, check-sagas, check-suspend, check-wyrm, check-motion and check-gallery. Next check the head framing in wide view, touch interaction and Morgoth duel on the final export.
+
+- The eye pins all four head cels. During a counter the nose covers the grid and the jaw clears the order panel. Inspected at 1280×720 and 1560×720. The 844×390 Chromium touch run moved into shelter and survived the inferno before switching to auto. Verified the [telegraph](review/emberjaw/web-blast.png), [next round](review/emberjaw/web-recover.png), [Morgoth](review/emberjaw/play_morgoth.png), roster and replacement duel clip. The Weathertop round-boundary probe held the army still to show all [nine arrivals](review/emberjaw/hill2.png) together. Next publish 12 verified files over e00fd653 and confirm Pages.
+
+### Pages delivery · 9d08a474
+- Published source 3759bb7b on main 9d08a474. Both workflows and Pages deployment 9002512270 succeeded. Verified the twelve release blobs. Site archive 952,944,640 bytes.
+
+### 에오메르 낙마 무장
+- Replaced all ten foot poses with sword and shield, including both resolutions and the defeat. Corrected the imported default profile and sword impact. Reapply the equipped throwing spear after unhorsing for the marshal and Royal Guard. Restore old saved foot loadouts on resume.
+- Passed check-art, check-cutouts, check-web-art, check-javelins including four dismount cases, check-mounts, check-steeds and check-suspend. Re-recorded the foot duel. Next verify the export with the large creature detail change and publish over 9d08a474.
+
+### 대형 유닛 기본 배율
+- [전후 비교](review/emberjaw/giants.png) 위가 기존 전장, 아래가 기본 배율에서 고해상도 원화를 쓴 결과. 39종 적용, 별도 3배율 펠비스트 유지. On Web warm at most four large strips within the existing eight slots. Fall back to the field while streaming. Updated 39 duel clips in the release checkout.
+- Passed check-motion, check-gallery and check-lords. Next finish both mounted shields, test their named mounts and ship with the dismount changes.
+
+### 세오덴과 에오메르 기마 방패
+- Repainted both complete sword riders, retargeted five named mounts and removed the obsolete Theoden arm patch and preview. [Godot poses](review/emberjaw/riders.png) include Brego and Firefoot. Kept the separate throwing artwork.
+- Passed 30 rendered rider strips, 10518 cutouts, check-art, check-web-art, dismount, mount, steed, suspend and motion checks. Verified both mounted heroes, foot Eomer, Balrog and Ancalagon on Chromium at 844×390 including gallery, web roster and recorded duel. The unrelated historic review hashes beginning at mt_captain still differ. Next include the Rohan Outrider update before publishing over 9d08a474.
+
+### 로한 기마궁수
+- [로한 기마궁수](review/emberjaw/outrider.png) 열 자세. 로한 기병의 투구, 녹색 망토와 흰말 문장. New shot origin (40,-82). Checked the draw, loose and arrow in the recorded duel. Preserved the palomino mount.
+- Passed 416 mounted guard and rest cases in both directions at 1×/3×, check-art, 10518 cutouts, 5100 browser cells, check-motion and 844×390 Chromium on six units. Next publish rider, dismount and giant changes over 9d08a474.
+
+### Pages delivery · e7b8270e
+- Source b9c831bd published on main e7b8270e over 9d08a474. Verified 64 remote blobs and the removal of the obsolete riders/theoden.webp. Publish game site 53119934723, Pages 53119933198 and deployment 9002777213 succeeded. Archive 949,841,920 bytes.
+- Direct GET from this environment still returned 403 on both attempts. Verified the exact export in local Chromium. Next device check is the rohan_outrider shot, both mounted shields and the large enemy detail on iPhone.
+### 2027-01-01 — 길목 · 뿔나팔 · 러츠의 스카웃 (Claude)
+
+- User: one chokepoint in round 5 is too much. Narrowest way across before: Weathertop town 3 hexes, rivers 3 single bridges, marsh 1. `terrain.widen()` now guarantees five separate ways on nearly every field (four at the least seen); crossings are two abreast. check-plans measures it.
+- User: Theoden's riders must come with horns, Boromir the same way. `foley.great_horn()` plays fx/horn_rohan.wav or horn_gondor.wav (built by warsound.py from our own horn clips) over any smaller call. The Rohan riders gallop in from the west with the charge bonus. Boromir's deed is now kind "call": foes within 5 lose 2 action points and fall on a failed courage test, allies gain 1.
+- User: Lurtz leads Uruk-hai scouts, werewolves are late. Act 3 uses the new packs scouts and trackers, Lurtz brings scouts only. `hosts.due_in()`: werewolves from threat 40, Gundabad riders from 20, Shelob never as a common soldier.
+- Also: no tree or landmark on a bridge, bond line no longer runs under the wait button, beacon finds room by a river.
+- Full suite 77 passed. check-online, check-mounted-idle not run. Not deployed; waits for the user's word.

@@ -127,7 +127,7 @@ func check():
 	f.play("shieldwall")
 	assert(recent==g.recent_sound)
 	# the great deeds, what lies beyond the field, and where a sound comes from
-	for e in g.feats.SOUND.values(): assert(e[0]=="" or f.TAKES.has(e[0]),e[0])
+	for e in g.feats.SOUND.values(): assert(e[0]=="" or f.GREAT_HORNS.has(e[0]) or f.TAKES.has(e[0]),e[0])
 	for kind in f.GREAT+f.BEYOND+["round","beat","kill","smite"]:
 		for stream in f.TAKES[kind]: assert(stream.get_length()>.2 and stream.get_length()<6,kind)
 	for v in g.voices: v.stop()

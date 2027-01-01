@@ -36,8 +36,8 @@ func play(manual,s):
 
 func check_cadence():
 	var a=preload("res://wyrm.gd").new()
-	for sky in [false,true]:
-		a.pattern=a.INFERNO if sky else a.FIRE
+	for blast in [false,true]:
+		a.pattern=a.INFERNO if blast else a.FIRE
 		for hz in [15,30,60,120]:
 			var dt=1./hz
 			var anim=0.
@@ -49,12 +49,12 @@ func check_cadence():
 				real+=dt
 				if prev<a.CONTACT and anim>=a.CONTACT:assert(absf(real-.24)<=dt+.0001)
 				if prev<a.impact() and anim>=a.impact():impact_time=real
-			assert(impact_time>(1.1 if sky else .7))
-			assert(real>(1.75 if sky else 1.2) and real<(2.16 if sky else 1.5))
+			assert(impact_time>(1.1 if blast else .7))
+			assert(real>(1.75 if blast else 1.2) and real<(2.16 if blast else 1.5))
 			assert(is_equal_approx(anim,a.advance(0,real,3)))
 		assert(is_equal_approx(a.advance(0,a.duration(),1),a.duration()))
 		assert(is_equal_approx(a.advance(a.advance(0,.24,3),.1,1),a.CONTACT+.1))
-		print("PASS 3x contact, windup, counter, recovery at 15–120 Hz, sky=",sky)
+		print("PASS 3x contact, windup, counter, recovery at 15–120 Hz, blast=",blast)
 
 func go():
 	check_cadence()
@@ -114,9 +114,9 @@ func go():
 	var places=raid.front().map(func(v):return v.raid_pos)
 	assert(g.suspend.waiting())
 	g.suspend.resume()
-	assert(g.raiding() and g.cycle==2 and g.raid.bearing==raid.NORTH)
+	assert(g.raiding() and g.cycle==2 and g.raid.pattern==raid.BITE)
 	assert(g.raid.state==save and g.raid.front().map(func(v):return v.raid_pos)==places)
-	# Play to the first flight. A suspended flight must restore the exact
+	# Play to the first inferno. A suspended inferno must restore the exact
 	# attack mask, charge, HP and positions rather than roll new shelter.
 	while g.raid.pattern!=raid.INFERNO and g.cycle<7:
 		evade(g.raid)
@@ -170,21 +170,22 @@ func check_routes():
 	var a=g.raid
 	var sword=a.front().filter(func(u):return not u.bow)[0]
 	var archer=a.front().filter(func(u):return u.bow)[0]
-	var sides={}
+	var attacks={}
 	for i in a.ROUTE.size():
 		a.state.step=i
 		a.forecast(g)
-		sides[a.bearing]=true
+		attacks[a.pattern]=true
+		assert(a.view.offset==a.View.ANCHOR)
 		for c in a.TILES:
 			assert(a.view.pick(a.view.point(c))==c)
 			assert(a.power(archer,c)>0)
-			var near=[c%6>=3,c<12,c%6<3,c>=12,false][a.bearing]
+			var near=c%6>=3 and a.pattern!=a.INFERNO
 			assert((a.power(sword,c)>0)==near)
 		if a.pattern==a.INFERNO:
 			assert(a.danger.size()==16 and not a.aim and a.reach(sword)==3)
 			g.tap(a.View.AIM.get_center())
 			assert(not a.aim)
-	assert(sides.size()==5)
+	assert(attacks.size()==4)
 	# Resolve a deliberately exposed formation across the impact threshold.
 	a.state.step=3
 	a.state.side=0
@@ -202,5 +203,5 @@ func check_routes():
 		var loss=3 if u in exposed else 0
 		assert(u.hp==maxi(0,starting[u.serial]-loss))
 	g._process(1.5)
-	assert(a.bearing==a.SOUTH and a.state.rally==0)
-	print("PASS all approaches, sky shelter, range, one damage pulse, landing")
+	assert(a.pattern==a.BITE and a.state.rally==0)
+	print("PASS fixed board, breath shelter, range, one damage pulse, bite")

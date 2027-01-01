@@ -74,6 +74,8 @@ func unhorse(u,by):
 	for key in NAMES:
 		u[key] = now[key]
 	u.reach = maxi(1,int(now.reach)+(reach if now.bow else 0))
+	# Apply the optional throwing spear after the base profile swap.
+	if g.JAVELIN.active(u):g.JAVELIN.arm(u,id)
 	if u.skill==was.skill:
 		u.skill = now.skill
 		u.powers = now.powers

@@ -542,9 +542,9 @@
  {
   "id": "theoden",
   "kit": "highKing",
-  "width": 102,
-  "height": 105,
-  "reach": 128,
+  "width": 106,
+  "height": 102,
+  "reach": 126,
   "extent": 109,
   "scale": 1.06,
   "trail": "922637"
@@ -603,19 +603,19 @@
   "id": "eomer",
   "kit": "marshal",
   "width": 100,
-  "height": 108,
-  "reach": 122,
-  "extent": 108,
+  "height": 106,
+  "reach": 128,
+  "extent": 111,
   "scale": 1.04,
   "trail": "2f6548"
  },
  {
   "id": "rohan_outrider",
   "kit": "horseBow",
-  "width": 92,
-  "height": 95,
-  "reach": 110,
-  "extent": 100,
+  "width": 96,
+  "height": 99,
+  "reach": 114,
+  "extent": 107,
   "scale": 1.02,
   "trail": "266744"
  },
@@ -662,10 +662,10 @@
  {
   "id": "eomer_foot",
   "kit": "king",
-  "width": 80,
+  "width": 70,
   "height": 87,
-  "reach": 146,
-  "extent": 94,
+  "reach": 144,
+  "extent": 87,
   "scale": 0.95,
   "trail": "266744"
  },
@@ -3342,10 +3342,10 @@
  {
   "id": "morgoth",
   "kit": "mace",
-  "width": 100,
-  "height": 103,
-  "reach": 156,
-  "extent": 112,
+  "width": 110,
+  "height": 101,
+  "reach": 146,
+  "extent": 108,
   "scale": 2.45,
   "trail": "432955"
  },

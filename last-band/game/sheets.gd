@@ -114,6 +114,22 @@ var used = {}
 var fetching = ""
 var unavailable = {}
 
+# Warm the largest actors before their introduction. Keep this optional:
+# no request for detail can hold up deployment or the ordinary page queue.
+var priority=[]
+func prepare_details(ids):
+	# Reserve at least half of the cache for zoom and newly summoned units.
+	priority=ids.slice(0,LIMIT >> 1)
+	for id in priority:unavailable.erase(id)
+	warm_next()
+
+func warm_next():
+	if fetching:return
+	for id in priority:
+		if id not in closeups and id not in unavailable:
+			closeup(id)
+			return
+
 func closeup(id):
 	if id not in details or id in unavailable:
 		return null
@@ -121,15 +137,16 @@ func closeup(id):
 	if id in closeups:
 		used[id] = now
 		return closeups[id]
-	if fetching or busy.size()>=AT_ONCE or line:
+	if fetching or (id not in priority and (busy.size()>=AT_ONCE or line)):
 		return null
 	if closeups.size()>=LIMIT:
-		# Keep the current formation stable, even with more than LIMIT units.
-		var oldest = used.keys()[0]
+		# A full zoomed infantry formation must not starve a newly
+		# appearing boss. Drop an ordinary strip first, still within LIMIT.
+		var oldest=""
 		for key in used:
-			if used[key]<used[oldest]:
-				oldest = key
-		if now-used[oldest]<2:
+			if key in priority:continue
+			if oldest=="" or used[key]<used[oldest]:oldest=key
+		if oldest=="" or (now-used[oldest]<2 and id not in priority):
 			return null
 		closeups.erase(oldest)
 		used.erase(oldest)
@@ -155,3 +172,4 @@ func closeup_ready(result,code,_headers,body,id,web):
 		used[id] = Engine.get_process_frames()
 	else:
 		unavailable[id] = true
+	warm_next()
