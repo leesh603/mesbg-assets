@@ -396,3 +396,5 @@ Speed in the browser: `sheets.packed()` remembers its answer, since a look for a
 
 
 Who is for hire: `fame()` in `recruitment.gd`. `MAIN` heroes of the tales weigh 8 and return after two markets, `KNOWN` 2.5, `WIZARDS` other than Gandalf .15, the rest 1; the forms of one hero share his weight. About three in five heroes on offer are main ones. `check-fame.gd`.
+
+Raids: `raids.gd`. At every step of the road, whichever way was chosen, the dice may bring something out of the dark (`ODDS` by level, more with the shadow, at most two a chapter, never before the first battle or a lord). `LIST` are battles outside the count of the expedition with spoils of their own: black riders up to stage 19, winged ones from 20, wargs, wights, trolls, a Balrog. `ROADS` are mishaps settled by a die. `s.raid` keeps what is going on. `BITE` comes from whole measured battles. `check-raids.gd`. In ordinary battles `omens.gd` adds a rider who leaves after three rounds, a troll, crebain and the black breath.

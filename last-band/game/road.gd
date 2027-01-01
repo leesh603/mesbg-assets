@@ -8,7 +8,7 @@ const TEAL = Color("85d6cb")
 const RED = Color("f58667")
 const LINE = Color("796440")
 const INK = Color("111515f4")
-const SCREENS = ["title","map","rally","reward","stop","perk","route","signets","shade"]
+const SCREENS = ["title","map","rally","reward","stop","perk","route","signets","shade","raid"]
 var vistas = preload("res://vistas.gd").new()
 var signal_at = -1.0
 var began = -1.0 # when the opening of this act came up
@@ -42,6 +42,7 @@ func draw(menu):
 			else:reward()
 		"signets":signets(false)
 		"shade":r.shade.page(self)
+		"raid":r.raids.page(self)
 		"stop": stop()
 		"perk": specialty()
 
@@ -392,7 +393,7 @@ func panel():
 	var here = j.node()
 	var x = 872
 	h.sheet_of(Rect2(x-8,96,402,604))
-	if j.at_stop():
+	if j.at_stop() and not r.raids.fighting():
 		mark(here.kind,Vector2(x+193,230),5)
 		h.royal(j.NAMES[here.kind],x,352,36,GOLD,386)
 		m.text({"rest":"회복 · 훈련 · 군기 · 전우","trade":"장비 · 병력 · 훈련 · 보급","event":"선택과 결과"}[here.kind],x,392,20,TEXT,386)
@@ -404,7 +405,7 @@ func panel():
 	var job = r.job
 	mark(here.kind,Vector2(x+50,150),2.5)
 	var ill = r.hosts.BLIGHTS.get(job.get("blight",""),[])
-	h.royal(job.title if job.boss else j.NAMES[here.kind]+("  ·  "+ill[0] if ill else ""),x+92,148,27,GOLD if here.kind!="elite" else RED,284,HORIZONTAL_ALIGNMENT_LEFT)
+	h.royal(job.raid_name if job.has("raid") else job.title if job.boss else j.NAMES[here.kind]+("  ·  "+ill[0] if ill else ""),x+92,148,27,GOLD if here.kind!="elite" else RED,284,HORIZONTAL_ALIGNMENT_LEFT)
 	var plan = r.plan_of(job)
 	var where = "%d / %d전  ·  %s%s"%[job.n,r.front.last(),job.name,"  ·  "+g.land.PLANS[plan][0] if plan else ""]
 	if ill:
@@ -826,7 +827,23 @@ func handle(action,arg):
 			s.loot = []
 			r.save()
 			r.screen = "route" if r.front.waiting() else "map"
+		"raid":
+			if r.screen=="raid" and r.raids.choose(arg):
+				if r.screen=="raid" and r.raids.raid().has("die"):
+					cast_at = g.clock
+					fell = false
+					g.stirred = g.clock+g.dice.FALL
+					g.sound(preload("res://dice_roll.wav"),-3)
+				else:
+					cast_at = -9.0
+					g.sound(preload("res://ui_confirm.wav"))
+		"raid_on":
+			if r.screen=="raid":r.raids.proceed()
 		"enter":
+			if r.raids.fighting():
+				r.start()
+				return
+			if r.raids.bars():return
 			j.enter()
 			r.screen = "stop"
 		"buy":

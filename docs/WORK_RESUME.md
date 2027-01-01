@@ -1184,3 +1184,9 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 - All 83 great deeds renamed and re-cast after events of the tales, each with its place (유래) on the profile; new ways `bridge` and `jail`.
 - Hire weights by fame: main heroes about 63 % of hero offers, wizards other than Gandalf under 1 %.
 - Not deployed; waits for the user's word.
+
+### 2027-01-01 — 길 위의 습격, 아조그 크기 (Claude)
+
+- `raids.gd` (10 battles, 5 mishaps) and four omens. Raids measured with saved bands: nine in ten won. Ordinary win rate on normal 69 %, as before. Four simulated expeditions: two finished.
+- Azog and Bolg enlarged with `resize.py` (catalog.json and stature.cjs): Azog 1.34, on his warg 1.37, on foot 1.3, Bolg 1.14 / 1.24. Keep these when the strips are redrawn.
+- Not deployed; waits for the user's word.

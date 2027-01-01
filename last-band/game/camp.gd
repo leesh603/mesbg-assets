@@ -1633,7 +1633,8 @@ func handle(action,arg):
 			g.speed = 1
 			r.camp()
 			page = 0
-		"start": r.start()
+		"start":
+			if not r.raids.bars():r.start()
 		"fight": r.fight()
 		"form": r.formations.arrange(r,arg)
 		"hire": r.recruits.open()

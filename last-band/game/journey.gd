@@ -130,6 +130,8 @@ func at_stop():
 
 # The stage table supplies enemies and pay. The chosen road decides task, weather and strength.
 func job():
+	if r.raids.r and r.raids.fighting():
+		return r.raids.job()
 	var way = s.road
 	var stage = mini(chapter()*5+int(s.cleared)%5,69)
 	var out = r.data.stages[s.difficulty][stage].duplicate()
@@ -314,6 +316,9 @@ func advance():
 # ---- result of a battle
 func won():
 	var last = r.job
+	if last.has("raid"):
+		r.raids.won(last)
+		return
 	s.cleared += 1
 	s.signets.burden = ""
 	settle_injuries()

@@ -80,6 +80,7 @@ var realms = preload("res://realms.gd").new()
 var hosts = preload("res://hosts.gd").new()
 var destiny = preload("res://destiny.gd").new()
 var shade = preload("res://shade.gd").new()
+var raids = preload("res://raids.gd").new()
 var fates = [] # great throws of the reckoning, shown one by one before it
 var dead_now = [] # [name, how, id] of those a battle has cost
 var chronicle = preload("res://chronicle.gd").new()
@@ -166,6 +167,7 @@ func refresh():
 	hosts.setup(self)
 	destiny.setup(self)
 	shade.setup(self)
+	raids.setup(self)
 	chronicle.setup(self)
 	oaths.setup(self)
 	fellows.setup(self)
@@ -186,7 +188,7 @@ func open_map():
 	if state.get("spent",false):
 		screen = "over"
 		return
-	screen = "finale" if state.cleared>=front.last() else ("reward" if state.loot else ("perk" if perks.waiting()>=0 and not later else ("stop" if state.stop else ("route" if front.waiting() else "map"))))
+	screen = "finale" if state.cleared>=front.last() else "raid" if raids.met() and not state.loot else ("reward" if state.loot else ("perk" if perks.waiting()>=0 and not later else ("stop" if state.stop else ("route" if front.waiting() else "map"))))
 
 func effect(id): return EFFECTS.get(id,hoard.effect(id))
 
@@ -641,7 +643,7 @@ func start():
 	if points()>limit_points():
 		alert = "편성 한도 초과"
 		return
-	if journey.at_stop():
+	if journey.at_stop() and not raids.fighting():
 		journey.advance()
 	state.stop = {}
 	refresh()
