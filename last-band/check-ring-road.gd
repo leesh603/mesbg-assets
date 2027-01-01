@@ -17,7 +17,7 @@ func verify():
 	r.state.goal=90
 	r.state.sound=false
 	r.state.draft=false
-	var bosses=["witchking_foot","balrog","lurtz","saruman","war_troll","witchking_fellbeast","shelob","mouth_of_sauron","goblin_king","azog","smaug","sauron","glaurung","carcharoth","ungoliant","gothmog_balrog","ancalagon","morgoth"]
+	var bosses=["nazgul_sword","balrog","lurtz","saruman","war_troll","witchking_fellbeast","shelob","mouth_of_sauron","goblin_king","azog","smaug","sauron","glaurung","carcharoth","ungoliant","gothmog_balrog","ancalagon","morgoth"]
 	for level in r.LEVELS:
 		r.state.difficulty=level
 		for stage in 90:
@@ -32,7 +32,8 @@ func verify():
 				assert(job.boss in job.ids)
 				assert(job.mission=="commander")
 			if stage==4:
-				assert(job.ids==r.RING.NINE)
+				assert(job.ids==r.RING.NINE and job.ids.size()==9)
+				assert(job.ids.all(func(id):return id in ["nazgul_sword","nazgul_sword_2","nazgul_mace"]))
 				for id in job.ids:
 					assert(not "mounted" in g.roster[id].traits and not "flying" in g.roster[id].traits)
 	print("PASS 360 generated stages and 18 act lords")
@@ -52,7 +53,11 @@ func verify():
 		r.auto_pick()
 		r.start()
 		assert(r.boss and r.boss.id==bosses[stage/5])
-		if stage==4:assert(r.pending.size()==6 and r.job.waiting_chiefs==6)
+		if stage==4:
+			assert(r.pending.size()==6 and r.job.waiting_chiefs==6)
+			assert(r.alive(true).map(func(u):return u.id)+r.pending==r.RING.NINE)
+			assert(r.alive(true).all(func(u):return u.leader))
+			assert(r.alive(true).filter(func(u):return u.w==1).size()==2)
 		assert(g.warband_score()!="")
 		r.fight()
 		g.auto=true

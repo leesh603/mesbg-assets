@@ -7,11 +7,11 @@ const HOOD = "nazgul_fellbeast"
 const RIDERS = [TYRANT,HOOD]
 const FELL = [TYRANT,HOOD,"fellbeast"]
 
-static func seated(id,on,texture,frame,tint,duel=false):
+static func seated(id,on,texture,frame,tint,duel=false,clock=0.0):
 	var hood = id==HOOD
 	var scale = SEAT.DUEL if duel else SEAT.FIELD
 	if hood:scale=SEAT.HOOD_DUEL if duel else SEAT.HOOD_FIELD
-	SEAT.draw(on,texture,SEAT.stance(frame),scale,tint,hood)
+	SEAT.draw(on,texture,SEAT.stance(frame),scale,tint,hood,clock)
 
 const GLIDE = 10
 const FELL_CELL = Vector2(480,360)

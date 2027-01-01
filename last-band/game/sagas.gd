@@ -2,6 +2,7 @@ extends RefCounted
 # Battles of the legendarium: fixed companies, their own way to win and to lose, waves on a set round.
 # win: ["slay",id] ["hold",rounds] ["reach",id] ["rout"]; lose: anyone whose death ends it.
 const FIRST = 100 # trial numbers from here on are story battles
+const RING = preload("res://ring_road.gd")
 const RULES = preload("res://rules.gd")
 const LIST = [
 	{name="곤돌린의 몰락",when="제1시대 510년",map="gondolin",weather="clear",win=["slay","gothmog_balrog"],lose=[],limit=8,lord={w=6},
@@ -20,9 +21,9 @@ const LIST = [
 		army=["dain","thranduil","dwalin","bard","dwarf_guardian","thorin","elf_glaive","ironhills_crossbow"],
 		enemy=["bolg","gundabad_orc","gundabad_warg_rider","cave_troll","gundabad_orc","bat_swarm","hunter_orc","orc_archer","gundabad_orc"],
 		waves=[[3,true,["gundabad_orc","gundabad_warg_rider","hunter_orc"]],[4,false,["beorn_bear","gwaihir"]]]},
-	{name="아몬 술의 밤",when="제3시대 3018년",map="amon_sul",weather="dark",win=["hold",5],lose=["frodo"],
+	{name="아몬 술의 밤",nine=true,when="제3시대 3018년",map="amon_sul",weather="dark",win=["hold",5],lose=["frodo"],
 		army=["aragorn","frodo","samwise","merry","pippin"],
-		enemy=["witchking_foot","nazgul_sword"],waves=[[2,true,["nazgul_mace"]],[4,true,["nazgul_sword_2"]],[5,true,["nazgul_sword"]]]},
+		enemy=RING.FIRST,waves=[[3,true,RING.SECOND],[5,true,RING.THIRD]]},
 	{name="마자르불의 방",score="10-khazad-dum",when="제3시대 3019년",map="erebor_hall",weather="clear",win=["rout"],lose=["frodo"],limit=7,
 		army=["aragorn","gandalf","legolas","gimli","boromir","frodo","samwise","merry","pippin"],
 		enemy=["cave_troll","moria_goblin","goblin_spear","goblin_bow","orc_captain","goblin_shield","moria_goblin","goblin_shaman","goblin_bow"],
@@ -74,10 +75,25 @@ func honours(e): return ["승리","영웅 전원 생존","%d라운드 이내"%e.
 
 func stars(name): return int(r.state.legacy.get("sagas",{}).get(name,0))
 
+# A small group of hobbits holds the hill. No individual Ringwraith
+# gets the five-wound named-boss bonus, including the first arrival.
+func shadow(u):
+	u.name="나즈굴"
+	u.leader=false
+	u.a=1
+	u.f=4
+	u.d=4
+	u.w=1
+	u.hp=1
+	u.m=0
+	u.t=0
+	u.will=1
+
 func settle_in():
 	for u in r.g.units:
 		u.starting = true
-		if u.leader:
+		if u.evil and now().get("nine",false):shadow(u)
+		elif u.leader:
 			# A named lord outlasts a single round of blows.
 			u.w = maxi(u.w,5)
 			for key in now().get("lord",{}):
@@ -136,6 +152,7 @@ func round_end():
 			u.evil = w[1]
 			u.facing = 1 if at[i].x<8 else -1
 			r.company.shape_any(u)
+			if u.evil and e.get("nine",false):shadow(u)
 			g.glow.at_unit(g.glow.DREAD if u.evil else g.glow.BLESS,u)
 		if at:
 			var first = g.occupant(at[0])

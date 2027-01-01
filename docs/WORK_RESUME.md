@@ -1272,3 +1272,20 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 - User: the sound is dull. Measured: blows and drums sat below what a phone plays, and the field was silent between blows. `warsound.py` bakes `game/war_audio` (62 clips), see AUDIO.md. New cues for the 28 great deeds, raids, unhorsing, promotion, round start, killing blows, distant sounds, heartbeat; left/right by column; soft ceiling in shell.html.
 - Web probe with a meter on each side: no silent block in 40 s, peak .83, 24 % of blocks off centre. Full suite 76 passed; check-online, check-mounted-idle not run. Nobody has listened on a phone.
 - Not deployed; waits for the user's word.
+
+### 아몬 술 · 두건 쓴 나즈굴
+
+- Both the Ring Road hilltop and the standalone five-round defence now use nine anonymous foot Nazgûl. All three hooded drawings appear once per wave. The hero of the sixth act keeps the armoured mount. Existing suspended battles retain their saved participants. Updated the opening capture and the three counts on the map.
+- Passed check-ring-road, check-sagas (24 runs), check-suspend (10) and a focused 10-run defence (7 wins). Next finish the mounted cloak and export this change alongside it. Hold the unrelated pending war_audio release from 8d9b8212 for separate approval.
+
+### 펠비스트 마술사왕 · 망토 주름
+
+- Replaced the angular cutouts with screen-independent seams in posed cell coordinates. Tuck the hem behind the wing, register the shoulder in each scale and move the loose edge on a 16-step loop using elapsed time. Rest, lift, wind-up and dive have separate contours. No change to the hooded rider, the crown, the weapon or the beast's size. [Field poses](review/mantle/poses.png).
+- Passed check-motion (including 128 cached hem states), check-gallery and check-field. Checked both scales of all eleven drawings and four phases of idle and dive. The separate war_audio batch is still pending. Publish bdb90c12 plus the game changes after 8d9b8212 until it is approved. Next verify the isolated export, rider strip and duel playback.
+
+- Isolated Pages candidate built against bdb90c12 with the game diff 8d9b8212..306be270. Passed check-ring-road, check-motion, check-sagas and check-suspend there. Chromium touch at 844×390 verified both flying riders, recorded duels, gallery hashes, score loops and interrupted audio recovery. New Witch-king proof and clip rendered from the candidate. Next confirm the six-file Pages delivery and tree hashes.
+
+### Pages delivery · e17c4fb2
+
+- Source 03900889, game delta 8d9b8212..306be270 applied to the previous public source bdb90c12. The new war_audio batch is still pending, so keep using that base plus the changes after 8d9b8212 until approved.
+- main e17c4fb2 on 41c366d2. Verified all six Git blobs. The site archive is 951,521,280 bytes. Both workflows (53109189450 and 53109188152) and Pages deployment 9001557744 succeeded. Direct GET from this cloud still returned 403 after retry. Next device check is the cloak at normal and 3× speed on iPhone and the Nine's arrival in Act I.

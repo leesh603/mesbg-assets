@@ -1006,7 +1006,8 @@ func muster(c):
 		u.f += tour
 		u.w += 2*tour
 		u.hp = int(u.w)
-	if job.get("nine",false) and id!="witchking_foot":
+	if job.get("nine",false):u.name="나즈굴"
+	if job.get("nine",false) and pending.size()<RING.NINE.size()-1:
 		# Dawn breaks their hold on the hill. Use one-wound shadows on
 		# the first journey rather than nine full hero profiles at stage 5.
 		u.w=1+tour
