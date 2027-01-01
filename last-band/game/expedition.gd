@@ -1051,7 +1051,7 @@ func starts_auto():
 
 func fight():
 	# Apply once on deployment. A manual override survives later siege waves.
-	if active and (not siege.on or siege.wave==1) and int(state.get("auto_start",0))!=0:
+	if active and not g.raiding() and (not siege.on or siege.wave==1) and int(state.get("auto_start",0))!=0:
 		g.auto = starts_auto()
 	if siege.on:
 		if active and siege.wave==1:
@@ -1068,6 +1068,10 @@ func fight():
 			u.member.y = u.cell.y
 	g.index = 0
 	screen = ""
+	if g.raiding():
+		g.raid.launch(g)
+		save()
+		return
 	front.strike_first()
 	if active and boss:
 		lords.threaten(alive(false))

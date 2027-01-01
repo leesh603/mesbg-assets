@@ -1195,3 +1195,11 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 
 - The rank of a battle has a tall row in the lettering of VICTORY, in every mode and for C too; the end of an expedition has a title in the cut letters and a rank of its own (`chronicle.rank`).
 - User approved deployment of everything on the branch.
+
+### 2027-01-01 — 에레보르의 재앙
+
+- Trial 4 and the Smaug expedition boss now fight in a dedicated vault. Use ?raid=smaug from a clean title. A waiting save takes precedence. Twelve fighters can stand on the floor at a time. Reserves replace losses.
+- First read the warning, then select allies and move out of red cells. Attacking exposed parts chips the body for 60 percent, interrupts on break and opens the heart for double damage on the next turn. The 14-round clock applies to both tactics. No check for auto in the damage or enemy rules.
+- Godot 4.6.2 check-wyrm passed, including trial and expedition suspend, pause controls, deployment, undo and reaching stage 35. Exhausted all four opening orientations at speeds 1 and 3 with identical outcomes across speeds. The attack-first policy won one opening and the test driver using manual movement and breaks won four. Also passed 36 trials, lord checks and 10 suspend battles.
+- Rebasing the export on the public cde31428 release preserved the concurrent updates. check-web-wyrm.cjs passed with no script or polygon errors on a loopback 844 × 390 Chromium touch viewport. [Head](review/wyrm/web-head.png), [movement](review/wyrm/web-move.png), [tail](review/wyrm/web-tail.png), [claws](review/wyrm/hit2.png), [result](review/wyrm/web-finish.png).
+- Next verify the public warband files on top of 1f23dc49 and finish the unarmored troll art revisions.

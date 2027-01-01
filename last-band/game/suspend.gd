@@ -214,4 +214,9 @@ func resume():
 	if page.has("omen_state"):g.omens.dice.state = page.omen_state
 	else:g.omens.dice.seed = page.dice
 	seed(page.dice)
+	for u in g.units:
+		if u.id=="smaug" and u.has("wyrm"):
+			g.raid=g.WYRM.new()
+			g.raid.setup(g,u,true)
+			break
 	last = g.clock

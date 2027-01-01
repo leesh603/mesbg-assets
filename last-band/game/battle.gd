@@ -240,6 +240,9 @@ func open_link(query:String):
 	if run.screen=="title" and ("online" in params or "room" in params):
 		online.open(params.get("room",""))
 		return true
+	if run.screen=="title" and params.get("raid","")=="smaug" and not suspend.waiting():
+		run.skirmish(0,2,4)
+		return true
 	var art = SHOWCASE.find(params.get("unit",""))
 	if art<0 or run.screen!="title":
 		return false
@@ -360,7 +363,14 @@ func reset():
 		make_unit(SHOWCASE[art],Vector2i(entry[1],entry[2]))
 	prepare()
 
+const WYRM = preload("res://wyrm.gd")
+var raid
+
+func raiding():
+	return raid!=null and raid.visible(self)
+
 func prepare():
+	raid=null
 	if arrival.id:arrival.finish(self)
 	# A replacement army can have the same serial and focus as the previous one.
 	scene_was = []
@@ -399,6 +409,12 @@ func prepare():
 	cycle = 1
 	index = 0
 	begin()
+	if WYRM.encounter(self):
+		for u in units:
+			if u.id=="smaug" and u.evil:
+				raid=WYRM.new()
+				raid.setup(self,u)
+				break
 
 func begin():
 	current = units[index]
@@ -1061,6 +1077,7 @@ func show_cutin(u,text,cue=""):
 
 # ---- direct control: drag the fighter onto a tile or an enemy
 func can_order(p):
+	if raiding():return false
 	if using or arting or spell or outcome or showcase_index>=0 or side>=0:
 		return false
 	var at = field.board_point(p)
@@ -1797,6 +1814,7 @@ func lonely(c):
 	return 1.3*maxi(0,blades-1-mates)
 
 func can_zoom():
+	if raiding():return false
 	return run.screen in ["","deploy"] and not outcome and side<0 and showcase_index<0
 
 func update_view():
@@ -1961,6 +1979,14 @@ func repaint():
 		queue_redraw()
 
 func _process(delta):
+	if raiding():
+		clock+=delta
+		update_view()
+		foley.update(delta)
+		music(pick_tune())
+		raid.step(self,delta*speed)
+		hud.queue_redraw()
+		return
 	if arrival.id:
 		music(pick_tune())
 		arrival.step(self,delta)
@@ -3290,6 +3316,7 @@ func hud_bar(r,hp,most,color,trail=0.0,on=self):
 			on.draw_rect(Rect2(r.position.x+j*(w+2),r.position.y,w*minf(1,trail-j),r.size.y),Color("ffe9c4"))
 
 func _draw():
+	if raiding():return
 	if run.screen and run.screen not in ["deploy","pause","sheet","log"]:
 		return
 	if showcase_index>=0:
@@ -3323,6 +3350,13 @@ func select_unit(u):
 		cost_to(u)
 
 func _input(event):
+	if raiding() and event is InputEventKey:
+		if event.pressed and not event.echo and not outcome:
+			if event.keycode==KEY_ESCAPE:
+				if run.screen=="deploy":raid.tap(self,raid.View.MENU.get_center())
+				else:raid.paused=not raid.paused
+			elif event.keycode in [KEY_SPACE,KEY_ENTER]:raid.tap(self,raid.View.GO.get_center())
+		return
 	if arrival.id:
 		if (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed) or (event is InputEventKey and event.pressed and event.keycode in [KEY_SPACE,KEY_ESCAPE,KEY_ENTER]):
 			arrival.finish(self)
@@ -3337,6 +3371,9 @@ func _input(event):
 	field.input(event,self,can_zoom())
 
 func tap(p):
+	if raiding() and not outcome:
+		raid.tap(self,p)
+		return
 	if marching and not run.screen:
 		halt()
 		return

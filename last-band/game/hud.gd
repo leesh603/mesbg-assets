@@ -672,6 +672,12 @@ func percent(v): return "%d%%"%roundi(100*v)
 
 # ---- drawing
 func _draw():
+	if g.raiding():
+		tick+=1
+		ink=false
+		g.raid.view.draw(self,g,g.raid)
+		if g.outcome and g.clock>=g.run.ended:draw_outcome()
+		return
 	if g.arrival.id:
 		ink=false
 		g.arrival.draw(self)

@@ -1,0 +1,308 @@
+extends RefCounted
+# A telegraphed round is a single order to the whole company. Keep the
+# ordinary world cells intact for returning to the expedition. Only the
+# decisions at the start of a round travel through suspend.gd.
+const View = preload("res://wyrm_view.gd")
+const PART = ["화염낭","꼬리","가슴 비늘"]
+const MOVE = ["용의 숨결","꼬리 휩쓸기","발톱 강타","심장 노출"]
+const MAX_ROUNDS = 14
+const RESERVE = 12
+const ORDER = [0,1,2,0,2,1,0,1,2,1,0,2]
+const WIDTH = 6
+const TILES = 24
+const CONTACT = .72
+const IMPACT = 1.58
+const STOP = 2.39
+var view = View.new()
+var dragon
+var party = []
+var state
+var chosen = -1
+var origin = {}
+var danger = []
+var pattern = 0
+var aim = true
+var time = -1.0
+var wait = 0.0
+var broken = false
+var paused = false
+var damage = 0
+var losses = {}
+var start_pos = {}
+var feet_at = {}
+var hint = ""
+var hint_until = 0.0
+
+static func encounter(g):
+	return g.run.screen=="deploy" and ((g.run.active and g.run.job.get("boss","")=="smaug") or (not g.run.active and g.run.trial==4))
+
+func visible(g):
+	return g.run.screen in ["deploy",""] and g.showcase_index<0 and g.side<0
+
+func setup(g,b,resuming=false):
+	dragon = b
+	party = g.units.filter(func(u):return not u.evil)
+	if resuming:
+		state = b.wyrm
+	else:
+		# Part toughness and wounds depend on the encounter, never on auto.
+		var life = 345 if not g.run.active else 21*int(b.w)+66
+		var shell = 44 if not g.run.active else 50
+		state = {life=life,maximum=life,armor=[shell,shell-4,shell+4],cap=[shell,shell-4,shell+4],
+			step=0,opening=false,side=randi_range(0,3),avoided=0}
+		b.wyrm = state
+		for u in party:u.raid_pos=-1
+		deploy()
+		if g.run.active and g.run.state.get("auto_start",0)!=0:g.auto=g.run.starts_auto()
+	forecast(g)
+	wait=1.0
+
+func front():
+	return party.filter(func(u):return u.hp>0 and u.raid_pos>=0)
+
+func at(cell):
+	for u in party:
+		if u.hp>0 and u.raid_pos==cell:return u
+	return null
+
+func deploy():
+	var slots = front().size()
+	for u in party:
+		if slots>=RESERVE:break
+		if u.hp<=0 or u.raid_pos>=0:continue
+		var order = [1,13,8,20,7,19,2,14] if u.bow else [4,16,9,21,3,15,10,22]
+		for cell in order+range(TILES):
+			if not at(cell):
+				u.raid_pos = cell
+				slots+=1
+				break
+
+func launch(g):
+	# Smaug fights alone. No offscreen escorts to farm for kills or loot.
+	g.units = g.units.filter(func(u):return not u.evil or is_same(u,dragon))
+	if g.run.active:
+		g.run.pending.clear()
+		g.run.warning.clear()
+	g.foley.play("beast",-5,.72)
+	begin(g)
+
+func begin(g):
+	g.current = front()[0]
+	g.index = g.units.find(g.current)
+	g.phase = "ready"
+	g.suspend.last = -9.0
+	g.suspend.keep()
+
+func forecast(g):
+	time = -1
+	wait = 0
+	broken = false
+	losses.clear()
+	chosen = -1
+	hint = ""
+	origin.clear()
+	for u in front():origin[u.serial]=u.raid_pos
+	pattern = 3 if state.opening else ORDER[state.step%ORDER.size()]
+	aim = pattern!=3 and state.armor[pattern]>0
+	danger.clear()
+	if pattern==3:return
+	state.enraged = state.life*2<=state.maximum
+	var fierce = state.enraged
+	var span = 1+int(aim)+int(fierce)
+	for c in TILES:
+		var x = c%WIDTH
+		var y = floori(c/float(WIDTH))
+		match pattern:
+			0:
+				if posmod(y-state.side,4)<span:danger.append(c)
+			1:
+				if (x if state.side%2 else WIDTH-1-x)<=span:danger.append(c)
+			2:
+				if posmod(x+y+state.side,5)<span:danger.append(c)
+	if g.run.screen!="deploy":
+		g.foley.skill(g.foley.boss_key(["화염","꼬리","강하"][pattern],true),-10)
+
+func reach(u):
+	return 3 if "mounted" in u.traits or "flying" in u.traits else 2
+
+func can_move(u,c):
+	var src = origin[u.serial]
+	return c>=0 and c<TILES and not at(c) and absi(c%WIDTH-src%WIDTH)+absi(floori(c/6.0)-floori(src/6.0))<=reach(u)
+
+func power(u,c):
+	# The rear ranks shelter archers. Foot soldiers must close the last
+	# three files or spend their attack escaping the sweep.
+	if not u.bow and c%WIDTH<3:return 0
+	var n = 1+mini(4,int(u.a))+int(u.s>=4)+int(u.hero)
+	if u.bow:n+=int(c%WIDTH<3)
+	else:n+=int(c%WIDTH==5)
+	if pattern==3 and u.id=="bard":n+=6
+	return n
+
+func force():
+	var total = 0
+	for u in front():total+=power(u,u.raid_pos)
+	return total
+
+func hit(total):
+	if pattern==3:return total*2
+	return roundi(total*.6) if aim else total
+
+func cut(total):
+	return aim and total>=state.armor[pattern]
+
+func report(g,s):
+	hint = s
+	hint_until = g.clock+2.0
+
+func move(g,u,c):
+	start_pos[u.serial] = u.raid_pos
+	feet_at[u.serial] = g.clock
+	u.raid_pos = c
+
+func automate(g):
+	# The normal attack-first policy seeks maximum immediate damage. It
+	# will escape when it can do so without giving up its attack. No
+	# special damage multiplier, forced misses or hidden boss bonus.
+	for u in front():
+		var target = u.raid_pos
+		var best = -100
+		for c in TILES:
+			if c!=u.raid_pos and not can_move(u,c):continue
+			var score = power(u,c)*3-int(c in danger)*(5 if u.hp<=1 else 2)
+			if score>best or (score==best and c==u.raid_pos):
+				best=score
+				target=c
+		if target!=u.raid_pos:move(g,u,target)
+	aim = aim and (cut(force()) or front().filter(func(u):return u.raid_pos in danger).size()>=3)
+	commit(g)
+
+func commit(g):
+	chosen = -1
+	hint = ""
+	time = 0
+	damage = hit(force())
+	g.foley.play("sweep",-10)
+	g.foley.later(.26,"loose",-9)
+
+func strike(g):
+	var n = force()
+	if aim:
+		broken=cut(n)
+		state.armor[pattern]=maxi(0,state.armor[pattern]-n)
+	state.life=maxi(0,state.life-damage)
+	dragon.hp=ceili(dragon.w*float(state.life)/state.maximum)
+	g.foley.play("iron" if aim else "pierce",-5,.85)
+	if broken:
+		g.foley.play("rockfall",-4)
+		g.foley.later(.18,"beast",-6,.83)
+
+func incoming():
+	return 1+int(pattern!=3 and state.enraged and state.armor[pattern]>0)
+
+func retaliation(g):
+	if broken or pattern==3 or state.life<=0:return
+	g.foley.play(["flame","aircut","giant"][pattern],-3,.85)
+	g.foley.later(.1,"land",-6,.72)
+	for u in front():
+		if u.raid_pos not in danger:
+			state.avoided+=1
+			continue
+		var n = incoming()
+		losses[u.serial]=mini(n,u.hp)
+		u.hp=maxi(0,u.hp-n)
+		if not u.hp:
+			u.died=g.clock
+			dragon.kills+=1
+			if g.run.active:g.run.felled(dragon,u,{})
+
+func finish(g,won):
+	if won:
+		var best = front()[0]
+		for u in front():
+			if power(u,u.raid_pos)>power(best,best.raid_pos):best=u
+		best.kills+=1
+		dragon.died=g.clock
+		if g.run.active:g.run.felled(best,dragon,{ranged=best.bow})
+	if g.run.active:g.run.finish(won)
+	else:
+		g.outcome = "승리" if won else "패배"
+		g.run.record_trial()
+	g.run.notes.push_front(["부위 파괴 %d / 3   ·   회피 %d회"%[state.armor.count(0),state.avoided],won])
+	if not won:g.run.notes.push_front(["%s   ·   남은 체력 %d"%["시간 초과" if front() else "전멸",state.life],false])
+
+func step(g,delta):
+	if paused or g.outcome or g.run.screen:return
+	wait+=delta
+	if time<0:
+		if g.auto and wait>=.86:automate(g)
+		return
+	var before = time
+	time+=delta
+	if before<CONTACT and time>=CONTACT:strike(g)
+	if before<IMPACT and time>=IMPACT:retaliation(g)
+	if time<STOP:return
+	if not state.life or not party.any(func(u):return u.hp>0) or g.cycle>=MAX_ROUNDS:
+		finish(g,state.life==0)
+		return
+	if pattern!=3:
+		state.step+=1
+		state.side=(state.side+1)%4
+	state.opening=broken
+	g.cycle+=1
+	deploy()
+	forecast(g)
+	begin(g)
+
+func tap(g,p):
+	if paused:
+		if View.CONTINUE.has_point(p):paused=false
+		elif View.LEAVE.has_point(p):
+			paused=false
+			if g.run.active:g.run.withdraw()
+			else:
+				g.suspend.clear()
+				g.run.screen=g.run.lobby()
+		return
+	if View.MENU.has_point(p):
+		if g.run.screen=="deploy":
+			if g.run.active:g.run.open_map()
+			else:g.run.screen=g.run.lobby()
+		else:paused=true
+		return
+	if View.SPEED.has_point(p):
+		g.speed=g.speed%3+1
+		return
+	if View.AUTO.has_point(p):
+		g.auto=not g.auto
+		wait=0
+		return
+	if time>=0:return
+	if View.GO.has_point(p):
+		if g.run.screen=="deploy":g.run.fight()
+		else:commit(g)
+		return
+	if View.AIM.has_point(p):
+		if pattern!=3 and state.armor[pattern]>0:aim=not aim
+		return
+	if View.UNDO.has_point(p):
+		for u in front():u.raid_pos=origin[u.serial]
+		feet_at.clear()
+		chosen=-1
+		return
+	var cell = view.pick(p)
+	if cell<0:return
+	var unit = at(cell)
+	if unit:
+		chosen=-1 if chosen==cell else cell
+		hint=""
+	elif chosen>=0:
+		var mover = at(chosen)
+		if not can_move(mover,cell):
+			report(g,"시작 위치에서 %d칸까지 이동 가능"%reach(mover))
+			return
+		move(g,mover,cell)
+		g.foley.footstep(mover.art,false)
+		chosen=-1
+		hint=""
+	else:report(g,"먼저 이동할 아군을 선택하세요")

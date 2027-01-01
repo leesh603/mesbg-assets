@@ -1,0 +1,127 @@
+extends SceneTree
+
+var g
+var r
+func _initialize():call_deferred("go")
+
+# A player who reads the warning. Use real controls, including turns where
+# saving a swordsman costs his entire attack.
+func evade(a):
+	for u in a.front():
+		var target=u.raid_pos
+		var best=-200
+		for c in a.TILES:
+			if c!=u.raid_pos and not a.can_move(u,c):continue
+			var n=a.power(u,c)*3-int(c in a.danger)*100
+			if n>best or (n==best and c==u.raid_pos):
+				best=n
+				target=c
+		if target!=u.raid_pos:
+			g.tap(a.view.point(u.raid_pos))
+			g.tap(a.view.point(target))
+			assert(u.raid_pos==target)
+	if a.aim and a.force()>=a.state.life:g.tap(a.View.AIM.get_center())
+	g.tap(a.View.GO.get_center())
+
+func play(manual,s):
+	var a=g.raid
+	g.speed=s
+	g.auto=not manual
+	for tick in 240:
+		if manual and a.time<0:evade(a)
+		g._process(.4)
+		if g.outcome:break
+	assert(g.outcome)
+	return [g.outcome,g.cycle,a.state.life,a.state.armor,a.front().size()]
+
+func go():
+	g=load("res://main.tscn").instantiate()
+	root.add_child(g)
+	g.set_process(false)
+	g.suspend.on=false
+	r=g.run
+	r.file="user://test-smaug.json"
+	r.fresh()
+	r.state.sound=false
+	r.refresh()
+	seed(7631)
+	var wins=[0,0]
+	for manual in [true,false]:
+		for side in 4:
+			r.skirmish(0,2,4)
+			var a=g.raid
+			assert(g.raiding() and a.front().size()==6)
+			a.state.side=side
+			a.forecast(g)
+			g.tap(a.View.GO.get_center())
+			var end=play(manual,1)
+			wins[int(manual)]+=int(end[0]=="승리")
+			if manual:assert(end[3]==[0,0,0])
+			r.skirmish(0,2,4)
+			g.raid.state.side=side
+			g.raid.forecast(g)
+			r.fight()
+			assert(end==play(manual,3))
+	print("Trial victories, auto / evade out of four ",wins)
+	assert(wins[0]<=1 and wins[1]==4)
+	g.speed=1
+	g.suspend.file="user://test-wyrm-suspend.dat"
+	g.suspend.on=true
+	r.skirmish(0,2,4)
+	var raid=g.raid
+	var u=raid.front()[0]
+	var source=u.raid_pos
+	var target=source-1
+	var go=raid.View.GO.get_center()
+	g.tap(raid.view.point(source))
+	g.tap(raid.view.point(target))
+	assert(u.raid_pos==target)
+	g.tap(raid.View.UNDO.get_center())
+	assert(u.raid_pos==source)
+	g.tap(go)
+	g.tap(raid.View.MENU.get_center())
+	g.tap(go)
+	g._process(5.)
+	assert(raid.time<0 and g.cycle==1)
+	g.tap(raid.View.CONTINUE.get_center())
+	evade(raid)
+	g._process(2.5)
+	assert(g.cycle==2 and raid.state.armor[0]<raid.state.cap[0])
+	var save=raid.state.duplicate(true)
+	var places=raid.front().map(func(v):return v.raid_pos)
+	assert(g.suspend.waiting())
+	g.suspend.resume()
+	assert(g.raiding() and g.cycle==2 and g.raid.pattern==1)
+	assert(g.raid.state==save and g.raid.front().map(func(v):return v.raid_pos)==places)
+	assert(play(true,3)[0]=="승리" and not g.suspend.waiting())
+	seed(11)
+	r.fresh()
+	r.refresh()
+	r.state.sound=false
+	r.state.draft=false
+	r.state.gold=99999
+	r.state.goal=70
+	r.state.cleared=34
+	r.state.bought=9
+	for id in ["aragorn","legolas","gimli","mt_spear","mt_swordshield","gondor_archer","rohan_rider","mt_spear"]:
+		if g.roster.has(id):r.enlist(id)
+	r.journey.generate()
+	r.state.road.col=6
+	r.state.road.lane=0
+	r.state.road.foiled=true
+	r.refresh()
+	r.camp()
+	r.auto_pick()
+	r.start()
+	r.fight()
+	assert(g.raiding())
+	print("campaign ",g.raid.force()," hp ",g.raid.state.life," army ",g.raid.party.size())
+	var first=g.raid
+	assert(g.suspend.waiting())
+	g.suspend.resume()
+	assert(g.raid!=first and is_same(g.raid.dragon,r.boss))
+	assert(play(true,3)[0]=="승리")
+	assert(not g.suspend.waiting())
+	assert(r.state.cleared==35)
+	print("PASS Smaug")
+	quit()

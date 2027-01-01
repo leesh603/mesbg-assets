@@ -36,9 +36,9 @@ const LIST = [
 		enemy=["shelob","mirkwood_spider","bat_swarm","spider_queen","mirkwood_spider","goblin_bow"]
 	},
 	{
-		name="하늘의 군주",map="gondolin",weather="snow",goal="스마우그  ·  공중전",
-		army=["thorondor","gwaihir","meneldor","landroval","great_eagle","great_eagle"],
-		enemy=["smaug","crebain_swarm","cave_drake","bat_swarm"]
+		name="에레보르의 재앙",map="erebor_hall",weather="clear",goal="스마우그  ·  부위 파괴",
+		army=["bard","thorin","dwalin","kili","fili","bilbo"],
+		enemy=["smaug"]
 	},
 	{
 		name="거인들의 행진",map="isengard",weather="rain",goal="거인  ·  우루크 군단",
@@ -64,7 +64,10 @@ static func menu(m):
 		var bg=m.texture("res://trials/%s.png"%COURTS[i])
 		h.draw_texture_rect_region(bg,Rect2(x+4,y+4,386,149),Rect2(Vector2.ZERO,bg.get_size()),Color(.77,.78,.83))
 		var zoom=minf(1.65,(94.0 if i==1 else 128.0)/g.GIANT.display_height(g,art))
-		g.pose(art,0,Vector2(x+262,y+(105 if i==1 else 136)),-1,Color.WHITE,zoom,0,0,h)
+		if test.enemy[0]=="smaug":
+			h.draw_texture_rect_region(m.texture("res://wyrm/maw.png"),Rect2(x+145,y+5,245,149),Rect2(8,520,736,490))
+		else:
+			g.pose(art,0,Vector2(x+262,y+(105 if i==1 else 136)),-1,Color.WHITE,zoom,0,0,h)
 		for j in 2:
 			var a=g.SHOWCASE.find(test.army[j])
 			g.pose(a,0,Vector2(x+44+64*j,y+143-j*8),1,Color.WHITE,minf(1,82.0/g.HEIGHTS[a]),0,0,h)
