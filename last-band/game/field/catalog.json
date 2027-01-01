@@ -542,9 +542,9 @@
  {
   "id": "theoden",
   "kit": "highKing",
-  "width": 102,
-  "height": 105,
-  "reach": 128,
+  "width": 106,
+  "height": 102,
+  "reach": 126,
   "extent": 109,
   "scale": 1.06,
   "trail": "922637"
@@ -603,9 +603,9 @@
   "id": "eomer",
   "kit": "marshal",
   "width": 100,
-  "height": 108,
-  "reach": 122,
-  "extent": 108,
+  "height": 106,
+  "reach": 128,
+  "extent": 111,
   "scale": 1.04,
   "trail": "2f6548"
  },
