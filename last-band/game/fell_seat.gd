@@ -105,38 +105,40 @@ static func mesh(frame,scale,hood=false):
 	meshes[key] = [tri,points,coords]
 	return meshes[key]
 
-# Back edge of the cloak in the unscaled saddle drawing. Keep the short
-# folds over the shoulder, tuck the lower strips behind the near wing.
-# Each path bounds the fabric hidden by the fold, in 480 x 360 coordinates.
-const TUCKS = [
-	[[214,105, 248,94, 246,108, 227,117, 233,116, 211,136, 224,132, 202,157, 212,153, 201,174, 196,155, 196,130],
-	 [140,230, 161,208, 195,207, 175,221, 189,216, 171,238, 190,232, 161,271, 135,265]],
-	[[0,178, 117,178, 140,180, 148,186, 135,194, 147,194, 126,213, 0,208]],
-	[[84,91, 238,90, 236,158, 199,163, 214,167, 163,182, 184,183, 163,187, 129,174, 84,170]],
-	[[145,110, 190,118, 186,149, 164,165, 179,161, 156,187, 145,172]],
-	[[61,115, 256,110, 255,165, 224,177, 237,178, 190,193, 211,193, 171,219, 148,225, 86,229]],
-	[[46,67, 135,72, 152,103, 149,110, 162,110, 134,123, 144,125, 119,134, 71,130]],
-	[[46,54, 242,38, 230,101, 198,109, 214,111, 166,124, 185,126, 165,133, 130,115, 95,106, 55,118]],
-	[[93,83, 222,79, 223,122, 193,138, 204,137, 167,168, 185,161, 159,194, 134,203, 100,205]],
-	[[165,137, 192,126, 199,139, 181,153, 192,152, 171,173, 160,157]],
-	[[128,168, 246,179, 243,205, 217,215, 228,216, 184,238, 167,239, 126,229]],
-	[[117,95, 227,87, 224,126, 196,141, 207,139, 170,165, 156,159, 125,151]]
-]
+# The back hem lies behind the near wing. Define the seams in the posed
+# cell so rider scale cannot pull a spike out of the cloth at the wing joint.
+const CLOTH_ORIGIN = Vector2(70,70)
+const HEMS = {
+	0:[129,37, 168,23, 180,57, 159,70, 134,80, 121,75],
+	4:[32,71, 201,71, 201,134, 183,135, 154,147, 128,143, 104,148, 78,155, 32,161],
+	5:[-5,11, 100,16, 109,54, 71,54, 43,62, -5,64],
+	6:[0,4, 210,12, 210,81, 170,83, 124,73, 87,61, 48,48, 27,42, 0,44]
+}
+const CLOSE_HEMS = {
+	0:[129,37, 166,20, 173,49, 148,66, 121,74],
+	4:[32,71, 200,71, 199,117, 176,118, 140,138, 109,146, 78,155, 32,161],
+	5:[-5,11, 90,16, 100,45, 76,50, 43,62, -5,64],
+	6:[0,4, 214,10, 214,61, 155,64, 98,59, 48,48, 27,42, 0,44]
+}
+# Tips underneath the raised wing in the two vertical poses.
+const UNDER = {
+	0:[64,165, 97,143, 118,138, 102,155, 112,154, 89,187, 61,193],
+	1:[36,112, 53,109, 64,114, 60,126, 54,138, 33,149]
+}
 static var draped = {}
 
-# Clip only the cape portion of the cached saddle rig. Interpolate each new
-# vertex within its original triangle to leave the armour and wing registered.
 static func drape(frame,scale):
-	var key=Vector2i(frame,int(scale*100))
+	var close = scale==DUEL
+	var key=Vector2i(frame,int(close))
 	if draped.has(key):return draped[key]
 	var data=mesh(frame,scale)
-	var size=Vector2(1920,1080)
-	var origin=Vector2(frame%4,floori(frame/4.))*Vector2(480,360)
 	var cuts=[]
-	for line in TUCKS[frame]:
+	for line in [(CLOSE_HEMS if close else HEMS).get(frame,[]),UNDER.get(frame,[])]:
+		if not line:continue
 		var cut=PackedVector2Array()
-		for k in range(0,line.size(),2):cut.append(Vector2(line[k],line[k+1]))
+		for k in range(0,line.size(),2):cut.append(CLOTH_ORIGIN+Vector2(line[k],line[k+1]))
 		cuts.append(cut)
+	if not cuts:return data
 	var indices=PackedInt32Array()
 	var vertices=PackedVector2Array()
 	var uv=PackedVector2Array()
@@ -145,11 +147,11 @@ static func drape(frame,scale):
 		var dst=PackedVector2Array()
 		for j in 3:
 			var ix=data[0][i+j]
-			src.append(data[2][ix]*size-origin)
-			dst.append(data[1][ix])
-		var local=Transform2D(src[1]-src[0],src[2]-src[0],src[0])
-		var pose=Transform2D(dst[1]-dst[0],dst[2]-dst[0],dst[0])*local.affine_inverse()
-		var parts=[src]
+			src.append(data[2][ix])
+			dst.append((data[1][ix]+Vector2(80,114))*3)
+		var local=Transform2D(dst[1]-dst[0],dst[2]-dst[0],dst[0])
+		var sample=Transform2D(src[1]-src[0],src[2]-src[0],src[0])*local.affine_inverse()
+		var parts=[dst]
 		for cut in cuts:
 			var visible=[]
 			for part in parts:visible.append_array(Geometry2D.clip_polygons(part,cut))
@@ -158,12 +160,70 @@ static func drape(frame,scale):
 			var offset=vertices.size()
 			for n in Geometry2D.triangulate_polygon(part):indices.append(offset+n)
 			for p in part:
-				vertices.append(pose*p)
-				uv.append((origin+p)/size)
+				vertices.append(p/3-Vector2(80,114))
+				uv.append(sample*p)
 	draped[key]=[indices,vertices,uv]
 	return draped[key]
 
-static func draw(on,texture,frame,scale,tint,hood=false):
+# Curves are keyed from the free tip back to the shoulder. Depth in the
+# last column includes the fabric that disappears behind the wing bone.
+const FOLDS = {
+	0:[[121,80, 144,72, 153,77, 183,64, 22],[132,66, 157,68, 164,51, 183,67, 11]],
+	4:[[86,155, 135,130, 142,163, 201,135, 17],[114,142, 144,128, 158,151, 198,135, 12],[144,139, 169,137, 183,126, 202,136, 8]],
+	5:[[16,64, 41,48, 70,68, 108,58, 15],[37,50, 58,42, 82,64, 105,57, 10]],
+	6:[[51,50, 87,40, 117,89, 203,85, 19],[83,44, 116,43, 144,89, 200,82, 15],[132,61, 161,60, 175,77, 203,83, 11]]
+}
+const CLOSE_FOLDS = {
+	0:[[121,74, 142,60, 157,73, 175,52, 23],[132,58, 154,57, 162,45, 175,51, 12]],
+	4:[[83,154, 129,125, 144,154, 195,115, 22],[109,135, 142,115, 151,139, 198,115, 16],[141,121, 166,115, 176,110, 199,117, 9]],
+	5:[[16,63, 46,50, 62,58, 104,54, 17],[34,49, 58,41, 72,55, 98,50, 11]],
+	6:[[54,51, 98,36, 140,84, 211,63, 22],[73,32, 121,31, 152,77, 212,62, 18],[118,30, 158,35, 161,62, 214,61, 13]]
+}
+# Same ink, plum shadows and pale ridges as the folds beside the gorget.
+const WOOL = [Color("070208"),Color("161017"),Color("211a22"),Color("2b252f"),Color("3f3640"),Color("4e434e"),Color("635257")]
+const PHASES = 16
+static var hems = {}
+
+static func fabric(frame,close,beat):
+	var key=Vector3i(frame,int(close),beat)
+	if hems.has(key):return hems[key]
+	var folds=(CLOSE_FOLDS if close else FOLDS)[frame]
+	var phase=TAU*beat/PHASES
+	var pixels=Image.create_empty(216,184,false,Image.FORMAT_RGBA8)
+	for n in folds.size():
+		var f=folds[n]
+		var start=Vector2(f[0],f[1])
+		var end=Vector2(f[6],f[7])
+		var count=f[6]-f[0]
+		for x in range(f[0],f[6]+1):
+			var t=float(x-f[0])/count
+			var p=start.bezier_interpolate(Vector2(f[2],f[3]),Vector2(f[4],f[5]),end,t)
+			var wind=1.5 if frame==REST else 3.25
+			var wave=phase+t*5.1+.58*n
+			var y=p.y+wind*pow(1-t,1.4)*(sin(wave)+.28*sin(2*wave))
+			var width=1+roundi(f[8]*pow(maxf(0,sin(PI*t)),.68))
+			var crest=roundi(y-width*.45)
+			var ridge=.28+.11*sin(t*6+n)
+			var light=.54*cos(t*9+2*n)+.38*sin(x*.26)
+			for j in width:
+				var d=float(j)/width
+				var edge=minf(d,1-d)
+				var tooth=.32*sin(x*2.4+j*7.3)+.28*cos(x*.67-j*2.5)
+				var value=roundi(2.7+2.3*exp(-36*(d-ridge)*(d-ridge))-1.6*d+tooth+light)
+				var shade=0 if j==0 or j==width-1 else clampi(value,1,6)
+				if edge<.12 and shade>1:shade-=1
+				pixels.set_pixel(x,crest+j,WOOL[shade])
+	# The atlas mesh draws the armoured shoulder and near wing over this strip.
+	var area=pixels.get_used_rect()
+	var offset=(CLOTH_ORIGIN+Vector2(area.position))/3-Vector2(80,114)
+	hems[key]=[ImageTexture.create_from_image(pixels.get_region(area)),Rect2(offset,Vector2(area.size)/3)]
+	return hems[key]
+
+static func draw(on,texture,frame,scale,tint,hood=false,clock=0.0):
+	if not hood and frame in FOLDS:
+		var beat=floori(clock*(7.0 if frame==REST else 12.0))%PHASES
+		var hem=fabric(frame,scale==DUEL,beat)
+		on.draw_texture_rect(hem[0],hem[1],false,tint)
 	var data = mesh(frame,scale,true) if hood else drape(frame,scale)
 	RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(),data[0],data[1],
 		PackedColorArray([tint]),data[2],PackedInt32Array(),PackedFloat32Array(),texture.get_rid())

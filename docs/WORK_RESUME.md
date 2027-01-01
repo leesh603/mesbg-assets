@@ -1277,3 +1277,8 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 
 - Both the Ring Road hilltop and the standalone five-round defence now use nine anonymous foot Nazgûl. All three hooded drawings appear once per wave. The hero of the sixth act keeps the armoured mount. Existing suspended battles retain their saved participants. Updated the opening capture and the three counts on the map.
 - Passed check-ring-road, check-sagas (24 runs), check-suspend (10) and a focused 10-run defence (7 wins). Next finish the mounted cloak and export this change alongside it. Hold the unrelated pending war_audio release from 8d9b8212 for separate approval.
+
+### 펠비스트 마술사왕 · 망토 주름
+
+- Replaced the angular cutouts with screen-independent seams in posed cell coordinates. Tuck the hem behind the wing, register the shoulder in each scale and move the loose edge on a 16-step loop using elapsed time. Rest, lift, wind-up and dive have separate contours. No change to the hooded rider, the crown, the weapon or the beast's size. [Field poses](review/mantle/poses.png).
+- Passed check-motion (including 128 cached hem states), check-gallery and check-field. Checked both scales of all eleven drawings and four phases of idle and dive. The separate war_audio batch is still pending. Publish bdb90c12 plus the game changes after 8d9b8212 until it is approved. Next verify the isolated export, rider strip and duel playback.
