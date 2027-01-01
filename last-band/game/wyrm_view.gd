@@ -105,13 +105,13 @@ func piece(h,r,t):
 	if stunned or exposed:
 		var drop=smoothstep(r.CONTACT,1.3,at) if stunned else 1.
 		if not dead and exposed:drop*=1.-smoothstep(apex,r.duration(),at)
-		eye+=Vector2(-56,96 if not dead else 183)*drop
+		eye+=Vector2(-44,42 if not dead else 183)*drop
 		if drop>.34:frame=3
 	else:
 		# Telegraph the attack even while the player is repositioning.
 		var ready=smoothstep(0,.56,r.age)*recover
 		if bite:
-			eye+=Vector2(14,34)*ready
+			eye+=Vector2(14,14)*ready
 			eye+=(Vector2(48,-47)*wind+Vector2(-224,61)*snap)*recover
 			if wind>.31 and at<apex-.04:frame=2
 			elif ready>.6 and at<apex:frame=1
@@ -125,14 +125,23 @@ func piece(h,r,t):
 			if not blast:
 				for c in r.danger:rows+=floori(c/6.)
 				rows=rows/r.danger.size()-1.5
-			eye+=Vector2(5,-24 if blast else rows*38)*ready
+			eye+=Vector2(5,-24 if blast else rows*29)*ready
 			eye+=(Vector2(38,-34)*wind+Vector2(-96,39)*snap)*recover
 			if at>apex-(.61 if blast else .31) and at<apex+.40:frame=2
 			elif release<.77 and (blast or wind>.15):frame=1
 	eye+=Vector2(27,-12)*recoil
 	# The cut edge of the neck stays beyond the right edge, even in the
 	# bite lunge. Use one consistent scale for the whole encounter.
-	var scale=maxf(1.04,(h.R-779)/474.)
+	var scale=clampf((h.R-860)/464.,1.04,1.19)
+	eye.x+=minf(46,maxf(0,h.R-1280)*.32)
+	eye.x=maxf(eye.x,minf(h.R,1520)-scale*464)
+	# Lift before the jaw opens, then ease back after it closes. Keep
+	# the bottom fang above the command panel through the whole breath.
+	if not stunned and not exposed:
+		var lift=smoothstep(r.CONTACT,apex-(.61 if blast else .32),at)
+		lift*=1.-smoothstep(apex+.40,r.duration(),at)
+		eye.y=lerpf(eye.y,minf(eye.y,590.-scale*311.),lift)
+	if not dead:eye.y=minf(eye.y,594.-scale*(170 if frame==3 else 193))
 	var origin=(eye-EYE[frame]*scale).round()
 	var box=Rect2(origin,Vector2(768,512)*scale)
 	var src=Rect2(768*(frame%2),512*floori(frame/2.0),768,512)
@@ -143,10 +152,10 @@ func piece(h,r,t):
 	focus=eye+Vector2(15,69)
 	if r.aim:
 		match r.pattern:
-			r.FIRE:focus=eye+Vector2(141,67)*scale
+			r.FIRE:focus=eye+Vector2(131,39)*scale
 			r.BITE:focus=origin+FANG[frame]*scale
 			r.ROAR:focus=eye+Vector2(-13,-59)*scale
-	elif exposed:focus=eye+Vector2(163,46)*scale
+	elif exposed:focus=eye+Vector2(128,-31)*scale
 	if blast and not stunned and at<apex:
 		var strength=.5+.18*sin(t*4)+.32*wind
 		for j in 7:h.draw_circle(jaw,16+j*10,Color(1,.25,.025,.07*strength))
@@ -244,7 +253,8 @@ func hud(h,g,r):
 	h.plate(Rect2(116,98,670,52),BRASS if safe else Color("a55238"),DARK)
 	h.write(alert,122,132,23,tag_color,182)
 	h.write(info,305,131,h.fit(info,242,19),WHITE,242)
-	h.write("다음  "+r.MOVE[r.upcoming()] if g.cycle<r.MAX_ROUNDS else "마지막 공격",550,131,18,BRASS,225)
+	var next_move=r.OPENING if r.time<0 and r.cut(f) else r.upcoming()
+	h.write("다음  "+r.MOVE[next_move] if g.cycle<r.MAX_ROUNDS else "마지막 공격",550,131,18,BRASS,225)
 	if s.enraged:h.outlined("격노",803,132,20,RED,62)
 	if s.get("rally",0)>0:h.outlined("완전 회피  +%d"%s.rally,799,162,18,MINT,151)
 	if reserves:h.outlined("예비 %d명"%reserves,8,132,18,WHITE,103)
@@ -405,8 +415,12 @@ func draw(h,g,r):
 	if g.run.state.get("shake",true) and not r.broken and r.state.life and r.pattern!=r.OPENING:
 		var impulse=beat(r.time,r.impact(),r.impact()+.23)
 		offset.x-=impulse*(4 if r.pattern==r.FIRE else 8)
-	piece(h,r,t)
-	floor_marks(h,r,t)
+	if r.time<0:
+		piece(h,r,t)
+		floor_marks(h,r,t)
+	else:
+		floor_marks(h,r,t)
+		piece(h,r,t)
 	crew(h,g,r,t)
 	effects(h,r)
 	if r.pattern==r.INFERNO and r.time>1.32:crew(h,g,r,t,true)
