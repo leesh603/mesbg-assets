@@ -1232,3 +1232,10 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 
 - Source 3eea5f77a48945385cb822e5394b8d69ffbfde35. Published [Erebor](https://leesh603.github.io/mesbg-assets/warband/?raid=smaug&v=04ecc515) on main 04ecc51500e6b7769131efecc067343a483cfe69. Both remote blobs matched the tested export. The site archive measured 950056960 bytes. Pages deployment 8997798956 and workflow runs 53075443033 and 53075442163 succeeded.
 - Direct access to the public HTML returned HTTP 403 from this environment. The touch checks used the loopback build. Next check framing on a physical phone and obtain playtest results on the four openings before retuning the challenge.
+
+### 스마우그 레이드 원화와 3배속 연출
+
+- Replaced all five raid pose sheets with a matched set of scarred oxblood scales, dark horns, bronze chest and torn wing membranes. A separate four-cel flame jet follows the mouth. Reduced the board shift, braced each direction against the edge and anchored flight at the snout. Checked the exposed heart and curled tail target positions at 16:9.
+- The company still lands its first hit at 0.24 s on 3×. Integrating real time across cue boundaries gives about 1.30 s per ground action and 1.93 s for inferno, excluding orders. No change to 1× action lengths, damage, attack order, or shelter rules. Added wing, intake, fire and impact WAVs with natural tails from local effects and synthesized noise.
+- Godot 4.6.2 passed check-wyrm (15/30/60/120 Hz, speed change, four manual wins and four automatic losses), check-trials (36), check-lords and check-suspend (10). Repeated check-wyrm after the final aiming adjustments. Captured [3× play](review/gravity/smaug-3x.mp4) at 24 fps in Godot, silent, and checked [fire](review/gravity/flank.jpg) and [flight](review/gravity/inferno.jpg).
+- Exported Web touch test passed at 844×390 on Chromium, including troop selection, movement, 3×, all bearings, shelter detection and auto resolution. [Web entry](review/gravity/web-head.png). Next publish warband/index.html and warband/index.pck only, verify deployed objects and Pages status.

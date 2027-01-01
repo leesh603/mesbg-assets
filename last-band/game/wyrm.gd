@@ -28,7 +28,6 @@ const SKY_END = 3.38
 var bearing = EAST
 var age = 0.0
 var clock = 0.0
-var launch_from = EAST
 var threats = []
 var view = View.new()
 var dragon
@@ -167,9 +166,8 @@ func forecast(g):
 				var lane=posmod(x-state.side-floori(state.step/4.0),3)
 				danger_here=lane!=0 and not (crowded and lane==1 and y%2==0)
 		if danger_here:danger.append(c)
-	if g.run.screen!="deploy":
-		g.foley.skill(g.foley.boss_key(["화염","꼬리","강하","","화염"][pattern],true),-10)
-		if pattern==INFERNO:g.foley.play("flyby",-4,.6)
+	if pattern==INFERNO and g.run.screen!="deploy":
+		g.sound(preload("res://wyrm/wing.wav"),-5,1.,2)
 
 func distance_to_edge(c):
 	var x=c%WIDTH
@@ -253,10 +251,14 @@ func strike(g):
 		state.armor[pattern]=maxi(0,state.armor[pattern]-n)
 	state.life=maxi(0,state.life-damage)
 	dragon.hp=ceili(dragon.w*float(state.life)/state.maximum)
-	if damage:g.foley.play("iron" if aim else "pierce",-5,.85)
-	if broken:
+	if damage:g.foley.play("iron" if aim else "pierce",-8,.82)
+	if broken or not state.life:
 		g.foley.play("rockfall",-4)
-		g.foley.later(.18,"beast",-6,.83)
+		g.foley.later(.18,"beast",-6,.72)
+	elif pattern in [FIRE,INFERNO]:
+		g.sound(preload("res://wyrm/inhale.wav"),-6,.86 if pattern==INFERNO else 1.,2)
+	elif pattern==TAIL:
+		g.foley.play("aircut",-9,.63)
 
 func incoming():
 	if pattern==INFERNO:return 3
@@ -265,8 +267,10 @@ func incoming():
 
 func retaliation(g):
 	if broken or pattern==HEART or state.life<=0:return
-	g.foley.play(["flame","aircut","giant","","flame"][pattern],-3,.66 if pattern==INFERNO else .85)
-	g.foley.later(.1,"land",-6,.72)
+	if pattern in [FIRE,INFERNO]:
+		g.sound(preload("res://wyrm/furnace.wav"),-3 if pattern==INFERNO else -5,.84 if pattern==INFERNO else 1.,2)
+	else:
+		g.sound(preload("res://wyrm/tremor.wav"),-4,1.08 if pattern==TAIL else .89,2)
 	for u in front():
 		if u not in threats:
 			state.avoided+=1
@@ -294,21 +298,37 @@ func finish(g,won):
 	g.run.notes.push_front(["부위 파괴 %d / 3   ·   회피 %d회"%[state.armor.count(0),state.avoided],won])
 	if not won:g.run.notes.push_front(["%s   ·   남은 체력 %d"%["시간 초과" if front() else "전멸",state.life],false])
 
+# Spend real seconds up to each cue, including frames straddling a rate
+# change. The company strikes at full game speed. The dragon needs time
+# to gather weight, sustain contact, then clear the board for orders.
+func advance(at,seconds,speed):
+	if speed==1:return at+seconds
+	var sky=pattern==INFERNO
+	var hit_at=impact()
+	var limits=[CONTACT,hit_at-(.44 if sky else .24),hit_at+.25]
+	var rates=[float(speed),1.65 if sky else 1.92,1.35]
+	for i in limits.size():
+		if at>=limits[i]:continue
+		var cost=(limits[i]-at)/rates[i]
+		if seconds<cost:return at+seconds*rates[i]
+		seconds-=cost
+		at=limits[i]
+	return at+seconds*(1.7 if sky else 1.9)
+
 func step(g,delta):
 	if paused or g.outcome:return
-	clock+=delta/g.speed
+	var seconds=delta/g.speed
+	clock+=seconds
 	if g.run.screen:return
-	age+=delta
-	wait+=delta
+	age+=seconds
+	wait+=seconds
 	if time<0:
-		if g.auto and wait>=(1.82 if pattern==INFERNO else 1.05):automate(g)
+		var ready=maxf(.84,1.82/g.speed) if pattern==INFERNO else maxf(.46,1.05/g.speed)
+		if g.auto and wait>=ready:automate(g)
 		return
 	var before = time
-	time+=delta
+	time=advance(time,seconds,g.speed)
 	if before<CONTACT and time>=CONTACT:strike(g)
-	if pattern==INFERNO and before<1.18 and time>=1.18 and state.life>0:
-		g.foley.play("beast",-5,.66)
-		g.foley.skill(g.foley.boss_key("화염",false),-6)
 	if before<impact() and time>=impact():retaliation(g)
 	if time<duration():return
 	if not state.life or not party.any(func(u):return u.hp>0) or g.cycle>=MAX_ROUNDS:
@@ -317,7 +337,6 @@ func step(g,delta):
 	state.rally=0
 	if not broken and pattern!=HEART and not threats:
 		state.rally=2 if pattern==INFERNO else 1
-	launch_from=bearing
 	if pattern!=HEART:
 		state.step+=1
 		state.side=(state.side+1)%4

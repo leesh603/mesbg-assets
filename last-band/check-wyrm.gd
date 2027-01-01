@@ -34,7 +34,30 @@ func play(manual,s):
 	assert(g.outcome)
 	return [g.outcome,g.cycle,a.state.life,a.state.armor,a.front().size()]
 
+func check_cadence():
+	var a=preload("res://wyrm.gd").new()
+	for sky in [false,true]:
+		a.pattern=a.INFERNO if sky else a.FIRE
+		for hz in [15,30,60,120]:
+			var dt=1./hz
+			var anim=0.
+			var real=0.
+			var impact_time=0.
+			while anim<a.duration() and real<4.:
+				var prev=anim
+				anim=a.advance(prev,dt,3)
+				real+=dt
+				if prev<a.CONTACT and anim>=a.CONTACT:assert(absf(real-.24)<=dt+.0001)
+				if prev<a.impact() and anim>=a.impact():impact_time=real
+			assert(impact_time>(1.1 if sky else .7))
+			assert(real>(1.75 if sky else 1.2) and real<(2.16 if sky else 1.5))
+			assert(is_equal_approx(anim,a.advance(0,real,3)))
+		assert(is_equal_approx(a.advance(0,a.duration(),1),a.duration()))
+		assert(is_equal_approx(a.advance(a.advance(0,.24,3),.1,1),a.CONTACT+.1))
+		print("PASS 3x contact, windup, counter, recovery at 15–120 Hz, sky=",sky)
+
 func go():
+	check_cadence()
 	g=load("res://main.tscn").instantiate()
 	root.add_child(g)
 	g.set_process(false)

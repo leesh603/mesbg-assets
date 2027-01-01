@@ -16,7 +16,6 @@ const RED = Color("ff8263")
 const DARK = Color("0c111aee")
 const DIRECTIONS=[Vector2.RIGHT,Vector2.UP,Vector2.LEFT,Vector2.DOWN,Vector2.UP]
 const COVER=Color("55fff4")
-const WING_BEAT=[0,0,1,2,2,1]
 var vault
 var parts={}
 var offset=Vector2.ZERO
@@ -30,7 +29,7 @@ func texture(key):
 # Move the camera while the old attack withdraws. The board is stationary
 # when accepting orders, including on the very first touch of a new round.
 func anchor(side):
-	return [Vector2(-141,10),Vector2(0,50),Vector2(141,10),Vector2(0,-45),Vector2(0,50)][side]
+	return [Vector2(-79,10),Vector2(0,50),Vector2(79,10),Vector2(0,-45),Vector2(0,50)][side]
 
 func point(c):
 	var row=floori(c/6.0)
@@ -85,97 +84,102 @@ func floor_marks(h,r,t):
 func beat(time,start,end):
 	return sin(PI*clampf((time-start)/(end-start),0,1))
 
-# Draw each hand-authored cel with its own crop, anchored at the same
-# point on the skull. Only left/right approaches need mirroring.
+# The head, chest and tail root stay behind the corresponding edge.
+# Darken into the vault before changing bearing instead of sliding across it.
 func sprite(h,key,box,src,mirror,light):
-	if mirror:
-		h.draw_set_transform(Vector2(1280,0),0,Vector2(-1,1))
-	h.draw_texture_rect_region(texture(key),box,src,Color(1+light,1+light*.82,1+light*.52))
+	if mirror:h.draw_set_transform(Vector2(1280,0),0,Vector2(-1,1))
+	h.draw_texture_rect_region(texture(key),box,src,light)
 	if mirror:h.draw_set_transform(Vector2.ZERO)
 
-func flank(h,r,t,travel,flash):
+func flank(h,r,t,travel,light):
 	var key=["maw","tail","claw","claw"][r.pattern]
-	var swing=beat(r.time,1.23,2.08) if not r.broken else 0.0
+	var spent=r.broken or not r.state.life
+	var wind=0. if spent else smoothstep(.72,1.32,r.time)
+	var strike=0. if spent else smoothstep(1.29,1.61,r.time)
+	var settle=smoothstep(1.82,2.52,r.time)
 	var frame=0
-	if r.pattern==r.HEART or r.broken:frame=3
-	elif r.time>.94:frame=2 if r.time>1.35 and r.time<1.98 else 1
+	if r.pattern==r.HEART or spent:frame=3
+	elif r.time>.89:frame=2 if r.time>1.34 else 1
 	var src=Rect2(768*(frame%2),512*floori(frame/2.0),768,512)
-	var w=maxf(548,h.R-730)
-	var box=Rect2(808+sin(t*1.4)*7,156+sin(t*2.3)*6,w,360)
+	var w=maxf(556,h.R-734)
+	var box=Rect2(802+travel*92,177+sin(t*1.65)*3+travel*18,w,355)
 	if key=="tail":
-		box.position+=Vector2(-20,0)
+		box.position+=Vector2(-14+34*wind,10-57*wind)
 		if frame==2:
-			src.size.x=816
-			box.position+=Vector2(-374*swing,12)
-			box.size.x=1090
-		if frame==3:
-			src.position.x+=52
-			src.size.x-=52
+			# Uncoil once and drag the point along the ground.
+			box.size.x=w+445
+			box.size.y=474
+			box.position+=Vector2(-432*strike+72*settle,-36+43*strike+22*settle)
 	elif key=="claw":
-		box.position+=Vector2(-46-220*swing,-36)
-		box.size+=Vector2(52,74)
-	else:box.position.x-=swing*51
-	box.position.x+=travel*(w+80)
+		box.position+=Vector2(-54+33*wind-125*strike,-61-57*wind+123*strike)
+		box.size+=Vector2(170,95)
+		# Keep the heart and its targeting ring inside the 16:9 safe area.
+		if r.pattern==r.HEART:box.position.x-=74
+	else:
+		box.position+=Vector2(48*wind-103*strike,-29*wind+65*strike+26*settle)
+		if spent:box.position.y+=76*smoothstep(.78,1.85,r.time)
 	var mirror=r.bearing==r.WEST
-	sprite(h,key,box,src,mirror,flash)
-	focus=box.position+box.size*[Vector2(.29,.53),Vector2(.24,.35),Vector2(.71,.52),Vector2(.72,.58)][r.pattern]
-	jaw=box.position+box.size*Vector2(.23,.55)
+	sprite(h,key,box,src,mirror,light)
+	var barb=[Vector2(.40,.19),Vector2(.21,.23),Vector2(.30,.57),Vector2(.32,.41)][frame]
+	focus=box.position+box.size*[Vector2(.33,.51),barb,Vector2(.64,.51),Vector2(.70,.57)][r.pattern]
+	jaw=box.position+box.size*(Vector2(.29,.58) if frame==2 else Vector2(.27,.76))
 	if mirror:
 		focus.x=1280-focus.x
 		jaw.x=1280-jaw.x
 
-func vertical(h,r,t,travel,flash):
+func vertical(h,r,t,travel,light):
 	var above=r.bearing==r.NORTH
-	var open=r.time>1.07 and r.time<2.11 and not r.broken
-	var lunge=beat(r.time,1.22,2.2) if not r.broken else 0.0
-	var source=Rect2(768*int(open),0 if above else 451,768,446 if above else 573)
-	var x=640+sin(t*1.3)*9
+	var active=not r.broken and r.state.life>0
+	var open=active and r.time>1.30
+	var wind=smoothstep(.74,1.28,r.time) if active else 0.
+	var lunge=smoothstep(1.3,1.6,r.time) if active else 0.
+	var source=Rect2(768*int(open),0 if above else 454,768,446 if above else 570)
+	var x=640+sin(t*.82)*4
 	if above:
-		var y=126+sin(t*2)*4-travel*265+33*lunge
-		sprite(h,"axis",Rect2(x-205,y-116,410,232),source,false,flash)
-		focus=Vector2(x,y+19)
-		jaw=Vector2(x,y+34)
+		var y=124+sin(t*1.5)*3-travel*66-18*wind+43*lunge
+		sprite(h,"axis",Rect2(x-218,y-120,436,250),source,false,light)
+		focus=Vector2(x,y+12)
+		jaw=Vector2(x,y+(35 if open else 70))
 	else:
-		var y=455+sin(t*2)*4+travel*265-108*lunge
-		sprite(h,"axis",Rect2(x-206,y,412,306),source,false,flash)
+		var y=451+sin(t*1.4)*3+travel*62+28*wind-129*lunge
+		sprite(h,"axis",Rect2(x-206,y,412,306),source,false,light)
 		focus=Vector2(x,y+65)
 		jaw=Vector2(x,y+12)
 
-func airborne(h,r,t,flash):
-	var time=r.time
-	var lift=smoothstep(0,1.24,r.age)
-	var dive=smoothstep(1.05,1.83,time)
-	var flypast=smoothstep(2.29,3.15,time)
-	var center=Vector2(640+48*sin(1.7*t),198+6*sin(3.4*t))
-	var launch=Vector2(640,380)+DIRECTIONS[r.launch_from]*515
-	center=launch.lerp(center,lift)-Vector2(0,137*beat(lift,0,1))
-	center+=Vector2(0,31*dive+830*flypast)
-	var frame=WING_BEAT[int(t*8)%WING_BEAT.size()]
-	if time>1.24 and time<2.55:frame=3
-	var src=[Rect2(0,0,751,443),Rect2(756,0,780,443),Rect2(0,512,742,512),Rect2(750,502,786,418)][frame]
-	var width=[.87,1.0,.85,1.02][frame]*(535+225*(1-lift)+240*dive+870*flypast)
-	var size=Vector2(width,width*src.size.y/src.size.x)
-	# Stabilize the snout instead of anchoring the dragon to its wing tips.
-	var pin=[Vector2(.51,.826),Vector2(.505,.826),Vector2(.516,.65),Vector2(.506,.82)][frame]
-	var shadow=Vector2(center.x,380+570*flypast)
-	h.draw_set_transform(shadow,0,Vector2(1,.23))
-	for j in 4:h.draw_circle(Vector2.ZERO,width*(.24+.06*j),Color(.015,.01,.02,.13))
+func airborne(h,r,t,travel,light):
+	# A single downstroke on arrival, then long glides. Lock the wings
+	# through the breath and lift away without a foreground zoom.
+	var dive=smoothstep(1.13,2.08,r.time) if r.state.life else 0.
+	var lift=smoothstep(2.57,r.SKY_END,r.time)
+	var center=Vector2(640+21*sin(t*.93),206+5*sin(t*2.2)+61*dive-93*travel)
+	if not r.state.life:center.y+=188*smoothstep(.72,2.8,r.time)
+	var phase=fposmod(r.age,2.64)
+	var frame=0 if phase<.31 else 1 if phase<.49 else 2 if phase<.79 else 1
+	if r.time>=0:frame=3 if r.time>1.42 and lift<.51 and r.state.life else (0 if lift>=.51 else 1)
+	var src=[Rect2(0,0,738,444),Rect2(755,0,781,444),Rect2(0,515,727,509),Rect2(751,505,785,422)][frame]
+	# Pixel coordinates of the muzzle in each crop, independent of wingspan.
+	var pin=[Vector2(384,365),Vector2(397,365),Vector2(384,298),Vector2(401,329)][frame]
+	var scale=(.89+.13*dive-.18*travel)
+	h.draw_set_transform(Vector2(center.x,377+54*dive),0,Vector2(1,.24))
+	for j in 5:h.draw_circle(Vector2.ZERO,scale*(132+42*j),Color(.01,.01,.023,.115*light.a))
 	h.draw_set_transform(Vector2.ZERO)
-	sprite(h,"soar",Rect2(center-size*pin,size),src,false,flash)
-	focus=center-Vector2(0,21)
-	jaw=center+Vector2(0,8)
+	sprite(h,"soar",Rect2(center-pin*scale,src.size*scale),src,false,light)
+	focus=center-Vector2(0,31)
+	jaw=center
 
 func piece(h,r,t):
-	var recoil=beat(r.time,r.CONTACT,r.CONTACT+.44)
-	var travel=1-smoothstep(0,.51,r.age)+.08*recoil
-	var flash=.82*beat(r.time,r.CONTACT,r.CONTACT+.21) if r.damage else 0.
-	if r.state.life==0:travel+=smoothstep(1.03,2.23,r.time)
-	elif not r.broken:travel+=smoothstep(2.03,r.STOP,r.time)
-	else:travel+=smoothstep(1.75,r.STOP,r.time)
+	var sky=r.pattern==r.INFERNO
+	var arrival=1-smoothstep(0,.76 if sky else .43,r.age)
+	var leave=smoothstep(r.duration()-(.87 if sky or r.broken else .54),r.duration(),r.time)
+	var shade=maxf(arrival,leave)
+	var recoil=beat(r.time,r.CONTACT,r.CONTACT+.45) if r.damage else 0.
+	var light=Color.WHITE.lerp(Color(.19,.15,.23,0),shade)
+	light+=Color(.24,.13,.06,0)*recoil
+	var travel=shade+.07*recoil
 	match r.bearing:
-		r.NORTH,r.SOUTH:vertical(h,r,t,travel,flash)
-		r.SKY:airborne(h,r,t,flash)
-		_:flank(h,r,t,travel,flash)
+		r.NORTH,r.SOUTH:vertical(h,r,t,travel,light)
+		r.SKY:airborne(h,r,t,travel,light)
+		_:flank(h,r,t,travel,light)
 	if r.time<0 and (r.aim or r.pattern==r.HEART):
 		var k=18+3*sin(t*4)
 		for j in 4:
@@ -318,22 +322,32 @@ func hud(h,g,r):
 	button(h,AIM,"%s 집중  %d"%[r.PART[r.pattern],f] if r.aim else "본체 공격  %d"%r.hit(f),r.aim)
 	button(h,GO,"전투 시작" if setup else ("결전 중" if r.time>=0 else ("대피 확정" if r.pattern==r.INFERNO else "공격 개시")),true)
 
-# Sweep a jet from the actual jaw along the warned rank or file. The
-# parts on both edges share the same wave, so no thin strip can fold.
-func jet(h,a,b,time,power,wide):
-	if power<.04 or a.distance_to(b)<3:return
-	var side=a.direction_to(b).orthogonal()
-	var colors=[Color("b8230a"),Color("f53d0c"),Color("ff8b0b"),Color("ffdb53"),Color("fff6c7")]
-	for band in 5:
-		var strip=PackedVector2Array()
-		for signum in [1,-1]:
-			for j in 29:
-				var k=float(j if signum==1 else 28-j)/28.
-				var ripple=sin(26*k-time*31)+.42*sin(k*92-time*44)
-				var flicker=absf(sin(54*k+signum*4-time*21))
-				var radius=(12+k*(wide+flicker*14))*[1.43,1.,.73,.45,.19][band]
-				strip.append(a.lerp(b,k)+side*(ripple*(2+4*k)+signum*radius*power))
-		h.draw_colored_polygon(strip,Color(colors[band],power*(.24 if band==0 else .91)))
+# Pin the hot core at the mouth. Each warned lane gets a different cel.
+func jet(h,a,b,time,power,wide,seed_index):
+	var length=a.distance_to(b)
+	if power<.04 or length<6:return
+	var frame=(floori(time*13)+seed_index)%4
+	var height=wide*(.38+.62*power)
+	var src=Rect2(0,frame*256,1536,256)
+	h.draw_set_transform(a,(b-a).angle(),Vector2(1,-1 if b.x<a.x else 1))
+	h.draw_texture_rect_region(texture("breath"),Rect2(-6,-height*.59,length+12,height),src,Color(1,1,1,power))
+	h.draw_set_transform(Vector2.ZERO)
+
+func rake(h,r,c,elapsed):
+	# The near cuts land first. A sharp tip leads a widening, cooling scar.
+	var age=elapsed+.09-r.distance_to_edge(c)*.034
+	if age<0:return
+	var cut=-DIRECTIONS[r.bearing].rotated(.28*sin(19*c))
+	var depth=1.-smoothstep(.14,.61,age)
+	var point_on_floor=point(c)+cut*(smoothstep(0,.145,age)*91-45)
+	for j in range(-1,2):
+		var tip=point_on_floor+cut.orthogonal()*j*14+cut*(8 if j==0 else 0)
+		var back=tip-cut*(87-abs(j)*16)*smoothstep(0,.145,age)
+		if back.distance_to(tip)<1:continue
+		for n in 2:
+			var width=cut.orthogonal()*(5 if n==0 else 2)
+			var tint=Color("290d0c") if n==0 else Color("ffb25d")
+			h.draw_colored_polygon(PackedVector2Array([back,tip+width,tip+cut*12,tip-width]),Color(tint,depth))
 
 # Animate hot tiles in the order the fire reaches them. Cinders last
 # longer than the jet. The last cel is also the impact scar for a rake.
@@ -342,7 +356,7 @@ func scorch(h,r,c):
 	var scale=1.0
 	var cell=r.pattern==r.INFERNO
 	var distance=floori(c/6.0) if cell else r.distance_to_edge(c)
-	var elapsed=time+(.34 if cell else .2)-distance*(.089 if cell else .039)
+	var elapsed=time+(.34 if cell else .2)-distance*(.089 if cell else .039)-.059*absf(sin(33.1*c))
 	if elapsed<0:return
 	var step=clampi(floori(elapsed*(9 if cell else 13)),0,7)
 	if not cell and r.pattern!=r.FIRE:
@@ -390,6 +404,15 @@ func effects(h,r):
 	var inferno=r.pattern==r.INFERNO
 	var fire=inferno or r.pattern==r.FIRE
 	var heat=smoothstep(apex-(.57 if inferno else .22),apex,t)*(1-smoothstep(apex+.17,apex+.56,t))
+	if fire and t>r.CONTACT and t<apex+.4:
+		var gather=smoothstep(r.CONTACT,apex-.19,t)*(1-smoothstep(apex,apex+.4,t))
+		for j in 12:
+			h.draw_circle(jaw,9+j*7,Color(1,.24,.025,.048*gather))
+		if t<apex:
+			for i in 21:
+				var k=fposmod(1.56*t+i*.37,1.)
+				var pos=jaw+Vector2.from_angle(i*2.4)*(1-k)*(88+i*3)
+				h.draw_rect(Rect2(pos,Vector2.ONE*(2+3*k)),Color(GOLD,gather*k))
 	if heat<.01 and t<apex:return
 	var bounds=Rect2(h.L,h.T,h.R-h.L,h.B-h.T)
 	if inferno:h.draw_rect(bounds,Color(1,.2,.03,.19*heat))
@@ -399,18 +422,14 @@ func effects(h,r):
 			var y=floori(c/6.)
 			if (r.bearing==r.EAST and x!=0) or (r.bearing==r.WEST and x!=5):continue
 			if r.bearing in [r.NORTH,r.SKY] and y!=3:continue
-			var end=point(c)+DIRECTIONS[r.bearing]*(225 if inferno else 34)
+			var end=point(c)-DIRECTIONS[r.bearing]*(23 if inferno else 62)
 			var tip=jaw.lerp(end,smoothstep(apex-(.58 if inferno else .24),apex,t))
-			jet(h,jaw,tip,t,heat*(1-smoothstep(2.07,2.38,t)) if inferno else heat,32 if inferno else 29)
+			jet(h,jaw,tip,t,heat*(1-smoothstep(2.07,2.38,t)) if inferno else heat,121 if inferno else 138,x+y)
 	for c in r.danger:
 		var p=point(c)
 		scorch(h,r,c)
 		if t<apex-.1 or heat<.02:continue
-		if r.pattern==r.CLAW:
-			for j in 3:
-				var line=p+Vector2(14*j,-53)
-				h.draw_line(line,line+Vector2(-43,69),Color(1,.34,.17,heat*.7),10)
-				h.draw_line(line,line+Vector2(-43,69),Color(1,.94,.64,heat),4)
+		if r.pattern==r.CLAW:rake(h,r,c,t-apex)
 		burst(h,p,t,heat)
 	if inferno:
 		for c in r.TILES:
@@ -429,10 +448,13 @@ func draw(h,g,r):
 		var x=fposmod(j*137+sin(t+j)*32,1500)-82
 		var y=605-fposmod(j*77+t*(16+j%14),580)
 		h.draw_rect(Rect2(x,y,3,3),Color(GOLD,.4+.23*sin(t+j)))
-	var travel=smoothstep(r.duration()-.49,r.duration(),r.time) if r.state.life else 0.
+	var travel=smoothstep(r.duration()-.83,r.duration(),r.time) if r.state.life and r.front() and g.cycle<r.MAX_ROUNDS else 0.
 	offset=anchor(r.bearing).lerp(anchor(r.next_bearing()),travel)
+	if g.run.state.get("shake",true) and not r.broken and r.state.life and r.pattern!=r.HEART:
+		var impulse=beat(r.time,r.impact(),r.impact()+.23)
+		offset-=DIRECTIONS[r.bearing]*impulse*(4 if r.pattern==r.FIRE else 8)
 	floor_marks(h,r,t)
-	var over=r.pattern==r.INFERNO and (r.time>1.32 or r.age<.92)
+	var over=r.pattern==r.INFERNO and r.time>1.32
 	if not over:piece(h,r,t)
 	crew(h,g,r,t)
 	if over:piece(h,r,t)

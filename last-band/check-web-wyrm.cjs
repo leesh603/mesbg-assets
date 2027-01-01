@@ -31,9 +31,9 @@ async function check(browser){
   }
   const initial=await snap('head',2400)
   await tap(1144,661)
-  await tap(317,219)
+  await tap(379,219)
   await snap('move',500)
-  await tap(211,245)
+  await tap(273,245)
   await tap(903,660) // Body only. Keep the fire sac intact for the north attack.
   await tap(1088,50)
   await tap(1088,50)
@@ -59,7 +59,7 @@ async function check(browser){
   await tap(1144,661)
   const south=await snap('south',2300)
   await tap(1198,50)
-  const last=await snap('finish',22000)
+  const last=await snap('finish',29000)
   assert.deepEqual(errors,[])
   assert(initial>250 && west<initial && west>160)
   assert(north>40 && sky>25 && sky<=north)
