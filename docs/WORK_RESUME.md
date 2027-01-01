@@ -1227,3 +1227,8 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 - Godot 4.6.2 check-wyrm passed for all four starting lanes at 1× and 3×. The test driver issuing dodge-first touch commands won four of four trials. The automatic policy won none. Tested range, damage timing, flight save and restore, the south landing and campaign victory. check-trials, check-lords and check-suspend passed. Chromium 844 × 390 check-web-wyrm used the rendered shelter colour to move a fighter, then confirmed the south phase before enabling auto. No browser or script errors.
 - Captures from the web export show [east](review/inferno/web-head.png), [north](review/inferno/web-north.png), [west](review/inferno/web-tail.png), [flight](review/inferno/web-sky.png) and [south](review/inferno/web-south.png). Godot desktop captures show [the inferno](review/inferno/inferno.png) and [claw attack](review/inferno/landing.png).
 - Next publish only warband/index.html and warband/index.pck on top of a5d05104 and verify the objects and Pages status.
+
+### 스마우그 공중전 배포 확인
+
+- Source 3eea5f77a48945385cb822e5394b8d69ffbfde35. Published [Erebor](https://leesh603.github.io/mesbg-assets/warband/?raid=smaug&v=04ecc515) on main 04ecc51500e6b7769131efecc067343a483cfe69. Both remote blobs matched the tested export. The site archive measured 950056960 bytes. Pages deployment 8997798956 and workflow runs 53075443033 and 53075442163 succeeded.
+- Direct access to the public HTML returned HTTP 403 from this environment. The touch checks used the loopback build. Next check framing on a physical phone and obtain playtest results on the four openings before retuning the challenge.
