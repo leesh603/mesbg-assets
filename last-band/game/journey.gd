@@ -250,10 +250,12 @@ func raise(out,stage):
 	for f in ([] if stage<20 else (["gundabad","dol_guldur"] if stage<40 else ["angband"])): # the masters of that age lend their own
 		if true:
 			leaders += r.g.roster.keys().filter(func(id):return r.g.roster[id].side=="evil" and r.g.roster[id].faction==f and id not in ODD and cost(id)>0)
-	var captains = leaders.filter(func(id):return r.g.roster[id].hero and int(r.g.roster[id].mm)<60 and id not in lords and (in_tale(id,stage) or goblins and stage>=10 and id in r.hosts.PACKS.goblins))
+	# Cheap goblins fill the line long before they are worth what the stage asks for: in Moria their own chiefs make up for it.
+	var moria = ["zagdush","durburz"] if goblins and r.expanded() and chapter()==1 else []
+	var captains = leaders.filter(func(id):return r.g.roster[id].hero and int(r.g.roster[id].mm)<60 and id not in lords and (in_tale(id,stage) or id in moria or goblins and stage>=10 and id in r.hosts.PACKS.goblins))
 	var led = ids.filter(func(id):return r.g.roster[id].hero).size()
 	for n in range(led,(1 if goal>=110 else 0)+int(goal>=360)+int(goal>=850)):
-		var fit = captains.filter(func(id):return id not in ids and cost(id)<=maxf(48,goal*.22) and not ids.any(func(o):return r.g.roster[id].unique and r.g.roster[o].unique==r.g.roster[id].unique))
+		var fit = captains.filter(func(id):return id not in ids and cost(id)<=(76.0 if moria else maxf(48,goal*.22)) and not ids.any(func(o):return r.g.roster[id].unique and r.g.roster[o].unique==r.g.roster[id].unique))
 		var kin = fit.filter(func(id):return id in all) # a people is led by its own while it has captains left
 		if kin:
 			fit = kin

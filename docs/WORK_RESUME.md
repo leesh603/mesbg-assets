@@ -1271,6 +1271,7 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 
 - User: the sound is dull. Measured: blows and drums sat below what a phone plays, and the field was silent between blows. `warsound.py` bakes `game/war_audio` (62 clips), see AUDIO.md. New cues for the 28 great deeds, raids, unhorsing, promotion, round start, killing blows, distant sounds, heartbeat; left/right by column; soft ceiling in shell.html.
 - Web probe with a meter on each side: no silent block in 40 s, peak .83, 24 % of blocks off centre. Full suite 76 passed; check-online, check-mounted-idle not run. Nobody has listened on a phone.
+- Ring Road fault found by check-host: battles 6 to 9 (Moria) had no enemy captain and half of the intended worth (109 of 202), because the halved growth stops at the cap on bodies. 자그두쉬 or 두르부르즈 now lead there (journey.raise).
 - Not deployed; waits for the user's word.
 
 ### 아몬 술 · 두건 쓴 나즈굴
