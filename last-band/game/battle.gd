@@ -80,6 +80,8 @@ var glow = preload("res://glow.gd").new()
 var supplies = preload("res://supplies.gd").new()
 var arts = preload("res://arts.gd").new()
 var cries = preload("res://cries.gd").new()
+var feats = preload("res://feats.gd").new()
+var steeds = preload("res://mounts.gd").new()
 var foley = preload("res://foley.gd").new()
 var omens = preload("res://omens.gd").new()
 var dice = preload("res://dice.gd").new()
@@ -158,6 +160,8 @@ func _exit_tree():
 		part.r = null
 	arts.g = null
 	cries.g = null
+	feats.g = null
+	steeds.g = null
 	foley.g = null
 	omens.g = null
 	deeds.g = null
@@ -189,6 +193,8 @@ func _ready():
 	supplies.g = self
 	arts.g = self
 	cries.g = self
+	feats.g = self
+	steeds.g = self
 	foley.g = self
 	omens.g = self
 	deeds.g = self
@@ -414,6 +420,8 @@ func begin():
 	current.moved = false
 	current.again = 0
 	ap = current.budget+current.rally+preload("res://bonds.gd").bonus(self,current)
+	if current.rally<0:
+		ap = maxi(2,ap)
 	if current.shaken:
 		current.shaken = false
 		ap = maxi(2,ap-3)
@@ -525,6 +533,7 @@ func gallop(u,steps):
 	return "mounted" in u.traits and steps.size()>=(1 if profile.has(u,"rein") else 2) and not steps.any(func(c):return land.cost(c,u)>1)
 
 func clear_selection():
+	steeds.aimed = false
 	elapsed = 0
 	target = null
 	inspect = null
@@ -588,6 +597,7 @@ func next_turn():
 		run.sites.visit(current)
 		run.realms.visit(current)
 	current.rush = 0
+	feats.rested(current)
 	current.auto = false
 	if current.bound==2:
 		current.bound = 0
@@ -602,6 +612,7 @@ func next_turn():
 			arts.stir(false)
 			arts.stir(true)
 			profile.round_end()
+			feats.round()
 			check_end()
 			if halted():
 				return
@@ -1268,6 +1279,8 @@ func strike():
 	if not target.down:
 		turn_to(target,pos(target.cell).x,pos(current.cell).x)
 	ap -= 3
+	if not result.ranged and current.charge and "mounted" in current.traits:
+		feats.add(current,"ride")
 	if not result.ranged and RULES.ridden(current,target):
 		say(current,"카발리 차지",GOLD)
 		foley.cavalry(current)
@@ -1292,7 +1305,14 @@ func settle_dice(keep=false):
 			if result.step=="wound":
 				break
 			result.step = "wound"
-			RULES.strike_out(current,target,result)
+			var by = current if result.wins else target
+			var at = target if result.wins else current
+			var rush = result.wins and not result.ranged and RULES.charged(current,target)
+			if (result.wins or not result.ranged) and steeds.choose(by,at,result.ranged,rush):
+				result.charge = rush
+				steeds.strike(by,at,result)
+			else:
+				RULES.strike_out(current,target,result)
 		elif not who.evil and not hands_off(who) and run.state.get("might",true) and run.lessons.open("hero"):
 			ask = {u=who,n=n}
 			phase = "might"
@@ -1544,6 +1564,8 @@ func appraise(u):
 		var sting = RULES.bite(u,current,false,false)
 		back = (1-win)*minf(current.hp,u.a*sting)
 	var rank = 1.6 if u.hero or u.leader else 1.0
+	if steeds.rides(u): # a rider can be brought down even where his armour holds
+		dealt = maxf(dealt,win*steeds.odds(current,u,shoot,rush)*(.8 if u.hero else .4))
 	return {value=(dealt*5+kill*9)*rank-back*(5 if current.hero else 3),win=win,bite=bite}
 
 # Sets the target `current` would rather go for and returns the walk that brings him there.
@@ -1709,6 +1731,10 @@ func decide():
 		if wary:
 			current.held = 0 if best_path else current.held+1
 		target = null
+	if not current.evil and feats.think(current):
+		target = null
+		elapsed = -.7
+		return
 	if keen:
 		var helps = current.act.select.split(":")[0] in ["ally","foe"]
 		if helps or target:
@@ -2197,8 +2223,11 @@ func contact():
 		punch = 1.0
 		punch_at = field.camera*pos(victim.cell)
 		topple(victim)
+	if result.get("steed",false) and result.hits>0 and victim.hp>0 and "mounted" in victim.traits:
+		steeds.unhorse(victim,striker)
 	if not result.missed:
 		profile.won(striker,victim,result)
+		feats.struck(striker,victim,result)
 	if dead:
 		profile.fell(victim)
 	elif result.damage:
@@ -2320,6 +2349,13 @@ func paint_tiles():
 		for c in cells:
 			if c.x<=run.edge() and c!=run.cart and c not in land.blocks:
 				hex(c,BLUE,.08,.36)
+	if hud.deed=="epic" and phase=="ready" and feats.known(current): # whom the great deed will reach
+		var tale = feats.info(current.id)
+		for u in feats.targets(current):
+			hex(u.cell,RED if u.evil else GREEN,.3+.08*sin(clock*5),.9,2)
+		if tale[3]=="dash":
+			for c in feats.lane(current,tale[4])[0]:
+				hex(c,GOLD,.22,.7,1.5)
 	if run.screen!="deploy" and phase == "ready" and not current.evil and not hands_off():
 		for c in paths:
 			var tint = GREEN if spent[c]<=ap-3 else PALE
@@ -2621,7 +2657,7 @@ func combat_fx():
 		STRIKES.turned(self,dst,1 if src.x>dst.x else -1,elapsed)
 	if result.damage and big:
 		FX.shock(self,hit+Vector2(0,height(victim)*.52),life/.43)
-	var text = "-%d"%result.damage if result.damage else ("빗나감" if result.missed else ("방패 막기" if result.block and RULES.bears(target) else "막음"))
+	var text = "-%d"%result.damage if result.damage else ("낙마" if result.get("steed",false) and result.hits>0 else "빗나감" if result.missed else ("방패 막기" if result.block and RULES.bears(target) else "막음"))
 	var strong = victim.hp<=0 or result.damage>1
 	STRIKES.number(self,text,hit,elapsed,(GOLD if victim.hp<=0 else RED) if result.damage else PALE,strong)
 
@@ -3125,6 +3161,11 @@ func actor_status(u):
 	var colour = RED if u.evil else BLUE
 	var bar = Rect2(shadow.x-23,shadow.y+6,46,8)
 	hud_bar(bar,u.hp,u.w,colour,u.trail)
+	if not u.evil and u.rank>0 and not u.hero: # how far he has come
+		for k in int(u.rank):
+			var c = Vector2(roundf(shadow.x+(k-(u.rank-1)*.5)*9),shadow.y+19)
+			draw_rect(Rect2(c-Vector2(4,3),Vector2(8,6)),Color("0c0b0a"))
+			draw_rect(Rect2(c-Vector2(3,2),Vector2(6,4)),Color("ffcb54") if u.rank>=5 else (Color("e9e2cf") if u.rank>=3 else Color("c98b52")))
 	if u.get("crossed",false):
 		var p = (bar.position+Vector2(-17,0)).round()
 		for i in 5:

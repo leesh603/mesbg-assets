@@ -18,9 +18,13 @@ func _ready():
 
 # Alternate strips are small in the pack. Stream their textures through
 # the existing LRU instead of pinning every 3200 x 240 row on mobile.
+# Asked for every fighter in every painting. In a browser each look for a file
+# that is not there costs an exception, so the answer is kept.
+var inside = {}
 func packed(name):
-	if name.begins_with("rank_"):return name.trim_prefix("rank_") in preload("res://ranks.gd").PAINTED
-	return ResourceLoader.exists("res://field/%s.png"%name)
+	if not inside.has(name):
+		inside[name] = name.trim_prefix("rank_") in preload("res://ranks.gd").PAINTED if name.begins_with("rank_") else ResourceLoader.exists("res://field/%s.png"%name)
+	return inside[name]
 
 func ready_for(name):
 	return packed(name) or bytes.has(name)

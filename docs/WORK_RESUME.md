@@ -1171,3 +1171,10 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 
 - `last-band/game/lineup.gd`, button and panel in `camp.gd`, `check-lineup.gd`; view only, the army's own order is untouched. Returning from a member keeps the page of the list.
 - Not deployed; waits for the user's word.
+
+### 2027-01-01 — 렉, 비기, 낙마, 병사 5단계 (Claude)
+
+- Lag: per-frame file lookups in `sheets.gd` removed, pixel cap / 120 Hz halving / scissor query in `shell.html`. Software browser at 915x412@3: gap between frames in automatic battle 251 ms -> 53 ms, script p95 28.6 -> 10.5 ms. Not measured on a phone.
+- `feats.gd` (83 heroes), `mounts.gd` (unhorsing), two more soldier ranks. Dain is S5 with a two-handed hammer as his drawing shows; his name is 다인 everywhere.
+- Win rate on normal with the deeds, before unhorsing and ranks: 64 % against 66 % before, within noise. Not measured again with the last two.
+- Full suite passed but check-online and check-mounted-idle, which cannot run here. Not deployed; waits for the user's word.

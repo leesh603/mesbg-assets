@@ -364,6 +364,13 @@ func once(key,make):
 		known[key] = e
 	return e[1]
 
+# The stripes of a soldier, one for each step he has climbed.
+func stripes(at,n,k=1.0):
+	for i in n:
+		var c = (at+Vector2(0,i*9*k)).round()
+		for e in [[2,Color("0c0b0a")],[0,Color("ffcb54") if n>=5 else (Color("e9e2cf") if n>=3 else Color("c98b52"))]]:
+			h.draw_polyline(PackedVector2Array([c+Vector2(-6,0)*k,c+Vector2(0,4)*k,c+Vector2(6,0)*k]),e[1],(3+e[0])*k)
+
 const LINEUP = preload("res://lineup.gd")
 var ranking = false # the ways of ordering are open
 
@@ -449,6 +456,11 @@ func camp():
 			if lost:
 				var most = int(u.get("full",lost+1))
 				h.bar(Rect2(box.position.x+111,box.end.y-17+(3 if h.sunk(box) else 0),minf(150,most*34),7),maxi(1,most-lost),most,h.RED if most-lost<=most/2.0 else TEAL)
+			elif not g.roster[u.id].hero: # on the way to the next step
+				var at = Vector2(box.position.x+111,box.end.y-16+(3 if h.sunk(box) else 0))
+				h.draw_rect(Rect2(at,Vector2(150,6)),Color("0a0c0f"))
+				h.draw_rect(Rect2(at+Vector2(1,1),Vector2(roundf(148*r.climbed(u)),4)),GOLD)
+				stripes(Vector2(box.position.x+15,box.position.y+17+(3 if h.sunk(box) else 0)),r.rank_of(u))
 		elif i==s.army.size():
 			buttons.append([box,"hire",null])
 			h.slot(box.grow(-2),LINE)
@@ -686,13 +698,17 @@ func shop():
 				HERALDRY.tag(h,Vector2(tag_x,y+44),tier,true)
 		text(u.name,x+124,y+37,h.fit(u.name,room,22),tone.lightened(.48) if u.hero else TEXT)
 		text(kinsmen,x+124,y+68,18 if kinsmen==faction else h.fit(kinsmen,158,19),TEAL)
-		# The weapon art is what a recruit adds to the band.
-		var kind = art_of(id)
+		# The weapon art is what a recruit adds to the band; of a great hero his great deed.
+		var tale = g.feats.info(id)
+		var kind = g.feats.FACE[tale[3]] if tale else art_of(id)
 		h.draw_texture_rect_region(g.arts.SHEET,Rect2(x+288,y+48,28,28),Rect2(g.arts.ORDER.find(kind)*24,0,24,24))
-		text(g.arts.SHORT.get(kind,g.arts.LIST[kind][0]),x+320,y+68,19,GOLD)
+		text("비기" if tale else g.arts.SHORT.get(kind,g.arts.LIST[kind][0]),x+320,y+68,19,GOLD)
 		text("%d금"%u.price,x+124,y+102,20,GOLD)
 		text("%d pt"%u.points,x+124+h.span("%d금"%u.price,20)+9,y+102,18,TEXT)
-		text("결투 %d 방어 %d"%[u.f,u.d],x+124,y+102,18,GRAY,262,HORIZONTAL_ALIGNMENT_RIGHT)
+		text(g.feats.brief(tale) if tale else "결투 %d 방어 %d"%[u.f,u.d],x+124,y+102,20 if tale else 18,HERALDRY.METAL[tier[1]].lightened(.25) if tale else GRAY,262,HORIZONTAL_ALIGNMENT_RIGHT)
+		if tale and not g.feats.led(id):
+			h.draw_rect(Rect2(x+8,y+8,76,26),Color("7a1f16"))
+			text("첫 출정",x+8,y+28,18,Color("ffe2a0"),76,HORIZONTAL_ALIGNMENT_CENTER)
 		if u.unique:
 			button(Rect2(x+122,y+117,260,55),"선택 취소" if n else "선택","adjust",[id,-1 if n else 1],n>0)
 		else:
@@ -819,7 +835,15 @@ func member():
 		text(named,616,142,h.fit(named,180,20),TEAL,180,HORIZONTAL_ALIGNMENT_RIGHT)
 	elif nigh:
 		text("%s  %d/%d"%nigh,596,142,h.fit("%s  %d/%d"%nigh,200,19),GRAY,200,HORIZONTAL_ALIGNMENT_RIGHT)
-	text("%d pt  ·  %d전  ·  처치 %d  ·  %d XP"%[r.depot.points(u),u.battles,int(u.get("kills",0)),u.xp],356,174,20,TEAL)
+	var step = r.climb(u)
+	var told = "%d pt  ·  %d전  ·  처치 %d  ·  %d XP"%[r.depot.points(u),u.battles,int(u.get("kills",0)),u.xp]
+	if step:
+		told = "%d전  ·  처치 %d  ·  %s  %d / %d XP"%[u.battles,int(u.get("kills",0)),step[0],mini(u.xp,step[2]),step[2]]
+	text(told,356,174,h.fit(told,436,20),TEAL)
+	if not base.hero:
+		h.draw_rect(Rect2(356,181,436,6),Color("0a0c0f"))
+		h.draw_rect(Rect2(357,182,roundf(434*r.climbed(u)),4),GOLD)
+		stripes(Vector2(52,124),rank,1.6)
 	var cells = [["결투","f"],["힘","s"],["방어","d"],["공격","a"],["상처","w"],["이동","budget"],["용기","courage"],["권능","m"],["의지","will"],["운명","t"],["명중","shootValue"],["사거리","reach"]]
 	for i in 12:
 		var x = 350+(i%6)*76
@@ -841,7 +865,11 @@ func member():
 		text(act.name,356,y+30,h.fit(act.name,438,22),GOLD)
 		fold(g.valor.describe(act),356,y+57,438,19,TEAL)
 		var pals = g.valor.lore.bonds.filter(func(b):return kin(u.id,b[0]) or kin(u.id,b[1]))
-		if pals:
+		var tale = g.feats.info(u.id)
+		if tale:
+			var note = "비기   %s  ·  %s"%[tale[0],g.feats.brief(tale)]
+			text(note,356,y+80,h.fit(note,438,19),HERALDRY.METAL[g.legion.tier(base)[1]].lightened(.25))
+		elif pals:
 			var names = pals.map(func(b):return b[2])
 			var note = "유대   "+", ".join(names)
 			while h.span(note,18)>438 and names.size()>1:
@@ -878,7 +906,7 @@ func member():
 		text("숙련",356,y-4+gap*3,19,GRAY)
 		text(r.data.veterancy[rank-1].name if rank else "신병",420,y-4+gap*3,20,GOLD if rank else GRAY)
 		if rank:
-			var gain = "결투 주사위 +1"+("  ·  결투 · 방어 +1" if rank>1 else "")+("  ·  상처 +1" if rank>2 else "")
+			var gain = r.data.veterancy[rank-1].text
 			gain = h.close(gain,260,19)
 			text(gain,534,y-4+gap*3,h.fit(gain,260,19),TEAL)
 	# The weapon art he carries, and the specialties he has earned.

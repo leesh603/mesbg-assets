@@ -113,6 +113,7 @@ func cast(u,id,c,n):
 	n = clampi(n,1,int(u.will))
 	g.profile.pay_will(u,n)
 	u.casts += 1
+	if "feats" in g: g.feats.add(u,"cast")
 	g.ap -= PRICE
 	g.memo = []
 	g.phase = "art"

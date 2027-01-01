@@ -141,6 +141,9 @@ func roll():
 			var fit = choices.filter(func(id):return role(roster[id])==like or like=="foot" and role(roster[id])=="pole")
 			if fit:choices=fit
 		if s.get("draft",false):choices = opening_pool(choices,offers,roles,i,like)
+		if i==1: # the second place belongs to those who have never led
+			var new = choices.filter(func(id):return r.g.feats.fresh(id))
+			if new and (s.get("draft",false) or randf()<.5):choices = new
 		var id = draw(choices,[] if like else roles)
 		offers.append(id)
 		families.append(family(id))

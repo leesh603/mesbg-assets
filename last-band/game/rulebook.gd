@@ -14,7 +14,7 @@ const MEANS = [
 	["m:drill","특기","진급 · 전투 경험 시 1개"],["m:heal","상처","다음 전투까지 유지"],["g:skull","전사","쓰러지면 영구 이탈  ·  영웅 재영입 불가"],["s:dread","붕괴","절반 전사 시 도주 · 동요"]]
 const TACTICS = [
 	["g:shield","방패","주사위 2배  ·  반격 없음"],["d:combat","협공","적 반대편 아군  ·  타격 +1"],["s:bind","포위","퇴로 없는 적 타격 2배"],["d:charge","창 지원","뒤 창병  ·  주사위 +1"],
-	["a:charge","카발리 차지","2칸 돌격  ·  승리 시 프론"],["g:foot","프론","반격 불가  ·  피격 2배"],["d:move","교전 이탈","행동점 +2"],["g:gate","증원","붉은 칸 점거 시 차단"],["g:eye","적 의도","붉은 점선  ·  위협 버튼  전체 표시"]]
+	["a:charge","카발리 차지","2칸 돌격  ·  승리 시 프론"],["g:foot","프론","반격 불가  ·  피격 2배"],["d:move","교전 이탈","행동점 +2"],["g:gate","증원","붉은 칸 점거 시 차단"],["g:eye","적 의도","붉은 점선  ·  위협 버튼  전체 표시"],["b:13","낙마","말 공격  ·  기수는 도보로 전투"]]
 const GROUND = [
 	["c:1","구덩이","밀리면 추락  ·  병사 즉사"],["t:0","바위 · 폐허","통행 · 시야 차단"],["t:8","수풀","행동점 2  ·  피사격 -1"],["m:rest","불길","진입 시 화상"],
 	["g:keep","고지","주사위 +1  ·  명중 +1"],["d:strength","충돌","부딪히면 양쪽 피해"],["g:foot","강 · 균열","다리로만 통행  ·  빠지면 추락"],["g:cog","지형 장치","칸에 멈추면 작동  ·  적도 사용"],["y:gondor","진영 주사위","문양 = 6"]]
@@ -22,6 +22,7 @@ const FORT = [
 	["g:keep","성채","내구 0이면 패배"],["g:gate","성문","아군만 통과"],["g:shield","성벽","방어 +1  ·  엄폐"],["m:gold","보급","처치 · 웨이브 종료 시 획득"],["g:cog","정비","웨이브 사이 시설 · 수리"],["w:5","장치","옆 칸 아군 필요"]]
 const LEGION = [
 	["g:crown","전투단","영웅 행동 공유"],["s:dread","와해","대장 전사 시 용기 판정"],["m:morale","군단 규칙","같은 세력 4명"]]
+const FEAT = [["m:morale","비기","전설 · 용맹 영웅의 고유 기술"],["g:round","충전","영웅마다 다른 조건  ·  프로필 표시"],["d:combat","발동","권능 · 행동점 소모 없음  ·  재충전 가능"],["m:elite","전투 시작","절반 충전"],["g:crown","첫 출정","처음 이끄는 영웅  ·  원정 내내 완충 시작"]]
 const COMRADES = [
 	["d:combat","전우","나란히 2전 생존  ·  결투 +1"],["g:shield","생사의 전우","4전  ·  치명상 1회 무효"],["g:sword","분노","전우 전사  ·  공격 +1"],["s:dread","비탄","3전  ·  용기 -1"],["g:skull","복수","부상 1 재굴림  ·  3명 처치 시 결투 +1"]]
 const ROAD = [
@@ -47,11 +48,11 @@ func parts(k):
 			var skill = func(id):return ["a:"+id,g.arts.LIST[id][0],g.arts.LIST[id][5],[g.arts.LIST[id][1],g.arts.LIST[id][2]]]
 			return halves("기술",g.arts.ORDER.filter(func(id):return id not in g.arts.LENT).map(skill))+[["장비 기술",g.arts.LENT.map(skill)],["함성",g.cries.LIST.keys().map(func(id):return ["a:horn",g.cries.LIST[id][0],g.cries.LIST[id][1],[0,g.cries.PRICE]])]]+[["지형",GROUND]]
 		2:
-			return halves("영웅",g.deeds.LIST.keys().map(func(id):return ["d:"+id,g.deeds.LIST[id][0],g.deeds.LIST[id][1]]))+halves("마법",g.magic.LIST.keys().map(func(id):return ["s:"+id,g.magic.LIST[id][0],g.magic.LIST[id][4],"%d+"%g.magic.LIST[id][1]]))
+			return halves("영웅",g.deeds.LIST.keys().map(func(id):return ["d:"+id,g.deeds.LIST[id][0],g.deeds.LIST[id][1]]))+[["비기",FEAT]]+halves("마법",g.magic.LIST.keys().map(func(id):return ["s:"+id,g.magic.LIST[id][0],g.magic.LIST[id][4],"%d+"%g.magic.LIST[id][1]]))
 		3:
 			var S = r.siege
 			return [["요새",FORT],["시설",range(S.ORDER.size()).map(func(i):return ["w:%d"%i,S.KINDS[S.ORDER[i]][0],S.KINDS[S.ORDER[i]][4],"보급 %d"%S.KINDS[S.ORDER[i]][1]])],
-				["전투단",LEGION+g.legion.TIERS.map(func(t):return ["m:morale",t[1],"병사 %d명"%t[2]])]]
+				["병사 계급",r.data.veterancy.map(func(v):return ["b:0",v.name,v.text+"  ·  특기 1","%d XP"%v.xp])],["전투단",LEGION+g.legion.TIERS.map(func(t):return ["m:morale",t[1],"병사 %d명"%t[2]])]]
 		4:
 			var F = r.front
 			return [["결전 효과",F.GAINS.keys().map(func(id):return [TASKS[id],r.TASKS[id],F.text(id,1)])],["계략",F.SCHEMES.keys().map(func(id):return [PLOTS[id]]+F.SCHEMES[id])],["전우",COMRADES],["원정",ROAD]]+halves("운명",r.destiny.LIST.keys().map(func(k):

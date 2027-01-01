@@ -76,6 +76,7 @@ func perform(u,id,free=false):
 		else:
 			g.profile.pay(u,cost(u))
 	u.done[id] = true
+	if "feats" in g: g.feats.add(u,"deed")
 	g.memo = []
 	var V = g.valor
 	match id:

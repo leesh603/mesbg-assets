@@ -589,6 +589,21 @@ func rank_of(member):
 			rank = maxi(rank,v.rank)
 	return rank
 
+# What he still needs for the next step: [name, experience, needed, battles, needed]. Nothing at the top.
+func climb(member):
+	var rank = rank_of(member)
+	if g.roster[member.id].hero or rank>=data.veterancy.size():
+		return []
+	var v = data.veterancy[rank]
+	return [v.name,int(member.xp),int(v.xp),int(member.battles),int(v.battles)]
+# How far along he is, 0 to 1.
+func climbed(member):
+	var e = climb(member)
+	if not e:
+		return 1.0
+	var v = data.veterancy[rank_of(member)-1] if rank_of(member) else {xp=0,battles=0}
+	return clampf(minf((e[1]-v.xp)/maxf(1,e[2]-v.xp),(e[3]-v.battles)/maxf(1,e[4]-v.battles)),0,1)
+
 func can_promote(member):
 	var e = depot.promotion(member)
 	return not e.is_empty() and member.xp>=e.xp and member.battles>=e.battles
@@ -777,10 +792,12 @@ func start():
 	if walled:
 		siege.arrange(g.units.duplicate())
 	g.prepare()
+	g.feats.open()
 	if walled:
 		siege.prepare()
 	g.spirit[0] += g.units.filter(func(u):return "zeal" in u.perks).size()
 	var evolving = ["beorn_bear"] if allies.any(func(m):return m.id in ["beorn","grimbeorn"]) else [] # who may change on the field
+	evolving += g.units.filter(func(u):return not u.evil and g.steeds.rides(u)).map(func(u):return g.steeds.foot(u.id)) # or be thrown
 	g.expect(g.units.map(func(u):return u.id)+job.ids+evolving)
 	save()
 
@@ -898,6 +915,14 @@ func field_member(m,c):
 		u.w+=1
 		u.hp+=1
 		u.a+=int(not u.bow or u.get("javelin",false))
+	if u.rank>=4:
+		u.s+=1
+		u.t+=1
+	if u.rank>=5:
+		u.f+=1
+		u.w+=1
+		u.hp+=1
+		u.calm+=1
 	u.hp = maxi(1,int(u.w)-int(m.get("scar",0))) # he comes as he left the last field
 	g.valor.caps(u)
 	return u
@@ -987,6 +1012,7 @@ func felled(killer,victim,res):
 	company.felled(killer,victim,res)
 	fellows.felled(killer,victim)
 	hoard.felled(killer,victim,res)
+	g.feats.felled(killer,victim)
 	plays.felled(killer,victim,res)
 	if victim.evil and victim.hero and not killer.evil and company.escape(victim,killer):
 		victim.fled = true
@@ -1079,9 +1105,12 @@ func finish(win,withdrew=false):
 		for u in g.units:
 			if u.evil or u.get("guest",false):
 				continue
+			var stood = rank_of(u.member)
 			u.member.battles+=1
 			u.member.xp+=xp.participation+2*int("red_book" in state.relics)+(xp.survival if u.hp>0 else 0)+mini(u.kills*xp.kill,xp.killCapPerBattle)
 			if "banner" in state.signets.held:u.member.xp += 2
+			if u.hp>0 and rank_of(u.member)>stood:
+				notes.push_front(["%s  %s 진급"%[company.called(u.member),data.veterancy[rank_of(u.member)-1].name],true])
 		last_reward = pay()
 		if "coin" in state.signets.held:last_reward += 15
 		goal_met = job.get("goal","") and company.met(job.goal)
