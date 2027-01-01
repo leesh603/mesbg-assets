@@ -3,10 +3,15 @@ extends RefCounted
 # New journeys follow the Ring to the Black Gate. The remaining ten
 # chapters use the same source tables as journeys already on disk.
 const LENGTHS = [[40,"반지전쟁","8막"],[60,"사우론","12막"],[90,"모르고스","18막"]]
-const NINE = ["witchking_foot","khamul","dwimmerlaik","dark_marshal","shadow_lord","betrayer","tainted","undying","knight_of_umbar"]
+# No names or crowns on the hill. Keep all nine entries, even with repeated art.
+const FIRST = ["nazgul_sword","nazgul_sword_2","nazgul_mace"]
+const SECOND = ["nazgul_sword_2","nazgul_mace","nazgul_sword"]
+const THIRD = ["nazgul_mace","nazgul_sword","nazgul_sword_2"]
+const NINE = FIRST+SECOND+THIRD
+const HOST_NAME = "아홉 나즈굴"
 # Title, vista, opening, lord, allies, support, campaign scheme.
 const ACTS = [
-	["아몬 술의 아홉 그림자","ruin","브리의 마구간으로 주인 잃은 말 아홉 필이 돌아왔다.","witchking_foot","mordor","wolves",""],
+	["아몬 술의 아홉 그림자","ruin","브리의 마구간으로 주인 잃은 말 아홉 필이 돌아왔다.",NINE[0],"mordor","wolves",""],
 	["카자드둠의 다리","hall","발린의 무덤 아래서 북이 울렸다. 이번에는 더 가까웠다.","balrog","goblins","goblins","iron"],
 	["아몬 헨의 뿔나팔","wood","강가에 작은 발자국 두 쌍과 부러진 검은 화살이 남았다.","lurtz","isengard","wolves","haste"],
 	["아이센가드의 배신","tower","팡고른의 나무들이 오르상크로 뿌리를 옮긴다.","saruman","isengard","dunland","iron"],

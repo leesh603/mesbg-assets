@@ -1272,3 +1272,8 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 - User: the sound is dull. Measured: blows and drums sat below what a phone plays, and the field was silent between blows. `warsound.py` bakes `game/war_audio` (62 clips), see AUDIO.md. New cues for the 28 great deeds, raids, unhorsing, promotion, round start, killing blows, distant sounds, heartbeat; left/right by column; soft ceiling in shell.html.
 - Web probe with a meter on each side: no silent block in 40 s, peak .83, 24 % of blocks off centre. Full suite 76 passed; check-online, check-mounted-idle not run. Nobody has listened on a phone.
 - Not deployed; waits for the user's word.
+
+### 아몬 술 · 두건 쓴 나즈굴
+
+- Both the Ring Road hilltop and the standalone five-round defence now use nine anonymous foot Nazgûl. All three hooded drawings appear once per wave. The hero of the sixth act keeps the armoured mount. Existing suspended battles retain their saved participants. Updated the opening capture and the three counts on the map.
+- Passed check-ring-road, check-sagas (24 runs), check-suspend (10) and a focused 10-run defence (7 wins). Next finish the mounted cloak and export this change alongside it. Hold the unrelated pending war_audio release from 8d9b8212 for separate approval.

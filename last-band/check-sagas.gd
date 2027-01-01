@@ -23,6 +23,8 @@ func play():
 				assert(id in g.roster,id)
 		for id in e.army+e.enemy+e.lose:
 			assert(id in g.roster and g.SHOWCASE.has(id),id)
+		if e.name=="아몬 술의 밤":
+			assert(e.enemy+e.waves[0][2]+e.waves[1][2]==r.RING.NINE)
 		var won = 0
 		var rounds = 0
 		var stars = 0

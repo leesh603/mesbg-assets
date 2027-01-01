@@ -169,6 +169,9 @@ func chart():
 	h.ink = false
 
 # ---- the opening of an act: the land, the band coming in, and who waits at its end
+func boss_label(last):
+	return r.RING.HOST_NAME if last.get("nine",false) else g.roster[last.boss].name
+
 func opening():
 	var now = j.chapter()
 	var last = r.stage_at(now*5+4)
@@ -212,7 +215,7 @@ func opening():
 	if t>.9: h.herald.divider(h,Vector2(640,176),250*ease.call(.9,1.4))
 	if year(now): h.outlined(year(now),0,208,20,Color(GRAY,ease.call(1.1,1.6)),1280)
 	h.outlined(act[1],0,246 if year(now) else 214,22,Color(TEXT,ease.call(1.4,2.0)),1280)
-	if lit>0: h.outlined(u.name,box.position.x-60,h.B-11,h.fit(u.name,box.size.x+120,25),Color(RED,lit),box.size.x+120)
+	if lit>0: h.outlined(boss_label(last),box.position.x-60,h.B-11,h.fit(boss_label(last),box.size.x+120,25),Color(RED,lit),box.size.x+120)
 	m.button(Rect2(536,h.B-116,230,70),"원정 지도","opened",null,true)
 
 func map():
@@ -326,7 +329,7 @@ func ahead(here):
 		h.plate(Rect2(x+22,116,342,232),RED,Color("291b18"))
 		m.portrait(last.boss,Vector2(x+193,236),230,160)
 		h.royal(last.title,x+10,392,28,GOLD,366)
-		m.text(g.roster[last.boss].name,x,422,h.fit(g.roster[last.boss].name,360,20),RED,386)
+		m.text(boss_label(last),x,422,h.fit(boss_label(last),360,20),RED,386)
 		m.text("결전 효과",x+24,464,20,GRAY)
 		var won = F.lines()
 		for i in mini(won.size(),4):
@@ -375,7 +378,7 @@ func routes():
 	m.portrait(last.boss,Vector2(106,492),80,94)
 	m.text("다음 결전",166,464,20,RED)
 	m.text(last.title,166,494,h.fit(last.title,188,22),TEXT)
-	m.text(g.roster[last.boss].name,166,522,h.fit(g.roster[last.boss].name,188,20),GRAY)
+	m.text(boss_label(last),166,522,h.fit(boss_label(last),188,20),GRAY)
 	var plot = s.road.get("scheme","")
 	if plot:
 		m.text("계략   "+F.SCHEMES[plot][0],60,580,h.fit("계략   "+F.SCHEMES[plot][0],290,21),RED)
@@ -452,7 +455,7 @@ func panel():
 		m.text(name,x+130,355,h.fit(name,232,19),GOLD,232,HORIZONTAL_ALIGNMENT_RIGHT)
 	var ids = {}
 	if job.boss:
-		ids[job.boss] = 1
+		ids[job.boss] = maxi(1,job.ids.count(job.boss))
 	for id in job.ids:
 		if id!=job.boss:
 			ids[id] = ids.get(id,0)+1
