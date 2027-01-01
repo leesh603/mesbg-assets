@@ -14,7 +14,10 @@ async function check(browser) {
     window.starts=[]
     const proto=AudioBufferSourceNode.prototype, start=proto.start, stop=proto.stop
     proto.start=function(...args){
-      if(this.tune)starts.push(this)
+      if(this.tune){
+        this.offsetAtStart=args[1]||0
+        starts.push(this)
+      }
       return start.apply(this,args)
     }
     proto.stop=function(...args){
@@ -64,6 +67,25 @@ async function check(browser) {
   assert.deepEqual(songs,[['08-refuge.mp3',200],['09-bag-end.mp3',200]])
   assert.deepEqual(errors,[])
   console.log('PASS Bag End continuous through expedition setup',bag)
+  await tap(-76,41) // bonds to camp
+  await tap(965,616) // chapter
+  await tap(648,640) // map
+  assert.deepEqual(await read(),result)
+  await tap(1124,647) // deploy
+  await page.waitForFunction(()=>starts.length===4,null,{timeout:10000})
+  await page.waitForTimeout(1600)
+  await tap(1200,650) // first battle
+  await page.waitForTimeout(1500)
+  const field=await read()
+  assert.equal(field.length,4)
+  assert.deepEqual(field[3],first[0])
+  const offsets=await page.evaluate(()=>starts.map(s=>s.offsetAtStart))
+  assert.equal(offsets[0],0)
+  assert(offsets[1]>0 && offsets[3]>offsets[1] && offsets[3]<length)
+  assert.equal(offsets[2],0)
+  assert.deepEqual(songs,[['08-refuge.mp3',200],['09-bag-end.mp3',200]])
+  assert.deepEqual(errors,[])
+  console.log('PASS Bag End on map, Refuge resumes in battle', offsets)
 }
 ;(async () => {
   const browser = await chromium.launch({headless:false, executablePath:process.env.CHROMIUM || '/usr/bin/chromium',

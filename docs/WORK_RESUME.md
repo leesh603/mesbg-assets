@@ -1136,3 +1136,111 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 
 ### The Bridge of Khazad-dûm / published
 - Source 9e76cc0ca680a195ea53ae622f80c47799d32ee6, [warband](https://leesh603.github.io/mesbg-assets/warband/?v=bdfea39d) main bdfea39d040f5e1bf1e1d539bdc0a15f039626f9. Matched all three changed blobs against the remote tree. Site archive 936,693,760 bytes. Actions 53049567879 and 53049567030 and Pages deployment 8994884122 succeeded. Proxy returned 403 on both public HEAD checks. Next verify playback on physical iOS Safari via 역사 전투 → 크하잣둠의 다리.
+
+### More frequent music / release candidate
+- Reuse the three supplied recordings, no additional audio. Normal chapter sequence is Refuge, Bridge, regional, Refuge, Bridge with Helm's Deep and Balrog overrides. Bag End follows planning, stores, road and online drafting. Online fights use Refuge at the ruins and Bridge elsewhere. Some additional trials, forts and historical encounters use these recordings. The web player remembers three offsets per page while keeping only two decoded cues. Result music keeps priority.
+- Verified all 280 difficulty/stage combinations in Godot 4.6.2 including pause, log, sheet, result and 510 gallery choices. Each 70-stage table has 31 Refuge cues and 27 Bridge cues (28 for despair, including Balrog at 68). In local Chromium 844×390 the same Bag End source continued through setup and map. Refuge resumed 4.38 s into the cue at deployment, continuing through the first round without a second fetch. Also passed Bridge combat and 4,003 ms Web Audio stall checks.
+- Next publish only warband/index.html and warband/index.pck from this verified build to main and verify both hashes and Pages status.
+
+### More frequent music / published
+- Verified source 5cfc32341c9b3baf69fbbe7ebe868a7f7a873434, [warband](https://leesh603.github.io/mesbg-assets/warband/?v=801cce76) main 801cce766f9ce65542a4f48080f8e512ccbb8301. Both files matched the remote tree, site archive stayed at 936,693,760 bytes. Actions 53050629985 and 53050630005 plus Pages deployment 8995003591 succeeded. Public HEAD returned proxy 403 twice. Next verify on physical iOS Safari by returning to camp after the first battle and listening for Bag End to resume.
+
+### 2027-01-01 — 희망과 그림자 (Claude)
+
+- New expedition-long scale `last-band/game/shade.gd`, its page, badge on the map, rule cards, and `check-shade.gd`; described in `last-band/README.md`.
+- The map's signet button moved left of the scheme panel, whose labels it covered.
+- `auto_pick()` returns when the army is empty (errors seen in a simulated expedition).
+- Six simulated expeditions on normal: 5 of 6 finished, before 5 of 6 (restarts used); too few to show a difference.
+- Full suite passed; `check-lifetime` found that the new part kept the expedition in memory, fixed in `battle._exit_tree()`. `check-online` and `check-mounted-idle` not run here. Emulated browser only, no real phone.
+- Not deployed; waits for the user's word.
+
+### Soldier individuality / release candidate
+- 186 ordinary troop and creature types get six stable cosmetic slots across both sides. Of these, 128 also have an alternate planted stance selected from their own existing poses. No player stat, combat roll or duel packet changed. Members keep the slot across saves. Enemy formations rotate the starting slot by chapter. Named heroes, special bosses and unique creatures keep their own art.
+- Twelve new alternate rows in last-band/game/ranks, each with ten poses. Six allies (Minas Tirith sword and shield, High Elf spear, Rohan archer and rider, Swan Knight, goat rider) and six enemies (Gundabad orc and warg rider, Moria goblin, orc swordsman, Mirkwood spider, warg rider). Dynamic loading uses the existing strip cache. No extra field URLs. The ordinary Rohan horse coat allocation stays separate.
+- Godot 4.6.2 check-ranks verified slots, replacement, legacy missing key, campaign and local-only duel identities, each pose's bounds and uniqueness within a row. Rendered 120 new poses in both directions on Mesa. Comparison captures in docs/review/ranks include a staged battle with HUD hidden and three copies per group at rest and attacking. Also passed motion (510), companions (480), hosts, recruitment, steeds, builds, suspend (10), versus (12 matches) and local two-client reconnect, orders, gear, 3x and auto.
+- The touch browser session at 844 x 390 passed draft, company reload, deployment, speed and automatic combat. Fixed a false alarm on cold backgrounds by comparing active button warmth against the adjacent log control. Some headless draft runs reported one resource still in use on process exit after passing assertions.
+- Next verify the full duplicate rank file on the most crowded cavalry formations, then publish only warband/index.html and warband/index.pck and check both blobs and Pages.
+- Concurrent upstream 24a4aa4d includes Hope and Shadow, explicitly awaiting separate approval for publication. Keep both features together on the source branch. Publish the already verified soldier build from d853f911 (parent 8040cf09, based on the current music release) only. Do not include the pending chapter changes in that build.
+- Combined source passed check-ranks in headless and rendered modes, check-shade, six rendered lifetime cycles and ten check-suspend continuations. The extra change to check-ranks confines the comparison panel to rendered runs. No changes to the already verified web archive. The 844 x 390 touch run covered a crowded column of mounted dead in addition to the staged 24-actor comparisons. The next step is publishing the verified soldier-only archive.
+
+### Soldier individuality / published
+- Verified [warband](https://leesh603.github.io/mesbg-assets/warband/?v=2735f87a) main 2735f87a7c73382133f3bfbf13e45ec3d3fc2c91, built from d853f911fb7591f99a2c3e087ac1c6196d780783, preserved in merge dcd1695b34aeb7b4283e521421fe62ef192d190d. Both deployed blobs matched. Site archive 937,687,040 bytes. Actions 53053990886 and 53053989568 and Pages deployment 8995392707 succeeded. Public HTTP checks were blocked by the environment proxy (403), including escalated retries.
+- Next confirm mixed ranks on physical iOS Safari after reloading a company and opening an online match with duplicate troops. Source includes the unpublished Hope and Shadow work from 24a4aa4d. Keep that feature pending until approved.
+
+### 2027-01-01 — 편성 정렬 (Claude)
+
+- `last-band/game/lineup.gd`, button and panel in `camp.gd`, `check-lineup.gd`; view only, the army's own order is untouched. Returning from a member keeps the page of the list.
+- Not deployed; waits for the user's word.
+
+### 2027-01-01 — 렉, 비기, 낙마, 병사 5단계 (Claude)
+
+- Lag: per-frame file lookups in `sheets.gd` removed, pixel cap / 120 Hz halving / scissor query in `shell.html`. Software browser at 915x412@3: gap between frames in automatic battle 251 ms -> 53 ms, script p95 28.6 -> 10.5 ms. Not measured on a phone.
+- `feats.gd` (83 heroes), `mounts.gd` (unhorsing), two more soldier ranks. Dain is S5 with a two-handed hammer as his drawing shows; his name is 다인 everywhere.
+- Win rate on normal with the deeds, before unhorsing and ranks: 64 % against 66 % before, within noise. Not measured again with the last two.
+- Full suite passed but check-online and check-mounted-idle, which cannot run here. Not deployed; waits for the user's word.
+
+### 2027-01-01 — 원작에 맞춘 비기, 영입 비중 (Claude)
+
+- All 83 great deeds renamed and re-cast after events of the tales, each with its place (유래) on the profile; new ways `bridge` and `jail`.
+- Hire weights by fame: main heroes about 63 % of hero offers, wizards other than Gandalf under 1 %.
+- Not deployed; waits for the user's word.
+
+### 2027-01-01 — 길 위의 습격, 아조그 크기 (Claude)
+
+- `raids.gd` (10 battles, 5 mishaps) and four omens. Raids measured with saved bands: nine in ten won. Ordinary win rate on normal 69 %, as before. Four simulated expeditions: two finished.
+- Azog and Bolg enlarged with `resize.py` (catalog.json and stature.cjs): Azog 1.34, on his warg 1.37, on foot 1.3, Bolg 1.14 / 1.24. Keep these when the strips are redrawn.
+- Not deployed; waits for the user's word.
+
+### 2027-01-01 — RANK 글꼴 (Claude)
+
+- The rank of a battle has a tall row in the lettering of VICTORY, in every mode and for C too; the end of an expedition has a title in the cut letters and a rank of its own (`chronicle.rank`).
+- User approved deployment of everything on the branch.
+
+### 2027-01-01 — 에레보르의 재앙
+
+- Trial 4 and the Smaug expedition boss now fight in a dedicated vault. Use ?raid=smaug from a clean title. A waiting save takes precedence. Twelve fighters can stand on the floor at a time. Reserves replace losses.
+- First read the warning, then select allies and move out of red cells. Attacking exposed parts chips the body for 60 percent, interrupts on break and opens the heart for double damage on the next turn. The 14-round clock applies to both tactics. No check for auto in the damage or enemy rules.
+- Godot 4.6.2 check-wyrm passed, including trial and expedition suspend, pause controls, deployment, undo and reaching stage 35. Exhausted all four opening orientations at speeds 1 and 3 with identical outcomes across speeds. The attack-first policy won one opening and the test driver using manual movement and breaks won four. Also passed 36 trials, lord checks and 10 suspend battles.
+- Rebasing the export on the public cde31428 release preserved the concurrent updates. check-web-wyrm.cjs passed with no script or polygon errors on a loopback 844 × 390 Chromium touch viewport. [Head](review/wyrm/web-head.png), [movement](review/wyrm/web-move.png), [tail](review/wyrm/web-tail.png), [claws](review/wyrm/hit2.png), [result](review/wyrm/web-finish.png).
+- Next verify the public warband files on top of 1f23dc49 and finish the unarmored troll art revisions.
+
+### 2027-01-01 — 에레보르 공개 및 트롤 도트
+
+- Smaug source 93e21748124170f2f1577e496b20d2f555c80d75 went live on main a7282b99fc184030b2af7c638d42245d5ab7ab05. Both published objects matched, Pages deployment 8997367849 and both workflows succeeded. Site archive 945244160 bytes.
+- Replaced all ten poses of each unarmoured troll with a continuous hide across shoulders, arms and back. Kept each original indexed palette, individual weapons, body heights and registration. Rebuilt board, signal, defeat, details, versions, album and move strips. Removed a duplicate scale override in stature.cjs which would have undone Azog's published warg rider size on repack.
+- 510 distinct silhouettes and 5100 unique board cells. check-art and check-web-art passed, including the 467 indexed strips. Eight changed field pages round-tripped losslessly. In Chromium, traversed all ten positions for each and opened the actual Godot comparison with Dáin for [동굴 트롤](review/ogres/cave-web.png), [산악 트롤](review/ogres/mountain-web.png), [돌 트롤](review/ogres/stone-web.png).
+- Next publish only the 17 verified warband files from this export and check the remote tree and deployment.
+
+### 2027-01-01 — 트롤 배포 확인
+
+- Published 669c49be4303178f0d5ad153bfad5da6c05b793b to main a5d051044054b0dbb0ce4c94ec1f8b83cc8ec749 above the Smaug release. All 17 remote blobs matched the local build. The site archive measured 945192960 bytes. Pages deployment 8997450251 and both runs 53072385200 and 53072383337 succeeded.
+- The public URL returned HTTP 403 from this environment. Chromium tested the loopback export. Next verify physical phone framing and audio at [Erebor](https://leesh603.github.io/mesbg-assets/warband/?raid=smaug&v=a5d05104) and compare the [cave troll](https://leesh603.github.io/mesbg-assets/warband/?unit=cave_troll&compare=dain&v=a5d05104) at device scale.
+
+### 2027-01-01 — 배포 (Claude)
+
+- main 1f23dc49 from cde31428; its Pages run was replaced within two minutes by a7282b99 and then a5d05104, both built from sources that contain cde31428. The live build therefore has all of it.
+
+### 에레보르 사방 공격과 초토화 브레스
+
+- Updated the existing trial and stage 35 raid. The first circuit is east, north, west, flight, south. Breaking a part inserts a heart turn without skipping a pattern. Reach, melee front, facing, attack cue, floor mask and camera follow the approach. The camera finishes moving before accepting a new command.
+- Airborne attacks grant one extra movement step. Only archers and flyers can hit the airborne target. Keep fighters on teal shields to escape the single three-damage pulse. A completely evaded attack grants +1 per attacker on the next turn, +2 after the inferno. Adjusted boss HP and part toughness to account for changing fronts and time in the air. The same combat rules apply to auto.
+- Godot 4.6.2 check-wyrm passed for all four starting lanes at 1× and 3×. The test driver issuing dodge-first touch commands won four of four trials. The automatic policy won none. Tested range, damage timing, flight save and restore, the south landing and campaign victory. check-trials, check-lords and check-suspend passed. Chromium 844 × 390 check-web-wyrm used the rendered shelter colour to move a fighter, then confirmed the south phase before enabling auto. No browser or script errors.
+- Captures from the web export show [east](review/inferno/web-head.png), [north](review/inferno/web-north.png), [west](review/inferno/web-tail.png), [flight](review/inferno/web-sky.png) and [south](review/inferno/web-south.png). Godot desktop captures show [the inferno](review/inferno/inferno.png) and [claw attack](review/inferno/landing.png).
+- Next publish only warband/index.html and warband/index.pck on top of a5d05104 and verify the objects and Pages status.
+
+### 스마우그 공중전 배포 확인
+
+- Source 3eea5f77a48945385cb822e5394b8d69ffbfde35. Published [Erebor](https://leesh603.github.io/mesbg-assets/warband/?raid=smaug&v=04ecc515) on main 04ecc51500e6b7769131efecc067343a483cfe69. Both remote blobs matched the tested export. The site archive measured 950056960 bytes. Pages deployment 8997798956 and workflow runs 53075443033 and 53075442163 succeeded.
+- Direct access to the public HTML returned HTTP 403 from this environment. The touch checks used the loopback build. Next check framing on a physical phone and obtain playtest results on the four openings before retuning the challenge.
+
+### 스마우그 레이드 원화와 3배속 연출
+
+- Replaced all five raid pose sheets with a matched set of scarred oxblood scales, dark horns, bronze chest and torn wing membranes. A separate four-cel flame jet follows the mouth. Reduced the board shift, braced each direction against the edge and anchored flight at the snout. Checked the exposed heart and curled tail target positions at 16:9.
+- The company still lands its first hit at 0.24 s on 3×. Integrating real time across cue boundaries gives about 1.30 s per ground action and 1.93 s for inferno, excluding orders. No change to 1× action lengths, damage, attack order, or shelter rules. Added wing, intake, fire and impact WAVs with natural tails from local effects and synthesized noise.
+- Godot 4.6.2 passed check-wyrm (15/30/60/120 Hz, speed change, four manual wins and four automatic losses), check-trials (36), check-lords and check-suspend (10). Repeated check-wyrm after the final aiming adjustments. Captured [3× play](review/gravity/smaug-3x.mp4) at 24 fps in Godot, silent, and checked [fire](review/gravity/flank.jpg) and [flight](review/gravity/inferno.jpg).
+- Exported Web touch test passed at 844×390 on Chromium, including troop selection, movement, 3×, all bearings, shelter detection and auto resolution. [Web entry](review/gravity/web-head.png). Next publish warband/index.html and warband/index.pck only, verify deployed objects and Pages status.
+
+### 스마우그 3배속 배포 확인
+
+- Source 96d4358d3d0ac826c0268973f29322ef187b251d published on main fafc01a4fb11667719370da7eaabc2c4905ca539. Both remote files matched the export. Archive 951521280 bytes. Pages deployment 8999369578 and workflows 53089494192 and 53089493097 succeeded.
+- This environment returned HTTP 403 for the public URL. Browser gameplay was verified against the local export. Next check audio and safe framing on a physical phone at [Erebor](https://leesh603.github.io/mesbg-assets/warband/?raid=smaug&v=fafc01a4).

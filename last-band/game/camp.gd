@@ -364,19 +364,59 @@ func once(key,make):
 		known[key] = e
 	return e[1]
 
+# The stripes of a soldier, one for each step he has climbed.
+func stripes(at,n,k=1.0):
+	for i in n:
+		var c = (at+Vector2(0,i*9*k)).round()
+		for e in [[2,Color("0c0b0a")],[0,Color("ffcb54") if n>=5 else (Color("e9e2cf") if n>=3 else Color("c98b52"))]]:
+			h.draw_polyline(PackedVector2Array([c+Vector2(-6,0)*k,c+Vector2(0,4)*k,c+Vector2(6,0)*k]),e[1],(3+e[0])*k)
+
+const LINEUP = preload("res://lineup.gd")
+var ranking = false # the ways of ordering are open
+
+func arrow(at,up,tint):
+	var k = -1 if up else 1
+	h.draw_colored_polygon(PackedVector2Array([at+Vector2(-8,-5*k),at+Vector2(8,-5*k),at+Vector2(0,6*k)]),tint)
+
+# The ways of ordering lie over the list; a tap beside them puts them away.
+func ranks():
+	var under = buttons
+	buttons = []
+	var way = LINEUP.by(s)
+	var box = Rect2(30,164,732,201)
+	h.draw_rect(box.grow(5),Color("05070ad8"))
+	h.plate(box,GOLD,INK)
+	h.trim(box)
+	for k in LINEUP.WAYS.size():
+		var e = LINEUP.WAYS[k]
+		var b = Rect2(44+k%4*178,179+int(k/4)*89,170,82)
+		button(b,e[1],"rank",e[0],e[0]==way)
+		if e[0]==way:
+			arrow(b.position+Vector2(142,42+(3 if h.sunk(b) else 0)),LINEUP.back(s),h.INKED)
+	buttons.append([box,"",null])
+	buttons.append([Rect2(h.L,90,h.R-h.L,h.B-90),"ranks",null])
+	buttons.append_array(under)
+
 func camp():
 	var formed = once("formed",func():return BONDS.matches(self,s.army.filter(func(u):return u.field)).filter(func(row):return row.count>=2).size())
 	button(Rect2(305,13,218,60),"진영 · 유대"+("  %d"%formed if formed else ""),"bonds",formed>0,formed>0)
 	if not s.loot and not s.stop and not r.front.waiting() and not r.journey.at_stop() and s.cleared<r.front.last():
 		button(Rect2(532,13,206,60),"작전 회의","council")
 	text("출전",34,140,20,GRAY)
-	text("%d명"%r.field_count() if r.MAX_ARMY==r.oaths.MANY else "%d / %d"%[r.field_count(),r.MAX_ARMY],84,141,24,TEAL)
+	var count = "%d명"%r.field_count() if r.MAX_ARMY==r.oaths.MANY else "%d / %d"%[r.field_count(),r.MAX_ARMY]
+	text(count,80,141,24,TEAL)
+	var past = 80+h.span(count,24)+12
 	if s.graves and not r.journey.injured():
-		text("전사 %d"%s.graves.size(),196,140,20,h.RED)
+		text("전사 %d"%s.graves.size(),past+2,140,20,h.RED)
 	if r.journey.injured():
-		button(Rect2(196,102,168,54),"치료  %d금"%r.heal_cost(),"heal")
+		button(Rect2(past,102,282-past,54),"치료  %d금"%r.heal_cost(),"heal")
 	var undo = r.can_undo_pick()
-	button(Rect2(376,102,180,54),"무르기" if undo else "자동 편성","auto_pick",null,false,s.army.size()>1)
+	button(Rect2(430,102,130,54),"무르기" if undo else "자동 편성","auto_pick",null,false,s.army.size()>1)
+	var way = Rect2(290,102,132,54)
+	button(way,"","ranks",null,false,s.army.size()>1)
+	h.royal(LINEUP.label(LINEUP.by(s))+"순",way.position.x+10,way.get_center().y+8+(3 if h.sunk(way) else 0),22,TEXT,86)
+	arrow(way.position+Vector2(110,27+(3 if h.sunk(way) else 0)),LINEUP.back(s),GOLD)
+	var line = once("lineup",func():return LINEUP.order(r))
 	var bound = once("ties",func():return r.company.ties(s.army.filter(func(u):return u.field)).map(func(f):
 		var t = r.company.TIES.get(f,r.company.TIE)
 		return "%s 결속   %s   %s"%[g.companies.FACTIONS.get(f,""),t[0],t[1]]))
@@ -392,6 +432,7 @@ func camp():
 		var box = Rect2(30+k%2*370,164+int(k/2)*104,362,97)
 		var i = k+page*8
 		if i<s.army.size():
+			i = line[i]
 			var u = s.army[i]
 			var sub = "부상" if u.get("hurt",false) else ("출전" if u.field else "대기")
 			var lost = r.journey.scars(u)
@@ -411,10 +452,15 @@ func camp():
 				sub+="  ·  지휘관"
 			else:
 				sub+="  ·  %d XP"%u.xp
-			card(box,u.id,sub,"%d pt"%r.depot.points(u),"member",i,u.field,u.get("call",""),r.depot.coat(u),JAVELIN.active(u))
+			card(box,u.id,sub,"%d pt"%r.depot.points(u),"member",i,u.field,u.get("call",""),r.depot.appearance(u),JAVELIN.active(u))
 			if lost:
 				var most = int(u.get("full",lost+1))
 				h.bar(Rect2(box.position.x+111,box.end.y-17+(3 if h.sunk(box) else 0),minf(150,most*34),7),maxi(1,most-lost),most,h.RED if most-lost<=most/2.0 else TEAL)
+			elif not g.roster[u.id].hero: # on the way to the next step
+				var at = Vector2(box.position.x+111,box.end.y-16+(3 if h.sunk(box) else 0))
+				h.draw_rect(Rect2(at,Vector2(150,6)),Color("0a0c0f"))
+				h.draw_rect(Rect2(at+Vector2(1,1),Vector2(roundf(148*r.climbed(u)),4)),GOLD)
+				stripes(Vector2(box.position.x+15,box.position.y+17+(3 if h.sunk(box) else 0)),r.rank_of(u))
 		elif i==s.army.size():
 			buttons.append([box,"hire",null])
 			h.slot(box.grow(-2),LINE)
@@ -457,7 +503,7 @@ func camp():
 			h.draw_set_transform(c+Vector2(0,69 if i else 84),0,Vector2(1,.23))
 			h.draw_circle(Vector2.ZERO,54,Color("00000094"))
 			h.draw_set_transform(Vector2.ZERO)
-			stand(field[i].id,c+Vector2(0,69 if i else 84),1.72 if i else 2.05,Rect2(c-Vector2(74,96),Vector2(148,200)),false,r.depot.coat(field[i]),Color.WHITE,JAVELIN.active(field[i]))
+			stand(field[i].id,c+Vector2(0,69 if i else 84),1.72 if i else 2.05,Rect2(c-Vector2(74,96),Vector2(148,200)),false,r.depot.appearance(field[i]),Color.WHITE,JAVELIN.active(field[i]))
 	if not complete:
 		var last = r.data.stages[s.difficulty][r.journey.chapter()*5+4]
 		for col in 7:
@@ -480,6 +526,8 @@ func camp():
 		text("%d전 완수"%r.front.last(),811,470,28,TEXT)
 	button(Rect2(1118,566,114,102),"연대기","annals")
 	button(Rect2(808,566,300,102),"새 원정" if complete else ("전리품" if s.loot else "원정 지도"),"new" if complete else "map",null,true)
+	if ranking and s.army.size()>1:
+		ranks()
 
 # Sets of relics: what belongs together and how much of it is here.
 var kin_page = false
@@ -650,13 +698,17 @@ func shop():
 				HERALDRY.tag(h,Vector2(tag_x,y+44),tier,true)
 		text(u.name,x+124,y+37,h.fit(u.name,room,22),tone.lightened(.48) if u.hero else TEXT)
 		text(kinsmen,x+124,y+68,18 if kinsmen==faction else h.fit(kinsmen,158,19),TEAL)
-		# The weapon art is what a recruit adds to the band.
-		var kind = art_of(id)
+		# The weapon art is what a recruit adds to the band; of a great hero his great deed.
+		var tale = g.feats.info(id)
+		var kind = g.feats.FACE[tale[3]] if tale else art_of(id)
 		h.draw_texture_rect_region(g.arts.SHEET,Rect2(x+288,y+48,28,28),Rect2(g.arts.ORDER.find(kind)*24,0,24,24))
-		text(g.arts.SHORT.get(kind,g.arts.LIST[kind][0]),x+320,y+68,19,GOLD)
+		text("비기" if tale else g.arts.SHORT.get(kind,g.arts.LIST[kind][0]),x+320,y+68,19,GOLD)
 		text("%d금"%u.price,x+124,y+102,20,GOLD)
 		text("%d pt"%u.points,x+124+h.span("%d금"%u.price,20)+9,y+102,18,TEXT)
-		text("결투 %d 방어 %d"%[u.f,u.d],x+124,y+102,18,GRAY,262,HORIZONTAL_ALIGNMENT_RIGHT)
+		text(g.feats.brief(tale) if tale else "결투 %d 방어 %d"%[u.f,u.d],x+124,y+102,20 if tale else 18,HERALDRY.METAL[tier[1]].lightened(.25) if tale else GRAY,262,HORIZONTAL_ALIGNMENT_RIGHT)
+		if tale and not g.feats.led(id):
+			h.draw_rect(Rect2(x+8,y+8,76,26),Color("7a1f16"))
+			text("첫 출정",x+8,y+28,18,Color("ffe2a0"),76,HORIZONTAL_ALIGNMENT_CENTER)
 		if u.unique:
 			button(Rect2(x+122,y+117,260,55),"선택 취소" if n else "선택","adjust",[id,-1 if n else 1],n>0)
 		else:
@@ -742,7 +794,7 @@ func member():
 	var rank = r.rank_of(u)
 	h.plate(Rect2(24,100,300,590),LINE,INK)
 	h.draw_texture_rect_region(r.map,Rect2(31,107,286,576),Rect2(345,0,357,720),Color(.44,.44,.46))
-	portrait(u.id,Vector2(174,336),int(205*r.company.BUILDS[u.get("build","")][3]),276,r.depot.coat(u),JAVELIN.active(u))
+	portrait(u.id,Vector2(174,336),int(205*r.company.BUILDS[u.get("build","")][3]),276,r.depot.appearance(u),JAVELIN.active(u))
 	button(Rect2(196,110,118,48),"프로필","profile",[u.id,u])
 	if u.id in JAVELIN.MEN:
 		throw_option(u,Rect2(44,172,260,49))
@@ -783,7 +835,15 @@ func member():
 		text(named,616,142,h.fit(named,180,20),TEAL,180,HORIZONTAL_ALIGNMENT_RIGHT)
 	elif nigh:
 		text("%s  %d/%d"%nigh,596,142,h.fit("%s  %d/%d"%nigh,200,19),GRAY,200,HORIZONTAL_ALIGNMENT_RIGHT)
-	text("%d pt  ·  %d전  ·  처치 %d  ·  %d XP"%[r.depot.points(u),u.battles,int(u.get("kills",0)),u.xp],356,174,20,TEAL)
+	var step = r.climb(u)
+	var told = "%d pt  ·  %d전  ·  처치 %d  ·  %d XP"%[r.depot.points(u),u.battles,int(u.get("kills",0)),u.xp]
+	if step:
+		told = "%d전  ·  처치 %d  ·  %s  %d / %d XP"%[u.battles,int(u.get("kills",0)),step[0],mini(u.xp,step[2]),step[2]]
+	text(told,356,174,h.fit(told,436,20),TEAL)
+	if not base.hero:
+		h.draw_rect(Rect2(356,181,436,6),Color("0a0c0f"))
+		h.draw_rect(Rect2(357,182,roundf(434*r.climbed(u)),4),GOLD)
+		stripes(Vector2(52,124),rank,1.6)
 	var cells = [["결투","f"],["힘","s"],["방어","d"],["공격","a"],["상처","w"],["이동","budget"],["용기","courage"],["권능","m"],["의지","will"],["운명","t"],["명중","shootValue"],["사거리","reach"]]
 	for i in 12:
 		var x = 350+(i%6)*76
@@ -805,7 +865,11 @@ func member():
 		text(act.name,356,y+30,h.fit(act.name,438,22),GOLD)
 		fold(g.valor.describe(act),356,y+57,438,19,TEAL)
 		var pals = g.valor.lore.bonds.filter(func(b):return kin(u.id,b[0]) or kin(u.id,b[1]))
-		if pals:
+		var tale = g.feats.info(u.id)
+		if tale:
+			var note = "비기   %s  ·  %s"%[tale[0],g.feats.brief(tale)]
+			text(note,356,y+80,h.fit(note,438,19),HERALDRY.METAL[g.legion.tier(base)[1]].lightened(.25))
+		elif pals:
 			var names = pals.map(func(b):return b[2])
 			var note = "유대   "+", ".join(names)
 			while h.span(note,18)>438 and names.size()>1:
@@ -842,7 +906,7 @@ func member():
 		text("숙련",356,y-4+gap*3,19,GRAY)
 		text(r.data.veterancy[rank-1].name if rank else "신병",420,y-4+gap*3,20,GOLD if rank else GRAY)
 		if rank:
-			var gain = "결투 주사위 +1"+("  ·  결투 · 방어 +1" if rank>1 else "")+("  ·  상처 +1" if rank>2 else "")
+			var gain = r.data.veterancy[rank-1].text
 			gain = h.close(gain,260,19)
 			text(gain,534,y-4+gap*3,h.fit(gain,260,19),TEAL)
 	# The weapon art he carries, and the specialties he has earned.
@@ -955,6 +1019,8 @@ func gear():
 		var x = int(g.roster[s.army[a].id].hero)*2+int(s.army[a].field)
 		var y = int(g.roster[s.army[b].id].hero)*2+int(s.army[b].field)
 		return x>y or x==y and a<b)
+	if LINEUP.by(s)!="join":
+		heroes = LINEUP.order(r)
 	if index not in heroes:
 		index = heroes[0] if heroes else 0
 	for k in 5:
@@ -972,7 +1038,7 @@ func gear():
 		var i = heroes[first+k]
 		var box = Rect2(30+k*94,163,88,70) if shelf==0 else Rect2(30+k*88,163,82,70)
 		h.plate(box,GOLD if i==index else LINE,Color("33260f") if i==index else INK)
-		stand(s.army[i].id,Vector2(box.get_center().x,box.end.y-6),.76,box.grow(-4),true,r.depot.coat(s.army[i]),Color.WHITE,JAVELIN.active(s.army[i]))
+		stand(s.army[i].id,Vector2(box.get_center().x,box.end.y-6),.76,box.grow(-4),true,r.depot.appearance(s.army[i]),Color.WHITE,JAVELIN.active(s.army[i]))
 		buttons.append([box,"wearer",i])
 	var u = s.army[index]
 	if shelf==2:
@@ -1021,7 +1087,7 @@ func outfit(u):
 	h.trim(Rect2(30,243,392,449))
 	var frame = Rect2(40,253,140,150)
 	h.draw_rect(frame,Color("0c1013"))
-	stand(u.id,Vector2(110,396),1.55,frame,true,r.depot.coat(u),Color.WHITE,JAVELIN.active(u))
+	stand(u.id,Vector2(110,396),1.55,frame,true,r.depot.appearance(u),Color.WHITE,JAVELIN.active(u))
 	var name = u.get("call","") if u.get("call","") else base.name
 	text(name,194,284,h.fit(name,216,23),GOLD)
 	if u.get("call",""):
@@ -1354,7 +1420,15 @@ func press(p):
 
 func handle(action,arg):
 	known.clear()
+	if action not in ["ranks","rank",""]:
+		ranking = false
 	match action:
+		"": pass
+		"ranks": ranking = not ranking
+		"rank":
+			LINEUP.choose(s,arg)
+			page = 0
+			r.save()
 		"bonds":
 			bond_tab = arg
 			page = 0
@@ -1365,7 +1439,8 @@ func handle(action,arg):
 		"online":g.online.open()
 		"vs":g.online.press(arg)
 		"camp":
-			page = 0
+			if r.screen!="member": # back from one of them: the same page again
+				page = 0
 			r.camp()
 		"resume": g.suspend.resume()
 		"withdraw":
@@ -1558,7 +1633,8 @@ func handle(action,arg):
 			g.speed = 1
 			r.camp()
 			page = 0
-		"start": r.start()
+		"start":
+			if not r.raids.bars():r.start()
 		"fight": r.fight()
 		"form": r.formations.arrange(r,arg)
 		"hire": r.recruits.open()

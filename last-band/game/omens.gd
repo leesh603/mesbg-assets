@@ -11,9 +11,21 @@ const LIST = {
 	"mist":["짙은 안개","2라운드 사격 명중 -1",2,"sky",false],
 	"rockfall":["낙석","표시 칸 힘 7 타격",2,"stone",true],
 	"rear":["후방 기습","표시 칸 적 출현  ·  점유 시 차단",1,"",true],
-	"flank":["측면 기습","표시 칸 적 출현  ·  점유 시 차단",1,"",true]
+	"flank":["측면 기습","표시 칸 적 출현  ·  점유 시 차단",1,"",true],
+	"wraith":["나즈굴 난입","표시 칸 나즈굴 출현  ·  3라운드 뒤 퇴각",1,"",true],
+	"troll":["트롤 난입","표시 칸 트롤 출현  ·  점유 시 차단",1,"",true],
+	"crows":["크레바인 떼","아군 전원 다음 행동점 -1  ·  사격 명중 -1",1,"sky",false],
+	"chill":["검은 숨결","아군 영웅 의지 · 권능 -1",1,"sky",false]
 }
-const RAIDS = ["rear","flank"]
+const RAIDS = ["rear","flank","wraith","troll"]
+# One great shape out of the dark: the riders on horseback first, on their winged beasts when the war has grown old.
+func shape(id):
+	var at = int(g.run.state.get("cleared",0))
+	if not g.run.active or g.run.job.has("raid"):
+		return ""
+	if id=="wraith":
+		return "" if at<9 else ("nazgul_mounted" if at<20 else "nazgul_fellbeast")
+	return "" if at<12 else ["hill_troll","cave_troll","stone_troll"][at%3]
 # Who comes out of the dark, by the people we are fighting: fast ones, or ones used to creeping.
 const RAIDERS = {
 	"mordor":["warg_rider","orc_tracker"],"isengard":["warg_rider_spear","wild_warg","uruk_scout"],"gundabad":["gundabad_warg_rider","wild_warg"],"moria":["moria_goblin","warg"],
@@ -31,8 +43,12 @@ func tone(side): return [Color("f3c767"),Color("ff7a5c"),Color("8fd6ea")][side]
 
 func fits(id):
 	var hall = g.land.arena_id in g.foley.HALLS
+	if id in ["wraith","troll"]:
+		return shape(id)!=""
 	if id in RAIDS:
 		return raiders()!=[]
+	if id=="crows" or id=="chill":
+		return not hall and g.run.active and int(g.run.state.get("cleared",0))>=3
 	match LIST[id][3]:
 		"sky": return not hall and not (id=="mist" and g.land.sky!="clear") and not (id=="dawn" and g.land.sky in ["dark","eclipse"])
 		"stone": return g.land.arena_id in STONE
@@ -52,18 +68,18 @@ func raiders():
 
 func lots(first=false):
 	g.omen = {}
-	if g.run.siege.on or g.run.trial>=0 and g.run.lobby()!="factions" or g.run.boss:
+	if g.run.siege.on or g.run.trial>=0 and g.run.lobby()!="factions" or g.run.boss or g.run.active and g.run.job.has("raid"): # a raid is surprise enough
 		return
 	dice.seed = hash([g.land.arena_id,int(g.run.state.get("cleared",0)),g.units.size(),g.units[0].id,g.units.back().id,g.cycle])
-	if dice.randf()>(.7 if first else .45):
+	if dice.randf()>(.8 if first else .55):
 		return
 	var pool = LIST.keys().filter(fits)
-	pool += pool.filter(func(k):return k in RAIDS) # the dark is never far
+	pool += pool.filter(func(k):return k in ["rear","flank"]) # the dark is never far
 	var id = pool[dice.randi()%pool.size()]
 	g.omen = {id=id,at=g.cycle+(2+dice.randi()%2 if first else 3),cells=[],rung=false}
 	if id in RAIDS:
-		var kin = raiders()
-		var n = 2+int(int(g.run.state.get("cleared",0))>=12 and g.run.active)+int(int(g.run.state.get("cleared",0))>=35 and g.run.active)
+		var kin = [shape(id)] if id in ["wraith","troll"] else raiders()
+		var n = 1 if id in ["wraith","troll"] else 2+int(int(g.run.state.get("cleared",0))>=12 and g.run.active)+int(int(g.run.state.get("cleared",0))>=35 and g.run.active)
 		var kind = kin[dice.randi()%kin.size()]
 		g.omen.crew = range(n).map(func(i):return kind)
 		g.sheets.ask(g.companies.names(g.omen.crew,g,false),true)
@@ -111,10 +127,19 @@ func doors():
 
 # At the start of every round: tell what is coming, or let it come.
 func turn():
+	for u in g.units:
+		if u.hp>0 and u.has("leaves") and g.cycle>=u.leaves:
+			u.hp = 0
+			u.fled = true
+			u.died = g.clock
+			g.say(u,"퇴각",g.PALE)
+			g.glow.at_cell(g.glow.SMOKE,u.cell,1.3)
+			g.valor.undo(u)
 	if not on():
 		if g.omen.has("mist") and g.cycle>=g.omen.mist:
 			for u in g.units:
-				u.foul = maxi(0,u.foul-1)
+				if not (g.omen.get("ours",false) and u.evil):
+					u.foul = maxi(0,u.foul-1)
 			g.omen = {}
 		elif g.omen.is_empty() and g.cycle%3==0:
 			lots()
@@ -123,7 +148,7 @@ func turn():
 		g.omen.rung = true
 		if info()[4]:
 			mark()
-		g.foley.play({"eagles":"eagle","drums":"drums","rockfall":"rockfall","rear":"howl","flank":"howl"}.get(g.omen.id,"draw"),-9 if g.omen.id in RAIDS else -14)
+		g.foley.play({"eagles":"eagle","drums":"drums","rockfall":"rockfall","rear":"howl","flank":"howl","wraith":"screech","troll":"stomp","crows":"screech","chill":"screech"}.get(g.omen.id,"draw"),-9 if g.omen.id in RAIDS else -14)
 	if g.omen.at==g.cycle:
 		strike()
 
@@ -175,7 +200,23 @@ func strike():
 			for u in g.units:
 				u.foul += 1
 			after = {mist=g.cycle+2}
-		"rear","flank":
+		"crows":
+			F.flash(Color("15151c"),.5)
+			for u in g.units:
+				if u.hp>0 and not u.evil:
+					u.rally -= 1
+					u.foul += 1
+			after = {mist=g.cycle+2,ours=true}
+		"chill":
+			F.flash(Color("20182e"),.55)
+			g.foley.play("screech",-4)
+			for u in g.units:
+				if u.hp>0 and not u.evil and u.hero:
+					u.will = maxi(0,int(u.will)-1)
+					u.m = maxi(0,int(u.m)-1)
+					F.at_unit(F.DREAD,u)
+					g.say(u,"의지 · 권능 -1",g.RED)
+		"rear","flank","wraith","troll":
 			var came = 0
 			for i in g.omen.cells.size():
 				var c = g.omen.cells[i]
@@ -186,6 +227,8 @@ func strike():
 				var u = g.make_unit(g.omen.crew[i],c)
 				u.evil = true
 				u.facing = 1
+				if id=="wraith": # they strike and are gone again
+					u.leaves = g.cycle+3
 				if g.run.active:
 					u.f += int(int(g.run.state.cleared)>=24)
 					u.d += int(int(g.run.state.cleared)>=40)
@@ -193,7 +236,7 @@ func strike():
 				came += 1
 			if came:
 				g.run.strength[1] += came
-				g.foley.play("howl",-1)
+				g.foley.play({"wraith":"screech","troll":"stomp"}.get(id,"howl"),-1)
 				F.flash(Color("2a0f0c"),.45)
 				jolt(5.0)
 		"kingsfoil":

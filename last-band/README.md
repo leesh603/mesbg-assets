@@ -381,3 +381,20 @@ Soldiers who matter: `profile.NOTABLE` (powder, drumbeat, colours, witchblood, m
 Roads of the heroes: `destiny.gd` replaces the hundred kills. `LIST` gives for each family what the tales ask (`need`: any one inside an entry will do) and what comes of it: another `form` from progression.json, a `gift` (name and mods, `m.fated`), or for Gandalf the `return` through death. `m.path` keeps lords beaten and battles beside others. Beorn and Grimbeorn change into the bear when half their wounds are gone (`skinchange`). `check-destiny.gd`.
 
 The market shows nobody who stood in the last eight (`s.history`), and leans half as much to the peoples one already leads.
+
+Hope and shadow: `shade.gd`, one scale from 0 (bright) to 10 (dark) for a whole expedition, kept in `state.shade`. `TIERS` says what each quarter does: hope lends courage and fate, from 6 a black rider comes in the third round of an ordinary battle and victories pay more, from 9 two of them and a fiercer enemy. It falls when nobody is lost and when a lord falls, rises when a hero falls, for the One Ring and for servants of the dark. `ACTS` are the bargains on its page (from the badge on the map), each once an act; what is burnt is the Ring first, then a cursed relic, then the last found. The ground of the battle darkens from 6. `check-shade.gd`.
+
+Order of the band: `lineup.gd`, eight ways on the 부대 편성 page (joined, in the field, heroes, points, people, arm, kills, wounds), the same way again turns it round. Only the view is sorted; `state.army` keeps its order, because its first fighter commands and a suspended battle finds its people by place. The equipment page follows the chosen order. `check-lineup.gd`.
+
+Great deeds (비기): `feats.gd`. Every hero of 100 points and more has one in `LIST`: a name, one of 13 ways to gather, one of 28 ways to let it loose, and the place in the tales it comes from. Battles begin half gathered, in the first expedition of a hero nobody has led before (`state.legacy.led`, `state.debut`) fully. It takes no Might and no action points and can be gathered again. Only in expeditions; online duels keep their own rules. `check-feats.gd`.
+
+Horses: `mounts.gd`. A won duel or a hit may go into the mount instead of the rider; he then goes on with his foot form, falls on 1-5 and is struck on 1, and has his horse again in the next battle. The enemy weighs it (`wiser`, `CRAFT` by difficulty), the player points at it with the button over the order. Bosses and riders without a foot form stay up. `check-mounts.gd`.
+
+Soldiers climb five steps (`veterancy` in campaign.json), each with a specialty; `climb`, `climbed` in `expedition.gd`, stripes on card and field. `check-growth.gd`.
+
+Speed in the browser: `sheets.packed()` remembers its answer, since a look for a missing file costs an exception there; `shell.html` stops at about 900 lines and lowers that only while it helps, draws every second frame on 120 Hz screens and answers the engine's scissor query itself.
+
+
+Who is for hire: `fame()` in `recruitment.gd`. `MAIN` heroes of the tales weigh 8 and return after two markets, `KNOWN` 2.5, `WIZARDS` other than Gandalf .15, the rest 1; the forms of one hero share his weight. About three in five heroes on offer are main ones. `check-fame.gd`.
+
+Raids: `raids.gd`. At every step of the road, whichever way was chosen, the dice may bring something out of the dark (`ODDS` by level, more with the shadow, at most two a chapter, never before the first battle or a lord). `LIST` are battles outside the count of the expedition with spoils of their own: black riders up to stage 19, winged ones from 20, wargs, wights, trolls, a Balrog. `ROADS` are mishaps settled by a die. `s.raid` keeps what is going on. `BITE` comes from whole measured battles. `check-raids.gd`. In ordinary battles `omens.gd` adds a rider who leaves after three rounds, a troll, crebain and the black breath.

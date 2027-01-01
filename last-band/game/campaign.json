@@ -12125,29 +12125,7 @@
     "courage": 2,
     "wounds": 1
   },
-  "veterancy": [
-    {
-      "rank": 1,
-      "xp": 12,
-      "battles": 2,
-      "name": "숙련병",
-      "text": "결투 최저 주사위 재굴림 · 용기 +1"
-    },
-    {
-      "rank": 2,
-      "xp": 30,
-      "battles": 4,
-      "name": "노련병",
-      "text": "결투 +1 · 방어 +1"
-    },
-    {
-      "rank": 3,
-      "xp": 66,
-      "battles": 8,
-      "name": "백전병",
-      "text": "상처 +1 · 근접병 공격 +1 / 궁병 정지 사격 상처 재굴림"
-    }
-  ],
+  "veterancy": [{"rank": 1, "xp": 12, "battles": 2, "name": "숙련병", "text": "결투 주사위 +1"}, {"rank": 2, "xp": 30, "battles": 4, "name": "정예병", "text": "결투 +1 · 방어 +1"}, {"rank": 3, "xp": 66, "battles": 8, "name": "백전병", "text": "상처 +1 · 근접 공격 +1"}, {"rank": 4, "xp": 120, "battles": 13, "name": "근위병", "text": "힘 +1 · 운명 +1"}, {"rank": 5, "xp": 190, "battles": 20, "name": "전설병", "text": "결투 +1 · 상처 +1 · 용기 통과"}],
   "reinforcements": [
     {
       "cleared": 8,

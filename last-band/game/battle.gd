@@ -80,6 +80,8 @@ var glow = preload("res://glow.gd").new()
 var supplies = preload("res://supplies.gd").new()
 var arts = preload("res://arts.gd").new()
 var cries = preload("res://cries.gd").new()
+var feats = preload("res://feats.gd").new()
+var steeds = preload("res://mounts.gd").new()
 var foley = preload("res://foley.gd").new()
 var omens = preload("res://omens.gd").new()
 var dice = preload("res://dice.gd").new()
@@ -154,10 +156,12 @@ func _exit_tree():
 	# rules that are initialised only after visiting a map or a camp.
 	for part in [run.aims,run.front,run.siege,run.sagas,run.recruits,run.journey,run.company,
 		run.hoard,run.stories,run.annals,run.feuds,run.sites,run.sites.engines,run.lords,
-		run.realms,run.hosts,run.destiny,run.beacons,run.chronicle,run.chronicle.book,run.oaths,run.fellows,run.plays,run.lessons,run.memory,run.perks]:
+		run.realms,run.hosts,run.destiny,run.shade,run.raids,run.beacons,run.chronicle,run.chronicle.book,run.oaths,run.fellows,run.plays,run.lessons,run.memory,run.perks]:
 		part.r = null
 	arts.g = null
 	cries.g = null
+	feats.g = null
+	steeds.g = null
 	foley.g = null
 	omens.g = null
 	deeds.g = null
@@ -189,6 +193,8 @@ func _ready():
 	supplies.g = self
 	arts.g = self
 	cries.g = self
+	feats.g = self
+	steeds.g = self
 	foley.g = self
 	omens.g = self
 	deeds.g = self
@@ -234,6 +240,9 @@ func open_link(query:String):
 	if run.screen=="title" and ("online" in params or "room" in params):
 		online.open(params.get("room",""))
 		return true
+	if run.screen=="title" and params.get("raid","")=="smaug" and not suspend.waiting():
+		run.skirmish(0,2,4)
+		return true
 	var art = SHOWCASE.find(params.get("unit",""))
 	if art<0 or run.screen!="title":
 		return false
@@ -270,6 +279,8 @@ func deploy(art):
 	reset()
 	showcase_index = -1
 
+const RANKS = preload("res://ranks.gd")
+
 func make_unit(id,cell):
 	var u = roster[id].duplicate()
 	u.id = id
@@ -281,6 +292,9 @@ func make_unit(id,cell):
 	u.build = ""
 	u.size = 1.0
 	u.evil = u.side=="evil"
+	if RANKS.eligible(id,u):
+		var start = int(run.state.get("cleared",0)) if run.active else 0
+		u.livery = RANKS.assign(units,id,start)
 	u.charge = false
 	u.bow = u.shootRange>0
 	u.reach = clampi(roundi(u.shootRange/160.0),3,8) if u.bow else 1
@@ -349,7 +363,14 @@ func reset():
 		make_unit(SHOWCASE[art],Vector2i(entry[1],entry[2]))
 	prepare()
 
+const WYRM = preload("res://wyrm.gd")
+var raid
+
+func raiding():
+	return raid!=null and raid.visible(self)
+
 func prepare():
+	raid=null
 	if arrival.id:arrival.finish(self)
 	# A replacement army can have the same serial and focus as the previous one.
 	scene_was = []
@@ -388,6 +409,12 @@ func prepare():
 	cycle = 1
 	index = 0
 	begin()
+	if WYRM.encounter(self):
+		for u in units:
+			if u.id=="smaug" and u.evil:
+				raid=WYRM.new()
+				raid.setup(self,u)
+				break
 
 func begin():
 	current = units[index]
@@ -409,6 +436,8 @@ func begin():
 	current.moved = false
 	current.again = 0
 	ap = current.budget+current.rally+preload("res://bonds.gd").bonus(self,current)
+	if current.rally<0:
+		ap = maxi(2,ap)
 	if current.shaken:
 		current.shaken = false
 		ap = maxi(2,ap-3)
@@ -520,6 +549,7 @@ func gallop(u,steps):
 	return "mounted" in u.traits and steps.size()>=(1 if profile.has(u,"rein") else 2) and not steps.any(func(c):return land.cost(c,u)>1)
 
 func clear_selection():
+	steeds.aimed = false
 	elapsed = 0
 	target = null
 	inspect = null
@@ -583,6 +613,7 @@ func next_turn():
 		run.sites.visit(current)
 		run.realms.visit(current)
 	current.rush = 0
+	feats.rested(current)
 	current.auto = false
 	if current.bound==2:
 		current.bound = 0
@@ -597,6 +628,7 @@ func next_turn():
 			arts.stir(false)
 			arts.stir(true)
 			profile.round_end()
+			feats.round()
 			check_end()
 			if halted():
 				return
@@ -1045,6 +1077,7 @@ func show_cutin(u,text,cue=""):
 
 # ---- direct control: drag the fighter onto a tile or an enemy
 func can_order(p):
+	if raiding():return false
 	if using or arting or spell or outcome or showcase_index>=0 or side>=0:
 		return false
 	var at = field.board_point(p)
@@ -1263,6 +1296,8 @@ func strike():
 	if not target.down:
 		turn_to(target,pos(target.cell).x,pos(current.cell).x)
 	ap -= 3
+	if not result.ranged and current.charge and "mounted" in current.traits:
+		feats.add(current,"ride")
 	if not result.ranged and RULES.ridden(current,target):
 		say(current,"카발리 차지",GOLD)
 		foley.cavalry(current)
@@ -1287,7 +1322,14 @@ func settle_dice(keep=false):
 			if result.step=="wound":
 				break
 			result.step = "wound"
-			RULES.strike_out(current,target,result)
+			var by = current if result.wins else target
+			var at = target if result.wins else current
+			var rush = result.wins and not result.ranged and RULES.charged(current,target)
+			if (result.wins or not result.ranged) and steeds.choose(by,at,result.ranged,rush):
+				result.charge = rush
+				steeds.strike(by,at,result)
+			else:
+				RULES.strike_out(current,target,result)
 		elif not who.evil and not hands_off(who) and run.state.get("might",true) and run.lessons.open("hero"):
 			ask = {u=who,n=n}
 			phase = "might"
@@ -1464,6 +1506,16 @@ func warband_score():
 		# Use the active map, including story, skirmish, siege and boss versions.
 		var arena = run.job.get("map","") if run.active and run.job else land.arena_id
 		if arena in ["helms_deep","hornburg"]:return "08-refuge"
+		# Use the stage number, not a random roll on every frame or a live unit count.
+		# The middle fight of each five-stage chapter keeps the regional theme.
+		if run.active and run.job and run.job.has("n"):
+			match int(run.job.n)%5:
+				1,4: return "08-refuge"
+				2,0: return "10-khazad-dum"
+		if run.trial>=0:
+			match arena:
+				"amon_sul","dale","lothlorien","erebor": return "08-refuge"
+				"black_gate","gondolin","isengard","mirkwood": return "10-khazad-dum"
 		if run.trial>=0 and land.arena_id in ["barad_dur","pelennor"]:
 			return "07-muster"
 		if run.trial>=0 or (run.active and run.boss):
@@ -1480,11 +1532,11 @@ func warband_score():
 			return "02-riders" if run.faction<=1 else "03-iron"
 	match run.screen:
 		"title","settings": return "08-refuge"
-		"new","hire","camp","member","bonds": return "09-bag-end"
+		"new","hire","camp","member","bonds","gear","council","oaths","relics","plays", \
+		"map","route","stop","perk","signets": return "09-bag-end"
 		"online":
-			if online.phase=="battle":return "07-muster"
-		"gear": return "06-basalt"
-		"map","route": return "05-silver"
+			if online.phase!="battle":return "09-bag-end"
+			return "08-refuge" if online.rules.arena==2 else "10-khazad-dum"
 		"reward","finale","over","rally": return "04-ashes"
 		"trial_menu","saga_menu": return "03-iron"
 	return "01-embers"
@@ -1529,6 +1581,8 @@ func appraise(u):
 		var sting = RULES.bite(u,current,false,false)
 		back = (1-win)*minf(current.hp,u.a*sting)
 	var rank = 1.6 if u.hero or u.leader else 1.0
+	if steeds.rides(u): # a rider can be brought down even where his armour holds
+		dealt = maxf(dealt,win*steeds.odds(current,u,shoot,rush)*(.8 if u.hero else .4))
 	return {value=(dealt*5+kill*9)*rank-back*(5 if current.hero else 3),win=win,bite=bite}
 
 # Sets the target `current` would rather go for and returns the walk that brings him there.
@@ -1694,6 +1748,10 @@ func decide():
 		if wary:
 			current.held = 0 if best_path else current.held+1
 		target = null
+	if not current.evil and feats.think(current):
+		target = null
+		elapsed = -.7
+		return
 	if keen:
 		var helps = current.act.select.split(":")[0] in ["ally","foe"]
 		if helps or target:
@@ -1756,6 +1814,7 @@ func lonely(c):
 	return 1.3*maxi(0,blades-1-mates)
 
 func can_zoom():
+	if raiding():return false
 	return run.screen in ["","deploy"] and not outcome and side<0 and showcase_index<0
 
 func update_view():
@@ -1920,6 +1979,14 @@ func repaint():
 		queue_redraw()
 
 func _process(delta):
+	if raiding():
+		clock+=delta
+		update_view()
+		foley.update(delta)
+		music(pick_tune())
+		raid.step(self,delta*speed)
+		hud.queue_redraw()
+		return
 	if arrival.id:
 		music(pick_tune())
 		arrival.step(self,delta)
@@ -2182,8 +2249,11 @@ func contact():
 		punch = 1.0
 		punch_at = field.camera*pos(victim.cell)
 		topple(victim)
+	if result.get("steed",false) and result.hits>0 and victim.hp>0 and "mounted" in victim.traits:
+		steeds.unhorse(victim,striker)
 	if not result.missed:
 		profile.won(striker,victim,result)
+		feats.struck(striker,victim,result)
 	if dead:
 		profile.fell(victim)
 	elif result.damage:
@@ -2305,6 +2375,13 @@ func paint_tiles():
 		for c in cells:
 			if c.x<=run.edge() and c!=run.cart and c not in land.blocks:
 				hex(c,BLUE,.08,.36)
+	if hud.deed=="epic" and phase=="ready" and feats.known(current): # whom the great deed will reach
+		var tale = feats.info(current.id)
+		for u in feats.targets(current):
+			hex(u.cell,RED if u.evil else GREEN,.3+.08*sin(clock*5),.9,2)
+		if tale[3]=="dash":
+			for c in feats.lane(current,tale[4])[0]:
+				hex(c,GOLD,.22,.7,1.5)
 	if run.screen!="deploy" and phase == "ready" and not current.evil and not hands_off():
 		for c in paths:
 			var tint = GREEN if spent[c]<=ap-3 else PALE
@@ -2341,6 +2418,7 @@ func paint_tiles():
 		run.sites.ground()
 		run.realms.ground()
 		run.hosts.ground()
+		run.shade.ground()
 		run.lords.ground()
 		run.RESCUE.ground(run)
 		var priority = run.aims.priority()
@@ -2605,7 +2683,7 @@ func combat_fx():
 		STRIKES.turned(self,dst,1 if src.x>dst.x else -1,elapsed)
 	if result.damage and big:
 		FX.shock(self,hit+Vector2(0,height(victim)*.52),life/.43)
-	var text = "-%d"%result.damage if result.damage else ("빗나감" if result.missed else ("방패 막기" if result.block and RULES.bears(target) else "막음"))
+	var text = "-%d"%result.damage if result.damage else ("낙마" if result.get("steed",false) and result.hits>0 else "빗나감" if result.missed else ("방패 막기" if result.block and RULES.bears(target) else "막음"))
 	var strong = victim.hp<=0 or result.damage>1
 	STRIKES.number(self,text,hit,elapsed,(GOLD if victim.hp<=0 else RED) if result.damage else PALE,strong)
 
@@ -2713,7 +2791,13 @@ const LIMBS = preload("res://limbs.gd")
 var saddle = preload("res://mounted_idle.gd").new()
 var bend = LIMBS.REST # how the figure drawn next is bent, see limbs.gd
 
-func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, shooting=false,spear_pose=-1,idle_index=-1,duel_view=false):
+func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, shooting=false,spear_pose=-1,idle_index=-1,duel_view=false,livery=0):
+	var id = SHOWCASE[art]
+	var alternate = RANKS.painted(id,livery) and spear_pose<0
+	var waiting = idle_index>=0 and frame==0 and not shooting and spear_pose<0
+	if livery:
+		tint *= RANKS.CUTS[livery][3]
+		if waiting:frame = RANKS.waiting(id,livery)
 	tint *= COSTUME_TONES.get(SHOWCASE[art],Color.WHITE)
 	# The block cel is a moving parry, often mid-gallop. Both sustained
 	# stances need the same grounded hoof contacts, including thrown spears.
@@ -2733,6 +2817,8 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 		var lean = sin(breath)*.027*weight+bend[0]
 		var rise = (1.0+sin(breath+.93)*.019*weight)*bend[1]
 		form = Transform2D(Vector2(face*bend[3],0)*zoom,Vector2(face*lean,rise)*zoom,Vector2.ZERO)
+	if livery:
+		form = form*RANKS.stance(livery,waiting,mounted(art))
 	form = Transform2D(turn+bend[2],origin)*form
 	on.draw_set_transform_matrix(form)
 	if spear_pose>=0:
@@ -2759,7 +2845,11 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 	# Choose the same water beat before selecting either resolution.
 	if SHOWCASE[art]==GIANT.WATCHER and (showcase_index<0 or pose_idx<0):
 		frame = GIANT.wave(clock,frame)
-	var detail = sheets.strip(coat) if coat else null
+	var detail = sheets.strip("rank_"+id) if alternate else (sheets.strip(coat) if coat else null)
+	if alternate and ride!=Vector3.ZERO:
+		# The new riders carry level lances across the neck. Let the chest
+		# rise with the seat without bending the shaft on a separate nod.
+		ride = Vector3(ride.x,0,0)
 	if detail == null:
 		detail = DETAILED_POSES.get(SHOWCASE[art])
 	if detail == null and (zoom>1.0 if showcase_index>=0 else field.magnification>1.05):
@@ -2768,7 +2858,7 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 	if detail != null:
 		var cell_size = FRAME * 2
 		var source = Rect2(Vector2(frame * cell_size.x, 0), cell_size)
-		saddle.draw(on,detail,Rect2(-FOOT,FRAME),source,tint,ride,SHOWCASE[art],companies.kit(art),braced,false)
+		saddle.draw(on,detail,Rect2(-FOOT,FRAME),source,tint,ride,SHOWCASE[art],companies.kit(art),braced,false,alternate)
 		if ride!=Vector3.ZERO and SHOWCASE[art] in SHIELDS.IDS:
 			on.draw_set_transform_matrix(form*saddle.seat(SHOWCASE[art],companies.kit(art),braced,ride.x))
 		rider_shields.draw(self,on,art,frame,tint,detail)
@@ -2812,7 +2902,7 @@ func body(on,u,frame,at,face,tint,turn=0.0,breath=0,shooting=false,idle_index=-1
 			if phase=="ready":cast_time = .13 # hold the spear until a shot is committed
 			else:cast_time = elapsed+(CONTACT if phase=="hit" else 0.0)
 		spear_pose = JAVELIN.pose_index(frame,cast_time)
-	pose(u.art,frame,at,face,tint,size_of(u),turn,breath,on,shooting,spear_pose,idle_index)
+	pose(u.art,frame,at,face,tint,size_of(u),turn,breath,on,shooting,spear_pose,idle_index,false,int(u.get("livery",0)))
 	coat = ""
 
 # Hold the anticipation on a heavy weapon. Contact still lands on the
@@ -3097,6 +3187,11 @@ func actor_status(u):
 	var colour = RED if u.evil else BLUE
 	var bar = Rect2(shadow.x-23,shadow.y+6,46,8)
 	hud_bar(bar,u.hp,u.w,colour,u.trail)
+	if not u.evil and u.rank>0 and not u.hero: # how far he has come
+		for k in int(u.rank):
+			var c = Vector2(roundf(shadow.x+(k-(u.rank-1)*.5)*9),shadow.y+19)
+			draw_rect(Rect2(c-Vector2(4,3),Vector2(8,6)),Color("0c0b0a"))
+			draw_rect(Rect2(c-Vector2(3,2),Vector2(6,4)),Color("ffcb54") if u.rank>=5 else (Color("e9e2cf") if u.rank>=3 else Color("c98b52")))
 	if u.get("crossed",false):
 		var p = (bar.position+Vector2(-17,0)).round()
 		for i in 5:
@@ -3171,7 +3266,7 @@ func collapse(u,ground):
 		var drop = u.slide.get("from",ground).lerp(ground,smoothstep(0,.18,age))+Vector2(0,30*k*k)
 		if k<1:
 			coat = u.get("coat","")
-			pose(u.art,3,drop,face,Color(1-k*.8,1-k*.8,1-k*.75,1-smoothstep(.55,1,k)),size_of(u)*(1-.45*k),face*k*1.1,0,self,false,JAVELIN.HIT if u.get("javelin",false) else -1)
+			pose(u.art,3,drop,face,Color(1-k*.8,1-k*.8,1-k*.75,1-smoothstep(.55,1,k)),size_of(u)*(1-.45*k),face*k*1.1,0,self,false,JAVELIN.HIT if u.get("javelin",false) else -1,-1,false,int(u.get("livery",0)))
 			coat = ""
 		u.seen={frame=3,at=drop,shadow=drop,face=face,turn=0.0}
 		return
@@ -3221,6 +3316,7 @@ func hud_bar(r,hp,most,color,trail=0.0,on=self):
 			on.draw_rect(Rect2(r.position.x+j*(w+2),r.position.y,w*minf(1,trail-j),r.size.y),Color("ffe9c4"))
 
 func _draw():
+	if raiding():return
 	if run.screen and run.screen not in ["deploy","pause","sheet","log"]:
 		return
 	if showcase_index>=0:
@@ -3254,6 +3350,13 @@ func select_unit(u):
 		cost_to(u)
 
 func _input(event):
+	if raiding() and event is InputEventKey:
+		if event.pressed and not event.echo and not outcome:
+			if event.keycode==KEY_ESCAPE:
+				if run.screen=="deploy":raid.tap(self,raid.View.MENU.get_center())
+				else:raid.paused=not raid.paused
+			elif event.keycode in [KEY_SPACE,KEY_ENTER]:raid.tap(self,raid.View.GO.get_center())
+		return
 	if arrival.id:
 		if (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed) or (event is InputEventKey and event.pressed and event.keycode in [KEY_SPACE,KEY_ESCAPE,KEY_ENTER]):
 			arrival.finish(self)
@@ -3268,6 +3371,9 @@ func _input(event):
 	field.input(event,self,can_zoom())
 
 func tap(p):
+	if raiding() and not outcome:
+		raid.tap(self,p)
+		return
 	if marching and not run.screen:
 		halt()
 		return

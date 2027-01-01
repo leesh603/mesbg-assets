@@ -79,6 +79,8 @@ var lords = preload("res://lords.gd").new()
 var realms = preload("res://realms.gd").new()
 var hosts = preload("res://hosts.gd").new()
 var destiny = preload("res://destiny.gd").new()
+var shade = preload("res://shade.gd").new()
+var raids = preload("res://raids.gd").new()
 var fates = [] # great throws of the reckoning, shown one by one before it
 var dead_now = [] # [name, how, id] of those a battle has cost
 var chronicle = preload("res://chronicle.gd").new()
@@ -164,6 +166,8 @@ func refresh():
 	realms.setup(self)
 	hosts.setup(self)
 	destiny.setup(self)
+	shade.setup(self)
+	raids.setup(self)
 	chronicle.setup(self)
 	oaths.setup(self)
 	fellows.setup(self)
@@ -184,12 +188,12 @@ func open_map():
 	if state.get("spent",false):
 		screen = "over"
 		return
-	screen = "finale" if state.cleared>=front.last() else ("reward" if state.loot else ("perk" if perks.waiting()>=0 and not later else ("stop" if state.stop else ("route" if front.waiting() else "map"))))
+	screen = "finale" if state.cleared>=front.last() else "raid" if raids.met() and not state.loot else ("reward" if state.loot else ("perk" if perks.waiting()>=0 and not later else ("stop" if state.stop else ("route" if front.waiting() else "map"))))
 
 func effect(id): return EFFECTS.get(id,hoard.effect(id))
 
 func pay():
-	return int(job.reward)+10*int("numenor_map" in state.relics)+10*int("palantir" in state.relics)+hoard.pay()
+	return shade.gold(int(job.reward)+10*int("numenor_map" in state.relics)+10*int("palantir" in state.relics)+hoard.pay())
 
 # Buttons under the result: left goes on, right returns to camp.
 func after_battle(onward):
@@ -551,6 +555,8 @@ func can_undo_pick():
 	return not picked.is_empty() and picked.army.size()==state.army.size() and range(state.army.size()).all(func(i):return state.army[i]==picked.army[i] and state.army[i].field==(state.army[i] in picked.now))
 
 func auto_pick():
+	if state.army.is_empty(): # nobody left to choose from
+		return
 	if can_undo_pick():
 		for m in state.army:
 			m.field = among(m,picked.was)
@@ -584,6 +590,21 @@ func rank_of(member):
 		if member.xp>=v.xp and member.battles>=v.battles:
 			rank = maxi(rank,v.rank)
 	return rank
+
+# What he still needs for the next step: [name, experience, needed, battles, needed]. Nothing at the top.
+func climb(member):
+	var rank = rank_of(member)
+	if g.roster[member.id].hero or rank>=data.veterancy.size():
+		return []
+	var v = data.veterancy[rank]
+	return [v.name,int(member.xp),int(v.xp),int(member.battles),int(v.battles)]
+# How far along he is, 0 to 1.
+func climbed(member):
+	var e = climb(member)
+	if not e:
+		return 1.0
+	var v = data.veterancy[rank_of(member)-1] if rank_of(member) else {xp=0,battles=0}
+	return clampf(minf((e[1]-v.xp)/maxf(1,e[2]-v.xp),(e[3]-v.battles)/maxf(1,e[4]-v.battles)),0,1)
 
 func can_promote(member):
 	var e = depot.promotion(member)
@@ -622,7 +643,7 @@ func start():
 	if points()>limit_points():
 		alert = "편성 한도 초과"
 		return
-	if journey.at_stop():
+	if journey.at_stop() and not raids.fighting():
 		journey.advance()
 	state.stop = {}
 	refresh()
@@ -773,10 +794,12 @@ func start():
 	if walled:
 		siege.arrange(g.units.duplicate())
 	g.prepare()
+	g.feats.open()
 	if walled:
 		siege.prepare()
 	g.spirit[0] += g.units.filter(func(u):return "zeal" in u.perks).size()
 	var evolving = ["beorn_bear"] if allies.any(func(m):return m.id in ["beorn","grimbeorn"]) else [] # who may change on the field
+	evolving += g.units.filter(func(u):return not u.evil and g.steeds.rides(u)).map(func(u):return g.steeds.foot(u.id)) # or be thrown
 	g.expect(g.units.map(func(u):return u.id)+job.ids+evolving)
 	save()
 
@@ -833,6 +856,8 @@ func field_member(m,c):
 	var u = g.make_unit(m.id,c)
 	u.member = m
 	company.dress(m)
+	if m.has("livery") and g.RANKS.eligible(m.id,u):
+		u.livery = posmod(int(m.livery),g.RANKS.CUTS.size())
 	u.name = company.called(m)
 	m.erase("auto") # older saves kept a lasting switch
 	u.evil = false
@@ -844,7 +869,7 @@ func field_member(m,c):
 	company.outfit(u,u.member)
 	perks.apply(u,u.member)
 	company.bind(u,allies)
-	u.coat = depot.coat(u.member,u.id)
+	u.coat = depot.appearance(u.member,u.id)
 	if u.coat:
 		g.sheets.ask([u.coat])
 	company.add(u,{f=int(state.grit),courage=int(state.grit),d=int(state.grit>1)})
@@ -869,7 +894,9 @@ func field_member(m,c):
 		u.d += 1
 	if "mithril" in state.relics and u.hero:
 		u.w += 1
-	if active:SIGNS.friend(g,state,u)
+	if active:
+		SIGNS.friend(g,state,u)
+		shade.friend(u)
 	hoard.friend(u)
 	front.friend(u)
 	oaths.friend(u)
@@ -890,6 +917,14 @@ func field_member(m,c):
 		u.w+=1
 		u.hp+=1
 		u.a+=int(not u.bow or u.get("javelin",false))
+	if u.rank>=4:
+		u.s+=1
+		u.t+=1
+	if u.rank>=5:
+		u.f+=1
+		u.w+=1
+		u.hp+=1
+		u.calm+=1
 	u.hp = maxi(1,int(u.w)-int(m.get("scar",0))) # he comes as he left the last field
 	g.valor.caps(u)
 	return u
@@ -959,6 +994,8 @@ func muster(c):
 	front.enemy(u)
 	if job.has("host"):
 		hosts.dress([u])
+	if active:
+		shade.foe(u)
 	oaths.enemy(u)
 	if active and state.signets.burden in SIGNS.FOES:
 		u[state.signets.burden] += 1
@@ -977,6 +1014,7 @@ func felled(killer,victim,res):
 	company.felled(killer,victim,res)
 	fellows.felled(killer,victim)
 	hoard.felled(killer,victim,res)
+	g.feats.felled(killer,victim)
 	plays.felled(killer,victim,res)
 	if victim.evil and victim.hero and not killer.evil and company.escape(victim,killer):
 		victim.fled = true
@@ -1013,7 +1051,7 @@ func starts_auto():
 
 func fight():
 	# Apply once on deployment. A manual override survives later siege waves.
-	if active and (not siege.on or siege.wave==1) and int(state.get("auto_start",0))!=0:
+	if active and not g.raiding() and (not siege.on or siege.wave==1) and int(state.get("auto_start",0))!=0:
 		g.auto = starts_auto()
 	if siege.on:
 		if active and siege.wave==1:
@@ -1030,6 +1068,10 @@ func fight():
 			u.member.y = u.cell.y
 	g.index = 0
 	screen = ""
+	if g.raiding():
+		g.raid.launch(g)
+		save()
+		return
 	front.strike_first()
 	if active and boss:
 		lords.threaten(alive(false))
@@ -1069,9 +1111,12 @@ func finish(win,withdrew=false):
 		for u in g.units:
 			if u.evil or u.get("guest",false):
 				continue
+			var stood = rank_of(u.member)
 			u.member.battles+=1
 			u.member.xp+=xp.participation+2*int("red_book" in state.relics)+(xp.survival if u.hp>0 else 0)+mini(u.kills*xp.kill,xp.killCapPerBattle)
 			if "banner" in state.signets.held:u.member.xp += 2
+			if u.hp>0 and rank_of(u.member)>stood:
+				notes.push_front(["%s  %s 진급"%[company.called(u.member),data.veterancy[rank_of(u.member)-1].name],true])
 		last_reward = pay()
 		if "coin" in state.signets.held:last_reward += 15
 		goal_met = job.get("goal","") and company.met(job.goal)

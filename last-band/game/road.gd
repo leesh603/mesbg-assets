@@ -8,7 +8,7 @@ const TEAL = Color("85d6cb")
 const RED = Color("f58667")
 const LINE = Color("796440")
 const INK = Color("111515f4")
-const SCREENS = ["title","map","rally","reward","stop","perk","route","signets"]
+const SCREENS = ["title","map","rally","reward","stop","perk","route","signets","shade","raid"]
 var vistas = preload("res://vistas.gd").new()
 var signal_at = -1.0
 var began = -1.0 # when the opening of this act came up
@@ -41,6 +41,8 @@ func draw(menu):
 			elif s.signets.offers:signets(true)
 			else:reward()
 		"signets":signets(false)
+		"shade":r.shade.page(self)
+		"raid":r.raids.page(self)
 		"stop": stop()
 		"perk": specialty()
 
@@ -52,7 +54,7 @@ func mark(kind,c,size=2,tint=Color.WHITE):
 const YEARS = ["제3시대 3019년","제3시대 3019년","제3시대 3019년","제3시대 3019년","제3시대 2941년","제3시대 2941년","제3시대 2941년","","제1시대 455년","제1시대 466년","제1시대 472년","제1시대 510년","제1시대 545년",""]
 
 func header(name):
-	m.topbar(name,"camp" if r.screen in ["map","route"] else "",true,YEARS[j.chapter()] if r.screen=="map" and j.chapter()<YEARS.size() else "")
+	m.topbar(name,"camp" if r.screen in ["map","route"] else "close_signets" if r.screen=="shade" else "",true,YEARS[j.chapter()] if r.screen=="map" and j.chapter()<YEARS.size() else "")
 
 func purse():
 	var gold = m.chip(h.R-16,134)
@@ -207,15 +209,16 @@ func map():
 	chart()
 	header("%s%d막   %s"%[r.chronicle.label(),j.chapter()+1,r.data.stages[s.difficulty][j.chapter()*5+4].title])
 	tidings()
+	r.shade.badge(m,h)
 	if s.signets.held:
-		m.button(Rect2(22,607,112,72),"인장 %d"%s.signets.held.size(),"view_signets")
+		m.button(Rect2(h.L+(128 if h.L<=-90 else 10)+12,607,112,72),"인장 %d"%s.signets.held.size(),"view_signets")
 	if s.watch.escort or (not j.at_stop() and r.beacons.available()):
 		var label = g.roster[s.watch.escort].name+"  ×2" if s.watch.escort else "봉화 선점  ·  지원군"
-		h.plate(Rect2(350,154,240,38),Color("c7823c"),Color("341f19"))
-		m.text(label,354,180,h.fit(label,230,20),GOLD,230)
+		h.plate(Rect2(596,152,240,38),Color("c7823c"),Color("341f19"))
+		m.text(label,600,178,h.fit(label,230,20),GOLD,230)
 	if s.signets.burden:
-		h.plate(Rect2(350,111,236,42),Color("8e2118"),Color("3b1711"))
-		m.text("다음 전투  적 %s +1"%r.SIGNS.FOES[s.signets.burden],350,140,20,Color("ffbe93"),236)
+		h.plate(Rect2(318,152,240,38),Color("8e2118"),Color("3b1711"))
+		m.text("다음 전투  적 %s +1"%r.SIGNS.FOES[s.signets.burden],318,178,20,Color("ffbe93"),240)
 	var sheet_end = 846
 	h.write("남은 재도전 %d"%maxi(0,r.front.tries()),sheet_end-250,140,20,Color("7c2f12"),236,HORIZONTAL_ALIGNMENT_RIGHT)
 	if s.grit:
@@ -390,7 +393,7 @@ func panel():
 	var here = j.node()
 	var x = 872
 	h.sheet_of(Rect2(x-8,96,402,604))
-	if j.at_stop():
+	if j.at_stop() and not r.raids.fighting():
 		mark(here.kind,Vector2(x+193,230),5)
 		h.royal(j.NAMES[here.kind],x,352,36,GOLD,386)
 		m.text({"rest":"회복 · 훈련 · 군기 · 전우","trade":"장비 · 병력 · 훈련 · 보급","event":"선택과 결과"}[here.kind],x,392,20,TEXT,386)
@@ -402,7 +405,7 @@ func panel():
 	var job = r.job
 	mark(here.kind,Vector2(x+50,150),2.5)
 	var ill = r.hosts.BLIGHTS.get(job.get("blight",""),[])
-	h.royal(job.title if job.boss else j.NAMES[here.kind]+("  ·  "+ill[0] if ill else ""),x+92,148,27,GOLD if here.kind!="elite" else RED,284,HORIZONTAL_ALIGNMENT_LEFT)
+	h.royal(job.raid_name if job.has("raid") else job.title if job.boss else j.NAMES[here.kind]+("  ·  "+ill[0] if ill else ""),x+92,148,27,GOLD if here.kind!="elite" else RED,284,HORIZONTAL_ALIGNMENT_LEFT)
 	var plan = r.plan_of(job)
 	var where = "%d / %d전  ·  %s%s"%[job.n,r.front.last(),job.name,"  ·  "+g.land.PLANS[plan][0] if plan else ""]
 	if ill:
@@ -474,20 +477,20 @@ func offer(box,item,action,arg,state=""):
 		"relic": h.draw_texture_rect(m.texture("res://relics/relic_%s.png"%item.id),Rect2(c-Vector2(62,76),Vector2(124,124)),false)
 		"troop": m.stand(item.id,c+Vector2(0,74),1.75,Rect2(box.position+Vector2(14,14),Vector2(box.size.x-28,166)))
 		"drill":
-			m.stand(s.army[int(item.who)].id,c+Vector2(-34,74),1.65,Rect2(box.position+Vector2(14,14),Vector2(box.size.x-28,166)),true,r.depot.coat(s.army[int(item.who)]),Color.WHITE,m.JAVELIN.active(s.army[int(item.who)]))
+			m.stand(s.army[int(item.who)].id,c+Vector2(-34,74),1.65,Rect2(box.position+Vector2(14,14),Vector2(box.size.x-28,166)),true,r.depot.appearance(s.army[int(item.who)]),Color.WHITE,m.JAVELIN.active(s.army[int(item.who)]))
 			mark("drill",c+Vector2(66,24),2.5)
 		"fire":
 			for k in 2:
 				var who = r.fellows.find(int([item.a,item.b][k]),s.army)
 				if who:
-					m.stand(who.id,c+Vector2(-72+k*144,74),1.5,Rect2(box.position+Vector2(14,14),Vector2(box.size.x-28,166)),true,r.depot.coat(who),Color.WHITE,m.JAVELIN.active(who))
+					m.stand(who.id,c+Vector2(-72+k*144,74),1.5,Rect2(box.position+Vector2(14,14),Vector2(box.size.x-28,166)),true,r.depot.appearance(who),Color.WHITE,m.JAVELIN.active(who))
 			mark("rest",c+Vector2(0,36),2.5+.12*sin(g.clock*9))
 			if r.fellows.find(int(item.a),s.army): m.text("전우",box.position.x,box.position.y+40,20,GOLD,box.size.x)
 		"wake": h.draw_texture_rect_region(h.LORE,Rect2(c-Vector2(60,60),Vector2(120,120)),Rect2(8*24,0,24,24))
 		"raise":
 			var who = j.returning(item)
 			if who:
-				m.stand(who.id,c+Vector2(0,72),1.62,box.grow(-15).intersection(Rect2(c.x-150,c.y-80,300,158)),true,r.depot.coat(who),Color.WHITE,m.JAVELIN.active(who))
+				m.stand(who.id,c+Vector2(0,72),1.62,box.grow(-15).intersection(Rect2(c.x-150,c.y-80,300,158)),true,r.depot.appearance(who),Color.WHITE,m.JAVELIN.active(who))
 		"room": mark("trade",c,5)
 		"item":
 			for k in item.ids.size():
@@ -798,6 +801,10 @@ func handle(action,arg):
 				r.save()
 				g.sound(preload("res://reward_select.wav"))
 		"view_signets": r.screen = "signets"
+		"shade": r.screen = "shade"
+		"shade_act":
+			if r.screen=="shade" and r.shade.act(arg):
+				g.foley.play("screech" if r.shade.ACTS[arg][2]>0 else "seal",-14)
 		"close_signets": r.screen = "map"
 		"redraw_signets","keep_signet","bargain":
 			if r.screen!="reward":return
@@ -820,7 +827,23 @@ func handle(action,arg):
 			s.loot = []
 			r.save()
 			r.screen = "route" if r.front.waiting() else "map"
+		"raid":
+			if r.screen=="raid" and r.raids.choose(arg):
+				if r.screen=="raid" and r.raids.raid().has("die"):
+					cast_at = g.clock
+					fell = false
+					g.stirred = g.clock+g.dice.FALL
+					g.sound(preload("res://dice_roll.wav"),-3)
+				else:
+					cast_at = -9.0
+					g.sound(preload("res://ui_confirm.wav"))
+		"raid_on":
+			if r.screen=="raid":r.raids.proceed()
 		"enter":
+			if r.raids.fighting():
+				r.start()
+				return
+			if r.raids.bars():return
 			j.enter()
 			r.screen = "stop"
 		"buy":

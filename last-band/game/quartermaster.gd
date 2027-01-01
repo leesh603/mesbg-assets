@@ -126,6 +126,12 @@ func switch_mount(m,id):
 func named(m,key):
 	return db.steeds[key].owners.any(func(prefix):return m.id.begins_with(prefix)) and (m.id in db.rides or "mounted" in g.roster[m.id].traits)
 
+# Keep the horse assignment independent of which rider model is displayed.
+func appearance(m,id=""):
+	if not id:id=m.id
+	var horse = coat(m,id)
+	return "rank_"+id if g.RANKS.painted(id,int(m.get("livery",0))) else horse
+
 # The strip that shows a rider on the horse he has, or nothing when the painting itself does.
 func coat(m,id=""):
 	if not id: id=m.id

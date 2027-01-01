@@ -16,13 +16,16 @@ function sameRoster(a,b) {
   }
   return changed/n
 }
-function gold(image, x) {
-  let warm=0
-  for(let y=7;y<31;y++) for(let u=x-16;u<x+17;u++){
+// The battlefield light also tints the controls. Compare the median fill
+// against the inactive log button in the same frame to reject flashes,
+// cold maps, bright glyphs and the gold bevel on an inactive button.
+function warmth(image, x) {
+  const pixels=[]
+  for(let y=8;y<32;y++) for(let u=x-15;u<x+15;u++){
     const i=(y*image.width+u)*4
-    if(image.data[i]-image.data[i+2]>32)warm++
+    pixels.push(image.data[i]-image.data[i+2])
   }
-  return warm
+  return pixels.sort((a,b)=>a-b)[pixels.length/2]
 }
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
@@ -83,9 +86,9 @@ async function check(browser) {
   await tap(edge-96,650)
   const after=await snap('advance')
   for(const x of [775,818]){
-    const a=gold(before,x), b=gold(after,x)
+    const a=warmth(before,x)-warmth(before,731), b=warmth(after,x)-warmth(after,731)
     console.log('Switch',x,a,b)
-    assert.ok(b>a+70,'Speed or automatic switch failed to light')
+    assert.ok(a<14 && b>=16 && b>a+10,'Speed or automatic switch failed to light')
   }
   await page.waitForTimeout(3900)
   await snap('march')

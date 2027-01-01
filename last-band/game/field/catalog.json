@@ -1012,7 +1012,7 @@
  {
   "id": "mountain_troll",
   "kit": "giant",
-  "width": 96,
+  "width": 98,
   "height": 97,
   "reach": 154,
   "extent": 101,
@@ -3184,7 +3184,7 @@
   "kit": "giant",
   "width": 102,
   "height": 100,
-  "reach": 150,
+  "reach": 154,
   "extent": 111,
   "scale": 1.6,
   "trail": "544669"
@@ -4226,7 +4226,7 @@
   "height": 86,
   "reach": 156,
   "extent": 104,
-  "scale": 1,
+  "scale": 1.14,
   "trail": "673446"
  },
  {
@@ -4236,7 +4236,7 @@
   "height": 104,
   "reach": 148,
   "extent": 109,
-  "scale": 1,
+  "scale": 1.34,
   "trail": "673446"
  },
  {
@@ -4246,7 +4246,7 @@
   "height": 106,
   "reach": 144,
   "extent": 109,
-  "scale": 1.05,
+  "scale": 1.37,
   "trail": "673446"
  },
  {
@@ -4276,7 +4276,7 @@
   "height": 96,
   "reach": 138,
   "extent": 105,
-  "scale": 1.08,
+  "scale": 1.3,
   "trail": "673446"
  },
  {
@@ -4326,7 +4326,7 @@
   "height": 97,
   "reach": 146,
   "extent": 110,
-  "scale": 1,
+  "scale": 1.24,
   "trail": "673446"
  },
  {
