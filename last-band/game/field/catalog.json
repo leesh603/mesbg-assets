@@ -1012,7 +1012,7 @@
  {
   "id": "mountain_troll",
   "kit": "giant",
-  "width": 96,
+  "width": 98,
   "height": 97,
   "reach": 154,
   "extent": 101,
@@ -3184,7 +3184,7 @@
   "kit": "giant",
   "width": 102,
   "height": 100,
-  "reach": 150,
+  "reach": 154,
   "extent": 111,
   "scale": 1.6,
   "trail": "544669"

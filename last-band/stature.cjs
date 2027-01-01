@@ -102,7 +102,7 @@ Object.assign(scale,{
   thrydan_mounted:1.09,boromir_mounted:1.07,gandalf_mounted:1.1,elrond_mounted:1.1,
   turgon_mounted:1.05,fingon_mounted:1.08,ecthelion_mounted:1.08,
   hurin_thalion_mounted:1.07,witchking_mounted:1.07,dwimmerlaik_mounted:1.08,
-  elendil_mounted:1.08,turin_mounted:1.08,azog_warg_rider:1.05,dark_marshal_mounted:1.1,
+  elendil_mounted:1.08,turin_mounted:1.08,dark_marshal_mounted:1.1,
   isildur_mounted:1.14,theoden:1.06,eomer:1.04,deorwine_mounted:1.07,
   arvedui_mounted:1.06,arathorn_mounted:1.08,anarion_mounted:1.09,
   easterling_mounted_archer:1.06,camel_rider:1.21,aragorn_mounted:1.07,maedhros_mounted:1.06,

@@ -1203,3 +1203,10 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 - Godot 4.6.2 check-wyrm passed, including trial and expedition suspend, pause controls, deployment, undo and reaching stage 35. Exhausted all four opening orientations at speeds 1 and 3 with identical outcomes across speeds. The attack-first policy won one opening and the test driver using manual movement and breaks won four. Also passed 36 trials, lord checks and 10 suspend battles.
 - Rebasing the export on the public cde31428 release preserved the concurrent updates. check-web-wyrm.cjs passed with no script or polygon errors on a loopback 844 × 390 Chromium touch viewport. [Head](review/wyrm/web-head.png), [movement](review/wyrm/web-move.png), [tail](review/wyrm/web-tail.png), [claws](review/wyrm/hit2.png), [result](review/wyrm/web-finish.png).
 - Next verify the public warband files on top of 1f23dc49 and finish the unarmored troll art revisions.
+
+### 2027-01-01 — 에레보르 공개 및 트롤 도트
+
+- Smaug source 93e21748124170f2f1577e496b20d2f555c80d75 went live on main a7282b99fc184030b2af7c638d42245d5ab7ab05. Both published objects matched, Pages deployment 8997367849 and both workflows succeeded. Site archive 945244160 bytes.
+- Replaced all ten poses of each unarmoured troll with a continuous hide across shoulders, arms and back. Kept each original indexed palette, individual weapons, body heights and registration. Rebuilt board, signal, defeat, details, versions, album and move strips. Removed a duplicate scale override in stature.cjs which would have undone Azog's published warg rider size on repack.
+- 510 distinct silhouettes and 5100 unique board cells. check-art and check-web-art passed, including the 467 indexed strips. Eight changed field pages round-tripped losslessly. In Chromium, traversed all ten positions for each and opened the actual Godot comparison with Dáin for [동굴 트롤](review/ogres/cave-web.png), [산악 트롤](review/ogres/mountain-web.png), [돌 트롤](review/ogres/stone-web.png).
+- Next publish only the 17 verified warband files from this export and check the remote tree and deployment.
