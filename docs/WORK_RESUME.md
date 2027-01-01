@@ -1306,3 +1306,8 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 ### 모르고스 · 철관과 그론드
 - Public sound release e00fd653 (source c34e0147) supersedes the older hold above. Build the complete current branch for the next delivery.
 - New ten poses for Morgoth. Repacked field, command, fall and detail. Passed pack-field, check-art, check-cutouts and check-web-art (5,100 display cells). Confirmed the Morgoth WebP SHA against all three ledgers. Full historical redraw-ledger --verify stops at a pre-existing mt_captain hash mismatch. Leave unrelated reviews as-is. Next render his duel and verify the combined export with the new raid and hill battle.
+
+### 아몬 술과 에레보르
+- Both versions of Weathertop now begin in the east, reinforce from the west and finish on the north ridge. Occupied or unsafe entrances are skipped. The campaign queue determines the flank even after a delay. The board marks the actual entry direction.
+- Smaug stays at the right of a fixed board. Fire, bite, roar and inferno attack from the same head. The three old armour slots now track the throat, fangs and brow. A break deals 10 extra damage and opens the neck. Trial HP 310. Four fixed starts gave 4 manual dodge wins and 1 automatic win at both speeds.
+- Passed check-ring-road including blocked reinforcement, check-sagas, check-suspend, check-wyrm, check-motion and check-gallery. Next check the head framing in wide view, touch interaction and Morgoth duel on the final export.

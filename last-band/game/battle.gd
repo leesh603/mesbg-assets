@@ -2523,12 +2523,15 @@ func paint_board():
 		draw_route()
 	if (arting or spell) and focus!=ZERO and phase=="ready":
 		draw_push()
-	if run.active and run.screen=="":
-		for c in run.arrivals():
-			var p = pos(c)+Vector2(-sin(clock*5)*3,0)
-			for k in 2:
-				var x = p.x-7+k*11
-				draw_colored_polygon(PackedVector2Array([Vector2(x+8,p.y-10),Vector2(x+13,p.y-10),Vector2(x+4,p.y),Vector2(x+13,p.y+10),Vector2(x+8,p.y+10),Vector2(x-1,p.y)]),RED)
+	if run.screen=="":
+		if run.active:
+			var nine=run.job.get("nine",false)
+			var north=nine and run.pending.size()<=run.RING.THIRD.size()
+			for c in run.arrivals():entry_arrows(c,Vector2.DOWN if north else Vector2.RIGHT if nine else Vector2.LEFT)
+		elif run.sagas.now() and run.sagas.now().get("nine",false):
+			for wave in run.sagas.coming():
+				var north=wave[0]==run.sagas.now().waves[1][0]
+				for c in run.sagas.doors(wave):entry_arrows(c,Vector2.DOWN if north else Vector2.RIGHT)
 	if run.siege.on:
 		run.siege.draw_marks()
 	glow.draw(true)
@@ -3768,3 +3771,11 @@ func draw_stage():
 		base = Transform2D.IDENTITY
 		draw_set_transform_matrix(base)
 	stage_state = state
+
+func entry_arrows(c,direction):
+	var p=pos(c)+direction*sin(clock*5)*3
+	var across=direction.orthogonal()*10
+	for k in 2:
+		var tip=p+direction*(6-k*11)
+		var base=tip-direction*9
+		draw_colored_polygon(PackedVector2Array([base+across,base+across-direction*5,tip-direction*5,base-across-direction*5,base-across,tip]),RED)
