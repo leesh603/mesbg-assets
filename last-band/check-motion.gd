@@ -12,6 +12,11 @@ func verify():
 	check_saddle(g.GIANT.SEAT)
 	check_saddle(g.GIANT.SEAT,true)
 	check_cloak(g.GIANT.SEAT)
+	var large=g.SHOWCASE.filter(func(id):return g.large_detail(g.SHOWCASE.find(id)))
+	for id in ["balrog","gothmog_balrog","ancalagon","scatha","glaurung","cave_drake","smaug","morgoth","war_troll","cave_troll"]:
+		assert(id in large,id)
+	for id in g.GIANT.FELL:assert(id not in large,id)
+	print("PASS ",large.size()," large actors use the detail strip at normal zoom")
 	var versus=preload("res://versus_view.gd").new()
 	for art in g.SHOWCASE.size():
 		if g.mounted(art):assert(is_equal_approx(versus.scale_for(g,art),g.GIANT.scale_for(g,art)),g.SHOWCASE[art])

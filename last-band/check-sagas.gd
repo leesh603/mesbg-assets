@@ -33,6 +33,14 @@ func play():
 			r.skirmish(0,2,S.FIRST+i)
 			assert(g.units.size()==e.army.size()+e.enemy.size())
 			assert(g.units.all(func(u):return u.cell not in g.land.blocks and g.occupant(u.cell)==u),e.name)
+			if e.get("nine",false):
+				assert(g.units.all(func(u):return not u.evil or u.cell.x>8))
+				for w in e.waves:
+					var at=S.doors(w)
+					assert(at.size()==3)
+					for c in at:
+						assert(c.x==0 if w[0]==3 else c.y==0)
+						assert(not g.occupant(c) and c not in g.land.pits and c not in g.land.fires)
 			r.fight()
 			g.auto = true
 			for step in 9000:

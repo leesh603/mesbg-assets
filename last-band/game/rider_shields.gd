@@ -4,7 +4,7 @@ extends RefCounted
 # 320 x 240 rider. Both atlases and every horse colour share this registration.
 const ORIGIN = Vector2(100,40)
 const SIZE = Vector2(320,240)
-const IDS = ["theoden","gondor_knight","theodred","boromir_mounted","erkenbrand_mounted",
+const IDS = ["gondor_knight","theodred","boromir_mounted","erkenbrand_mounted",
 	"isildur_mounted","earnur_mounted","arvedui_mounted","thrydan_mounted","hera_mounted"]
 
 var canvas: CanvasItem
@@ -29,7 +29,6 @@ func draw(g, on, art, f, tint, detail=null):
 		frame_origins.append(Vector2(i*SIZE.x,0) if detail != null else g.region(art,i).position)
 	colors = PackedColorArray([tint])
 	match id:
-		"theoden": king(f)
 		"gondor_knight": knight(f)
 		"theodred": prince(f)
 		"boromir_mounted": captain(f)
@@ -63,28 +62,6 @@ func shield(frame, cx, cy, rx, ry, x, y, w, h, angle=0.0, tilt=0.0):
 	for i in 28:
 		points.append(origin+(Vector2.from_angle(i*TAU/28)*Vector2(rx,ry)).rotated(tilt))
 	part(frame,points,origin,Vector2(x,y),Vector2(float(w)/rx,float(h)/ry),angle-tilt)
-
-# The far hand moves with the reins. Restore the revealed mail from the
-# raised-sword pose. The thrust passes in front of the top of the shield.
-const KING_HAND = [[86,57],[91,60],[102,68],[73,55],[84,79],[94,58],[103,67],[75,73],[60,63],[82,88]]
-func king(f):
-	if f==5:
-		return
-	var at = KING_HAND[f]
-	var chest = [[49,32],[55,35],[73,52],[40,31],[51,53],[68,36],[81,47],[32,48],[30,41],[48,63]][f]
-	panel(5,[50,40,62,39,67,41,66,61,57,64,45,60,47,49],chest[0],chest[1],1.57,1.54)
-	if f==2:
-		panel(0,[64,80,76,79,83,86,82,100,72,105,66,96],71,82,1.12,1.0)
-	if f in [0,1,4,7,9]:
-		var arm = {0:[31,36],1:[41,40],4:[35,55],7:[32,47],9:[48,62]}[f]
-		panel(0,[31,36,46,34,48,42,43,48,40,61,43,70,35,75,27,66,28,50],arm[0],arm[1])
-	shield(0,69,53,20.5,22,at[0],at[1],17,22,[-.08,.02,.15,-.18,.16,0,.07,.06,-.18,.25][f])
-	if f==7:
-		panel(6,[69,53,83,61,97,74,106,77,99,94,91,92,78,82,69,73],36,60)
-	if f==2:
-		panel(2,[68,37,100,34,104,48,67,51],68,37)
-	if f==6:
-		panel(6,[78,68,94,77,102,80,98,91,90,92,77,82],78,68)
 
 # In the lance extension the shield used to cover the rider's entire thigh.
 # Keep the knee planted at the stirrup and carry the shield under the wrist.

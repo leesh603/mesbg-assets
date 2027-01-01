@@ -95,7 +95,7 @@ func draw(on,texture,dest,src,tint,motion,id,kit,guard,spear,level=false):
 	var pole = id in SPEARS or id in SLOPE or spear
 	var brow = -46 if spear or id in SLOPE else -48
 	var slope = .42 if spear or id in SLOPE else .68
-	var tack = spear or id in ["theoden","theodred","boromir_mounted","erkenbrand_mounted","isildur_mounted","earnur_mounted","arvedui_mounted","thrydan_mounted","hera_mounted"]
+	var tack = spear or id in ["theoden","eomer","theodred","boromir_mounted","erkenbrand_mounted","isildur_mounted","earnur_mounted","arvedui_mounted","thrydan_mounted","hera_mounted"]
 	var cols = [dest.position.x,-42,-32,-24,17 if tack else 10,27 if tack else 24,39,dest.end.x]
 	for row in 7:
 		for col in COLS:

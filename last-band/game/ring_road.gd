@@ -43,6 +43,20 @@ const MEN = [
 	["morannon_orc","orc_archer","orc_spearman","morgul_orc"]
 ]
 
+# The first three hold the eastern slope. The next companies close
+# the western escape and the northern ridge, in that order. Search the
+# same flank first when the party has occupied the intended entry.
+static func flank(g,north,count):
+	var out=[]
+	var lanes=[8,4,12,6,10,2,14,7,9,5,11,3,13,1,15,0,16] if north else [5,2,8,4,6,1,9,3,7,0,10]
+	for depth in 4:
+		for lane in lanes:
+			if out.size()>=count:return out
+			var c=Vector2i(lane,depth) if north else Vector2i(depth,lane)
+			if c in g.land.blocks or c in g.land.pits or c in g.land.fires or g.occupant(c):continue
+			out.append(c)
+	return out
+
 static func stage(source,index):
 	if index>=40:
 		var later=source[index-20].duplicate()

@@ -435,7 +435,7 @@ func panel():
 		m.text(job.story,x+24,227,h.fit(job.story,340,21),GOLD)
 	else:
 		m.text(r.TASKS[job.mission],x+24,230,25,TEXT)
-	var task="나즈굴 9기 격퇴  ·  세 기씩 합류" if job.get("nine",false) else r.GOALS[job.mission]
+	var task="나즈굴 9기  ·  동쪽 → 서쪽 → 북쪽" if job.get("nine",false) else r.GOALS[job.mission]
 	m.text(task,x+24,257,h.fit(task,340,20),GRAY)
 	var sky = g.land.WEATHER.get(job.modifier,null)
 	var omen = g.land.HORDES.get(job.modifier,"")

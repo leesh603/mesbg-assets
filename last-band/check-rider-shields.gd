@@ -43,7 +43,10 @@ func run():
 	var coats = JSON.parse_string(FileAccess.get_file_as_string("res://coats.json"))
 	var cases = 0
 	var touched = 0
-	for id in board.fixes.IDS:
+	# These two shields are already on the arm in every source cel.
+	var painted = ["theoden","eomer"]
+	for id in painted:assert(id not in board.fixes.IDS)
+	for id in board.fixes.IDS + painted:
 		board.art = g.SHOWCASE.find(id)
 		assert(board.art>=0)
 		var variants = ["field","detail"]
@@ -68,7 +71,7 @@ func run():
 					# No layer may reach the hooves or a neighbouring pose.
 					for box in [Rect2i(0,0,56,240),Rect2i(270,0,50,240),Rect2i(0,197,320,43)]:
 						assert(a.get_region(box).get_data()==b.get_region(box).get_data(),str(id," ",variant," ",f," ",box))
-			assert(changed.size()>0,id)
+			assert(changed.is_empty() == (id in painted),id+variant)
 			if reference.is_empty():
 				reference = changed
 				touched+=changed.size()

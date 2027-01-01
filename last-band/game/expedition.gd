@@ -955,9 +955,11 @@ func arrivals():
 	var out = []
 	var room = front.line()-alive(true).size()
 	if job.get("nine",false):
-		# The three companies arrive in order. No reinforcement can count
-		# as slain while it is still waiting at the edge of the hill.
-		room=mini(room,mini(3,3+3*mini(2,int(g.cycle))-alive(true).size()))
+		# Count the queue, not living foes or elapsed rounds. A delayed
+		# western company must finish before anyone enters from the north.
+		var north=pending.size()<=RING.THIRD.size()
+		var count=pending.size() if north else pending.size()-RING.THIRD.size()
+		return RING.flank(g,north,mini(room,count))
 	if job.get("wings",false) and job.get("waiting_chiefs",0)>0:room = mini(room,1)
 	for y in DOORS:
 		if out.size()>=mini(room,pending.size()):
@@ -1457,8 +1459,16 @@ func round_end():
 		if g.outcome:
 			return
 	# Reinforcements replace losses. Append only at round boundaries.
-	for c in arrivals():
+	var encircling=job.get("nine",false)
+	var north=encircling and pending.size()<=RING.THIRD.size()
+	var entrances=arrivals()
+	if encircling and entrances:g.foley.play("screech",-13)
+	for c in entrances:
 		var foe = muster(c)
+		if encircling:
+			foe.facing=1 if c.x<8 else -1
+			g.glow.at_cell(g.glow.SMOKE,c,1.2)
+			if c==entrances[0]:g.say(foe,"북쪽 증원" if north else "서쪽 증원",g.RED)
 		if job.get("waiting_chiefs",0)>0:
 			foe.leader = true
 			job.waiting_chiefs -= 1

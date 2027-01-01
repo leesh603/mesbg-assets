@@ -8582,13 +8582,12 @@
     "elder": false,
     "mm": 25,
     "role": "hero",
-    "weapon": "spear",
+    "weapon": "sword_shield",
     "move": 270,
     "shootRange": 0,
     "shootValue": 0,
     "traits": [
-      "hero",
-      "spear"
+      "hero"
     ],
     "courage": 5,
     "will": 3,
