@@ -1244,3 +1244,8 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 
 - Source 96d4358d3d0ac826c0268973f29322ef187b251d published on main fafc01a4fb11667719370da7eaabc2c4905ca539. Both remote files matched the export. Archive 951521280 bytes. Pages deployment 8999369578 and workflows 53089494192 and 53089493097 succeeded.
 - This environment returned HTTP 403 for the public URL. Browser gameplay was verified against the local export. Next check audio and safe framing on a physical phone at [Erebor](https://leesh603.github.io/mesbg-assets/warband/?raid=smaug&v=fafc01a4).
+
+### 마술사왕 기본 용기
+
+- 2aee7186 fixed a missing LORE_FIX2 courage override from the original game. Imported courage 8 for all five Witch-king forms only. Preserved the current campaign, progression and other unit stats. For old mid-turn saves, add the missing base difference once and keep active modifiers. Godot check-suspend and check-lords passed.
+- Next adjust the trailing cloak in the eleven saddle poses, refresh the roster strip and replay, then publish the combined Web export over fafc01a4.
