@@ -14,6 +14,7 @@ async function check(browser) {
     window.meters = []
     const connect = AudioNode.prototype.connect
     AudioNode.prototype.connect = function(dest, ...args) {
+      if (this.constructor.name === 'AudioWorkletNode') window.field ??= this.context // the page puts a ceiling between
       if (dest === this.context.destination) {
         const meter = this.context.createAnalyser()
         connect.call(this, meter)
@@ -35,7 +36,7 @@ async function check(browser) {
   await tap(953,348) // music off
   await page.waitForTimeout(1700)
   await page.evaluate(async () => {
-    const ctx = meters.find(t => t.kind === 'AudioWorkletNode').meter.context
+    const ctx = window.field
     const code = `class Probe extends AudioWorkletProcessor {
       process(inputs) {
         let peak = 0

@@ -1117,6 +1117,8 @@ func finish(win,withdrew=false):
 			if "banner" in state.signets.held:u.member.xp += 2
 			if u.hp>0 and rank_of(u.member)>stood:
 				notes.push_front(["%s  %s 진급"%[company.called(u.member),data.veterancy[rank_of(u.member)-1].name],true])
+				if not g.foley.waiting.any(func(w):return w[1]=="promote"):
+					g.foley.later(1.9,"promote",-6)
 		last_reward = pay()
 		if "coin" in state.signets.held:last_reward += 15
 		goal_met = job.get("goal","") and company.met(job.goal)

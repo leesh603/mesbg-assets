@@ -60,6 +60,7 @@ func strike(a,b,r):
 # Down he comes: badly on a one, on his feet on a six.
 func unhorse(u,by):
 	var old = g.roster[u.id]
+	var kit = u.kit
 	var id = foot(u.id)
 	var kept = g.units
 	g.units = []
@@ -92,7 +93,10 @@ func unhorse(u,by):
 	g.say(u,"낙마",g.RED if not u.evil else g.GOLD)
 	g.glow.at_unit(g.glow.SMOKE,u,1.5)
 	g.glow.scar(u.cell,"crack")
-	g.foley.play("stomp",-6,.85)
+	g.heard = float(u.cell.x)
+	g.foley.play("unseat",-2)
+	if kit not in ["wargRider","boar"]:
+		g.foley.call_once("horse",-8,2.0)
 	g.omens.jolt(7.0)
 	if roll<6:
 		g.topple(u,true)

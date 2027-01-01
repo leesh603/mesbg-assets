@@ -89,7 +89,8 @@ func draw():
 func bars():
 	if met() or not fighting() and falls():
 		r.screen = "raid"
-		r.g.foley.play({"riders":"screech","wings":"screech","wargs":"howl","drums":"drums","flame":"drums","trolls":"stomp"}.get(raid().id,"draw"),-3)
+		r.g.foley.play({"riders":"screech","wings":"screech","wargs":"howl","drums":"drums","flame":"quake","trolls":"quake","wights":"ghosts","uruks":"host","corsairs":"gust","spiders":"creak","snow":"gust","crows":"dread","stone":"dread","marsh":"ghosts","hunger":"creak"}.get(raid().id,"dread"),-2)
+		r.g.foley.next_beat = 1.4
 		r.g.omens.jolt(6.0)
 		return true
 	return false

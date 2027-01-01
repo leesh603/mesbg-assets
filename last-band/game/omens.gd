@@ -148,7 +148,7 @@ func turn():
 		g.omen.rung = true
 		if info()[4]:
 			mark()
-		g.foley.play({"eagles":"eagle","drums":"drums","rockfall":"rockfall","rear":"howl","flank":"howl","wraith":"screech","troll":"stomp","crows":"screech","chill":"screech"}.get(g.omen.id,"draw"),-9 if g.omen.id in RAIDS else -14)
+		g.foley.play({"eagles":"eagle","drums":"drums","rockfall":"rockfall","rear":"howl","flank":"howl","wraith":"screech","troll":"quake","crows":"dread","chill":"dread"}.get(g.omen.id,"draw"),-9 if g.omen.id in RAIDS else -14)
 	if g.omen.at==g.cycle:
 		strike()
 
@@ -209,7 +209,7 @@ func strike():
 			after = {mist=g.cycle+2,ours=true}
 		"chill":
 			F.flash(Color("20182e"),.55)
-			g.foley.play("screech",-4)
+			g.foley.play("dread",-2)
 			for u in g.units:
 				if u.hp>0 and not u.evil and u.hero:
 					u.will = maxi(0,int(u.will)-1)
@@ -236,7 +236,7 @@ func strike():
 				came += 1
 			if came:
 				g.run.strength[1] += came
-				g.foley.play({"wraith":"screech","troll":"stomp"}.get(id,"howl"),-1)
+				g.foley.play({"wraith":"screech","troll":"quake"}.get(id,"howl"),-1)
 				F.flash(Color("2a0f0c"),.45)
 				jolt(5.0)
 		"kingsfoil":

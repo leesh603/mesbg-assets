@@ -42,6 +42,9 @@ const SHORT = {"drum":"전군 가속","host":"원군 %d명","guard":"아군 구�
 	"dash":"돌파","again":"행동점 +%d","hook":"적장 도발","veil":"전군 은폐","doom":"방어 -%d","vow":"끝없는 강화","jail":"적장 포박","revive":"전사자 복귀","quake":"대지 강타","charm":"적병 전향","bridge":"다리 붕괴","gold":"금화 +%d","snipe":"저격","fly":"강하","fire":"불길","shield":"전군 방벽","fate":"운명 +%d"}
 const FACE = {"drum":"cheer","host":"horn","guard":"brace","rain":"pin","blades":"sweep","roll":"blast","light":"light","terror":"horn","flood":"blast","heal":"cheer","stall":"stun","dash":"charge","again":"flurry","hook":"pierce","veil":"slip",
 	"doom":"rend","vow":"seven","jail":"stun","revive":"cheer","quake":"quake","charm":"foresee","bridge":"quake","gold":"foresee","snipe":"fatal","fly":"leap","fire":"blast","shield":"bash","fate":"foresee"}
+const SOUND = {"drum":["drums",1.0],"host":["host",1.0],"guard":["wall",1.0],"rain":["volley",1.0],"blades":["smite",1.0],"roll":["surge",.85],"light":["radiance",1.0],"terror":["dread",1.0],"flood":["flood",1.0],"heal":["radiance",1.15],
+	"stall":["dread",1.2],"dash":["gallop",1.0],"again":["surge",1.1],"hook":["bind",1.0],"veil":["ghosts",1.3],"doom":["bind",.85],"vow":["promote",.9],"revive":["ghosts",1.0],"quake":["quake",1.0],"bridge":["collapse",1.0],
+	"jail":["bind",1.1],"charm":["ghosts",1.45],"gold":["",1.0],"snipe":["longshot",1.0],"fly":["dive",1.0],"fire":["blaze",1.0],"shield":["wall",.92],"fate":["radiance",1.25]}
 const LOUD = Color("ffcb54")
 var g
 
@@ -90,7 +93,7 @@ func add(u,what,n=1):
 	if full(u):
 		g.say(u,"비기 완성",LOUD)
 		g.glow.burn(u,.9)
-		g.foley.call_once("sorcery",-13,2.2)
+		g.foley.call_once("surge",-13,2.2)
 
 func ours(): return g.units.filter(func(v):return v.hp>0 and known(v))
 
@@ -225,6 +228,14 @@ func perform(u):
 	g.memo = []
 	var jolt = 6.0
 	g.show_cutin(u,e[0],"art_"+{"rain":"pin","snipe":"pin","blades":"sweep","dash":"charge","quake":"barge"}.get(e[3],"cheer"))
+	g.heard = float(u.cell.x)
+	var noise = SOUND.get(e[3],["surge",1.0])
+	if e[3]=="host" and "dead" in e[5]:
+		noise = ["ghosts",1.0]
+	elif e[3]=="dash" and "mounted" not in u.traits:
+		noise = ["surge",1.0]
+	if noise[0]:
+		g.foley.play(noise[0],-3,noise[1])
 	F.burn(u,1.6)
 	F.flash(Color("ffe6a8"),.22)
 	match e[3]:
@@ -257,13 +268,11 @@ func perform(u):
 				g.valor.lend(u,m,"bulwark",1)
 				F.at_unit(F.WARD,m,1.2)
 		"rain":
-			g.sound(preload("res://arrow_release.wav"),-2)
 			for w in list:
 				F.scar(w.cell,"arrow")
 				hit(w,u,4)
 		"blades":
 			F.at_unit(F.RUSH,u,2.0)
-			g.foley.play("sweep",-8,.8)
 			for w in list:
 				hit(w,u,n,2)
 		"roll":
@@ -309,7 +318,8 @@ func perform(u):
 			var run_ = lane(u,n)
 			leap(u,run_[1])
 			F.at_unit(F.RUSH,u,1.8)
-			g.foley.cavalry(u) if "mounted" in u.traits else g.foley.play("stomp",-9,.9)
+			if "mounted" in u.traits:
+				g.foley.cavalry(u)
 			for w in list:
 				hit(w,u,4)
 				g.topple(w)
@@ -364,7 +374,6 @@ func perform(u):
 		"quake":
 			F.at_cell(F.QUAKE,u.cell,2.4,0,Color(1,1,1,.85))
 			F.scar(u.cell,"crack")
-			g.foley.play("stomp",-7,.7)
 			jolt = 13.0
 			for w in list:
 				hit(w,u,4)
@@ -386,7 +395,6 @@ func perform(u):
 			F.at_cell(F.QUAKE,w.cell,2.2,0,Color(1,1,1,.9))
 			F.at_cell(F.BLAST,w.cell,1.2)
 			F.scar(w.cell,"crack")
-			g.foley.play("stomp",-6,.6)
 			jolt = 14.0
 			if not sealed(w):
 				g.hurt(w,u,mini(n,int(w.hp)-int(w.floor) if w.has("floor") and w.floor>0 else n))
@@ -410,7 +418,6 @@ func perform(u):
 			g.say(u,"금화 +%d"%n,LOUD)
 		"snipe":
 			var w = list[0]
-			g.sound(preload("res://arrow_release.wav"),0)
 			F.scar(w.cell,"arrow")
 			F.at_unit(F.FINISH,w,1.2)
 			var room = int(w.hp)-int(w.floor) if w.has("floor") and w.floor>0 else 99

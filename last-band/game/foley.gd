@@ -2,30 +2,58 @@ extends RefCounted
 const Strike = preload("res://strikes.gd")
 # The voices of a fight. Every blow has a few takes, never the same one twice running, and what falls is heard when it lands.
 const TAKES = {
+	"kill":[preload("res://war_audio/kill_1.wav"),preload("res://war_audio/kill_2.wav"),preload("res://war_audio/kill_3.wav")],"smite":[preload("res://war_audio/smite_1.wav"),preload("res://war_audio/smite_2.wav"),preload("res://war_audio/smite_3.wav")],
+	"round":[preload("res://war_audio/round.wav")],
+	"beat":[preload("res://war_audio/beat.wav")],
+	"volley":[preload("res://war_audio/volley.wav")],
+	"flood":[preload("res://war_audio/flood.wav")],
+	"quake":[preload("res://war_audio/quake.wav")],
+	"collapse":[preload("res://war_audio/collapse.wav")],
+	"radiance":[preload("res://war_audio/radiance.wav")],
+	"dread":[preload("res://war_audio/dread.wav")],
+	"gallop":[preload("res://war_audio/gallop.wav")],
+	"wall":[preload("res://war_audio/wall.wav")],
+	"host":[preload("res://war_audio/host.wav")],
+	"ghosts":[preload("res://war_audio/ghosts.wav")],
+	"bind":[preload("res://war_audio/bind.wav")],
+	"surge":[preload("res://war_audio/surge.wav")],
+	"dive":[preload("res://war_audio/dive.wav")],
+	"longshot":[preload("res://war_audio/longshot.wav")],
+	"blaze":[preload("res://war_audio/blaze.wav")],
+	"unseat":[preload("res://war_audio/unseat.wav")],
+	"promote":[preload("res://war_audio/promote.wav")],
+	"far_thunder":[preload("res://war_audio/far_thunder.wav")],
+	"far_clash":[preload("res://war_audio/far_clash.wav")],
+	"far_drums":[preload("res://war_audio/far_drums.wav")],
+	"far_horn":[preload("res://war_audio/far_horn.wav")],
+	"drip":[preload("res://war_audio/drip.wav")],
+	"creak":[preload("res://war_audio/creak.wav")],
+	"gust":[preload("res://war_audio/gust.wav")],
+	"stones":[preload("res://war_audio/stones.wav")],
 	"soil":[preload("res://fx/soil_1.wav"),preload("res://fx/soil_2.wav"),preload("res://fx/soil_3.wav")],
 	"canter":[preload("res://fx/canter_1.wav"),preload("res://fx/canter_2.wav"),preload("res://fx/canter_3.wav")],
-	"stomp":[preload("res://fx/stomp_1.wav"),preload("res://fx/stomp_2.wav"),preload("res://fx/stomp_3.wav")],
-	"land":[preload("res://fx/land_1.wav"),preload("res://fx/land_2.wav"),preload("res://fx/land_3.wav")],
-	"sweep":[preload("res://fx/sweep_1.wav"),preload("res://fx/sweep_2.wav"),preload("res://fx/sweep_3.wav")],
+	"stomp":[preload("res://war_audio/stomp_1.wav"),preload("res://war_audio/stomp_2.wav"),preload("res://war_audio/stomp_3.wav")],
+	"land":[preload("res://war_audio/land_1.wav"),preload("res://war_audio/land_2.wav"),preload("res://war_audio/land_3.wav")],
+	"sweep":[preload("res://war_audio/sweep_1.wav"),preload("res://war_audio/sweep_2.wav"),preload("res://war_audio/sweep_3.wav")],
 	"flex":[preload("res://fx/flex_1.wav"),preload("res://fx/flex_2.wav"),preload("res://fx/flex_3.wav")],
-	"loose":[preload("res://fx/loose_1.wav"),preload("res://fx/loose_2.wav"),preload("res://fx/loose_3.wav")],
-	"edge":[preload("res://fx/edge_1.wav"),preload("res://fx/edge_2.wav"),preload("res://fx/edge_3.wav")],
-	"iron":[preload("res://fx/iron_1.wav"),preload("res://fx/iron_2.wav"),preload("res://fx/iron_3.wav")],
-	"wood":[preload("res://fx/wood_1.wav"),preload("res://fx/wood_2.wav"),preload("res://fx/wood_3.wav")],
-	"pierce":[preload("res://fx/pierce_1.wav"),preload("res://fx/pierce_2.wav"),preload("res://fx/pierce_3.wav")],
-	"wound":[preload("res://fx/wound_1.wav"),preload("res://fx/wound_2.wav"),preload("res://fx/wound_3.wav")],
-	"aircut":[preload("res://field_audio/aircut_1.wav"),preload("res://field_audio/aircut_2.wav"),preload("res://field_audio/aircut_3.wav")],
-	"axe":[preload("res://field_audio/axe_1.wav"),preload("res://field_audio/axe_2.wav"),preload("res://field_audio/axe_3.wav")],
+	"loose":[preload("res://war_audio/loose_1.wav"),preload("res://war_audio/loose_2.wav"),preload("res://war_audio/loose_3.wav")],
+	"edge":[preload("res://war_audio/edge_1.wav"),preload("res://war_audio/edge_2.wav"),preload("res://war_audio/edge_3.wav")],
+	"iron":[preload("res://war_audio/iron_1.wav"),preload("res://war_audio/iron_2.wav"),preload("res://war_audio/iron_3.wav")],
+	"wood":[preload("res://war_audio/wood_1.wav"),preload("res://war_audio/wood_2.wav"),preload("res://war_audio/wood_3.wav")],
+	"pierce":[preload("res://war_audio/pierce_1.wav"),preload("res://war_audio/pierce_2.wav"),preload("res://war_audio/pierce_3.wav")],
+	"wound":[preload("res://war_audio/wound_1.wav"),preload("res://war_audio/wound_2.wav"),preload("res://war_audio/wound_3.wav")],
+	"aircut":[preload("res://war_audio/aircut_1.wav"),preload("res://war_audio/aircut_2.wav"),preload("res://war_audio/aircut_3.wav")],
+	"axe":[preload("res://war_audio/axe_1.wav"),preload("res://war_audio/axe_2.wav"),preload("res://war_audio/axe_3.wav")],
 	"beast":[preload("res://field_audio/beast.wav")],
 	"bow":[preload("res://field_audio/bow.wav")],
-	"claw":[preload("res://field_audio/claw_1.wav"),preload("res://field_audio/claw_2.wav"),preload("res://field_audio/claw_3.wav")],
+	"claw":[preload("res://war_audio/claw_1.wav"),preload("res://war_audio/claw_2.wav"),preload("res://war_audio/claw_3.wav")],
 	"drawstring":[preload("res://field_audio/drawstring_1.wav"),preload("res://field_audio/drawstring_2.wav"),preload("res://field_audio/drawstring_3.wav")],
 	"flame":[preload("res://field_audio/flame.wav")],
-	"flyby":[preload("res://field_audio/flyby_1.wav"),preload("res://field_audio/flyby_2.wav"),preload("res://field_audio/flyby_3.wav")],
+	"flyby":[preload("res://war_audio/flyby_1.wav"),preload("res://war_audio/flyby_2.wav"),preload("res://war_audio/flyby_3.wav")],
 	"giant":[preload("res://field_audio/giant.wav")],
 	"horse":[preload("res://field_audio/horse.wav")],
-	"lance":[preload("res://field_audio/lance_1.wav"),preload("res://field_audio/lance_2.wav"),preload("res://field_audio/lance_3.wav")],
-	"maul":[preload("res://field_audio/maul_1.wav"),preload("res://field_audio/maul_2.wav"),preload("res://field_audio/maul_3.wav")],
+	"lance":[preload("res://war_audio/lance_1.wav"),preload("res://war_audio/lance_2.wav"),preload("res://war_audio/lance_3.wav")],
+	"maul":[preload("res://war_audio/maul_1.wav"),preload("res://war_audio/maul_2.wav"),preload("res://war_audio/maul_3.wav")],
 	"rattle":[preload("res://field_audio/rattle_1.wav"),preload("res://field_audio/rattle_2.wav"),preload("res://field_audio/rattle_3.wav")],
 	"riders":[preload("res://field_audio/riders.wav")],
 	"shieldwall":[preload("res://field_audio/shieldwall.wav")],
@@ -35,13 +63,13 @@ const TAKES = {
 	"plate":[preload("res://field_audio/mail_1.wav"),preload("res://field_audio/mail_2.wav"),preload("res://field_audio/mail_3.wav"),preload("res://fx/plate_1.wav"),preload("res://fx/plate_2.wav"),preload("res://fx/plate_3.wav")],
 	"board":[preload("res://field_audio/shield_1.wav"),preload("res://field_audio/shield_2.wav"),preload("res://field_audio/shield_3.wav"),preload("res://fx/board_1.wav"),preload("res://fx/board_2.wav"),preload("res://fx/board_3.wav")],
 	"parry":[preload("res://field_audio/clash_1.wav"),preload("res://field_audio/clash_2.wav"),preload("res://field_audio/clash_3.wav"),preload("res://fx/parry_1.wav"),preload("res://fx/parry_2.wav"),preload("res://fx/parry_3.wav")],
-	"crush":[preload("res://fx/crush_1.wav"),preload("res://fx/crush_2.wav"),preload("res://fx/crush_3.wav")],
+	"crush":[preload("res://war_audio/crush_1.wav"),preload("res://war_audio/crush_2.wav"),preload("res://war_audio/crush_3.wav")],
 	"shaft":[preload("res://field_audio/splinter_1.wav"),preload("res://field_audio/splinter_2.wav"),preload("res://field_audio/splinter_3.wav"),preload("res://fx/shaft_1.wav"),preload("res://fx/shaft_2.wav")],
 	"drop":[preload("res://fx/drop_1.wav"),preload("res://fx/drop_2.wav")],
 	"dropmail":[preload("res://field_audio/fall.wav"),preload("res://fx/dropmail_1.wav"),preload("res://fx/dropmail_2.wav")],
 	"dropgiant":[preload("res://fx/dropgiant.wav")],"whip":[preload("res://fx/whip.wav")],"heave":[preload("res://fx/heave.wav")],"draw":[preload("res://fx/draw.wav")],
 	"west":[preload("res://fx/horn_west.wav")],"elven":[preload("res://fx/horn_elf.wav")],"deep":[preload("res://fx/horn_deep.wav")],"black":[preload("res://fx/horn_black.wav")],"south":[preload("res://fx/horn_sun.wav")],
-	"drums":[preload("res://fx/drums.wav")],"screech":[preload("res://fx/screech.wav")],"eagle":[preload("res://fx/eagle.wav")],"howl":[preload("res://fx/howl.wav")],"rockfall":[preload("res://fx/rockfall.wav")],"seal":[preload("res://fx/seal.wav")]
+	"drums":[preload("res://war_audio/drums.wav")],"screech":[preload("res://fx/screech.wav")],"eagle":[preload("res://fx/eagle.wav")],"howl":[preload("res://fx/howl.wav")],"rockfall":[preload("res://war_audio/rockfall.wav")],"seal":[preload("res://fx/seal.wav")]
 }
 const HORNS = {"men":["west",1.0],"stone":["west",.89],"elf":["elven",1.0],"dwarf":["deep",1.0],"shire":["west",1.08],"iron":["black",1.0],"sun":["south",1.0]}
 const BEDS = {"wind":preload("res://fx/wind.ogg"),"cave":preload("res://fx/cave.ogg"),"leaves":preload("res://fx/leaves.ogg"),"fray":preload("res://fx/fray.ogg")}
@@ -89,7 +117,10 @@ func boss_key(kind,warning):
 	var key = BOSS_SOUND.get(kind,"maul")
 	return ("boss_warn_" if warning else "boss_hit_")+key
 
-const CONTACT = ["wood","iron","edge","pierce","wound"]
+const CONTACT = ["wood","iron","edge","pierce","wound","kill","smite"]
+# Long ones that carry a moment of their own, and those that come from beyond the field.
+const GREAT = ["volley","flood","quake","collapse","radiance","dread","gallop","wall","host","ghosts","bind","surge","dive","longshot","blaze","unseat","promote"]
+const BEYOND = ["far_thunder","far_clash","far_drums","far_horn","drip","creak","gust","stones"]
 const WEAPONS = ["aircut","axe","maul","lance","claw"]
 const DETAIL = ["soil","canter","rattle","sweep","flex","flyby"]
 const CALLS = ["west","elven","deep","black","south","drums","howl","giant","horse","beast","screech","eagle","rockfall"]
@@ -133,7 +164,7 @@ func play(kind,loud=0.0,pitch=1.0,weapon=""):
 	var takes = TAKES[kind]
 	var i = (int(last.get(kind,-1))+1)%takes.size()
 	last[kind] = i
-	var priority = 3 if kind in CONTACT else (0 if kind in DETAIL else (2 if kind in WEAPONS or kind in ["loose","land"] else 1))
+	var priority = 3 if kind in CONTACT else (0 if kind in DETAIL else (2 if kind in WEAPONS or kind in ["loose","land"]+GREAT else 1))
 	# The same cooldown admits both layers. Reserve the last voice for
 	# the surface, so a glancing hit still reads as a shield or parry.
 	if kind=="horse":priority=2
@@ -268,7 +299,11 @@ func blow(striker,victim,res,big,dead):
 	else:
 		var surface = "iron" if victim.d>=6 else "wound"
 		var pitch = (1.0-.16*weight)*(.91 if big else 1.0)
-		play(surface,-4,pitch,weapon_tail(striker))
+		if dead and victim.mm<50:
+			surface = "kill"
+		elif big and res.damage>1:
+			surface = "smite"
+		play(surface,-3 if surface=="kill" else -4,pitch,weapon_tail(striker))
 	if not fast() and not res.ranged and (big or striker.mm>=50 or res.damage>1):
 		play("stomp",-13 if res.damage else -17,.88)
 	# The soft reflection is the first layer to go when voices are busy.
@@ -311,8 +346,43 @@ func bed():
 	if g.run.screen=="" and g.run.siege.on:return "fray"
 	return "cave" if g.land.arena_id in HALLS else ("leaves" if g.land.arena_id in WOODS else "wind")
 
+# Something beyond the field every now and then, so that a battle stands somewhere. It comes from the side.
+var next_far = 6.0
+func beyond(delta):
+	next_far -= delta
+	if next_far>0:return
+	next_far = randf_range(7,15)
+	if g.run.screen!="" or not bed() and g.land.sky not in ["rain","gale"] or g.outcome or fast() or not g.mix_level("mix_world"):return
+	var bag = ["gust","gust","far_clash"]
+	if g.run.siege.on:bag = ["far_clash","far_clash","far_horn","stones","far_drums"]
+	elif g.land.arena_id in HALLS:bag = ["drip","drip","stones","far_drums"]
+	elif g.land.arena_id in WOODS:bag = ["creak","creak","gust"]
+	if g.land.sky in ["rain","gale"]:bag = ["far_thunder","far_thunder","gust"]
+	elif g.land.sky=="dark":bag += ["far_drums","far_thunder"]
+	var was = g.heard
+	g.heard = [0.0,16.0].pick_random()
+	play(bag.pick_random(),-15,randf_range(.92,1.08))
+	g.heard = was
+
+# A heart under the worst moments: what has come out of the dark, or a captain on his last wound.
+var next_beat = 0.0
+func heart(delta):
+	next_beat -= delta
+	if next_beat>0:return
+	if g.run.screen=="raid" and g.run.raids.met():
+		next_beat = 1.25
+		play("beat",-9)
+	elif g.run.screen=="" and g.phase=="ready" and not fast() and not g.outcome and g.current and not g.current.evil and g.current.hero and g.current.hp==1 and g.current.w>1:
+		next_beat = 1.7
+		play("beat",-15)
+	else:
+		next_beat = .2
+
 func update(delta):
 	sample(delta)
+	if g.ambience.unlocked:
+		beyond(delta)
+		heart(delta)
 	duck = maxf(0,duck-delta)
 	for w in waiting:
 		w[0] -= delta
@@ -334,6 +404,6 @@ func update(delta):
 		var v = beds[name]
 		if name==now and not v.playing:
 			v.play()
-		v.volume_db = move_toward(v.volume_db,(-17.0+g.mix_gain("mix_world")-(4 if duck>0 else 0)) if name==now else -60.0,delta*(40 if name==now else 50))
+		v.volume_db = move_toward(v.volume_db,(-11.0+g.mix_gain("mix_world")-(4 if duck>0 else 0)) if name==now else -60.0,delta*(40 if name==now else 50))
 		if name!=now and v.playing and v.volume_db<=-59:
 			v.stop()

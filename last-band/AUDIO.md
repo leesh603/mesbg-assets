@@ -30,6 +30,11 @@ To render the twelve groups of three WAVs from the credited recordings, run `pyt
 godot --headless --audio-driver Dummy --script ../review-contacts.gd -- /absolute/path/to/contacts.wav
 ```
 
+## For a phone speaker (Jan 1)
+
+`python3 warsound.py` bakes game/war_audio from the credited recordings in game/ and from filtered noise, `--report` lists how loud each is above 350 Hz, next to the clip it replaces. Blows, swings and bows gain 5 to 10 dB there, the war drums 14. Sets: blows, a killing and a mighty blow, the 28 great deeds (`SOUND` in feats.gd), falls from the saddle, promotion, round drums, a heartbeat, and eight distant sounds that come from one side every 7 to 15 seconds.
+Voices are AudioStreamPlayer2D without falloff; `g.heard` is the column a sound comes from. shell.html puts a compressor before the output. The same 41 s battle recorded before and after: median on a phone -39.6 to -32.4 dB, blocks close to silence 16 % to 1 %, no clipping.
+
 ## Sources and changes
 
 * [Rain](https://freesound.org/people/alex36917/sounds/524605/) by alex36917, edited by Porrumentzio for Blanket, [CC BY](https://creativecommons.org/licenses/by/4.0/). The revised sound uses a filtered, softened and crossfaded excerpt. [Wind](https://freesound.org/people/felix.blume/sounds/217506/) by Félix Blume, edited by Porrumentzio, [CC0](https://creativecommons.org/publicdomain/zero/1.0/), filtered and looped. [Blanket credits](https://github.com/rafaelmardojai/blanket/blob/88127f234de8471d5593dc482e2f2fddf1981045/SOUNDS_LICENSING.md).

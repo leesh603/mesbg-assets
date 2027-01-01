@@ -1249,3 +1249,9 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 
 - 2aee7186 fixed a missing LORE_FIX2 courage override from the original game. Imported courage 8 for all five Witch-king forms only. Preserved the current campaign, progression and other unit stats. For old mid-turn saves, add the missing base difference once and keep active modifiers. Godot check-suspend and check-lords passed.
 - Next adjust the trailing cloak in the eleven saddle poses, refresh the roster strip and replay, then publish the combined Web export over fafc01a4.
+
+### 2027-01-01 — 사운드 보강 (Claude)
+
+- User: the sound is dull. Measured: blows and drums sat below what a phone plays, and the field was silent between blows. `warsound.py` bakes `game/war_audio` (62 clips), see AUDIO.md. New cues for the 28 great deeds, raids, unhorsing, promotion, round start, killing blows, distant sounds, heartbeat; left/right by column; soft ceiling in shell.html.
+- Web probe with a meter on each side: no silent block in 40 s, peak .83, 24 % of blocks off centre. Full suite 76 passed; check-online, check-mounted-idle not run. Nobody has listened on a phone.
+- Not deployed; waits for the user's word.

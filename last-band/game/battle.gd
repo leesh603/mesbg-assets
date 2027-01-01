@@ -117,6 +117,7 @@ var message = ""
 var timer = 0.0
 var outcome = ""
 var voices = []
+var heard = -1.0 # the column a sound comes from; none is the middle
 var struck_at = -9.0 # the moment of contact; runs on through hit stop
 var freeze = 0.0 # hit stop: the battle clock holds on contact
 var drag = 0.0 # slow motion after the deciding blow
@@ -209,7 +210,11 @@ func _ready():
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	# Use Web Audio buffers so a late render frame cannot starve the mixer.
 	for i in 8:
-		var voice = AudioStreamPlayer.new()
+		var voice = AudioStreamPlayer2D.new() # heard from where it happens, equally loud everywhere
+		voice.top_level = true
+		voice.max_distance = 1000000.0
+		voice.attenuation = .0001
+		voice.area_mask = 0
 		voice.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE if OS.has_feature("web") else AudioServer.PLAYBACK_TYPE_STREAM
 		add_child(voice)
 		voices.append(voice)
@@ -643,6 +648,8 @@ func next_turn():
 				if halted():
 					return
 			cycle += 1
+			if run.screen=="" and not foley.fast():
+				foley.call_once("round",-12,3.0)
 			line_up()
 			hud.round_at = clock
 			omens.turn()
@@ -987,6 +994,7 @@ func draw_floats():
 
 # Damage outside a duel: thrown spears, ripostes, boss powers.
 func hurt(v,by,n):
+	heard = float(v.cell.x)
 	var left = profile.cling(v,n)
 	if left<n:
 		say(v,"버팀",GOLD)
@@ -1428,7 +1436,7 @@ func sound(stream,loud=0.0,pitch=1.0,priority=1):
 	var file = stream.resource_path.get_file()
 	var horn = file=="war_horn.wav" or file.begins_with("horn_")
 	var channel = "mix_horn" if horn else ("mix_ui" if file in UI_CLIPS else "mix_battle")
-	if "watch_audio/" in stream.resource_path:channel = "mix_world"
+	if "watch_audio/" in stream.resource_path or file.get_basename() in foley.BEYOND:channel = "mix_world"
 	if not mix_level(channel):return
 	# Suppress repeats without interrupting an audible tail. A new preview
 	# may start sooner than a field call, but never on top of one.
@@ -1449,7 +1457,9 @@ func sound(stream,loud=0.0,pitch=1.0,priority=1):
 	else:recent_sound[stream] = now
 	voices.erase(voice)
 	voices.append(voice)
-	var level = loud - 4.0
+	var level = loud + 2.0 # a voice in the middle of the field loses 6 dB to either side
+	if channel!="mix_ui" and not horn:
+		level += 2.5
 	if channel=="mix_ui":
 		level -= 4
 	elif file in ["war_horn.wav","cavalry_charge.wav","victory.wav","defeat.wav"]:
@@ -1468,6 +1478,8 @@ func sound(stream,loud=0.0,pitch=1.0,priority=1):
 	voice.stream = stream
 	voice.volume_db = level+mix_gain(channel)
 	voice.pitch_scale = pitch if horn else pitch*(1.0+.018*sin(clock*37.0))
+	var wide = get_viewport_rect().size
+	voice.global_position = wide*Vector2(.5+(heard/16.0-.5)*.62 if heard>=0 and channel!="mix_ui" and not horn else .5,.5)
 	voice.play()
 
 var tune = ""
@@ -1979,6 +1991,7 @@ func repaint():
 		queue_redraw()
 
 func _process(delta):
+	heard = float(current.cell.x) if current and phase=="walk" else -1.0
 	if raiding():
 		clock+=delta
 		update_view()
@@ -2184,6 +2197,7 @@ func contact():
 	elapsed = 0
 	var striker = target if result.counter else current
 	var victim = current if result.counter else target
+	heard = float(victim.cell.x)
 	var big = STRIKES.heavy(striker) or current.charge
 	victim.hp = maxi(0,victim.hp-result.damage)
 	victim.hit_at = clock
