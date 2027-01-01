@@ -1289,3 +1289,8 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 
 - Source 03900889, game delta 8d9b8212..306be270 applied to the previous public source bdb90c12. The new war_audio batch is still pending, so keep using that base plus the changes after 8d9b8212 until approved.
 - main e17c4fb2 on 41c366d2. Verified all six Git blobs. The site archive is 951,521,280 bytes. Both workflows (53109189450 and 53109188152) and Pages deployment 9001557744 succeeded. Direct GET from this cloud still returned 403 after retry. Next device check is the cloak at normal and 3× speed on iPhone and the Nine's arrival in Act I.
+
+### 일반 펠비스트 나즈굴 · 망토
+
+- Fitted the cloak behind the near wing in all eleven hooded poses. The shoulder stays anchored and the loose folds move on the battle clock. Separate seams at duel scale preserve the hood, reins and saddle. [Field poses](review/mantle/hooded.png).
+- Inspected both Godot render sizes. Passed check-motion (352 hooded states and 128 armoured states), check-gallery and check-field. Next rebuild the Pages candidate, rider strip and duel clip from the previous public game plus the fell_seat.gd delta. Keep the pending war_audio change separate.
