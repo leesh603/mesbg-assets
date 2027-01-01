@@ -1262,3 +1262,8 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 - The hooded Nazgûl has a separate saddle boundary in all eleven poses. Field and duel rider factors are 0.65 and 0.76. Both ridden beasts use their low drawing at rest. The riderless beast retains its original animation. [Same scale](review/mantle/scale.png) · [Opening](review/mantle/nine.png).
 - Godot 4.6.2 passed check-ring-road (360 stage generations, six fights and legacy path), check-hosts, check-lords, check-suspend and check-score. These are targeted checks, not a complete 90-fight device playthrough.
 - Passed check-motion (both seat meshes and both rider scales), check-gallery and check-field. The Web export passed loopback checks for both rider gallery paths, pose strip hashes and recorded duel hashes. Verified the final opening composition in Godot after spacing the Nine. Next export the adjusted composition and publish only the eight warband files on Pages.
+
+### Pages delivery · 41c366d2
+
+- Source f6841142 on last-warband-sprites. Published main 41c366d2 from fafc01a4. The eight changed files under warband matched the remote Git tree. Archive 951,511,040 bytes. Publish game site 53106081415, Pages 53106080113 and deployment 9001211739 all reported success.
+- Final loopback Chromium checked both unit routes, WebP versions and replay hashes. The cloud returned HTTP 403 for a direct Pages GET even after retry. Next live device check is a fresh expedition on iPhone, switching away from a late battle and resuming its music.
