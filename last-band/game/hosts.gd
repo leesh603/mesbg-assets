@@ -54,6 +54,7 @@ func setup(run):
 
 # ---- filling the ranks
 func theme(job,stage,dice):
+	if job.has("people"):return job.people
 	if job.boss:
 		if LORDS.has(job.boss):
 			return LORDS[job.boss]

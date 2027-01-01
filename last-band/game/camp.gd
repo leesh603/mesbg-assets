@@ -63,8 +63,8 @@ const JAVELIN = preload("res://javelins.gd")
 # Cards, clipped portraits and battle all use the same armoured mount.
 func standing_art(art,dest,source,f,tint=Color.WHITE):
 	var id = g.SHOWCASE[art]
-	if id == g.GIANT.TYRANT:
-		g.GIANT.SEAT.draw(h,g.GIANT.flight_texture(id,h,f),0,g.GIANT.SEAT.FIELD,tint)
+	if id in g.GIANT.RIDERS:
+		g.GIANT.seated(id,h,g.GIANT.flight_texture(id,h,f),0,tint)
 	else:
 		source.position += g.region(art,0).position
 		h.draw_texture_rect_region(g.sheet(art),dest,source,tint)
@@ -131,7 +131,7 @@ func stand(id,base,k,box,cut=true,coat="",tint=Color.WHITE,armed=false):
 	if armed:
 		JAVELIN.card(h,id,g.HEIGHTS[art]*f,base,box if cut else Rect2(),tint)
 		return
-	if id==g.GIANT.TYRANT:
+	if id in g.GIANT.RIDERS:
 		if cut:
 			f = minf(f,minf((base.y-box.position.y)/94.0,minf(base.x-box.position.x,box.end.x-base.x)/60.0))
 		h.draw_set_transform(base.round(),0,Vector2.ONE*f)
@@ -155,7 +155,7 @@ func art_of(id):
 
 # Marks a fighter whose sheet is still on its way.
 func waiting(art,c,size):
-	if g.SHOWCASE[art]==g.GIANT.TYRANT or art<g.companies.first or g.sheets.ready_for("page%d"%int((art-g.companies.first)/8.0)):
+	if g.SHOWCASE[art] in g.GIANT.RIDERS or art<g.companies.first or g.sheets.ready_for("page%d"%int((art-g.companies.first)/8.0)):
 		return
 	for i in 3:
 		h.draw_rect(Rect2(c+Vector2(-13+i*10,-3),Vector2(6,6)),Color(TEAL,.25+.6*absf(sin(g.clock*3-i*.7))))
@@ -505,7 +505,7 @@ func camp():
 			h.draw_set_transform(Vector2.ZERO)
 			stand(field[i].id,c+Vector2(0,69 if i else 84),1.72 if i else 2.05,Rect2(c-Vector2(74,96),Vector2(148,200)),false,r.depot.appearance(field[i]),Color.WHITE,JAVELIN.active(field[i]))
 	if not complete:
-		var last = r.data.stages[s.difficulty][r.journey.chapter()*5+4]
+		var last = r.stage_at(r.journey.chapter()*5+4)
 		for col in 7:
 			var c = Vector2(822+col*62,424)
 			var now = int(s.road.col)
@@ -1288,14 +1288,14 @@ func log_book():
 func music_label():
 	return "음악   "+["꺼짐","작게","켜짐"][int(s.get("music",2))]
 
-var plan_goal = 20
+var plan_goal = 40
 
 # A lord rising out of the frame, `tall` pixels high from his feet; what does not fit is cut at the edge.
 func loom(id,box,tall):
 	var art = g.SHOWCASE.find(id)
 	var f = tall/float(g.GIANT.display_height(g,art))
 	var base = Vector2(box.get_center().x,box.position.y+maxf(tall+6,box.size.y-8))
-	if id==g.GIANT.TYRANT:
+	if id in g.GIANT.RIDERS:
 		stand(id,Vector2(box.get_center().x,box.end.y-6),f/g.GIANT.scale_for(g,art),box)
 		return
 	var all = Rect2((base-g.FOOT*f).round(),g.FRAME*f)
@@ -1309,12 +1309,12 @@ func new_run():
 	h.trim(Rect2(200,112,880,568))
 	text("원정 길이",240,162,22,GOLD)
 	for i in 3:
-		var e = r.front.LENGTHS[i]
+		var e = r.RING.LENGTHS[i]
 		var box = Rect2(240+i*270,182,260,196)
 		var lit = plan_goal==e[0]
 		buttons.append([box,"length",e[0]])
 		h.plate(box,GOLD if lit else LINE,Color("3a2a14f5") if lit else Color("0d1216"))
-		loom(r.data.stages[s.difficulty][e[0]-1].boss,Rect2(box.position+Vector2(6,6),Vector2(248,130)),[142,178,232][i])
+		loom(r.RING.stage(r.data.stages[s.difficulty],e[0]-1).boss,Rect2(box.position+Vector2(6,6),Vector2(248,130)),[142,178,232][i])
 		h.draw_rect(Rect2(box.position+Vector2(6,118),Vector2(248,72)),Color("0a0e10e8"))
 		text(e[1],box.position.x,box.position.y+146,24,GOLD if lit else TEXT,260)
 		text("%s  ·  %d전"%[e[2],e[0]],box.position.x,box.position.y+176,20,TEAL if lit else GRAY,260)
@@ -1625,7 +1625,7 @@ func handle(action,arg):
 			g.speed = g.speed%3+1
 			r.save()
 		"reset":
-			r.fresh()
+			r.fresh(true)
 			s = r.state
 			s.goal = plan_goal
 			r.refresh()

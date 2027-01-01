@@ -124,11 +124,15 @@ func setup(game):
 	front.r = self
 	if FileAccess.file_exists(file):
 		var old = JSON.parse_string(FileAccess.get_file_as_string(file))
-		if old is Dictionary and old.get("version")==1 and old.get("army") is Array and (old.army.size()>0 or old.get("draft",false) or old.get("graves",[]).size()>0) and old.get("difficulty") in LEVELS and int(old.get("cleared",-1)) in range(71):
+		if old is Dictionary and old.get("version")==1 and old.get("army") is Array and (old.army.size()>0 or old.get("draft",false) or old.get("graves",[]).size()>0) and old.get("difficulty") in LEVELS and int(old.get("cleared",-1)) in range(91 if old.get("ring_road",false) else 71):
 			if old.army.all(func(u):return u is Dictionary and u.get("id") in g.roster):
 				state = old
 	if not state:
-		fresh()
+		fresh(true)
+	elif state.get("draft",false) and not state.army and state.cleared==0 and not expanded():
+		state.ring_road=true
+		state.goal={20:40,40:60,70:90}.get(int(state.get("goal",20)),40)
+		state.erase("road")
 	if not state.has("relics"):
 		state.relics = []
 	for member in state.army:
@@ -141,12 +145,27 @@ func setup(game):
 	g.speed = int(state.speed)
 	refresh()
 
-func fresh():
+const RING=preload("res://ring_road.gd")
+func expanded():return state.get("ring_road",false)
+func full_length():return 90 if expanded() else 70
+func stage_at(index):
+	var source=data.stages[state.difficulty]
+	return RING.stage(source,index) if expanded() else source[index]
+# Additional battles grant more recruits and loot. Preserve the original
+# late-game troop progression and the original ten chapters after the Gate.
+func threat(index):
+	if not expanded():return index
+	return int(index/2) if index<40 else index-20
+
+func fresh(ring=false):
 	var before = state
 	state = {version=1,army=[],relics=[],gold=data.gold,cleared=0,bought=0,difficulty="normal",sound=true,speed=1}
 	state.draft = true
 	chronicle.setup(self)
 	chronicle.carry(before)
+	state.ring_road=ring
+	if ring:state.goal=40
+	elif int(state.get("goal",70)) not in [20,40,70]:state.goal=70
 
 const SIGNS = preload("res://signets.gd")
 
@@ -726,7 +745,7 @@ func start():
 		siege.waves = siege.split(pending)
 		pending = []
 	g.units.clear()
-	var opening = front.line()
+	var opening = 3 if job.get("nine",false) else front.line()
 	var extra = g.cells.filter(func(c):return c.x>=11 and c.x<=15 and c not in FRONT and c not in g.land.blocks and c not in g.land.pits and c not in g.land.fires and c not in marked)
 	extra.sort_custom(func(a,b):return hash([a.x,a.y,job.n])<hash([b.x,b.y,job.n])) # spread, and the same each time
 	var rows = FRONT+extra
@@ -746,7 +765,7 @@ func start():
 				boss = enemy
 				# Eighteen wounds outlast any squad of twelve on this small board.
 				# Lesser lords hold out longer, and no single blow ends the fight.
-				boss.w = clampi(int(boss.w),5+journey.chapter()/3,11 if state.cleared>=69 else 9)+4*mini(2,int(state.tour))+EDGE[state.difficulty].lord+oaths.lord()+int(lords.table(job.boss).get("wounds",0))
+				boss.w = clampi(int(boss.w),5+journey.chapter()/3,11 if state.cleared>=full_length()-1 else 9)+4*mini(2,int(state.tour))+EDGE[state.difficulty].lord+oaths.lord()+int(lords.table(job.boss).get("wounds",0))
 				boss.stout = 3
 				if boss.d>=8:
 					boss.d -= 1
@@ -935,6 +954,10 @@ const DOORS = [5,1,9,3,7,0,10,2,8,4,6]
 func arrivals():
 	var out = []
 	var room = front.line()-alive(true).size()
+	if job.get("nine",false):
+		# The three companies arrive in order. No reinforcement can count
+		# as slain while it is still waiting at the edge of the hill.
+		room=mini(room,mini(3,3+3*mini(2,int(g.cycle))-alive(true).size()))
 	if job.get("wings",false) and job.get("waiting_chiefs",0)>0:room = mini(room,1)
 	for y in DOORS:
 		if out.size()>=mini(room,pending.size()):
@@ -952,7 +975,7 @@ func muster(c):
 	u.facing = -1
 	company.shape_any(u)
 	# Veterans fill the ranks as the road goes on.
-	var tier = maxi(0,int(state.cleared)/11+mini(EDGE[state.difficulty].tier,1+int(state.cleared)/4))
+	var tier = maxi(0,threat(int(state.cleared))/11+mini(EDGE[state.difficulty].tier,1+int(state.cleared)/4))
 	var tour = mini(3,int(state.tour))
 	if not u.hero and u.mm<60:
 		u.f += int(tier>=1)+int(tier>=3)+2*tour
@@ -983,6 +1006,16 @@ func muster(c):
 		u.f += tour
 		u.w += 2*tour
 		u.hp = int(u.w)
+	if job.get("nine",false) and id!="witchking_foot":
+		# Dawn breaks their hold on the hill. Use one-wound shadows on
+		# the first journey rather than nine full hero profiles at stage 5.
+		u.w=1+tour
+		u.hp=u.w
+		u.a=1+tour
+		u.f=4+tour
+		u.d=4+tour
+		u.m=0
+		u.t=0
 	if e:
 		company.toughen(u,e)
 	if "palantir" in state.relics:
@@ -1439,6 +1472,7 @@ func goal():
 	match job.mission:
 		"commander":
 			var left = alive(true).filter(func(u):return u.leader).size()+int(job.get("waiting_chiefs",0))
+			if job.get("nine",false):return "아홉 나즈굴   %d / 9 격퇴"%clampi(9-left,0,9)
 			return "적장 %d명  ·  증원 %d"%[left-job.waiting_chiefs,job.waiting_chiefs] if job.get("waiting_chiefs",0) else "적장 %d명 남음"%left
 		"hold","rescue": return "%s  %d/3"%[TASKS[job.mission],progress]
 		"scouting": return "정찰  %d/4"%(4-marked.size())

@@ -1,8 +1,16 @@
 extends RefCounted
 # The eleven poses are whole drawings in 480x360 cells. Register the rider
 # to the saddle in source pixels, independent of camera or animation speed.
+# Stay low with the feet planted. The upright drawing is the lift-off
+# and alert pose. Map both sword embers and the rider through the same cel.
+const REST = 4
+static func stance(frame):
+	return REST if frame==0 else (0 if frame==4 else frame)
+
 const FIELD = .58
 const DUEL = .86
+const HOOD_FIELD = .65
+const HOOD_DUEL = .76
 const HIPS = [
 	Vector2(263,182),Vector2(286,163),Vector2(264,217),Vector2(241,183),
 	Vector2(272,239),Vector2(244,173),Vector2(263,176),Vector2(254,167),
@@ -42,10 +50,28 @@ const BLEND = [
 static func rider(frame,p,scale):
 	return HIPS[frame].lerp(p,scale)
 
-static func mesh(frame,scale):
-	var key = Vector2i(frame,int(scale*100))
+# Hooded riders have their own saddle, sword and wing landmarks.
+# Each row gives the hip pivot, outer boundary and inner blend percentages.
+const WRAITH = [
+	[Vector2(261,227),[310,128, 370,137, 309,218, 302,227, 285,245, 261,257, 230,249, 218,227, 224,203, 221,178, 230,152, 252,137],[79,99,96,81,64,52,57,48,61,55,73,89]],
+	[Vector2(256,165),[285,70, 333,90, 355,108, 287,154, 273,165, 257,183, 227,188, 211,159, 211,131, 211,112, 231,95, 241,78],[87,99,99,99,80,58,54,61,65,60,74,93]],
+	[Vector2(261,249),[323,163, 382,189, 384,209, 315,250, 282,270, 248,283, 228,259, 221,236, 194,211, 199,185, 234,182, 265,172],[88,99,99,94,57,54,47,55,48,52,69,90]],
+	[Vector2(248,221),[293,132, 336,143, 360,153, 291,216, 275,235, 237,252, 215,229, 184,226, 158,207, 183,181, 219,160, 236,131],[90,99,99,96,62,48,56,59,53,57,61,78]],
+	[Vector2(265,222),[312,150, 366,179, 312,228, 300,246, 262,269, 264,235, 234,224, 190,219, 186,141, 214,121],[99,99,96,65,53,40,70,65,68,99]],
+	[Vector2(276,212),[367,40, 369,89, 316,162, 311,209, 294,230, 269,251, 237,244, 256,216, 224,197, 209,178, 215,143, 225,112, 229,50],[99,99,95,65,63,54,62,69,65,79,56,78,99]],
+	[Vector2(279,204),[354,130, 376,199, 376,276, 366,275, 359,274, 334,258, 320,246, 306,246, 274,272, 239,280, 252,247, 225,228, 221,202, 186,164, 191,106],[99,99,99,99,99,99,99,76,58,53,64,65,66,78,99]],
+	[Vector2(239,151),[339,56, 332,109, 286,153, 266,169, 238,190, 210,195, 223,160, 172,173, 133,136, 147,88, 178,34],[99,99,93,68,51,64,60,62,69,78,99]],
+	[Vector2(218,172),[281,30, 262,96, 254,140, 273,163, 249,173, 232,216, 197,192, 177,172, 173,136, 192,87, 208,36],[99,99,70,73,55,59,54,67,67,99,99]],
+	[Vector2(277,260),[368,196, 397,303, 308,289, 281,289, 263,272, 227,257, 178,235, 192,187],[99,99,91,65,58,67,62,99]],
+	[Vector2(231,162),[313,59, 327,88, 274,157, 265,171, 239,184, 212,191, 191,175, 217,152, 196,122, 186,100, 200,52],[99,99,95,75,62,54,58,62,48,61,99]],
+]
+
+static func mesh(frame,scale,hood=false):
+	var key = Vector3i(frame,roundi(scale*100),int(hood))
 	if meshes.has(key):return meshes[key]
-	var path = PATHS[frame]
+	var path = WRAITH[frame][1] if hood else PATHS[frame]
+	var anchor = WRAITH[frame][0] if hood else HIPS[frame]
+	var blend = WRAITH[frame][2] if hood else BLEND[frame]
 	var border = PackedVector2Array()
 	var inside = PackedVector2Array()
 	var points = PackedVector2Array()
@@ -56,15 +82,18 @@ static func mesh(frame,scale):
 	for j in count:
 		var p = Vector2(path[j*2],path[j*2+1])
 		border.append(p)
-		inside.append(rider(frame,p,BLEND[frame][j]*.01))
+		inside.append(anchor.lerp(p,blend[j]*.01))
 	# Fixed ring, including the corners of the atlas cell.
 	border.append_array(PackedVector2Array([Vector2.ZERO,Vector2(0,360),Vector2(480,360),Vector2(480,0)]))
 	points.append_array(border)
 	coords.append_array(border)
 	tri.append_array(Geometry2D.triangulate_polygon(border))
+	if hood:
+		# Close the top of the hood without dragging the far wing into the saddle.
+		tri.append_array(PackedInt32Array([count,count-1,0,count,0,count+3]))
 	var offset = points.size()
 	for j in count:
-		points.append(rider(frame,inside[j],scale))
+		points.append(anchor.lerp(inside[j],scale))
 		coords.append(inside[j])
 		var k = (j+1)%count
 		tri.append_array(PackedInt32Array([j,k,k+offset,j,k+offset,j+offset]))
@@ -76,7 +105,65 @@ static func mesh(frame,scale):
 	meshes[key] = [tri,points,coords]
 	return meshes[key]
 
-static func draw(on,texture,frame,scale,tint):
-	var data = mesh(frame,scale)
+# Back edge of the cloak in the unscaled saddle drawing. Keep the short
+# folds over the shoulder, tuck the lower strips behind the near wing.
+# Each path bounds the fabric hidden by the fold, in 480 x 360 coordinates.
+const TUCKS = [
+	[[214,105, 248,94, 246,108, 227,117, 233,116, 211,136, 224,132, 202,157, 212,153, 201,174, 196,155, 196,130],
+	 [140,230, 161,208, 195,207, 175,221, 189,216, 171,238, 190,232, 161,271, 135,265]],
+	[[0,178, 117,178, 140,180, 148,186, 135,194, 147,194, 126,213, 0,208]],
+	[[84,91, 238,90, 236,158, 199,163, 214,167, 163,182, 184,183, 163,187, 129,174, 84,170]],
+	[[145,110, 190,118, 186,149, 164,165, 179,161, 156,187, 145,172]],
+	[[61,115, 256,110, 255,165, 224,177, 237,178, 190,193, 211,193, 171,219, 148,225, 86,229]],
+	[[46,67, 135,72, 152,103, 149,110, 162,110, 134,123, 144,125, 119,134, 71,130]],
+	[[46,54, 242,38, 230,101, 198,109, 214,111, 166,124, 185,126, 165,133, 130,115, 95,106, 55,118]],
+	[[93,83, 222,79, 223,122, 193,138, 204,137, 167,168, 185,161, 159,194, 134,203, 100,205]],
+	[[165,137, 192,126, 199,139, 181,153, 192,152, 171,173, 160,157]],
+	[[128,168, 246,179, 243,205, 217,215, 228,216, 184,238, 167,239, 126,229]],
+	[[117,95, 227,87, 224,126, 196,141, 207,139, 170,165, 156,159, 125,151]]
+]
+static var draped = {}
+
+# Clip only the cape portion of the cached saddle rig. Interpolate each new
+# vertex within its original triangle to leave the armour and wing registered.
+static func drape(frame,scale):
+	var key=Vector2i(frame,int(scale*100))
+	if draped.has(key):return draped[key]
+	var data=mesh(frame,scale)
+	var size=Vector2(1920,1080)
+	var origin=Vector2(frame%4,floori(frame/4.))*Vector2(480,360)
+	var cuts=[]
+	for line in TUCKS[frame]:
+		var cut=PackedVector2Array()
+		for k in range(0,line.size(),2):cut.append(Vector2(line[k],line[k+1]))
+		cuts.append(cut)
+	var indices=PackedInt32Array()
+	var vertices=PackedVector2Array()
+	var uv=PackedVector2Array()
+	for i in range(0,data[0].size(),3):
+		var src=PackedVector2Array()
+		var dst=PackedVector2Array()
+		for j in 3:
+			var ix=data[0][i+j]
+			src.append(data[2][ix]*size-origin)
+			dst.append(data[1][ix])
+		var local=Transform2D(src[1]-src[0],src[2]-src[0],src[0])
+		var pose=Transform2D(dst[1]-dst[0],dst[2]-dst[0],dst[0])*local.affine_inverse()
+		var parts=[src]
+		for cut in cuts:
+			var visible=[]
+			for part in parts:visible.append_array(Geometry2D.clip_polygons(part,cut))
+			parts=visible
+		for part in parts:
+			var offset=vertices.size()
+			for n in Geometry2D.triangulate_polygon(part):indices.append(offset+n)
+			for p in part:
+				vertices.append(pose*p)
+				uv.append((origin+p)/size)
+	draped[key]=[indices,vertices,uv]
+	return draped[key]
+
+static func draw(on,texture,frame,scale,tint,hood=false):
+	var data = mesh(frame,scale,true) if hood else drape(frame,scale)
 	RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(),data[0],data[1],
 		PackedColorArray([tint]),data[2],PackedInt32Array(),PackedFloat32Array(),texture.get_rid())

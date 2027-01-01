@@ -23,7 +23,7 @@ func setup(run):
 	sync()
 
 func chapter():
-	return mini(int(s.cleared)/5,13)
+	return mini(int(s.cleared)/5,r.full_length()/5-1)
 
 func fought(col):
 	return BATTLES.filter(func(c):return c<col).size()
@@ -40,7 +40,7 @@ func generate(way=""):
 	var F = r.front
 	var held = s.get("road")
 	var plan = F.ROUTES[way if way else "road"]
-	var road = {chapter=chapter(),route=way,choices=[],scheme=F.PLOTS[chapter()],foiled=false,gains=[],col=BATTLES[int(s.cleared)%5],lane=-1,pick=-1,trail=[],seed=randi()%100000,cols=[]}
+	var road = {chapter=chapter(),route=way,choices=[],scheme=r.RING.ACTS[chapter()][6] if r.expanded() and chapter()<8 else F.PLOTS[r.threat(chapter()*5)/5],foiled=false,gains=[],col=BATTLES[int(s.cleared)%5],lane=-1,pick=-1,trail=[],seed=randi()%100000,cols=[]}
 	if way: # the same chapter, only laid out anew
 		road.choices = held.choices
 	elif chapter()>0 and int(road.col)==0 and s.cleared<F.last():
@@ -61,7 +61,7 @@ func generate(way=""):
 		var tasks = r.TASKS.keys()
 		tasks.shuffle()
 		var own = randi()%3
-		var table = r.data.stages[s.difficulty][chapter()*5+fought(col)]
+		var table = r.stage_at(chapter()*5+fought(col))
 		tasks.erase(table.mission)
 		for i in n:
 			var links = []
@@ -133,8 +133,8 @@ func job():
 	if r.raids.r and r.raids.fighting():
 		return r.raids.job()
 	var way = s.road
-	var stage = mini(chapter()*5+int(s.cleared)%5,69)
-	var out = r.data.stages[s.difficulty][stage].duplicate()
+	var stage = mini(chapter()*5+int(s.cleared)%5,r.full_length()-1)
+	var out = r.stage_at(stage).duplicate()
 	out.reward = roundi((95+2.6*stage)*r.EDGE[s.difficulty].pay*r.front.pay())
 	if at_stop() or s.cleared>=r.front.last():
 		return out
@@ -151,7 +151,10 @@ func job():
 	out.goal = here.goal
 	if s.get("tour",0):
 		out.reward = roundi(out.reward*1.25)
-	raise(out,stage)
+	if out.get("nine",false):
+		out.folk="angmar"
+	else:
+		raise(out,r.threat(stage))
 	return out
 
 # ---- the host: worth so much, led by captains, with better men the further the road goes

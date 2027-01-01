@@ -5,7 +5,7 @@ var s
 
 # id -> [name, condition, counter, needed]
 const HONOURS = {
-	"first":["첫 승전","전투 1승","win",1], "act":["개척자","1막 돌파","act",1], "half":["반환점","7막 돌파","act",7], "done":["원정 완수","70전 돌파","done",1],
+	"first":["첫 승전","전투 1승","win",1], "act":["개척자","1막 돌파","act",1], "half":["먼 길","7막 돌파","act",7], "done":["원정 완수","모르고스 격파","done",1],
 	"hard":["불굴","어려움 이상 완수","hard",1], "again":["끝없는 길","2회차 완수","done",2], "clean":["무손실 부대","무손실 승리 10회","clean",10], "steady":["철벽","패배 없이 막 돌파","steady",1],
 	"kill":["백전노장","적 500 처치","kills",500], "hero":["대장 사냥","적 영웅 30 처치","hero",30], "monster":["괴수 사냥","괴수 30 처치","monster",30], "shot":["명사수","사격 100 처치","shot",100],
 	"trap":["포위망","포위 50 처치","trap",50], "charge":["돌격대","돌진 50 처치","charge",50], "relic":["수집가","유물 15개","relic",15], "gold":["군자금","금화 2000 보유","gold",2000],
@@ -92,7 +92,7 @@ func act_cleared():
 	if int(s.get("slips",0))==0:
 		top("steady",1)
 	s.slips = 0
-	if s.cleared>=70:
+	if s.cleared>=r.full_length():
 		add("done")
 		if r.LEVELS.find(s.difficulty)>=2:
 			top("hard",1)

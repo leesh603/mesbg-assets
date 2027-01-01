@@ -2847,11 +2847,10 @@ func pose(art, frame, center, face, tint, zoom=1, turn=0.0, breath=0, on=self, s
 		var cell = GIANT.FELL_CELL
 		var offset = Vector2(frame%4, floori(frame/4.0))*cell
 		var texture = GIANT.flight_texture(SHOWCASE[art],on,zoom)
-		if SHOWCASE[art]==GIANT.TYRANT:
-			var scale = GIANT.SEAT.DUEL if duel_view else GIANT.SEAT.FIELD
-			GIANT.SEAT.draw(on,texture,frame,scale,tint)
-			if (showcase_index<0 or pose_idx<0) and not (arrival.id and arrival.still):
-				GIANT.burn(on,clock+arrival.elapsed if arrival.id else clock,frame,tint,scale)
+		if SHOWCASE[art] in GIANT.RIDERS:
+			GIANT.seated(SHOWCASE[art],on,texture,frame,tint,duel_view)
+			if SHOWCASE[art]==GIANT.TYRANT and (showcase_index<0 or pose_idx<0) and not (arrival.id and arrival.still):
+				GIANT.burn(on,clock+arrival.elapsed if arrival.id else clock,GIANT.SEAT.stance(frame),tint,GIANT.SEAT.DUEL if duel_view else GIANT.SEAT.FIELD)
 		else:
 			on.draw_texture_rect_region(texture,Rect2(-FOOT,FRAME),Rect2(offset,cell),tint)
 		on.draw_set_transform(Vector2.ZERO)

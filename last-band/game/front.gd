@@ -34,7 +34,7 @@ const TRIES = {"easy":6,"normal":4,"hard":3,"despair":2}
 func tries(): return TRIES[r.state.difficulty]+2*(int(r.state.cleared)/20)-int(r.state.get("beaten",0))+r.oaths.tries()
 
 func road(): return r.state.get("road",{})
-func last(): return int(r.state.get("goal",70))
+func last(): return int(r.state.get("goal",r.full_length()))
 
 # ---- the lord's scheme
 func plot(): return road().get("scheme","") if not road().get("foiled",false) else ""
@@ -212,14 +212,14 @@ func note(win):
 	r.state.act = act
 
 func turn_page():
-	r.annals.add("%d막   %s"%[r.journey.chapter()+1,r.data.stages[r.state.difficulty][r.journey.chapter()*5+4].title],"","act",[r.data.stages[r.state.difficulty][r.journey.chapter()*5+4].boss])
+	r.annals.add("%d막   %s"%[r.journey.chapter()+1,r.stage_at(r.journey.chapter()*5+4).title],"","act",[r.stage_at(r.journey.chapter()*5+4).boss])
 	r.state.recap = r.state.get("act",{fights=0,won=0,kills=0,fell=[],gold=0})
 	r.state.recap.chapter = r.journey.chapter()
 	r.state.act = {fights=0,won=0,kills=0,fell=[],gold=0}
 
 # A finished short expedition may march on with the same band.
 func further():
-	for e in LENGTHS:
+	for e in (r.RING.LENGTHS if r.expanded() else LENGTHS):
 		if e[0]>last():
 			return e
 	return []
