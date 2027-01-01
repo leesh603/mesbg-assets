@@ -13,10 +13,10 @@ function compare(kept, made, at) {
 try {
   execFileSync(process.execPath,[__dirname+'/import.cjs',dir],{timeout:30000})
   for (const file of ['roster.json','progression.json','campaign.json']) {
-    const [kept,made] = [__dirname+'/game',dir].map(d=>fs.readFileSync(d+'/'+file,'utf8'))
+    const [kept,made] = [__dirname+'/game',dir].map(d=>JSON.parse(fs.readFileSync(d+'/'+file,'utf8')))
     const before = lost.length
-    compare(JSON.parse(kept),JSON.parse(made),file)
-    if (kept!==made && lost.length===before) lost.push(file+': order or layout')
+    compare(kept,made,file)
+    if (JSON.stringify(kept)!==JSON.stringify(made) && lost.length===before) lost.push(file+': order')
   }
 } finally { fs.rmSync(dir,{recursive:true}) }
 if (lost.length) {

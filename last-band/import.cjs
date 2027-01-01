@@ -45,6 +45,9 @@ const missing = [...catalog].filter(([id,u])=>u.enabled&&!roster[id])
 if(missing.length) throw Error(missing.map(([id])=>id))
 // A rider can change horses here, so the name does not tell which one.
 roster.gandalf_mounted.name = '간달프(기마)'
+// His drawing shows a two-handed hammer, and his name is 다인 everywhere.
+Object.assign(roster.dain,{name:'다인',s:5,weapon:'mattock'})
+Object.assign(roster.dain_boar,{name:'다인(멧돼지)',s:5,weapon:'mattock'})
 const array = name => JSON.parse(src.split(name+': [')[1].split(']')[0].replaceAll("'",'"').replace(/^/,'[')+']')
 const maps = array('maps'), names = array('mapNames')
 const start = src.indexOf('const STAGE_BOSSES =')
@@ -70,6 +73,14 @@ stages.despair = stages.despair.map((stage,i)=>{
 })
 for(const level in stages) for(const {n,boss} of stages[level]) if(n%5===0 && !roster[boss]) throw Error('No lord at '+level+' '+n)
 const growth = JSON.parse(read('data/warband-growth.json'))
+// Soldiers climb five steps here, three in the original.
+growth.veterancy = [
+  {rank:1,xp:12,battles:2,name:'숙련병',text:'결투 주사위 +1'},
+  {rank:2,xp:30,battles:4,name:'정예병',text:'결투 +1 · 방어 +1'},
+  {rank:3,xp:66,battles:8,name:'백전병',text:'상처 +1 · 근접 공격 +1'},
+  {rank:4,xp:120,battles:13,name:'근위병',text:'힘 +1 · 운명 +1'},
+  {rank:5,xp:190,battles:20,name:'전설병',text:'결투 +1 · 상처 +1 · 용기 통과'}
+]
 const {experience,thresholds,minimumBattles,aliases,edges,mounts,gates} = JSON.parse(read('data/troop-promotions.json'))
 const promotions = {}
 for(const id in roster){
