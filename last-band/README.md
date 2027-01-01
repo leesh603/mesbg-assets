@@ -160,6 +160,8 @@ Words on a phone: nothing below size 18 (about 10 px on a phone held sideways), 
 
 Random taps: `check-monkey.gd -- <seed> <taps> [deep]` presses whatever can be pressed in every mode; `deep` begins along the road with a full band. Compare fighters with `is_same`, never `==` or `!=` across two battles.
 
+Line breaks: whatever takes more than one line goes through `breaks.gd` (`camp.lines`, `road.lines`, `fold`, `folded`), which ends a line after a sentence, a clause or a phrase and never between words that belong together (온 마을, 발을 맞춘다, 상처 1); do not break texts by hand or by width alone. `check-breaks.gd` reads every tale, riddle and fable at its real width; `-- list` prints how each is set.
+
 Horses: a rider is one painting with his horse, so another horse is another coat laid on the painted one. `python3 horses.py bake` finds the horse in the ten large poses (`game/details/<id>.png`, pieces listed in `KEEP`), lays the coats in `COATS` on it and writes `game/field/coat_<id>_<coat>.png` and `game/coats.json`. `label <id>` numbers the pieces of a painting, `look <id>` shows what was found, `try <id>` the result. After a redraw of one of those riders: `label`, correct `KEEP`, `bake`. `quartermaster.coat(m)` names the strip a member needs (nothing when the painting itself shows the horse), `sheets.strip()` fetches it. Check: `check-steeds.gd`.
 
 Gallery: `battle.draw_stage()` draws only the fighter, his motions and the ground; `game/gallery.gd` draws everything around him in the interface, dressed like his people, with his numbers and a way to his profile.

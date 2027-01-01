@@ -520,14 +520,20 @@ func offer(box,item,action,arg,state=""):
 				h.draw_texture_rect(m.texture("res://items/%s.png"%item.ids[k]),Rect2(c+Vector2(-112+k*114,-54),Vector2(108,108)),false)
 		"gear": h.draw_texture_rect(m.texture("res://gear/%s.png"%item.id),Rect2(c-Vector2(62,76),Vector2(124,124)),false)
 		_: mark(item.kind,c,5)
-	m.text(words[0],box.position.x+10,box.position.y+218,h.fit(words[0],box.size.x-24,24),GOLD if rare else TEXT,box.size.x-20)
-	var width = h.span(words[1],20)
-	if width>box.size.x-24 and "  ·  " in words[1]:
-		var bits = words[1].split("  ·  ")
-		var half = ceili(bits.size()/2.0)
-		for k in 2:
-			var row = "  ·  ".join(bits.slice(k*half,(k+1)*half))
-			m.text(row,box.position.x+10,box.position.y+245+k*24,h.fit(row,box.size.x-24,20),GRAY,box.size.x-20)
+	# What it brings: one line, two, or three closer together; smaller before an item of the list is torn apart.
+	var width = box.size.x-24
+	var size = 20
+	var rows = [words[1]]
+	if h.span(words[1],20 if "  ·  " in words[1] else 18)>width:
+		while size>18 and Array(words[1].split("  ·  ")).any(func(v):return h.span(v,size)>width): size -= 1
+		rows = m.BREAKS.rows(words[1],width,size,h.FONT,3,"  ·  ")
+		if rows.size()>2:
+			size = 18
+			rows = m.BREAKS.rows(words[1],width,size,h.FONT,3,"  ·  ")
+	m.text(words[0],box.position.x+10,box.position.y+(218 if rows.size()<3 else 210),h.fit(words[0],box.size.x-24,24),GOLD if rare else TEXT,box.size.x-20)
+	if rows.size()>1:
+		for k in mini(3,rows.size()):
+			m.text(rows[k],box.position.x+10,box.position.y+(245+k*24 if rows.size()<3 else 231+k*19),size,GRAY,box.size.x-20)
 	else:
 		m.text(words[1],box.position.x+10,box.position.y+252,h.fit(words[1],box.size.x-24,20),GRAY,box.size.x-20)
 	if item.kind=="relic" and r.hoard.family(item.id):
@@ -692,18 +698,8 @@ func stop():
 		offer(Rect2(640-(n*(w+20)-20)/2.0+i*(w+20),132,w,350),st.offers[i],"buy",i,state)
 	m.button(Rect2(970,596,270,76),"출발","leave",null,j.spent() or st.kind=="trade")
 
-# Two lines at most, broken between words.
-func lines(text,size,width):
-	if h.span(text,size)<=width:
-		return [text]
-	var words = text.split(" ")
-	var out = [""]
-	for w in words:
-		if out[-1] and h.span(out[-1]+" "+w,size)>width:
-			out.append(w)
-		else:
-			out[-1] = (out[-1]+" "+w).strip_edges()
-	return out
+# Broken between phrases, see breaks.gd. `most` is how many lines the page has room for.
+func lines(text,size,width,most=0): return m.BREAKS.rows(text,width,size,h.FONT,most)
 
 var cast_at = -9.0 # when the die of an event left the hand
 var fell = false
@@ -763,7 +759,7 @@ func happening(st):
 	if st.has("riddle"):
 		var q = T.riddle()
 		m.text("%d / %d"%[int(st.riddle.at)+1,st.riddle.turns.size()],x,314,20,TEAL,w)
-		var ask = lines(q[0],25,w)
+		var ask = lines(q[0],25,w,3)
 		for i in ask.size():
 			m.text(ask[i],x,362+i*36,25,TEXT,w)
 		var wide = (w-32)/3.0
