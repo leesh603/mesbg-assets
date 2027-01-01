@@ -1296,3 +1296,8 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 - Inspected both Godot render sizes. Passed check-motion (352 hooded states and 128 armoured states), check-gallery and check-field. Next rebuild the Pages candidate, rider strip and duel clip from the previous public game plus the fell_seat.gd delta. Keep the pending war_audio change separate.
 
 - Candidate built from the e17c4fb2 release sources (bdb90c12 plus game diff 8d9b8212..306be270) and the fell_seat.gd change at 3fc2f03e. Passed check-ring-road, check-motion, check-sagas and check-suspend. Chromium touch at 844×390 verified the two mounted riders in game, in the roster and in the duel viewer, plus music loops and return from suspension. Next verify Pages deployment and the six Git blobs.
+
+### Pages delivery · 347459cb
+
+- Source cd4328c3, main 347459cb on e17c4fb2. Verified six release blobs, workflows 53113958811 and 53113957570 and Pages deployment 9002100171. Archive 951,521,280 bytes. Direct Pages GET from this cloud returned 403 on both attempts. Next device check is the hooded rider at normal and 3× speed on iPhone.
+- Until the separate war_audio work is approved, build the public game from bdb90c12 with the game changes from 8d9b8212..306be270 and the fell_seat.gd change from 3fc2f03e. Include the refreshed hooded rider strip from cd4328c3.
