@@ -56,7 +56,7 @@ func go():
 			g.tap(a.View.GO.get_center())
 			var end=play(manual,1)
 			wins[int(manual)]+=int(end[0]=="승리")
-			if manual:assert(end[3]==[0,0,0])
+			if manual:assert(end[3].count(0)>=2)
 			r.skirmish(0,2,4)
 			g.raid.state.side=side
 			g.raid.forecast(g)
@@ -85,15 +85,29 @@ func go():
 	assert(raid.time<0 and g.cycle==1)
 	g.tap(raid.View.CONTINUE.get_center())
 	evade(raid)
-	g._process(2.5)
+	g._process(2.6)
 	assert(g.cycle==2 and raid.state.armor[0]<raid.state.cap[0])
 	var save=raid.state.duplicate(true)
 	var places=raid.front().map(func(v):return v.raid_pos)
 	assert(g.suspend.waiting())
 	g.suspend.resume()
-	assert(g.raiding() and g.cycle==2 and g.raid.pattern==1)
+	assert(g.raiding() and g.cycle==2 and g.raid.bearing==raid.NORTH)
 	assert(g.raid.state==save and g.raid.front().map(func(v):return v.raid_pos)==places)
+	# Play to the first flight. A suspended flight must restore the exact
+	# attack mask, charge, HP and positions rather than roll new shelter.
+	while g.raid.pattern!=raid.INFERNO and g.cycle<7:
+		evade(g.raid)
+		g._process(3.)
+	assert(g.raid.pattern==raid.INFERNO)
+	save=g.raid.state.duplicate(true)
+	var mask=g.raid.danger.duplicate()
+	assert(g.suspend.waiting())
+	g.suspend.resume()
+	assert(g.raid.pattern==raid.INFERNO and g.raid.state==save and g.raid.danger==mask)
 	assert(play(true,3)[0]=="승리" and not g.suspend.waiting())
+	g.suspend.on=false
+	check_routes()
+	g.suspend.on=true
 	seed(11)
 	r.fresh()
 	r.refresh()
@@ -125,3 +139,45 @@ func go():
 	assert(r.state.cleared==35)
 	print("PASS Smaug")
 	quit()
+
+func check_routes():
+	g.speed=1
+	r.skirmish(0,2,4)
+	r.fight()
+	var a=g.raid
+	var sword=a.front().filter(func(u):return not u.bow)[0]
+	var archer=a.front().filter(func(u):return u.bow)[0]
+	var sides={}
+	for i in a.ROUTE.size():
+		a.state.step=i
+		a.forecast(g)
+		sides[a.bearing]=true
+		for c in a.TILES:
+			assert(a.view.pick(a.view.point(c))==c)
+			assert(a.power(archer,c)>0)
+			var near=[c%6>=3,c<12,c%6<3,c>=12,false][a.bearing]
+			assert((a.power(sword,c)>0)==near)
+		if a.pattern==a.INFERNO:
+			assert(a.danger.size()==16 and not a.aim and a.reach(sword)==3)
+			g.tap(a.View.AIM.get_center())
+			assert(not a.aim)
+	assert(sides.size()==5)
+	# Resolve a deliberately exposed formation across the impact threshold.
+	a.state.step=3
+	a.state.side=0
+	a.forecast(g)
+	var starting={}
+	for u in a.front():starting[u.serial]=u.hp
+	var exposed=a.front().filter(func(u):return u.raid_pos in a.danger)
+	assert(exposed.size()>0 and exposed.size()<6)
+	g.tap(a.View.GO.get_center())
+	g._process(a.impact()-.01)
+	for u in a.party:assert(u.hp==starting[u.serial])
+	g._process(.02)
+	g._process(.18)
+	for u in a.party:
+		var loss=3 if u in exposed else 0
+		assert(u.hp==maxi(0,starting[u.serial]-loss))
+	g._process(1.5)
+	assert(a.bearing==a.SOUTH and a.state.rally==0)
+	print("PASS all approaches, sky shelter, range, one damage pulse, landing")

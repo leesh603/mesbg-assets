@@ -4,15 +4,32 @@ extends RefCounted
 # decisions at the start of a round travel through suspend.gd.
 const View = preload("res://wyrm_view.gd")
 const PART = ["화염낭","꼬리","가슴 비늘"]
-const MOVE = ["용의 숨결","꼬리 휩쓸기","발톱 강타","심장 노출"]
+const MOVE = ["용의 숨결","꼬리 휩쓸기","발톱 강타","심장 노출","초토화 브레스"]
+enum { EAST, NORTH, WEST, SOUTH, SKY }
+enum { FIRE, TAIL, CLAW, HEART, INFERNO }
+const BEARINGS = ["동쪽","북쪽","서쪽","남쪽","공중"]
+# Keep attack, target and approach together. A stagger is an extra turn,
+# not a skipped pattern. The first circuit teaches all four approaches.
+const ROUTE = [
+	[EAST,FIRE], [NORTH,FIRE], [WEST,TAIL], [SKY,INFERNO],
+	[SOUTH,CLAW], [WEST,FIRE], [EAST,TAIL], [SKY,INFERNO],
+	[NORTH,FIRE], [WEST,CLAW], [SOUTH,CLAW], [SKY,INFERNO],
+	[EAST,CLAW], [WEST,FIRE]
+]
 const MAX_ROUNDS = 14
 const RESERVE = 12
-const ORDER = [0,1,2,0,2,1,0,1,2,1,0,2]
 const WIDTH = 6
 const TILES = 24
 const CONTACT = .72
 const IMPACT = 1.58
-const STOP = 2.39
+const STOP = 2.55
+const SKY_HIT = 2.12
+const SKY_END = 3.38
+var bearing = EAST
+var age = 0.0
+var clock = 0.0
+var launch_from = EAST
+var threats = []
 var view = View.new()
 var dragon
 var party = []
@@ -46,8 +63,8 @@ func setup(g,b,resuming=false):
 		state = b.wyrm
 	else:
 		# Part toughness and wounds depend on the encounter, never on auto.
-		var life = 345 if not g.run.active else 21*int(b.w)+66
-		var shell = 44 if not g.run.active else 50
+		var life = 259 if not g.run.active else 15*int(b.w)+50
+		var shell = 39 if not g.run.active else 37
 		state = {life=life,maximum=life,armor=[shell,shell-4,shell+4],cap=[shell,shell-4,shell+4],
 			step=0,opening=false,side=randi_range(0,3),avoided=0}
 		b.wyrm = state
@@ -55,7 +72,7 @@ func setup(g,b,resuming=false):
 		deploy()
 		if g.run.active and g.run.state.get("auto_start",0)!=0:g.auto=g.run.starts_auto()
 	forecast(g)
-	wait=1.0
+	age=1.5
 
 func front():
 	return party.filter(func(u):return u.hp>0 and u.raid_pos>=0)
@@ -93,6 +110,21 @@ func begin(g):
 	g.suspend.last = -9.0
 	g.suspend.keep()
 
+func route(step_index,opening):
+	if opening:
+		var last = ROUTE[posmod(step_index-1,ROUTE.size())][0]
+		return [WEST if last==WEST or last==SOUTH else EAST, HEART]
+	return ROUTE[step_index%ROUTE.size()]
+
+func next_bearing():
+	return route(state.step+int(pattern!=HEART),broken)[0]
+
+func impact():
+	return SKY_HIT if pattern==INFERNO else IMPACT
+
+func duration():
+	return SKY_END if pattern==INFERNO else STOP
+
 func forecast(g):
 	time = -1
 	wait = 0
@@ -102,42 +134,70 @@ func forecast(g):
 	hint = ""
 	origin.clear()
 	for u in front():origin[u.serial]=u.raid_pos
-	pattern = 3 if state.opening else ORDER[state.step%ORDER.size()]
-	aim = pattern!=3 and state.armor[pattern]>0
+	age=0
+	var entry = route(state.step,state.opening)
+	bearing = entry[0]
+	pattern = entry[1]
+	view.offset = view.anchor(bearing)
+	aim = pattern<HEART and state.armor[pattern]>0
 	danger.clear()
-	if pattern==3:return
 	state.enraged = state.life*2<=state.maximum
-	var fierce = state.enraged
-	var span = 1+int(aim)+int(fierce)
+	if pattern==HEART:return
+	# Broken armour permanently narrows the matching attack, even after
+	# a change of direction. The warning and damage use the same snapshot.
+	var span = 1+int(aim)+int(state.enraged)
+	var crowded = front().size()>8
 	for c in TILES:
 		var x = c%WIDTH
 		var y = floori(c/float(WIDTH))
+		var danger_here=false
 		match pattern:
-			0:
-				if posmod(y-state.side,4)<span:danger.append(c)
-			1:
-				if (x if state.side%2 else WIDTH-1-x)<=span:danger.append(c)
-			2:
-				if posmod(x+y+state.side,5)<span:danger.append(c)
+			FIRE:
+				if bearing==NORTH:
+					danger_here=posmod(x-state.side,WIDTH)<span+1
+				else:
+					danger_here=posmod(y-state.side,4)<span
+			TAIL:
+				danger_here=distance_to_edge(c)<=span
+			CLAW:
+				# Two rakes, with a gap between the claws.
+				var line=(y if bearing!=SOUTH else x)+state.side
+				danger_here=line%3!=0 if span==2 else (line%3==0 if span==1 else (x+y+state.side)%4!=0)
+			INFERNO:
+				var lane=posmod(x-state.side-floori(state.step/4.0),3)
+				danger_here=lane!=0 and not (crowded and lane==1 and y%2==0)
+		if danger_here:danger.append(c)
 	if g.run.screen!="deploy":
-		g.foley.skill(g.foley.boss_key(["화염","꼬리","강하"][pattern],true),-10)
+		g.foley.skill(g.foley.boss_key(["화염","꼬리","강하","","화염"][pattern],true),-10)
+		if pattern==INFERNO:g.foley.play("flyby",-4,.6)
+
+func distance_to_edge(c):
+	var x=c%WIDTH
+	var y=floori(c/float(WIDTH))
+	match bearing:
+		EAST:return WIDTH-1-x
+		WEST:return x
+		NORTH:return y
+		SOUTH:return 3-y
+	return 9
 
 func reach(u):
-	return 3 if "mounted" in u.traits or "flying" in u.traits else 2
+	return (3 if "mounted" in u.traits or "flying" in u.traits else 2)+int(pattern==INFERNO)
 
 func can_move(u,c):
 	var src = origin[u.serial]
 	return c>=0 and c<TILES and not at(c) and absi(c%WIDTH-src%WIDTH)+absi(floori(c/6.0)-floori(src/6.0))<=reach(u)
 
 func power(u,c):
-	# The rear ranks shelter archers. Foot soldiers must close the last
-	# three files or spend their attack escaping the sweep.
-	if not u.bow and c%WIDTH<3:return 0
+	var distance=distance_to_edge(c)
+	var ranged=u.bow or "flying" in u.traits
+	if pattern==INFERNO and not ranged:return 0
+	if pattern!=HEART and not ranged and distance>=(2 if bearing in [NORTH,SOUTH] else 3):return 0
 	var n = 1+mini(4,int(u.a))+int(u.s>=4)+int(u.hero)
-	if u.bow:n+=int(c%WIDTH<3)
-	else:n+=int(c%WIDTH==5)
-	if pattern==3 and u.id=="bard":n+=6
-	return n
+	if ranged:n+=int(distance>=3)
+	else:n+=int(distance==0)
+	if pattern==HEART and u.id=="bard":n+=6
+	return n+state.get("rally",0)
 
 func force():
 	var total = 0
@@ -145,7 +205,7 @@ func force():
 	return total
 
 func hit(total):
-	if pattern==3:return total*2
+	if pattern==HEART:return total*2
 	return roundi(total*.6) if aim else total
 
 func cut(total):
@@ -153,11 +213,11 @@ func cut(total):
 
 func report(g,s):
 	hint = s
-	hint_until = g.clock+2.0
+	hint_until = clock+2.0
 
 func move(g,u,c):
 	start_pos[u.serial] = u.raid_pos
-	feet_at[u.serial] = g.clock
+	feet_at[u.serial] = clock
 	u.raid_pos = c
 
 func automate(g):
@@ -174,16 +234,17 @@ func automate(g):
 				best=score
 				target=c
 		if target!=u.raid_pos:move(g,u,target)
-	aim = aim and (cut(force()) or front().filter(func(u):return u.raid_pos in danger).size()>=3)
+	aim = aim and (cut(force()) or front().filter(func(u):return u.raid_pos in danger).size()>=4)
 	commit(g)
 
 func commit(g):
 	chosen = -1
 	hint = ""
 	time = 0
+	threats = front().filter(func(u):return u.raid_pos in danger)
 	damage = hit(force())
 	g.foley.play("sweep",-10)
-	g.foley.later(.26,"loose",-9)
+	if front().any(func(u):return u.bow):g.foley.later(.26/g.speed,"loose",-9)
 
 func strike(g):
 	var n = force()
@@ -192,20 +253,22 @@ func strike(g):
 		state.armor[pattern]=maxi(0,state.armor[pattern]-n)
 	state.life=maxi(0,state.life-damage)
 	dragon.hp=ceili(dragon.w*float(state.life)/state.maximum)
-	g.foley.play("iron" if aim else "pierce",-5,.85)
+	if damage:g.foley.play("iron" if aim else "pierce",-5,.85)
 	if broken:
 		g.foley.play("rockfall",-4)
 		g.foley.later(.18,"beast",-6,.83)
 
 func incoming():
-	return 1+int(pattern!=3 and state.enraged and state.armor[pattern]>0)
+	if pattern==INFERNO:return 3
+	if pattern==HEART:return 0
+	return 1+int(state.enraged and state.armor[pattern]>0)
 
 func retaliation(g):
-	if broken or pattern==3 or state.life<=0:return
-	g.foley.play(["flame","aircut","giant"][pattern],-3,.85)
+	if broken or pattern==HEART or state.life<=0:return
+	g.foley.play(["flame","aircut","giant","","flame"][pattern],-3,.66 if pattern==INFERNO else .85)
 	g.foley.later(.1,"land",-6,.72)
 	for u in front():
-		if u.raid_pos not in danger:
+		if u not in threats:
 			state.avoided+=1
 			continue
 		var n = incoming()
@@ -232,20 +295,30 @@ func finish(g,won):
 	if not won:g.run.notes.push_front(["%s   ·   남은 체력 %d"%["시간 초과" if front() else "전멸",state.life],false])
 
 func step(g,delta):
-	if paused or g.outcome or g.run.screen:return
+	if paused or g.outcome:return
+	clock+=delta/g.speed
+	if g.run.screen:return
+	age+=delta
 	wait+=delta
 	if time<0:
-		if g.auto and wait>=.86:automate(g)
+		if g.auto and wait>=(1.82 if pattern==INFERNO else 1.05):automate(g)
 		return
 	var before = time
 	time+=delta
 	if before<CONTACT and time>=CONTACT:strike(g)
-	if before<IMPACT and time>=IMPACT:retaliation(g)
-	if time<STOP:return
+	if pattern==INFERNO and before<1.18 and time>=1.18 and state.life>0:
+		g.foley.play("beast",-5,.66)
+		g.foley.skill(g.foley.boss_key("화염",false),-6)
+	if before<impact() and time>=impact():retaliation(g)
+	if time<duration():return
 	if not state.life or not party.any(func(u):return u.hp>0) or g.cycle>=MAX_ROUNDS:
 		finish(g,state.life==0)
 		return
-	if pattern!=3:
+	state.rally=0
+	if not broken and pattern!=HEART and not threats:
+		state.rally=2 if pattern==INFERNO else 1
+	launch_from=bearing
+	if pattern!=HEART:
 		state.step+=1
 		state.side=(state.side+1)%4
 	state.opening=broken
@@ -282,8 +355,8 @@ func tap(g,p):
 		if g.run.screen=="deploy":g.run.fight()
 		else:commit(g)
 		return
-	if View.AIM.has_point(p):
-		if pattern!=3 and state.armor[pattern]>0:aim=not aim
+	if View.AIM.has_point(p) or view.focus.distance_to(p)<56 and view.pick(p)<0:
+		if pattern<HEART and state.armor[pattern]>0:aim=not aim
 		return
 	if View.UNDO.has_point(p):
 		for u in front():u.raid_pos=origin[u.serial]

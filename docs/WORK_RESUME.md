@@ -1219,3 +1219,11 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 ### 2027-01-01 — 배포 (Claude)
 
 - main 1f23dc49 from cde31428; its Pages run was replaced within two minutes by a7282b99 and then a5d05104, both built from sources that contain cde31428. The live build therefore has all of it.
+
+### 에레보르 사방 공격과 초토화 브레스
+
+- Updated the existing trial and stage 35 raid. The first circuit is east, north, west, flight, south. Breaking a part inserts a heart turn without skipping a pattern. Reach, melee front, facing, attack cue, floor mask and camera follow the approach. The camera finishes moving before accepting a new command.
+- Airborne attacks grant one extra movement step. Only archers and flyers can hit the airborne target. Keep fighters on teal shields to escape the single three-damage pulse. A completely evaded attack grants +1 per attacker on the next turn, +2 after the inferno. Adjusted boss HP and part toughness to account for changing fronts and time in the air. The same combat rules apply to auto.
+- Godot 4.6.2 check-wyrm passed for all four starting lanes at 1× and 3×. The test driver issuing dodge-first touch commands won four of four trials. The automatic policy won none. Tested range, damage timing, flight save and restore, the south landing and campaign victory. check-trials, check-lords and check-suspend passed. Chromium 844 × 390 check-web-wyrm used the rendered shelter colour to move a fighter, then confirmed the south phase before enabling auto. No browser or script errors.
+- Captures from the web export show [east](review/inferno/web-head.png), [north](review/inferno/web-north.png), [west](review/inferno/web-tail.png), [flight](review/inferno/web-sky.png) and [south](review/inferno/web-south.png). Godot desktop captures show [the inferno](review/inferno/inferno.png) and [claw attack](review/inferno/landing.png).
+- Next publish only warband/index.html and warband/index.pck on top of a5d05104 and verify the objects and Pages status.
