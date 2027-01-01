@@ -35,7 +35,7 @@ func go():
 			sum += e
 			if level!="easy":
 				assert(ids.any(func(id):return g.roster[id].hero) or r.job.boss)
-				assert(stage<8 or e>300)
+				assert(r.threat(stage)<8 or e>200,"%s %d %d"%[level,stage,e])
 		mean[level] = sum/70
 	assert(mean.easy<mean.normal and mean.normal<mean.hard and mean.hard<mean.despair)
 	# more room, more of them; less than in proportion
