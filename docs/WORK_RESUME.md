@@ -1190,3 +1190,8 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 - `raids.gd` (10 battles, 5 mishaps) and four omens. Raids measured with saved bands: nine in ten won. Ordinary win rate on normal 69 %, as before. Four simulated expeditions: two finished.
 - Azog and Bolg enlarged with `resize.py` (catalog.json and stature.cjs): Azog 1.34, on his warg 1.37, on foot 1.3, Bolg 1.14 / 1.24. Keep these when the strips are redrawn.
 - Not deployed; waits for the user's word.
+
+### 2027-01-01 — RANK 글꼴 (Claude)
+
+- The rank of a battle has a tall row in the lettering of VICTORY, in every mode and for C too; the end of an expedition has a title in the cut letters and a rank of its own (`chronicle.rank`).
+- User approved deployment of everything on the branch.

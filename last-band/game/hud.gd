@@ -2243,11 +2243,12 @@ func draw_outcome():
 	if g.run.active:
 		if win:
 			rows.append(["plus","금화","+%d"%int(g.run.last_reward*smoothstep(.4,1.0,age)),GOLD])
-			if g.run.prize:
-				bonus = [["전투 등급 %s  +%d"%[g.run.mark,g.run.prize],true]]
 		else:
 			rows.append(["plus","보충금","+%d"%int(g.run.last_reward*smoothstep(.4,1.0,age)),GOLD])
 			rows.append(["crown","군기","퇴각" if g.run.retreat else "%d / 3"%int(g.run.state.morale),RED])
+	if win and g.run.mark:
+		bonus = [["",true]] # the rank has the first and the tallest row
+	var ranked = not bonus.is_empty()
 	var notes = bonus
 	if g.run.active and win and g.run.job.get("goal"):
 		var side = g.run.company.GOALS[g.run.job.goal]
@@ -2272,14 +2273,17 @@ func draw_outcome():
 	for k in least(notes.size(),4):
 		var late = smoothstep(.45+k*.12,.65+k*.12,age)
 		if late>0:
-			var y = 292+k*42
-			draw_rect(Rect2(560,y,558,36),Color(1,.95,.8,.045))
-			gem(Vector2(584,y+18),int(lerpf(22,13,late)),GOLD,notes[k][1])
+			var y = (286+k*40+(26 if k else 0)) if ranked else 292+k*42
+			var tall_ = 62 if ranked and k==0 else 36
+			draw_rect(Rect2(560,y,558,tall_),Color(1,.95,.8,.045))
+			if not (ranked and k==0):
+				gem(Vector2(584,y+18),int(lerpf(22,13,late)),GOLD,notes[k][1])
 			var line = shortened(notes[k][0],490)
-			if k==0 and win and g.run.active and g.run.prize and g.run.mark:
-				award("RANK",663,y+27,28,112,GOLD)
-				award(g.run.mark,744,y+27,30,38,Color("ffebae"))
-				write("+%d 금화"%g.run.prize,786,y+26,20,PALE)
+			if ranked and k==0:
+				award("RANK",666,y+50,56,200,GOLD)
+				award(g.run.mark,806,y+49,lerpf(80,58,late),90,WAX[g.run.mark].lightened(.45))
+				if g.run.active and g.run.prize:
+					royal("+%d 금화"%g.run.prize,870,y+42,24,PALE,230,HORIZONTAL_ALIGNMENT_LEFT)
 			else:
 				write(line,610,y+26,fit(line,490,20),PALE if notes[k][1] else DIM)
 	var w = minf(62,558.0/mine.size())
