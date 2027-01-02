@@ -1350,4 +1350,5 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 - Crash fixed: raids.draw() with an empty bag on the first steps of the road.
 - The new road was far too easy: the machine cleared 15 of 16 on normal and hardly lost after battle 12. Now 9 of 14 on normal, 8 of 8 on easy, 4 of 7 on hard before a further 12 % there. Causes: soldiers' rank followed the halved count, only ten stood in the field.
 - Deployment notes folded to names, tap opens them. Affliction text no longer leaves the map card.
+- Headless checks do not draw the map card: it failed where a stop has both a place and events. Fixed, then map, deployment (notes shut and open) and every event of all forty stops were drawn under xvfb without an error.
 - Full suite 78 passed after repairing check-lords' call. check-online and check-mounted-idle not run. Not deployed; waits for the user's word.
