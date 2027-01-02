@@ -640,6 +640,7 @@ Motion, gallery, sounds, omens, charge, facing, shield, entrust, skills, siege, 
 - `stories.gd` (12 tales in 3 parts, third ways by companions for all 50 road events, 16 riddles of our own), `callings.gd` (names for soldiers), `annals.gd` (book of the expedition), `feuds.gd` (18 old enmities, lines of about 75 heroes), `sites.gd` (8 kinds of old things on the field), `fables.gd` (lore of the 76 relics, tap a relic). Check: `check-tales.gd`.
 - Bot, runs of 20 battles: normal 7 of 10, hard 2 of 8, as before.
 - All checks pass, web build runs in a phone-size browser. Not deployed.
+- 2027-01-01: 141 riddles (`riddles.gd`), ten riddle games among the tales and a riddle act in four older ones. None returns before all were heard (`legacy.riddles`). Checks: `check-tales.gd`, `check-vistas.gd`. Not deployed.
 
 ### Lords and lands (Claude)
 - User: "더 개선해보자". Weak spots found by looking at the fights: 14 chapter lords shared six area attacks and one rage, several died in round 1 or 2, and maps differed only in how many rocks they had.
