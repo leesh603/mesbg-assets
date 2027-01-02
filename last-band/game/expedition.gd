@@ -77,6 +77,7 @@ var beacons = preload("res://beacons.gd").new()
 var sites = preload("res://sites.gd").new()
 var lords = preload("res://lords.gd").new()
 var realms = preload("res://realms.gd").new()
+var scenes = preload("res://scenes.gd").new()
 var hosts = preload("res://hosts.gd").new()
 var destiny = preload("res://destiny.gd").new()
 var shade = preload("res://shade.gd").new()
@@ -157,6 +158,12 @@ func threat(index):
 	if not expanded():return index
 	return int(index/2) if index<40 else index-20
 
+# How hardened the enemy is. The story keeps the slow count above; what a band has gathered after so many battles does not.
+func pace(index):
+	if not expanded():return index
+	if index<10:return int(index/2)
+	return int(lerpf(5,48,(index-10)/29.0) if index<40 else lerpf(48,72,(index-40)/49.0))
+
 func fresh(ring=false):
 	var before = state
 	state = {version=1,army=[],relics=[],gold=data.gold,cleared=0,bought=0,difficulty="normal",sound=true,speed=1}
@@ -183,6 +190,7 @@ func refresh():
 	beacons.setup(self)
 	lords.setup(self)
 	realms.setup(self)
+	scenes.setup(self)
 	hosts.setup(self)
 	destiny.setup(self)
 	shade.setup(self)
@@ -765,7 +773,7 @@ func start():
 				boss = enemy
 				# Eighteen wounds outlast any squad of twelve on this small board.
 				# Lesser lords hold out longer, and no single blow ends the fight.
-				boss.w = clampi(int(boss.w),5+journey.chapter()/3,11 if state.cleared>=full_length()-1 else 9)+4*mini(2,int(state.tour))+EDGE[state.difficulty].lord+oaths.lord()+int(lords.table(job.boss).get("wounds",0))
+				boss.w = clampi(int(boss.w),5+journey.chapter()/(2 if expanded() and state.difficulty!="easy" else 3),11 if state.cleared>=full_length()-1 else maxi(9,5+journey.chapter()/2 if expanded() else 9))+4*mini(2,int(state.tour))+EDGE[state.difficulty].lord+oaths.lord()+int(lords.table(job.boss).get("wounds",0))
 				boss.stout = 3
 				if boss.d>=8:
 					boss.d -= 1
@@ -808,6 +816,7 @@ func start():
 	lords.ready()
 	sites.lay()
 	realms.lay()
+	scenes.lay()
 	hosts.lay()
 	depot.deploy()
 	if walled:
@@ -977,7 +986,7 @@ func muster(c):
 	u.facing = -1
 	company.shape_any(u)
 	# Veterans fill the ranks as the road goes on.
-	var tier = maxi(0,threat(int(state.cleared))/11+mini(EDGE[state.difficulty].tier,1+int(state.cleared)/4))
+	var tier = maxi(0,pace(int(state.cleared))/(9 if expanded() and state.difficulty!="easy" else 11)+mini(EDGE[state.difficulty].tier,1+int(state.cleared)/4))
 	var tour = mini(3,int(state.tour))
 	if not u.hero and u.mm<60:
 		u.f += int(tier>=1)+int(tier>=3)+2*tour

@@ -42,8 +42,8 @@ const KINDS = {
 }
 # A picked host carries something in its blood.
 const BLIGHTS = {
-	"bloodoath":["피의 맹세","적 전사 시 인접 동료 다음 행동점 +2"],"rot":["썩은 피","적 전사 시 4+ 주변 1칸 힘 4 폭발"],"regrow":["재생","라운드마다 다친 적 상처 1 회복"],
-	"thirst":["피의 갈증","피해를 준 적 상처 1 회복"],"gloom":["어둠의 장막","적 피사격 명중 -1"],"thorns":["가시 갑주","근접 피격 적 4+ 힘 3 반격"],"twins":["두 대장","적 영웅 상처 +2  ·  한 명 전사 시 나머지 공격 +1"]
+	"bloodoath":["피의 맹세","적 전사 시 인접 동료 행동점 +2"],"rot":["썩은 피","적 전사 시 4+ 주변 1칸 힘 4 폭발"],"regrow":["재생","라운드마다 다친 적 상처 1 회복"],
+	"thirst":["피의 갈증","피해를 준 적 상처 1 회복"],"gloom":["어둠의 장막","적 피사격 명중 -1"],"thorns":["가시 갑주","근접 피격 적 4+ 힘 3 반격"],"twins":["두 대장","적 영웅 상처 +2  ·  전사 시 나머지 공격 +1"]
 }
 # What each fighter of that people brings on his own, whoever leads the host.
 const OWN = {"moria":"skitter","mordor":"","easterling":"goldwall","rhun":"goldwall"}
@@ -172,7 +172,7 @@ func turn():
 				return
 			if due():
 				strike()
-			elif g.cycle>=int(page().at) and not g.omens.due() and not r.realms.due() and not r.warning and not (r.boss and r.lords.kind()):
+			elif g.cycle>=int(page().at) and not r.scenes.due() and not g.omens.due() and not r.realms.due() and not r.warning and not (r.boss and r.lords.kind()):
 				tell()
 
 func tide():

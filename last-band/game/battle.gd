@@ -157,7 +157,7 @@ func _exit_tree():
 	# rules that are initialised only after visiting a map or a camp.
 	for part in [run.aims,run.front,run.siege,run.sagas,run.recruits,run.journey,run.company,
 		run.hoard,run.stories,run.annals,run.feuds,run.sites,run.sites.engines,run.lords,
-		run.realms,run.hosts,run.destiny,run.shade,run.raids,run.beacons,run.chronicle,run.chronicle.book,run.oaths,run.fellows,run.plays,run.lessons,run.memory,run.perks]:
+		run.realms,run.scenes,run.hosts,run.destiny,run.shade,run.raids,run.beacons,run.chronicle,run.chronicle.book,run.oaths,run.fellows,run.plays,run.lessons,run.memory,run.perks]:
 		part.r = null
 	arts.g = null
 	cries.g = null
@@ -660,6 +660,7 @@ func next_turn():
 			line_up()
 			hud.round_at = clock
 			omens.turn()
+			run.scenes.turn()
 			run.realms.turn()
 			if run.active:
 				run.hosts.turn()
@@ -1983,7 +1984,7 @@ func repaint():
 	var lively = hud.touch!=null or clock-stirred<.8 or clock-hud.wiped<2.6 or outcome!="" or run.screen=="online"
 	if menu and clock-hud.menu.road.began<4.2:
 		lively = true # an act is opening
-	var calm = phase=="ready" and not lively and floats.is_empty() and dice.live.is_empty() and freeze<=0 and glow.live.is_empty() and glow.rings.is_empty() and glow.blink<=0
+	var calm = phase=="ready" and not lively and floats.is_empty() and dice.live.is_empty() and freeze<=0 and glow.live.is_empty() and glow.rings.is_empty() and not run.scenes.playing() and glow.blink<=0
 	# Counted in frames, so that a slow phone gains as much as a fast one; after a long gap everything is due.
 	beat += 1
 	var due = func(layer,every,turn):return fresh or clock-painted[layer]>.13 or beat%every==turn
@@ -2370,7 +2371,7 @@ func paint_tiles():
 				grid.append(Rect2(pos(c)-ground.SIZE/2,ground.SIZE))
 	ground.lattice(grid,Color(PALE,.075))
 	if run.active:
-		if run.job.mission in ["hold","rescue","escort"]:
+		if run.marked and run.job.mission in ["hold","rescue","escort"]:
 			var state = run.control(true)
 			var rim = BLUE if state.change>0 else (RED if state.theirs else GOLD)
 			for c in RULES.neighbours(run.marked[0]):
@@ -2438,6 +2439,7 @@ func paint_tiles():
 	if run.active:
 		run.sites.ground()
 		run.realms.ground()
+		run.scenes.ground()
 		run.hosts.ground()
 		run.shade.ground()
 		run.lords.ground()
@@ -2543,6 +2545,8 @@ func paint_board():
 		run.siege.draw_marks()
 	glow.draw(true)
 	omens.air()
+	if run.active:
+		run.scenes.air()
 	if phase in ["strike","hit"]:
 		combat_fx()
 	elif phase=="art" and arts.arrow:

@@ -161,6 +161,8 @@ func job():
 # What a band is usually allowed at a stage, and what the host is worth against it.
 const ROOM = [[0,300],[5,450],[10,550],[20,650],[40,800],[70,1000]]
 const WEIGHT = [[0,.5],[4,.62],[8,.85],[20,1.35],[40,1.8],[70,2.1]]
+# The Ring's road counts its first forty battles at half the old pace: what a band gathers on the way asks for more than that.
+const CLIMB = [[0,1.0],[10,1.05],[15,1.2],[25,1.42],[39,1.65],[45,1.6],[60,1.4],[89,1.25]]
 const PLENTY = [[0,1.0],[20,.98],[30,.82],[45,.68],[70,.6]]
 const ODD = ["gollum","morgul_rat","crebain_swarm","bat_swarm","goblin_scribe","bill_ferny","great_beast_gorgoroth","watcher_in_the_water","mumakil","balrog"]
 
@@ -206,6 +208,8 @@ func target(stage):
 	var host = float(r.EDGE[s.difficulty].host)
 	if s.difficulty=="despair": # the first stages leave time to gather a band, the later ones none
 		host += .12*clampf((stage-8)/12.0,0,1)-.06*clampf((8-stage)/8.0,0,1)
+	if r.expanded() and s.difficulty!="easy":
+		host *= along(CLIMB,int(s.cleared))*(1.0 if s.difficulty=="normal" else lerpf(1,1.12,smoothstep(8,20,int(s.cleared))))
 	return room*along(WEIGHT,stage)*host*(1-.1*int(s.grit))*lure*r.oaths.host()
 
 func raise(out,stage):
@@ -227,6 +231,8 @@ func raise(out,stage):
 	var ids = r.hosts.sort(out.ids.filter(func(id):return id not in lords and r.hosts.due_in(id,stage)),who,dice,finest,stage)
 	var most = r.hosts.swarm(who)+mini(22,11+stage/2)+int(out.get("elite",false))*2
 	most += {"easy":-2,"normal":0,"hard":2,"despair":3}[s.difficulty]
+	if r.expanded():
+		most += roundi(4*smoothstep(10,18,int(s.cleared)))
 	most = mini(most,30)
 	# Ease the late ordinary road without changing named encounters or elites.
 	if s.difficulty=="normal" and not lords and not out.get("elite",false):
@@ -294,7 +300,7 @@ func raise(out,stage):
 		ids.append(fit[dice.randi()%fit.size()])
 	# One people cannot always fill the measure. What it lacks in worth it makes up in mettle.
 	var due = goal*along(PLENTY,stage)*(1.0+.35*int(out.boss=="goblin_king") if goblins else 1.0)
-	out.mettle = clampi(roundi((due/maxf(1,worth(ids))-1)/.17),0,5) if stage>=(10 if s.difficulty=="easy" else 8) else 0
+	out.mettle = clampi(roundi((due/maxf(1,worth(ids))-1)/.17),0,5) if stage>=(10 if s.difficulty=="easy" else (5 if r.expanded() else 8)) else 0
 	r.front.host(ids,lords,dice)
 	if out.get("elite",false):
 		var ills = r.hosts.BLIGHTS.keys()

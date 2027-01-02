@@ -144,7 +144,10 @@ func host(ids,lords,dice):
 			ids.erase(chiefs.reduce(func(a,b):return a if g.roster[a].points>=g.roster[b].points else b))
 
 # How many of the enemy can stand in the line at once.
-func line(): return maxi(4,r.FRONT.size()-size("purge"))+6*int(r.hosts.horde()) # goblins come all at once
+func line(): return maxi(4,r.FRONT.size()+wider()-size("purge"))+6*int(r.hosts.horde()) # goblins come all at once
+
+# On the Ring's road ever more of them stand in the field at once.
+func wider(): return roundi(5*smoothstep(9,27,int(r.state.cleared))) if r.expanded() and r.state.difficulty!="easy" else 0
 
 # ---- fighters as they take the field
 func enemy(u):

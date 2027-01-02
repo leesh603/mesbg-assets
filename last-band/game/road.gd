@@ -427,6 +427,8 @@ func panel():
 	h.royal(job.raid_name if job.has("raid") else job.title if job.boss else j.NAMES[here.kind]+("  ·  "+ill[0] if ill else ""),x+92,148,27,GOLD if here.kind!="elite" else RED,284,HORIZONTAL_ALIGNMENT_LEFT)
 	var plan = r.plan_of(job)
 	var where = "%d / %d전  ·  %s%s"%[job.n,r.front.last(),job.name,"  ·  "+g.land.PLANS[plan][0] if plan else ""]
+	if h.span(where,19)>290: # the name of the place stands over the map already
+		where = "%d / %d전%s"%[job.n,r.front.last(),"  ·  "+g.land.PLANS[plan][0] if plan else ""]
 	if ill:
 		where = ill[1]
 	m.text(where,x+92,176,h.fit(where,280,20),RED if ill else GRAY)
@@ -442,7 +444,13 @@ func panel():
 	if sky or omen:
 		h.glyph("rain" if sky else "skull",Vector2(x+22,267))
 		m.text((sky[0]+"  ·  "+sky[1]) if sky else omen,x+58,287,20,TEAL if sky else RED)
-	var realm = g.run.realms.of(job.map if job.mission!="defense" else "")
+	var realm = g.run.realms.of(job)
+	var told = g.run.scenes.plan(job)
+	if told: # names only: what they do is told where the band takes its places
+		var names = ([realm.split("  ·  ")[0]] if realm else [])+Array(told.map(func(e):return e[0]))
+		while names.size()>1 and h.span(" · ".join(names),19)>300: # the events matter more than the place
+			names.pop_front()
+		realm = "  ·  ".join(names)
 	if realm:
 		var row = 316 if sky or omen else 287
 		h.glyph("eye",Vector2(x+22,row-20))

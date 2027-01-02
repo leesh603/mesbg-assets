@@ -59,6 +59,56 @@ func button(box,label,action,arg=null,highlight=false,enabled=true):
 	h.rest()
 	h.ink = paper
 
+# What the field has in store: names beside the board, a tap opens what they do.
+var noted = false
+func field_notes():
+	var r = h.g.run
+	var list = [] # [name, what it does, colour, site]
+	for evil in [false,true]:
+		var rule = h.g.legion.words(evil)
+		if rule and not (evil and r.hosts.on()):
+			var cut = rule.split("   ")
+			list.append([cut[0]," ".join(cut.slice(1)),h.RED if evil else TEAL,""])
+	if r.hosts.blight():
+		var ill = r.hosts.BLIGHTS[r.hosts.blight()]
+		list.append([ill[0],ill[1],Color("e58bff"),""])
+	if r.hosts.on():
+		var tie = h.g.legion.words(true)
+		list.append([r.hosts.title(),r.hosts.text()+("  ·  "+tie.split("   ")[1] if tie else ""),h.RED,""])
+	if r.realms.on():
+		list.append([r.realms.title(),r.realms.text(),Color("ff9a3c"),""])
+	for e in r.scenes.plan(r.job) if r.active else []:
+		list.append([e[0],e[1],GOLD if e[2] else h.RED,""])
+	if r.active and r.boss and r.lords.book().weak:
+		list.append(["약점",r.lords.book().weak,GOLD,""])
+	var told = {}
+	for e in r.sites.list():
+		told[e.k] = told.get(e.k,0)+1
+	for k in told:
+		var kind = r.sites.KINDS[k]
+		list.append([kind[0]+("  ×%d"%told[k] if told[k]>1 else ""),kind[1],TEAL if k=="beacon" else GOLD,k])
+	if not list:
+		return
+	var step = 31
+	var wide = list.map(func(e):return h.span(e[0],20)).max()+44
+	if noted:
+		step = mini(54,int(456.0/list.size()))
+		wide = maxf(wide,list.map(func(e):return h.span(e[1],19)).max()+44)
+	var box = Rect2(h.L+6,h.T+82,wide,14+step*list.size())
+	if noted:
+		h.plate(box,LINE,Color("0e1216f4"))
+	buttons.append([box.grow(4),"notes",null])
+	var y = box.position.y+7
+	for e in list:
+		if e[3]:
+			r.sites.icon(h,e[3],Rect2(box.position.x+2,y-3,30,30))
+		else:
+			h.draw_rect(Rect2(box.position.x+12,y+6,6,14),e[2])
+		h.outlined(e[0],box.position.x+34,y+21,20,e[2])
+		if noted:
+			h.outlined(e[1],box.position.x+34,y+21+minf(23,step-26),19,TEXT)
+		y += step
+
 const JAVELIN = preload("res://javelins.gd")
 # Cards, clipped portraits and battle all use the same armoured mount.
 func standing_art(art,dest,source,f,tint=Color.WHITE):
@@ -226,39 +276,7 @@ func draw(hud):
 		for e in [[0,false,TEAL],[1,true,h.RED]]:
 			h.glyph("skull" if e[1] else "shield",Vector2(h.R-196+e[0]*90,28))
 			text(r.alive(e[1]).size(),h.R-164+e[0]*90,53,24,e[2])
-		var y = 114
-		for evil in [false,true]:
-			var rule = g.legion.words(evil)
-			if rule and not (evil and r.hosts.on()):
-				h.outlined(rule,h.L+18,y,20,h.RED if evil else TEAL)
-				y += 28
-		if r.hosts.blight():
-			var ill = r.hosts.BLIGHTS[r.hosts.blight()]
-			h.outlined(ill[0],h.L+18,y+6,20,Color("e58bff"))
-			h.outlined(ill[1],h.L+18,y+30,19,TEXT)
-			y += 60
-		if r.hosts.on():
-			var tie = g.legion.words(true)
-			h.outlined(r.hosts.title()+("  ·  "+tie.split("   ")[1] if tie else ""),h.L+18,y+6,20,h.RED)
-			h.outlined(r.hosts.text(),h.L+18,y+30,19,TEXT)
-			y += 60
-		if r.realms.on():
-			h.outlined(r.realms.title(),h.L+18,y+6,20,Color("ff9a3c"))
-			h.outlined(r.realms.text(),h.L+18,y+30,19,TEXT)
-			y += 60
-		if r.active and r.boss and r.lords.book().weak:
-			h.outlined("약점   "+r.lords.book().weak,h.L+18,y+6,20,GOLD)
-			y += 30
-		# What stands on the field, by its picture: words over the board would lie on the fighters.
-		var told = {}
-		for e in r.sites.list():
-			told[e.k] = told.get(e.k,0)+1
-		for k in told:
-			var kind = r.sites.KINDS[k]
-			r.sites.icon(h,k,Rect2(h.L+12,y-20,44,44))
-			h.outlined(kind[0]+("  ×%d"%told[k] if told[k]>1 else ""),h.L+62,y,19,TEAL if k=="beacon" else GOLD)
-			h.outlined(kind[1],h.L+62,y+23,18,TEXT)
-			y += 52
+		field_notes()
 		h.band(Rect2(h.L,h.B-h.DEEP,h.R-h.L,h.DEEP),"over")
 		h.draw_card()
 		h.groove(356,h.B-104,96)
@@ -1642,6 +1660,7 @@ func handle(action,arg):
 			page = 0
 		"start":
 			if not r.raids.bars():r.start()
+		"notes": noted = not noted
 		"fight": r.fight()
 		"form": r.formations.arrange(r,arg)
 		"hire": r.recruits.open()

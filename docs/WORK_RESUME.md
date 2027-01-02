@@ -1342,4 +1342,13 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 - User: Theoden's riders must come with horns, Boromir the same way. `foley.great_horn()` plays fx/horn_rohan.wav or horn_gondor.wav (built by warsound.py from our own horn clips) over any smaller call. The Rohan riders gallop in from the west with the charge bonus. Boromir's deed is now kind "call": foes within 5 lose 2 action points and fall on a failed courage test, allies gain 1.
 - User: Lurtz leads Uruk-hai scouts, werewolves are late. Act 3 uses the new packs scouts and trackers, Lurtz brings scouts only. `hosts.due_in()`: werewolves from threat 40, Gundabad riders from 20, Shelob never as a common soldier.
 - Also: no tree or landmark on a bridge, bond line no longer runs under the wait button, beacon finds room by a river.
-- Full suite 77 passed. check-online, check-mounted-idle not run. Not deployed; waits for the user's word.
+- Full suite 77 passed. check-online, check-mounted-idle not run. Published 2027-01-02 with the user's yes: source f55f873a, main 7565a6cb, deployment 9015165413 success; the exact folder loaded in Chromium without errors.
+
+### 2027-01-02 — 마흔 전투의 명장면 · 새 원정 난이도 (Claude)
+
+- User: improve the game. New `scenes.gd`: every stop from Bree to the Black Gate has its own event or place (Bruinen's horses, the Watcher, Haldir's archers, Orthanc fire and the fifth dawn, Ents, the charge of the Rohirrim, Shagrat against Gorbag, eagles and the end of the Ring). Replaces map effects that did not fit, such as a watchtower beacon in the Dead Marshes.
+- Crash fixed: raids.draw() with an empty bag on the first steps of the road.
+- The new road was far too easy: the machine cleared 15 of 16 on normal and hardly lost after battle 12. Now 9 of 14 on normal, 8 of 8 on easy, 4 of 7 on hard before a further 12 % there. Causes: soldiers' rank followed the halved count, only ten stood in the field.
+- Deployment notes folded to names, tap opens them. Affliction text no longer leaves the map card.
+- Headless checks do not draw the map card: it failed where a stop has both a place and events. Fixed, then map, deployment (notes shut and open) and every event of all forty stops were drawn under xvfb without an error.
+- Full suite 78 passed after repairing check-lords' call. check-online and check-mounted-idle not run. Published 2027-01-02 with the user's yes: source fd5c4d00, main cfaea5f4, deployment 9023976035 success; the exact folder loaded in Chromium without errors.

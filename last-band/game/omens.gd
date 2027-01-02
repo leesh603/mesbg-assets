@@ -70,6 +70,8 @@ func lots(first=false):
 	g.omen = {}
 	if g.run.siege.on or g.run.trial>=0 and g.run.lobby()!="factions" or g.run.boss or g.run.active and g.run.job.has("raid"): # a raid is surprise enough
 		return
+	if first and g.run.scenes.beats(): # the tale has its own surprise here
+		return
 	dice.seed = hash([g.land.arena_id,int(g.run.state.get("cleared",0)),g.units.size(),g.units[0].id,g.units.back().id,g.cycle])
 	if dice.randf()>(.8 if first else .55):
 		return
@@ -84,7 +86,7 @@ func lots(first=false):
 		g.omen.crew = range(n).map(func(i):return kind)
 		g.sheets.ask(g.companies.names(g.omen.crew,g,false),true)
 
-func hot(c): return on() and g.omen.id=="rockfall" and c in g.omen.cells or g.run.realms.hot(c) or g.run.hosts.hot(c)
+func hot(c): return on() and g.omen.id=="rockfall" and c in g.omen.cells or g.run.realms.hot(c) or g.run.scenes.hot(c) or g.run.hosts.hot(c)
 
 # Tiles near those who fight, as many of ours as of theirs.
 func mark():
