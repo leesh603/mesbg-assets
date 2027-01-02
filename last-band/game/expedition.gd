@@ -774,6 +774,9 @@ func start():
 				# Eighteen wounds outlast any squad of twelve on this small board.
 				# Lesser lords hold out longer, and no single blow ends the fight.
 				boss.w = clampi(int(boss.w),5+journey.chapter()/(2 if expanded() and state.difficulty!="easy" else 3),11 if state.cleared>=full_length()-1 else maxi(9,5+journey.chapter()/2 if expanded() else 9))+4*mini(2,int(state.tour))+EDGE[state.difficulty].lord+oaths.lord()+int(lords.table(job.boss).get("wounds",0))
+				# His wounds were measured against twelve. Whoever brings more has to strike more often.
+				if expanded() and state.difficulty!="easy" and state.cleared<40 and not job.get("nine",false):
+					boss.w = maxi(4,int(boss.w)+clampi((allies.size()-12)/2,0,6)-roundi(4*journey.worn()))
 				boss.stout = 3
 				if boss.d>=8:
 					boss.d -= 1
@@ -1224,9 +1227,12 @@ const PATIENT = ["hold","rescue","survive","escort"]
 func rescue_key():
 	return "%d/%d"%[int(state.get("tour",0)),int(state.cleared)]
 
+const SAVED = {"easy":.5,"normal":.4,"hard":.3,"despair":.2}
 func rescue_limit():
 	if rescue_key() in state.get("evacuated",[]):return 0
-	return {"easy":4,"normal":3}.get(state.difficulty,0)
+	var few = {"easy":4,"normal":3}.get(state.difficulty,0)
+	# Three out of twelve were a quarter of the band. On the Ring's road it grows to twenty and more.
+	return maxi(few,int(field_count()*SAVED[state.difficulty])) if expanded() else few
 
 func toll(defeated=false):
 	var fallen = g.units.filter(func(u):return not u.evil and u.hp<=0 and not u.fled and not u.get("guest",false) and u.has("member") and among(u.member,state.army))
@@ -1289,7 +1295,7 @@ func can_rally():
 func muster_terms():
 	var n = journey.chapter()
 	var line = mini(9,5+n) if state.difficulty in ["easy","normal"] else 4+n/4
-	return [line,90+30*n,110+mini(90,n*10)]
+	return [maxi(line,journey.reserve()),90+30*n,110+mini(90,n*10)]
 
 func rally(plan):
 	if screen!="rally" or not can_rally() or plan not in ["line","captain"]:return false

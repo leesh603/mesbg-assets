@@ -163,6 +163,10 @@ const ROOM = [[0,300],[5,450],[10,550],[20,650],[40,800],[70,1000]]
 const WEIGHT = [[0,.5],[4,.62],[8,.85],[20,1.35],[40,1.8],[70,2.1]]
 # The Ring's road counts its first forty battles at half the old pace: what a band gathers on the way asks for more than that.
 const CLIMB = [[0,1.0],[10,1.05],[15,1.2],[25,1.42],[39,1.65],[45,1.6],[60,1.4],[89,1.25]]
+# What each level asks on top, measured over whole roads: a band of twenty hardly lost a battle before the spiders of the
+# seventh act, who are strong enough as they come. Past the Black Gate nothing has been measured, so it stays as it was.
+const LIFT = {"normal":[[5,1.0],[18,1.35],[29,1.35],[31,1.18],[39,1.28],[41,1.0]],
+	"hard":[[8,1.0],[20,1.2],[29,1.2],[31,1.1],[39,1.2],[41,1.12]],"despair":[[8,1.0],[20,1.12],[29,1.12],[31,1.05],[39,1.12]]}
 const PLENTY = [[0,1.0],[20,.98],[30,.82],[45,.68],[70,.6]]
 const ODD = ["gollum","morgul_rat","crebain_swarm","bat_swarm","goblin_scribe","bill_ferny","great_beast_gorgoroth","watcher_in_the_water","mumakil","balrog"]
 
@@ -209,8 +213,22 @@ func target(stage):
 	if s.difficulty=="despair": # the first stages leave time to gather a band, the later ones none
 		host += .12*clampf((stage-8)/12.0,0,1)-.06*clampf((8-stage)/8.0,0,1)
 	if r.expanded() and s.difficulty!="easy":
-		host *= along(CLIMB,int(s.cleared))*(1.0 if s.difficulty=="normal" else lerpf(1,1.12,smoothstep(8,20,int(s.cleared))))
-	return room*along(WEIGHT,stage)*host*(1-.1*int(s.grit))*lure*r.oaths.host()
+		host *= along(CLIMB,int(s.cleared))*along(LIFT[s.difficulty],int(s.cleared))
+	return room*along(WEIGHT,stage)*host*(1-.1*int(s.grit))*lure*r.oaths.host()*(1-worn())
+
+# Whoever beat the band has paid for it too. On the Ring's road the same host comes back with that much less until it is
+# beaten or the act begins anew: else the survivors of a rout meet an untouched enemy twice more, and both flags are lost for show.
+const SCARRED = {"easy":.8,"normal":.8,"hard":.7,"despair":.6}
+func bout(): return r.rescue_key()+("/"+str(r.raids.raid().id) if r.raids.r and r.raids.fighting() else "")
+func worn(): return float(s.dent.part) if s.get("dent",{}) and s.dent.at==bout() else 0.0
+func wear():
+	var left = r.g.units.filter(func(u):return u.evil and u.hp>0 and not u.get("guest",false)).map(func(u):return u.id)+r.pending
+	if r.siege.on:
+		for wave in r.siege.waves:left += wave
+	var part = SCARRED[s.difficulty]*clampf(1-worth(left.filter(func(id):return r.g.roster.has(id)))/maxf(1,worth(r.job.ids)),0,1)
+	s.dent = {at=bout(),part=minf(.6,1-(1-worn())*(1-part))}
+	if s.dent.part>=.05:
+		r.notes.push_front(["적 전력 손실  ·  재도전 시 적 -%d%%"%roundi(100*s.dent.part),true])
 
 func raise(out,stage):
 	var lords = out.bossAll.duplicate() if out.bossAll else ([out.boss] if out.boss else []) # some ride in threes
@@ -219,7 +237,7 @@ func raise(out,stage):
 	dice.seed = hash([stage,int(way.seed) if way.has("seed") else 0,out.get("twist","")])
 	var goal = target(stage)*(1.25 if out.get("elite",false) else 1.0)*(1+.3*mini(2,int(s.get("tour",0))))
 	if lords:
-		goal *= .5 if stage<5 else (.6 if stage<20 else .68) # a lord is a fight of his own, and what the chapter has gained takes some of it away again
+		goal *= .5 if stage<5 else (.68 if stage>=20 else (.85 if r.expanded() and s.difficulty!="easy" else .6)) # a lord is a fight of his own, and what the chapter has gained takes some of it away again
 	# Five named opponents already cost 700 points at the Black Gate.
 	# Preserve their identities and budget the supporting line separately.
 	if out.boss=="mouth_of_sauron" and s.difficulty in ["easy","normal"]:
@@ -233,6 +251,8 @@ func raise(out,stage):
 	most += {"easy":-2,"normal":0,"hard":2,"despair":3}[s.difficulty]
 	if r.expanded():
 		most += roundi(4*smoothstep(10,18,int(s.cleared)))
+		if chapter()==2: # the scouts of Isengard are cheap: only numbers make them worth what the act asks for
+			most += 6
 	most = mini(most,30)
 	# Ease the late ordinary road without changing named encounters or elites.
 	if s.difficulty=="normal" and not lords and not out.get("elite",false):
@@ -332,6 +352,7 @@ func won():
 		return
 	s.cleared += 1
 	s.signets.burden = ""
+	s.dent = {}
 	settle_injuries()
 	cure(int("herb" in s.signets.held)+int(r.SIGNS.count(s,"fire")>=2))
 	r.front.won(last)
@@ -360,6 +381,7 @@ func won():
 
 func lost():
 	settle_injuries()
+	if r.expanded():wear()
 	return lose_flag()
 
 func lose_flag(remuster=""):
@@ -375,6 +397,8 @@ func lose_flag(remuster=""):
 		s.grit = mini(3,int(s.grit)+1) # lasts until the chapter boss falls
 		s.loot = []
 		s.stop = {}
+		s.dent = {}
+		r.notes = r.notes.filter(func(n):return not str(n[0]).begins_with("적 전력 손실"))
 		cure(99)
 		# Beaten back to the start of the chapter: money and men to try again, or the same fight is lost for ever.
 		var aid = 90+30*chapter()
@@ -383,7 +407,10 @@ func lose_flag(remuster=""):
 		var muster = s.difficulty in ["easy","normal"] and not s.spent
 		var amount = 2+chapter()/2 if s.army else 0
 		# Re-form a depleted line on chapter retreat, never on an ordinary retry.
+		if r.expanded():
+			muster = not s.spent
 		if muster:amount = maxi(amount,mini(9,5+chapter())-s.army.size())
+		if muster:amount = maxi(amount,reserve())
 		if remuster=="line":
 			muster = true
 			amount = r.muster_terms()[0]
@@ -557,16 +584,31 @@ func prize_label(kind):
 	if kind in ["elite","boss"] and treasures(s.cleared+1):return "전리품  유물 확정"
 	return "전리품  3택 1"
 
+# The Ring's road outgrew the dozen those nine reserves were meant for: twenty take the field there in the later acts.
+# A band beaten back to the start of an act is brought up to this much of its room, or the act is lost before it begins.
+const RALLY = {"easy":.8,"normal":.7,"hard":.6,"despair":.5}
+var levy = [-1,0.0] # act, what one of its reserves is worth: the page that offers them asks at every frame
+func reserve():
+	if not r.expanded():return 0
+	if levy[0]!=chapter():
+		var each = range(4).map(relief_pool).filter(func(list):return not list.is_empty()).map(func(list):return worth(list)/float(list.size()))
+		levy = [chapter(),each.reduce(func(a,b):return a+b)/each.size() if each else 0.0]
+	var gap = r.limit_points()*RALLY[s.difficulty]-s.army.reduce(func(sum,m):return sum+r.depot.points(m),0)
+	return clampi(ceili(gap/levy[1]),0,24-s.army.size()) if levy[1]>0 else 0
+
 func relief(index):
+	var pool = relief_pool(index)
+	return pool.pick_random() if pool else recruit()
+
+func relief_pool(index):
 	var pool = r.g.SHOWCASE.filter(func(id):
 		var u = r.g.roster[id]
 		return u.side=="good" and not u.hero and not u.unique and u.recruitable and u.role!="civil" and not u.elder and not r.depot.gate(id) and u.mm<=40 and u.points<=18+mini(20,chapter()*4))
 	var role = ["foot","bow","pole","horse"][index%4]
 	var fit = pool.filter(func(id):return r.recruits.role(r.g.roster[id])==role)
 	if not fit:fit = pool
-	if not fit:return recruit()
 	fit.sort_custom(func(a,b):return cost(a)>cost(b))
-	return fit.slice(0,4).pick_random()
+	return fit.slice(0,4)
 
 func recruit():
 	var pool = r.g.SHOWCASE.filter(func(id):
