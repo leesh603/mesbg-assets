@@ -123,6 +123,7 @@ func prepare():
 			var before = s.gold
 			r.train(m,stat)
 			if s.gold<before:record("train."+m.id+"."+stat,before)
+	if r.can_undo_pick() and r.points()>r.limit_points():r.picked = {}
 	if not r.can_undo_pick():r.auto_pick()
 	outfit()
 	if r.shade.tier()>=2 and not r.shade.why("song") and s.gold>=90:

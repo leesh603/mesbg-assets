@@ -1352,3 +1352,13 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 - Deployment notes folded to names, tap opens them. Affliction text no longer leaves the map card.
 - Headless checks do not draw the map card: it failed where a stop has both a place and events. Fixed, then map, deployment (notes shut and open) and every event of all forty stops were drawn under xvfb without an error.
 - Full suite 78 passed after repairing check-lords' call. check-online and check-mounted-idle not run. Published 2027-01-02 with the user's yes: source fd5c4d00, main cfaea5f4, deployment 9023976035 success; the exact folder loaded in Chromium without errors.
+
+### 2027-01-03 — 새 원정 난이도 측정과 패배 뒤 회복 (Claude)
+
+- User: 원정 난이도. 96 whole roads of forty battles before (3fc53c7a) and after on the same seeds, `measure-road.gd` now drives the Ring's road with raids, gear and the shadow.
+- Before: cleared easy 24 of 24, normal 24, hard 11, despair 1. First tries were won 95 % of the time, but the battle after a loss 27 % on normal, 12 % on hard: there 6 of 161 second tries at the same battle, and 10 of 71 acts finished after falling back to their start. Lords fell in three to four rounds.
+- After: easy 24, normal 23, hard 15, despair 3. After a loss 57 % on normal, 41 % on hard, 28 % on despair. On hard 50 of 160 second tries, 21 of 64 acts finished after falling back. Losses in a road on normal 2.0 to 4.9. Easy was left alone and never loses.
+- Despair: the old tables put the Goblin King, Azog and the Witch-king into the middle of the new acts. Each act has one lord now.
+- Fixed: forty men on the eastern edge locked out the enemy's last reserve in 방어선 돌파, and the battle never ended. Holding the whole edge with no enemy left now wins.
+- Goals 60 and 90 beyond the Black Gate not measured; their hosts are as before. "새 대장을 영입한다" at the fallen banner not measured.
+- 83 checks passed (check-impact, check-reunion, check-rider-shields, check-lifetime under xvfb). check-online and check-mounted-idle not run. Not merged, not published.

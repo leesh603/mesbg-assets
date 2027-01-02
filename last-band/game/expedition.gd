@@ -1477,6 +1477,11 @@ func round_end():
 	var encircling=job.get("nine",false)
 	var north=encircling and pending.size()<=RING.THIRD.size()
 	var entrances=arrivals()
+	# Every tile of the eastern edge is ours and nobody is left to drive us off: the line is broken. Else the last reserve never
+	# comes in, those behind never get out, and forty men stand at the gate for ever.
+	if job.mission=="breakthrough" and pending and not entrances and not alive(true):
+		finish(true)
+		return
 	if encircling and entrances:g.foley.play("screech",-13)
 	for c in entrances:
 		var foe = muster(c)

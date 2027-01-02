@@ -165,8 +165,8 @@ const WEIGHT = [[0,.5],[4,.62],[8,.85],[20,1.35],[40,1.8],[70,2.1]]
 const CLIMB = [[0,1.0],[10,1.05],[15,1.2],[25,1.42],[39,1.65],[45,1.6],[60,1.4],[89,1.25]]
 # What each level asks on top, measured over whole roads: a band of twenty hardly lost a battle before the spiders of the
 # seventh act, who are strong enough as they come. Past the Black Gate nothing has been measured, so it stays as it was.
-const LIFT = {"normal":[[5,1.0],[18,1.35],[29,1.35],[31,1.18],[39,1.28],[41,1.0]],
-	"hard":[[8,1.0],[20,1.2],[29,1.2],[31,1.1],[39,1.2],[41,1.12]],"despair":[[8,1.0],[20,1.12],[29,1.12],[31,1.05],[39,1.12]]}
+const LIFT = {"normal":[[5,1.0],[18,1.35],[29,1.35],[31,1.1],[39,1.28],[41,1.0]],
+	"hard":[[8,1.0],[20,1.2],[29,1.2],[31,1.0],[39,1.2],[41,1.12]],"despair":[[8,1.0],[20,1.12],[29,1.12],[31,1.05],[39,1.12]]}
 const PLENTY = [[0,1.0],[20,.98],[30,.82],[45,.68],[70,.6]]
 const ODD = ["gollum","morgul_rat","crebain_swarm","bat_swarm","goblin_scribe","bill_ferny","great_beast_gorgoroth","watcher_in_the_water","mumakil","balrog"]
 
