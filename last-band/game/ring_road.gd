@@ -86,4 +86,8 @@ static func stage(source,index):
 		else:
 			if act!=7:out.bossAll=[out.boss]
 			out.ids=out.bossAll+out.ids
+	else: # the old tables of the highest level keep lords of other ages in the middle of an act
+		out.ids=out.ids.filter(func(id):return id!=out.boss)
+		out.boss=null
+		out.bossAll=null
 	return out

@@ -1,9 +1,13 @@
 extends SceneTree
-# A persistent Normal expedition per seed. No injected fighters, XP or gold.
-# Run in an isolated HOME with --script ../measure-road.gd -- FILE [runs] [goal]
+# A persistent expedition per seed. No injected fighters, XP or gold.
+# Run in an isolated HOME with --script ../measure-road.gd -- FILE [runs] [goal] [level] [first] [old]
+# The Ring's road from Bree unless the last word is "old". Raids are fought, paid off or fled, gear is worn, and the
+# shadow is sung away when it grows too long, as the pages on the road offer it.
 var g
 var r
 var s
+var level = "normal"
+var ring = true
 var buys = []
 var logbook
 func _initialize():call_deferred("play")
@@ -46,6 +50,29 @@ func choose_signet():
 		var picked = r.SIGNS.keep(s,best)
 		assert(picked)
 		buys.append("signet."+best)
+
+# Whatever lies in the store goes to the first fighter in the line who can carry it.
+func outfit():
+	for id in s.stash.duplicate():
+		for m in s.army:
+			if m.field and r.company.fits(id,m) and r.company.room(m,id):
+				r.company.equip(m,id)
+				break
+
+# True when something on the road took this step, so the band has to look to itself again.
+func waylaid():
+	if not r.raids.bars():return false
+	var R = r.raids
+	var whole = s.army.filter(func(m):return m.field and not m.hurt).size()
+	var list = R.choices()
+	var pick = 0
+	if R.fight_of(R.raid().id):
+		if whole<6:pick = 2 if list[2][3] and s.gold>=R.toll()+50 else 1
+	elif r.journey.injured() and list[1][3]:pick = 1
+	buys.append("raid.%s.%d"%[R.raid().id,pick])
+	assert(R.choose(pick))
+	if R.met():R.proceed()
+	return not R.fighting()
 
 func prepare():
 	r.camp()
@@ -96,15 +123,23 @@ func prepare():
 			var before = s.gold
 			r.train(m,stat)
 			if s.gold<before:record("train."+m.id+"."+stat,before)
+	if r.can_undo_pick() and r.points()>r.limit_points():r.picked = {}
 	if not r.can_undo_pick():r.auto_pick()
+	outfit()
+	if r.shade.tier()>=2 and not r.shade.why("song") and s.gold>=90:
+		r.shade.act("song")
+		buys.append("song")
+	elif r.field_count()<9 and r.shade.level()<=3 and not r.shade.why("call"):
+		if r.shade.act("call"):buys.append("call")
 
 func run_seed(n,goal):
 	seed(n)
 	r.state = {}
-	r.fresh()
+	r.fresh(ring)
 	s = r.state
 	s.sound = false
-	s.goal = 70
+	s.difficulty = level
+	s.goal = 90 if ring else 70
 	s.music = 0
 	r.refresh()
 	buys.clear()
@@ -125,9 +160,13 @@ func run_seed(n,goal):
 			else:break
 			if not s.army:break
 		prepare()
-		r.start()
+		for step in 4:
+			if not waylaid():break
+			prepare()
+		if r.screen!="deploy":r.start()
 		assert(r.screen=="deploy" and r.field_count()>0 and r.points()<=r.limit_points())
 		var row = [n,attempt,s.cleared+1,r.job.mission,r.points(),r.journey.worth(r.job.ids),r.field_count(),s.gold,",".join(buys)]
+		var what = [level,r.job.get("raid","-"),r.job.boss if r.job.boss else "-",int(r.job.get("elite",false)),int(r.job.get("mettle",0)),r.job.ids.size(),s.morale,int(s.grit),r.shade.level(),s.relics.size()]
 		buys.clear()
 		r.fight()
 		g.auto = true
@@ -144,6 +183,7 @@ func run_seed(n,goal):
 		var carried = g.units.filter(func(u):return u.get("borne",false))
 		var standing = g.units.filter(func(u):return u.hp>0 and not u.evil and not u.get("guest",false))
 		row.append_array([standing.size(),carried[0].id if carried else "-",s.beaten if s.has("beaten") else 0])
+		row.append_array(what)
 		logbook.store_line("\t".join(row.map(func(x):return str(x))))
 		logbook.flush()
 	print(n," reached ",s.cleared," losses ",losses)
@@ -151,14 +191,18 @@ func run_seed(n,goal):
 func play():
 	var args = OS.get_cmdline_user_args()
 	logbook = FileAccess.open(args[0],FileAccess.WRITE)
-	logbook.store_line("seed\tattempt\tstage\tmission\tpoints\tenemy\tfield\tgold\tpurchases\tresult\trounds\tarmy\tafter\tcleared\tstanding\tcarried\tretreats")
+	logbook.store_line("seed\tattempt\tstage\tmission\tpoints\tenemy\tfield\tgold\tpurchases\tresult\trounds\tarmy\tafter\tcleared\tstanding\tcarried\tretreats\tlevel\traid\tboss\telite\tmettle\tfoes\tflags\tgrit\tshadow\trelics")
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
 	g.set_process(false)
 	r = g.run
 	r.file = "user://qa-road.json"
-	for n in (int(args[1]) if args.size()>1 else 3):
-		run_seed(113+n*997,int(args[2]) if args.size()>2 else 30)
+	if args.size()>3:level = args[3]
+	assert(level in r.LEVELS)
+	ring = args.size()<6 or args[5]!="old"
+	var first = int(args[4]) if args.size()>4 else 0
+	for n in range(first,first+(int(args[1]) if args.size()>1 else 3)):
+		run_seed(113+n*997,int(args[2]) if args.size()>2 else 40)
 	logbook.close()
 	g.free()
 	quit()

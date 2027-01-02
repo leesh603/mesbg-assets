@@ -113,7 +113,7 @@ static func draw(m):
 		row(m,331,"crown","특기 선택 가능" if i>=0 else "병력 성장",m.g.roster[s.army[i].id].name if i>=0 else "훈련과 진급 조건 확인","특기 선택" if i>=0 else "병력 정보","specialize" if i>=0 else "member",0)
 	row(m,444,"blades","병력 보충","영입 전에 출전과 예비 인원 확인","병력 영입","hire")
 	var limit = r.rescue_limit()
-	var status = "전멸 시 최대 %d명 구조  ·  4명 이상 쓰러지면 1회"%limit if limit else ("이번 전투 구조 소진" if s.difficulty in ["easy","normal"] else "전멸 시 구조 없음")
+	var status = "전멸 시 최대 %d명 구조  ·  4명 이상 쓰러지면 1회"%limit if limit else ("이번 전투 구조 소진" if s.difficulty in ["easy","normal"] or r.expanded() else "전멸 시 구조 없음")
 	m.text(status,686,583,h.fit(status,556,20),m.TEAL if limit else m.GRAY,556)
 	m.button(Rect2(686,606,205,78),"원정 지도","map")
 	m.button(Rect2(903,606,339,78),"출전 배치","start",null,true,r.field_count()>0 and r.points()<=r.limit_points())

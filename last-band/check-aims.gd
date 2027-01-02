@@ -78,6 +78,23 @@ func go():
 				done[mission] += int(g.outcome=="승리" and (r.alive(true).size()>0 or r.pending.size()>0))
 			g.auto = false
 	assert(done.scouting+done.purge>=4 and done.escort>=3 and done.hold+done.rescue+done.breakthrough>=2)
+	# A crowd at the gate: forty men held every tile of the edge and the lane behind it, the enemy's last reserve could not
+	# come in, and the battle never ended.
+	ready_for(g,"breakthrough",44)
+	r.state.bought = 40
+	for i in 30:r.enlist("mt_spear")
+	r.camp()
+	r.start()
+	r.fight()
+	for u in r.alive(true):u.hp = 0
+	r.pending = ["orc_sword","orc_sword"]
+	var edge = range(11)
+	for u in r.alive(false):
+		u.crossed = not edge.is_empty()
+		if edge:u.cell = Vector2i(16,edge.pop_front())
+	assert(edge.is_empty() and r.arrivals().is_empty() and r.crossed(r.alive(false))<r.quota(r.alive(false)))
+	r.round_end()
+	assert(g.outcome=="승리")
 	# names
 	var P = r.perks
 	var m = {tale={"orc":11}}
