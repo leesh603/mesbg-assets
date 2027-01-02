@@ -1375,12 +1375,10 @@ func draw_sheet():
 	draw_texture_rect_region(g.arts.SHEET,Rect2(x,258,48,48),Rect2(g.arts.ORDER.find(u.skill)*24,0,24,24))
 	write(art[0],x+58,278,20,GOLD)
 	var y = 336.0
-	var words = str(art[5]).split("  ·  ")
+	var words = menu.BREAKS.rows(art[5],w-58,19,FONT,2,"  ·  ")
 	if span(art[5],20)>w-58 and words.size()>1: # two lines rather than running under the parchment
-		var half = ceili(words.size()/2.0)
-		for k in 2:
-			var line = "  ·  ".join(words.slice(k*half,(k+1)*half))
-			write(line,x+58,300+k*22,fit(line,w-58,19),PALE)
+		for k in mini(2,words.size()):
+			write(words[k],x+58,300+k*22,fit(words[k],w-58,19),PALE)
 		y += 14
 	else:
 		write(art[5],x+58,303,fit(art[5],w-58,20),PALE)

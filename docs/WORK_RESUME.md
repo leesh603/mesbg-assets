@@ -661,6 +661,7 @@ Motion, gallery, sounds, omens, charge, facing, shield, entrust, skills, siege, 
 ### Readable words, faults found by random taps (Claude)
 - User: "더개선해보자". Looked at every page at phone size (915x412) and let a random tapper loose on the game.
 - Words: 474 places were below size 18, some effects cut to fit. All small sizes raised, long effects on two lines, rules pages rearranged (one row lay outside its sheet). `check-letters.gd`: 61 pages, no fault.
+- 2027-01-01: lines end after a sentence, a clause or a phrase (`breaks.gd`), no longer wherever the next word did not fit. `check-breaks.gd` reads 870 texts at their real width, no fault. Not deployed.
 - Found: on the level 절망, 10 of 14 chapters had no lord at all in `campaign.json`: the last battle was an ordinary one and the camp and map pages broke off. The lords of 어려움 stand there now; `check-lords.gd` holds it for every level.
 - Found: a stronghold battle broke when more enemies stood on the field than a wave may hold (`siege.doors()` cut with a negative number).
 - Found: the card of a fighter was compared by value with one of the battle before ("Max recursion reached").

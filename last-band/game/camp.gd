@@ -599,7 +599,7 @@ func closer():
 		text("%s  %d/%d    %s"%[r.hoard.SETS[key][0],r.hoard.count(key),r.hoard.SETS[key][2],r.hoard.SETS[key][3]],516,256,20,GRAY)
 	h.draw_line(Vector2(516,276),Vector2(1056,276),Color(.36,.2,.08,.5),2)
 	if has:
-		var rows = road.lines(FABLES.OF.get(look,""),21,540)
+		var rows = road.lines(FABLES.OF.get(look,""),21,540,4)
 		for i in rows.size():
 			text(rows[i],516,318+i*34,21,TEXT)
 	else:
@@ -753,18 +753,9 @@ func shop():
 
 const TONES = [TEXT,Color("8fd0f0"),GOLD,Color("ff9d5c")]
 
-# Lines no wider than asked, broken between the items of a list and else between words.
-func lines(v,width,size):
-	var out = []
-	for item in str(v).replace("  ·  "," · ").split(" · "):
-		var joint = " · "
-		for word in ([item] if h.span(item,size)<=width else item.split(" ")):
-			if out and h.span(out[-1]+joint+word,size)<=width:
-				out[-1] += joint+word
-			else:
-				out.append(word)
-			joint = " "
-	return out
+# Lines no wider than asked, broken between the items of a list and else between phrases.
+const BREAKS = preload("res://breaks.gd")
+func lines(v,width,size,most=0): return BREAKS.rows(v,width,size,h.FONT,most)
 
 func folded(v,x,y,width,size,color):
 	var rows = lines(v,width-14,size)
@@ -772,7 +763,7 @@ func folded(v,x,y,width,size,color):
 		text(rows[i],x,y+(i-(rows.size()-1)*.5)*(size+5),size,color,width)
 
 func fold(v,x,y,width,size,color,rows=2):
-	var all = lines(v,width,size)
+	var all = lines(v,width,size,rows)
 	if all.size()>rows and h.ledger!=null:
 		h.ledger.append({lost=str(v)})
 	for i in mini(rows,all.size()):
@@ -939,7 +930,7 @@ func member():
 	var art = g.arts.LIST[g.arts.pick(stats)]
 	h.draw_texture_rect_region(g.arts.SHEET,Rect2(350,424,36,36),Rect2(g.arts.ORDER.find(g.arts.pick(stats))*24,0,24,24))
 	text(art[0],394,449,20,GOLD)
-	var act_on = lines(art[5],262,19)
+	var act_on = lines(art[5],262,19,2)
 	fold(art[5],534,449 if act_on.size()<2 else 438,262,19 if act_on.size()<2 else 18,TEAL)
 	var owed = r.perks.owed(u)
 	var names = "  ·  ".join(u.get("perks",[]).map(func(id):return r.perks.LIST[id][0]))
@@ -1417,7 +1408,7 @@ func auto_battle():
 		var words = "영웅별 고유 행동" if id=="own" else g.deeds.LIST[id][1]
 		h.royal(name,box.position.x+80,box.position.y+34+press_.y,20,GRAY if now<0 else TEXT,200,HORIZONTAL_ALIGNMENT_LEFT)
 		h.royal(STAND[now+1],box.end.x-114,box.position.y+34+press_.y,20,[h.RED,GRAY,GOLD][now+1],100,HORIZONTAL_ALIGNMENT_RIGHT)
-		var rows = lines(words,310,18)
+		var rows = lines(words,310,18,2)
 		for k in mini(2,rows.size()):
 			text(rows[k],box.position.x+80,box.position.y+(68 if rows.size()<2 else 59+k*22)+press_.y,18,GRAY)
 	h.royal("권능 배분",440,552,24,GOLD)
