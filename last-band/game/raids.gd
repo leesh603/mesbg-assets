@@ -78,6 +78,8 @@ func draw():
 				w += r.shade.tier()+2.0*int("one_ring" in s.relics)
 			sum += w
 			bag.append([id,sum])
+	if not bag: # so early that only the last raid would fit: the same again
+		return s.get("raid_was","wargs")
 	var roll = randf()*sum
 	for e in bag:
 		if roll<e[1]:

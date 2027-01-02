@@ -71,6 +71,7 @@ static func stage(source,index):
 	out.name=place[0]
 	out.map=place[1]
 	out.story=place[2]
+	out.scene=index
 	out.people=[[row[4]],[row[5]]]
 	out.ids=MEN[act].duplicate()
 	if act==2 and leg==4:out.people=[["scouts"],["scouts"]] # Lurtz runs with his own and nobody else

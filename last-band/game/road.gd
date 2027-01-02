@@ -442,7 +442,10 @@ func panel():
 	if sky or omen:
 		h.glyph("rain" if sky else "skull",Vector2(x+22,267))
 		m.text((sky[0]+"  ·  "+sky[1]) if sky else omen,x+58,287,20,TEAL if sky else RED)
-	var realm = g.run.realms.of(job.map if job.mission!="defense" else "")
+	var realm = g.run.realms.of(job)
+	var told = g.run.scenes.plan(job)
+	if told: # names only: what they do is told where the band takes its places
+		realm = "  ·  ".join((realm.split("  ·  ").slice(0,1) if realm else [])+Array(told.map(func(e):return e[0])))
 	if realm:
 		var row = 316 if sky or omen else 287
 		h.glyph("eye",Vector2(x+22,row-20))

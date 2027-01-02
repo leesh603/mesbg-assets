@@ -6,9 +6,9 @@ const SHEET = preload("res://realms.png")
 const KINDS = {
 	"steam":["표시 칸 힘 5 타격",5],"lava":["표시 칸 힘 6 타격  ·  불길",6],"slide":["표시 칸 힘 6 타격  ·  밀림",6],"barrage":["표시 칸 힘 6 타격",6],
 	"gaze":["표시 줄 이동 -2  ·  병사 공포",0],"whisper":["표시 칸 병사 공포",0],
-	"web":["발이 묶임  ·  엘프 · 거미 제외",0],"fire":["점유 시 기세 +1",0],"hoard":["점유 시 금화 +15",0],"heal":["점유 시 상처 +1  ·  1회",0]
+	"web":["발이 묶임  ·  엘프 · 거미 제외",0],"fire":["점유 시 기세 +1",0],"mire":["발이 묶임  ·  엘프 제외",0],"shafts":["표시 칸 힘 4 타격",4],"hoard":["점유 시 금화 +15",0],"heal":["점유 시 상처 +1  ·  1회",0]
 }
-const DANGERS = ["steam","lava","slide","barrage","gaze","whisper"]
+const DANGERS = ["steam","lava","slide","barrage","gaze","whisper","shafts"]
 const PROPS = {"fire":0,"hoard":1,"web":2,"heal":3}
 const LANDS = {
 	"amon_sul":["감시탑의 봉화","fire"],"hornburg":["뿔나팔 성의 봉화","fire"],"helms_deep":["협곡의 봉화","fire"],"dale":["너른골의 봉화","fire"],"gondolin":["글링갈의 그늘","heal"],
@@ -24,11 +24,16 @@ func setup(run):
 	r = run
 	g = run.g
 
-func on(): return r.active and not r.siege.on and LANDS.has(g.land.arena_id) and r.job.has("realm")
-func kind(): return LANDS[g.land.arena_id][1] if on() else ""
-func title(): return LANDS[g.land.arena_id][0]
+# A stop of the Ring's road has its own (scenes.gd), else the map decides.
+func place(job,map): return r.scenes.of(job).land if r.scenes.of(job) else LANDS.get(map,[])
+func here(): return place(r.job,g.land.arena_id)
+func on(): return r.active and not r.siege.on and r.job.has("realm") and not here().is_empty()
+func kind(): return here()[1] if on() else ""
+func title(): return here()[0]
 func text(): return KINDS[kind()][0]
-func of(map): return "%s  ·  %s"%[LANDS[map][0],KINDS[LANDS[map][1]][0]] if LANDS.has(map) else ""
+func of(job):
+	var e = place(job,job.map)
+	return "%s  ·  %s"%[e[0],KINDS[e[1]][0]] if e and job.mission!="defense" else ""
 func danger(): return kind() in DANGERS
 func page(): return r.job.get("realm",{})
 func cells(): return page().get("cells",[]).map(func(c):return Vector2i(int(c[0]),int(c[1]))) if on() else []
@@ -46,13 +51,13 @@ func lay():
 	var k = kind()
 	var spots = bare()
 	spots.shuffle()
-	if k=="web":
+	if k in ["web","mire"]:
 		spots.sort_custom(func(a,b):return near_wood(a)<near_wood(b))
 	elif k=="fire": # one flame between the lines, open to both
 		spots = spots.filter(func(c):return c.x in [8,9] and c.y>=2 and c.y<=8)
 	var out = []
 	for c in spots:
-		if out.size()<{"web":6,"fire":1,"hoard":4,"heal":3}[k] and out.all(func(q):return g.RULES.distance(q,c)>(1 if k=="web" else 3)):
+		if out.size()<{"web":6,"mire":8,"fire":1,"hoard":4,"heal":3}[k] and out.all(func(q):return g.RULES.distance(q,c)>(1 if k in ["web","mire"] else 3)):
 			out.append(c)
 	put(out)
 
@@ -93,7 +98,7 @@ func tell():
 					out.append(c)
 	put(out)
 	rung = g.clock
-	g.foley.play({"steam":"rockfall","lava":"rockfall","slide":"rockfall","barrage":"drums","gaze":"screech","whisper":"screech"}[kind()],-15)
+	g.foley.play({"steam":"rockfall","lava":"rockfall","slide":"rockfall","barrage":"drums","gaze":"screech","whisper":"screech","shafts":"volley"}[kind()],-15)
 
 func strike():
 	var k = kind()
@@ -104,14 +109,18 @@ func strike():
 	F.flash({"lava":Color("ff7a2a"),"gaze":Color("ff5a20"),"whisper":Color("3a7a60"),"steam":Color("dfe6e0")}.get(k,Color("d8c8a8")),.22)
 	for i in struck.size():
 		var c = struck[i]
-		F.at_cell({"steam":F.SMOKE,"lava":F.BLAST,"slide":F.QUAKE,"barrage":F.QUAKE,"gaze":F.DREAD,"whisper":F.DREAD}[k],c,.95 if k!="gaze" else .7,(i%5)*.04)
+		F.at_cell({"steam":F.SMOKE,"lava":F.BLAST,"slide":F.QUAKE,"barrage":F.QUAKE,"gaze":F.DREAD,"whisper":F.DREAD,"shafts":F.SMOKE}[k],c,{"gaze":.7,"shafts":.5}.get(k,.95),(i%5)*.04)
 		if k in ["slide","barrage","lava"] and i%2==0:
 			F.scar(c,"scorch" if k=="lava" else "crack")
+		if k=="shafts":
+			F.scar(c,"arrow")
 		var u = g.occupant(c)
 		if u and u.hp>0:
 			touch(u,k,c)
 		if k=="lava" and i%4==0 and not g.occupant(c) and c not in r.marked and c not in g.land.woods and c not in g.land.hills:
 			g.land.fires[c] = true
+	if k=="shafts":
+		g.foley.play("volley",-4)
 	if k in ["slide","barrage","lava"]:
 		g.foley.play("rockfall",-5)
 		g.omens.jolt(6.0)
@@ -143,6 +152,13 @@ func visit(u):
 	if not on() or danger() or u.hp<=0 or u.cell not in cells():
 		return
 	match kind():
+		"mire":
+			if u.faction in g.RULES.ELVES or u.mm>=60 or "flying" in u.traits or u.bound:
+				return
+			u.bound = 1
+			drop(u.cell)
+			g.glow.at_unit(g.glow.SNARE,u)
+			g.say(u,"수렁",g.RED)
 		"web":
 			if u.faction in g.RULES.ELVES or "ranger" in u.traits or u.id.contains("spider") or u.id=="ungoliant" or u.mm>=60 or "flying" in u.traits or u.bound:
 				return
@@ -192,7 +208,7 @@ func errand(u):
 func ground():
 	if not on():
 		return
-	var tone = Color("ff9a3c") if danger() else {"web":Color("c8c8dc"),"heal":g.GREEN}.get(kind(),g.GOLD)
+	var tone = Color("ff9a3c") if danger() else {"web":Color("c8c8dc"),"mire":Color("8f9a62"),"heal":g.GREEN}.get(kind(),g.GOLD)
 	for c in cells():
 		if danger():
 			g.hex(c,tone,.20+.08*sin(g.clock*4),.92,3)
@@ -206,4 +222,11 @@ func draw(y):
 		if c.y==y:
 			var p = g.pos(c)
 			var k = kind()
+			if k=="mire": # dark water with a skin of weed
+				for i in 9:
+					var w = [20,36,44,48,52,48,40,32,18][i]
+					g.draw_rect(Rect2(((p+Vector2(-w/2+(i*7)%5,-16+i*4))/2).round()*2,Vector2(w,4)),Color("1c2618") if i%3 else Color("2b3820"))
+				for i in 5:
+					g.draw_rect(Rect2(((p+Vector2(-18+i*9,-10+(i*13)%18))/2).round()*2,Vector2(6 if i%2 else 4,2)),Color("7f9150",.75+.25*sin(g.clock*2+i)))
+				continue
 			g.draw_texture_rect_region(SHEET,Rect2((p-Vector2(48,68 if k=="web" else 76)).round(),Vector2(96,96)),Rect2(PROPS[k]*96,0,96,96))

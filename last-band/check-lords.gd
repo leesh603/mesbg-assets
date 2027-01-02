@@ -14,7 +14,7 @@ func field(lord,map="",_s=0):
 	r.refresh(); r.camp(); r.auto_pick()
 	r.start(); r.fight()
 	if map: # the land under their feet, whatever the road says
-		g.land.arena_id = map; r.realms.lay()
+		r.job.erase("scene"); g.land.arena_id = map; r.realms.lay()
 func go():
 	g = load("res://main.tscn").instantiate(); root.add_child(g); g.set_process(false)
 	r = g.run; r.file = "user://lords.json"
@@ -107,7 +107,7 @@ func go():
 		assert(r.realms.LANDS.has(map),map)
 		field("war_troll",map,9)
 		var R = r.realms
-		assert(R.on() and R.text() and R.of(map))
+		assert(R.on() and R.text() and R.of({map=map,mission=""}))
 		for u in g.units: u.hp = 9; u.w = 9
 		if R.danger():
 			r.boss = null

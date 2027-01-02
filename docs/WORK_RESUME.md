@@ -1343,3 +1343,11 @@ Built ea2ec379 with Godot 4.6.2. Verified the [touch draft](review/passage/mobil
 - User: Lurtz leads Uruk-hai scouts, werewolves are late. Act 3 uses the new packs scouts and trackers, Lurtz brings scouts only. `hosts.due_in()`: werewolves from threat 40, Gundabad riders from 20, Shelob never as a common soldier.
 - Also: no tree or landmark on a bridge, bond line no longer runs under the wait button, beacon finds room by a river.
 - Full suite 77 passed. check-online, check-mounted-idle not run. Published 2027-01-02 with the user's yes: source f55f873a, main 7565a6cb, deployment 9015165413 success; the exact folder loaded in Chromium without errors.
+
+### 2027-01-02 — 마흔 전투의 명장면 · 새 원정 난이도 (Claude)
+
+- User: improve the game. New `scenes.gd`: every stop from Bree to the Black Gate has its own event or place (Bruinen's horses, the Watcher, Haldir's archers, Orthanc fire and the fifth dawn, Ents, the charge of the Rohirrim, Shagrat against Gorbag, eagles and the end of the Ring). Replaces map effects that did not fit, such as a watchtower beacon in the Dead Marshes.
+- Crash fixed: raids.draw() with an empty bag on the first steps of the road.
+- The new road was far too easy: the machine cleared 15 of 16 on normal and hardly lost after battle 12. Now 9 of 14 on normal, 8 of 8 on easy, 4 of 7 on hard before a further 12 % there. Causes: soldiers' rank followed the halved count, only ten stood in the field.
+- Deployment notes folded to names, tap opens them. Affliction text no longer leaves the map card.
+- Full suite 78 passed after repairing check-lords' call. check-online and check-mounted-idle not run. Not deployed; waits for the user's word.

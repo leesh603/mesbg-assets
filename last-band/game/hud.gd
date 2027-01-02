@@ -833,7 +833,10 @@ func draw_round():
 	royal("주도권" if rolling else ["아군 주도권","적 주도권"][g.lead],540,y+41,21,PALE if rolling else (RED if g.lead else BLUE),200)
 	if g.van and not rolling:
 		outlined("영웅의 이동   "+g.van.name,440,y+74,20,RED if g.van.evil else GOLD,400)
-	if g.omens.seen:
+	if g.run.active and g.run.scenes.playing():
+		var e = g.run.scenes.seen
+		outlined(e.name,440,y+(130 if g.van else 106),30,g.omens.tone(0 if e.ours else 1),400)
+	elif g.omens.seen:
 		var e = g.omens.LIST[g.omens.seen.id]
 		outlined(e[0],440,y+(130 if g.van else 106),30,g.omens.tone(e[2]),400)
 
@@ -965,7 +968,7 @@ func draw_lord(m):
 	var k = r.lords.kind()
 	if not k or g.cutin or g.clock-r.curtain<2.6:
 		return
-	if g.omens.due() or r.realms.due() or r.hosts.due():
+	if r.scenes.due() or g.omens.due() or r.realms.due() or r.hosts.due():
 		return
 	var y = m.end.y+(42 if g.land.sky!="clear" else 16)
 	var hint = r.lords.hint()
@@ -1102,7 +1105,7 @@ func last_alive():
 func draw_objective(m):
 	var r = g.run
 	if not r.active or r.siege.on or r.screen or g.outcome or g.cutin or g.clock-r.curtain<2.6:return
-	if r.boss and r.boss.hp>0 or g.omens.due() or r.realms.due() or r.hosts.due():return
+	if r.boss and r.boss.hp>0 or r.scenes.due() or g.omens.due() or r.realms.due() or r.hosts.due():return
 	var task = r.job.mission
 	if task not in ["hold","rescue","escort","survive"]:return
 	var n = r.progress
@@ -1166,7 +1169,12 @@ func draw_corner():
 	var sky = g.land.weather()
 	if g.land.sky!="clear":
 		outlined(joined([sky[0]]+([sky[1]] if sky[1] else []),m.size.x,20),m.position.x+4,m.end.y+30,20,BLUE if sky[1] else DIM)
-	if g.omens.due():
+	if g.run.active and g.run.scenes.due():
+		var scene_ = g.run.scenes
+		var y = m.end.y+(54 if g.land.sky!="clear" else 30)
+		outlined("다음 라운드   "+scene_.title(),m.position.x+4,y,20,scene_.tone())
+		outlined(scene_.text(),m.position.x+4,y+23,19,PALE)
+	elif g.omens.due():
 		var e = g.omens.info()
 		var y = m.end.y+(54 if g.land.sky!="clear" else 30)
 		outlined("다음 라운드   "+e[0],m.position.x+4,y,20,g.omens.tone(e[2]))
