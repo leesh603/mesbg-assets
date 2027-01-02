@@ -371,7 +371,7 @@
     "slot": 11
   },
   "ithilien_ranger": {
-    "name": "이틸리엔 레인저",
+    "name": "이실리엔 레인저",
     "side": "good",
     "faction": "gondor",
     "f": 4,
@@ -812,7 +812,7 @@
     "slot": 25
   },
   "balrog": {
-    "name": "발록",
+    "name": "발로그",
     "side": "evil",
     "faction": "moria",
     "f": 8,
@@ -2050,7 +2050,7 @@
     "slot": 64
   },
   "shelob": {
-    "name": "셀로브",
+    "name": "쉴로브",
     "side": "evil",
     "faction": "mordor",
     "f": 6,
@@ -3795,7 +3795,7 @@
     "slot": 121
   },
   "black_guard": {
-    "name": "바라드두르 흑근위",
+    "name": "바랏두르 흑근위",
     "side": "evil",
     "faction": "mordor",
     "f": 4,
@@ -4185,7 +4185,7 @@
     "slot": 134
   },
   "crebain_swarm": {
-    "name": "크레반 까마귀 떼",
+    "name": "크레바인 까마귀 떼",
     "side": "evil",
     "faction": "isengard",
     "f": 2,
@@ -5103,7 +5103,7 @@
     "slot": 163
   },
   "thranduil": {
-    "name": "트란두일",
+    "name": "스란두일",
     "side": "good",
     "faction": "elf",
     "f": 6,
@@ -5293,7 +5293,7 @@
     "slot": 169
   },
   "watcher_in_the_water": {
-    "name": "물 속의 감시자",
+    "name": "물속의 감시자",
     "side": "evil",
     "faction": "moria",
     "f": 6,
@@ -5388,7 +5388,7 @@
     "slot": 172
   },
   "uruk_captain": {
-    "name": "우룩하이 대장",
+    "name": "우르크하이 대장",
     "side": "evil",
     "faction": "isengard",
     "f": 5,
@@ -5671,7 +5671,7 @@
     "slot": 181
   },
   "carcharoth": {
-    "name": "카르하로스",
+    "name": "카르카로스",
     "side": "evil",
     "faction": "angband",
     "f": 6,
@@ -5704,7 +5704,7 @@
     "slot": 182
   },
   "gothmog_balrog": {
-    "name": "고스모그(발록 군주)",
+    "name": "고스모그(발로그 군주)",
     "side": "evil",
     "faction": "angband",
     "f": 8,
@@ -6449,7 +6449,7 @@
     "slot": 206
   },
   "variag_horseman": {
-    "name": "바리악 기수",
+    "name": "바리아그 기수",
     "side": "evil",
     "faction": "rhun",
     "f": 4,
@@ -7293,7 +7293,7 @@
     "slot": 233
   },
   "elven_lancer": {
-    "name": "엘프 기창기병",
+    "name": "엘프 창기병",
     "side": "good",
     "faction": "rivendell",
     "f": 5,
@@ -7739,7 +7739,7 @@
     "slot": 247
   },
   "erkenbrand": {
-    "name": "에르켄브란트",
+    "name": "에르켄브란드",
     "side": "good",
     "faction": "rohan",
     "f": 5,
@@ -8439,7 +8439,7 @@
     "slot": 269
   },
   "gandalf_white_mounted": {
-    "name": "간달프 백색(기마)",
+    "name": "간달프(백색·기마)",
     "side": "good",
     "faction": "maiar",
     "f": 6,
@@ -9847,7 +9847,7 @@
     "slot": 314
   },
   "variag_warrior": {
-    "name": "바리악 전사",
+    "name": "바리아그 전사",
     "side": "evil",
     "faction": "easterling",
     "f": 3,
@@ -10364,7 +10364,7 @@
     "slot": 331
   },
   "dead_spearman": {
-    "name": "죽은자 창병",
+    "name": "망자 창병",
     "side": "good",
     "faction": "dead",
     "f": 4,
@@ -10459,7 +10459,7 @@
     "slot": 334
   },
   "angbor": {
-    "name": "앵보르 무서운 자",
+    "name": "두려움 없는 앙보르",
     "side": "good",
     "faction": "gondor",
     "f": 5,
@@ -10956,7 +10956,7 @@
     "slot": 350
   },
   "vault_warden": {
-    "name": "철언덕 방벽병",
+    "name": "철산 방벽병",
     "side": "good",
     "faction": "dwarf",
     "f": 4,
@@ -11807,7 +11807,7 @@
     "slot": 378
   },
   "isengard_troll": {
-    "name": "이센가드 트롤",
+    "name": "아이센가드 트롤",
     "side": "evil",
     "faction": "isengard",
     "f": 4,
@@ -11962,7 +11962,7 @@
     "slot": 383
   },
   "rohan_yeoman": {
-    "name": "로한 여맨",
+    "name": "로한 향사",
     "side": "good",
     "faction": "rohan",
     "f": 3,
@@ -12518,7 +12518,7 @@
     "slot": 401
   },
   "iron_hills_captain": {
-    "name": "아이언 힐즈 대장",
+    "name": "철산 대장",
     "side": "good",
     "faction": "dwarf",
     "f": 6,
@@ -13422,7 +13422,7 @@
     "slot": 430
   },
   "thorondor": {
-    "name": "톨론도르",
+    "name": "소론도르",
     "side": "good",
     "faction": "eagle",
     "f": 9,
@@ -13773,7 +13773,7 @@
     "slot": 441
   },
   "corsair_captain": {
-    "name": "움바 선장",
+    "name": "움바르 선장",
     "side": "evil",
     "faction": "umbar",
     "f": 5,
@@ -14535,7 +14535,7 @@
     "slot": 465
   },
   "thrydan_mounted": {
-    "name": "트리단(기마)",
+    "name": "트리단 울프스베인(기마)",
     "side": "evil",
     "faction": "dunland",
     "f": 5,
@@ -14887,7 +14887,7 @@
     "slot": 476
   },
   "dark_marshal_mounted": {
-    "name": "다크 마샬(기마)",
+    "name": "어둠의 장군(기마)",
     "side": "evil",
     "faction": "angmar",
     "f": 5,
@@ -14951,7 +14951,7 @@
     "slot": 478
   },
   "shadow_lord_mounted": {
-    "name": "섀도 로드(기마)",
+    "name": "그림자 군주(기마)",
     "side": "evil",
     "faction": "angmar",
     "f": 5,
@@ -14983,7 +14983,7 @@
     "slot": 479
   },
   "forsaken_mounted": {
-    "name": "포세이큰(기마)",
+    "name": "버려진 자(기마)",
     "side": "evil",
     "faction": "dol_guldur",
     "f": 6,
@@ -15015,7 +15015,7 @@
     "slot": 480
   },
   "tainted_mounted": {
-    "name": "테인티드(기마)",
+    "name": "타락한 자(기마)",
     "side": "evil",
     "faction": "angmar",
     "f": 5,
@@ -15047,7 +15047,7 @@
     "slot": 481
   },
   "undying_mounted": {
-    "name": "언다잉(기마)",
+    "name": "죽지 않는 자(기마)",
     "side": "evil",
     "faction": "angmar",
     "f": 5,
@@ -15524,7 +15524,7 @@
     "slot": 496
   },
   "rohan_helmingas": {
-    "name": "헬밍가 전사",
+    "name": "헬밍가스 전사",
     "side": "good",
     "faction": "rohan",
     "f": 3,

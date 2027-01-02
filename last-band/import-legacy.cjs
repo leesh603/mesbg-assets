@@ -39,8 +39,11 @@ for (const m of src.matchAll(/\{ id: '(\w+)',(?: mount: true,| mountGear: true,)
 const intro = {}
 for (const m of src.matchAll(/^    (\w+): \{ tag: '([^']+)', line: '([^']+)'/gm)) intro[m[1]] = [m[2], m[3]]
 for (const a of Object.values(acts)) a.name = a.name.replace('어둠숲', '머크우드')
+// The same spellings as in import.cjs and the game's own texts.
+const SPELLING = [['로사르나크', '로사르나흐'], ['우루크', '우르크'], ['검은숲', '머크우드'], ['발록', '발로그'], ['앙마르', '앙그마르'], ['아에글로스', '아이글로스'], ['시리스 웅골', '키리스 웅골'], ['구르탕', '구르상'], ['헤르구림', '헤루그림'], ['모굴의', '모르굴의'], ['엘레사르', '엘렛사르'], ['소린', '토린'], ['이센 여울', '아이센 여울'], ['해로우데일', '하로우데일']]
+const spelled = data => JSON.parse(SPELLING.reduce((text, [from, to]) => text.replaceAll(from, to), JSON.stringify(data)))
 const used = Object.fromEntries(Object.entries(acts).filter(([k]) => Object.values(map).includes(k)))
-fs.writeFileSync(root + '/game/lore.json', JSON.stringify({ acts: used, heroes: map, bonds, costs, intro }, null, 1) + '\n')
+fs.writeFileSync(root + '/game/lore.json', JSON.stringify(spelled({ acts: used, heroes: map, bonds, costs, intro }), null, 1) + '\n')
 const words = new Set(), filters = new Set()
 for (const a of Object.values(used)) { a.actions.forEach(v => words.add(v.split('.').slice(1, v.includes('buff') || v.includes('mark') ? 3 : 2).join('.'))); (a.select.split(':')[1] || '').split(/[|&]/).forEach(v => filters.add(v)); a.when.split(';').forEach(v => filters.add('when ' + v)) }
 console.log(Object.keys(used).length, 'acts', Object.keys(map).length, 'heroes', plain.length, 'plain', plain.join(' '))

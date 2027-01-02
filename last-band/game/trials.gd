@@ -41,7 +41,7 @@ const LIST = [
 		enemy=["smaug"]
 	},
 	{
-		name="거인들의 행진",map="isengard",weather="rain",goal="거인  ·  우루크 군단",
+		name="거인들의 행진",map="isengard",weather="rain",goal="거인  ·  우르크 군단",
 		army=["ent","quickbeam","leaflock","beechbone","huorn"],
 		enemy=["stone_giant","isengard_troll","uruk_pike","uruk_crossbow","uruk_berserker","saruman","olog_hai","lurtz"]
 	}

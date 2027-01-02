@@ -2,7 +2,7 @@ extends RefCounted
 # What the world itself does to a battle. One omen is told a whole round before it comes, so both sides can use or dodge it.
 # id -> [name, text, whose luck it is (0 ours, 1 theirs, 2 anybody's), where, does it mark tiles]
 const LIST = {
-	"eagles":["독수리의 도래","최강 적에게 힘 7 타격 2회  ·  프론",0,"sky",false],
+	"eagles":["독수리의 도래","최강 적에게 힘 7 타격 2회  ·  넘어짐",0,"sky",false],
 	"horns":["원군의 뿔나팔","아군 전원 다음 행동점 +2",0,"",false],
 	"dawn":["여명","적 병사 용기 판정  ·  실패 시 공포",0,"sky",false],
 	"kingsfoil":["왕의 풀","표시 칸 상처 +1",2,"",true],

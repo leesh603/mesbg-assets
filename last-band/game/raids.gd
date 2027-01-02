@@ -9,7 +9,7 @@ const LIST = {
 	"wings":["하늘의 그림자","구름이 아닌 것이 달을 가리고 지나간다.",[20,69],3.0,"survive","dark","mordor",5,"elf"],
 	"wargs":["와르그 떼","어둠 속에서 눈동자가 둘씩 켜진다.",[0,69],2.4,"annihilation","dark","wolves",4,"ranger"],
 	"wights":["고분의 한기","안개 너머에서 차가운 손이 노래한다.",[3,69],1.0,"annihilation","fog","",4,"maiar"],
-	"uruks":["우루크하이 추격대","쇠발굽 같은 발소리가 쉬지 않고 가까워진다.",[3,24],1.3,"annihilation","","isengard",4,"rohan"],
+	"uruks":["우르크하이 추격대","쇠발굽 같은 발소리가 쉬지 않고 가까워진다.",[3,24],1.3,"annihilation","","isengard",4,"rohan"],
 	"drums":["깊은 곳의 북소리","바닥이 울린다. 저들이 오고 있다.",[6,69],1.2,"breakthrough","dark","goblins",5,"dwarf"],
 	"spiders":["거미 골짜기","나무 사이의 실이 팽팽하게 당겨진다.",[8,69],1.0,"annihilation","dark","spiders",4,"elf"],
 	"trolls":["트롤의 모닥불","냄비가 끓고 있다. 새벽까지는 아직 멀다.",[9,69],1.2,"survive","dark","",4,"shire"],

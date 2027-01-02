@@ -8,7 +8,7 @@ const MOST = 2
 const LIST = {
 	"eored":["에오레드","a:charge","horse",4,"기병",["horseshoe","eohere_horn","warbanner","valaroma","mearas_bridle"],"horse","돌격 처치 시 행동점 6 회복  ·  라운드 1회"],
 	"volley":["화살비","d:shoot","bow",4,"궁수",["quiver","bard_string","arrow","elven_feather","amon_hen"],"bow","라운드 시작 시 일제 사격"],
-	"phalanx":["방패벽","g:shield","shield",5,"방패병",["mithril","durin_axe","durin_crown","gaffer_spade","mazarbul"],"wall","옆 칸 방패병 있으면 피해 차단 시 적 프론"],
+	"phalanx":["방패벽","g:shield","shield",5,"방패병",["mithril","durin_axe","durin_crown","gaffer_spade","mazarbul"],"wall","옆 칸 방패병 있으면 피해 차단 시 적 넘어짐"],
 	"ring":["포위망","s:bind","foot",8,"보병",["feast_cup","banner","horn","narsil","helm_horn"],"hired","아군 둘 이상 붙은 적 처치 시 인접 적 공포"],
 	"council":["백색 회의","s:light","caster",2,"마법사",["narya","nenya","vilya","broken_staff","fireworks","palantir"],"","라운드 첫 마법 의지 소모 없음"],
 	"khazad":["카자드 아이메누","d:strength","dwarf",5,"드워프",["durin_axe","thrain_key","thror_ring","mazarbul","durin_crown"],"","쓰러질 때 최후의 일격"],

@@ -15,7 +15,7 @@ const LIST = [
 	{land=["카라드라스의 분노","slide"]},
 	{land=[],beats=[[2,"grasp","물속의 감시자",[],3,5],[4,"grasp","물속의 감시자",[],4,5],[6,"grasp","물속의 감시자",[],5,6]]},
 	{land=["마자르불의 서","hoard"],beats=[[2,"foe","깊은 곳의 북소리",["moria_goblin","goblin_spear"],3,"rear"],[4,"foe","동굴 트롤",["cave_troll"],1,"flank"]]},
-	{land=["카자드둠의 미스릴","hoard"],beats=[[3,"rout","심연의 불꽃",["goblins"]]]},
+	{land=["크하잣둠의 미스릴","hoard"],beats=[[3,"rout","심연의 불꽃",["goblins"]]]},
 	# III
 	{land=["님로델의 물소리","heal"]},
 	{land=[],beats=[[2,"volley","할디르의 궁수",["galadhrim_bow"],3,4],[4,"volley","할디르의 궁수",["galadhrim_bow"],3,4],[6,"volley","할디르의 궁수",["galadhrim_bow"],3,4]]},
@@ -45,17 +45,17 @@ const LIST = [
 	{land=[],beats=[[2,"volley","파라미르의 순찰대",["ithilien_ranger"],3,5],[4,"volley","파라미르의 순찰대",["ithilien_ranger"],3,5],[6,"volley","파라미르의 순찰대",["ithilien_ranger"],3,5]]},
 	{land=["모르굴의 빛","whisper"]},
 	{land=["끝없는 계단의 실","web"]},
-	{land=["쉴롭의 실","web"],beats=[[3,"star","에아렌딜의 별빛",[]],[6,"star","에아렌딜의 별빛",[]]]},
+	{land=["쉴로브의 실","web"],beats=[[3,"star","에아렌딜의 별빛",[]],[6,"star","에아렌딜의 별빛",[]]]},
 	# VIII
-	{land=[],beats=[[2,"strife","샤그라트와 고르바그",[],3,5],[4,"strife","샤그라트와 고르바그",[],3,5],[6,"strife","샤그라트와 고르바그",[],3,5]]},
+	{land=[],beats=[[2,"strife","샤그랏과 고르바그",[],3,5],[4,"strife","샤그랏과 고르바그",[],3,5],[6,"strife","샤그랏과 고르바그",[],3,5]]},
 	{land=["운명의 산의 불","lava"]},
 	{land=["붉은 눈의 시선","gaze"]},
 	{land=[],beats=[[2,"foe","포위망",["morannon_orc"],3,"rear"],[4,"foe","포위망",["warg_rider"],3,"flank"]]},
 	{land=["붉은 눈의 시선","gaze"],beats=[[4,"eagles","독수리가 온다",[],2,7],[7,"ring","반지의 최후",[]]]}
 ]
 const TEXT = {
-	"help":"%s %d명 참전","dawn":"적 용기 판정  ·  %s %d명 참전","foe":"표시 칸 적 출현  ·  점유 시 차단","wave":"표시 줄 힘 %d 타격  ·  밀림","charge":"표시 줄의 적 힘 %d 타격  ·  프론",
-	"bolt":"강적 %d명 힘 %d 타격","volley":"적 %d명 힘 %d 사격","blast":"표시 칸 힘 %d 타격  ·  불길","grasp":"표시 칸 힘 %d 타격  ·  마비","swoop":"표시 칸 아군 힘 %d 타격  ·  프론",
+	"help":"%s %d명 참전","dawn":"적 용기 판정  ·  %s %d명 참전","foe":"표시 칸 적 출현  ·  점유 시 차단","wave":"표시 줄 힘 %d 타격  ·  밀림","charge":"표시 줄의 적 힘 %d 타격  ·  넘어짐",
+	"bolt":"강적 %d명 힘 %d 타격","volley":"적 %d명 힘 %d 사격","blast":"표시 칸 힘 %d 타격  ·  불길","grasp":"표시 칸 힘 %d 타격  ·  마비","swoop":"표시 칸 아군 힘 %d 타격  ·  넘어짐",
 	"rout":"적 병사 용기 판정  ·  실패 시 공포","star":"적장 다음 행동점 -3","strife":"인접한 적끼리 타격  ·  힘 %d","eagles":"강적 %d명 힘 %d 타격 2회","ring":"적 전원 용기 판정  ·  실패 시 도주"
 }
 const OURS = ["help","dawn","charge","bolt","volley","rout","star","strife","eagles","ring"]
